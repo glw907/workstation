@@ -1,11 +1,5 @@
 # Status
 
-<!-- round-report ws-documents -->
-# Round ws-documents, glw907/workstation, ended 2026-11-13 (all four pull requests merged, queue switched on pavilion)
-Waiting for Geoff: nothing. The round report is in the new queue.
-Resume from: ~/Projects/initiatives/.claude/worktrees/unattended-rounds/unattended-rounds/plans/ws-documents-conductor-prompt.txt
-<!-- /round-report -->
-
 Dotfiles and machine configuration for two Bluefin DX workstations, the `thinkpad-x1` laptop and
 the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracked config into
 `$HOME`; `bluefin/` holds the fresh-machine provisioning artifacts. github.com/glw907/workstation.
@@ -16,11 +10,15 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
   upkeep vale`. The one layered RPM is `chromium` (`docs/MIGRATION-BRIEF.md`).
 - **CLI tools**: Homebrew (`bluefin/Brewfile`), `uv tool` for Python, `mise` for Node. **Flatpaks**:
   `bluefin/flatpaks.txt`. **Secrets**: `secrets/values.age`, inventory in `secrets/registry.md`.
-- **Gate**: `bash scripts/gate.sh`. The lean pass process is in place
-  (`docs/specs/2026-10-10-lean-pass-process-design.md`).
+- **Gate**: `bash scripts/gate.sh`. Work is built by the `building-from-specs` skill
+  (`claude/.claude/skills/building-from-specs/`), and `dotfiles-pass` holds this repo's gate and checklists.
 
 ## Open steps
 
+- **Process refinement.** A plan to refine `building-from-specs` waits for Geoff's approval. Its state is in
+  `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
+- **Open pull requests.** Four wait for Geoff: 85 (manifests), 86 (tail guard), 131 (Survey as the house
+  style), and 261 (Zen as the daily browser).
 - **Google Sheets check.** `gws drive files list` should still answer without a new sign-in; if it
   asks, move the `gws-personal` consent screen back to Testing (the 2026-11-05 check is open;
   `docs/plans/2026-10-29-google-sheets-tooling-plan.md`).
