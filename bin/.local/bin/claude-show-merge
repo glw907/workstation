@@ -79,14 +79,15 @@ SITE_ADDS = {
                           "migrations/**", "data/membershipworks/**"],
     "cairn-pub": ["migrations/**"],
 }
-# dubplate-build "Risk map" in dubplate, auth-data then runner, braces written out. Then the data
+# dubplate-build "Risk map" in dubplate, auth-data then runner, braces written out, with its
+# `.claude/` left to SESSION_FILES. Then the data
 # paths the map leaves out (the store, backups, the roster, identity, and the web client's
 # sign-in calls), the first-boot config, the gate's Makefile, and the secret scan's config.
 DUBPLATE = [
     "internal/auth/**", "internal/serve/**", "internal/webapp/**", "internal/ops/**",
     "internal/store/migrations/**", "cmd/dubplate-server/**", "internal/intake/**",
     "web/src/routes/login/**", "web/src/routes/members/**", "systemd/**",
-    "scripts/**", ".claude/**", ".github/**",
+    "scripts/**", ".github/**",
     "internal/store/**", "internal/backup/**", "internal/member/**", "internal/identity/**",
     "web/src/lib/api/auth.ts", "web/src/lib/api/link-token.ts", "cloud-init/**", "Makefile",
     ".gitleaks.toml", ".gitleaksignore",
@@ -120,7 +121,7 @@ ASK_ONLY = {
     "glw907/cairn-cms": CAIRN_CMS + SESSION_FILES,
     **{f"glw907/{site}": SITE_EVERY + adds + SESSION_FILES for site, adds in SITE_ADDS.items()},
     "glw907/cc-desk-scratch": [".github/**", "scripts/**", ".claude/**", "CLAUDE.md"],
-    "glw907/dubplate": list(dict.fromkeys(DUBPLATE + SESSION_FILES)),
+    "glw907/dubplate": DUBPLATE + SESSION_FILES,
     "glw907/household-it": HOUSEHOLD_IT + SESSION_FILES,
     "glw907/cc-desk": CC_DESK + SESSION_FILES,
     "glw907/standards": STANDARDS + SESSION_FILES,

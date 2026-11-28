@@ -46,6 +46,8 @@ WORKSTATION_ASK_ONLY = [
 SITES = {"ecxc-ski": "ecxc-ski", "907-life-legacy": "907-life",
          "aksailingclub-org": "aksailingclub-org", "cairn-pub": "cairn-pub"}
 SESSION_FILES = [".claude/**", "CLAUDE.md", "**/CLAUDE.md"]
+# The repos whose lists the ask-only-lists task added.
+ADDED_REPOS = ["glw907/dubplate", "glw907/household-it", "glw907/cc-desk", "glw907/standards"]
 
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, sys
@@ -235,9 +237,7 @@ def test_help_names_every_option():
 
 @pytest.mark.parametrize("repo", ["glw907/workstation", "glw907/cairn-cms", "glw907/ecxc-ski",
                                   "glw907/907-life-legacy", "glw907/aksailingclub-org",
-                                  "glw907/cairn-pub", "glw907/cc-desk-scratch",
-                                  "glw907/dubplate", "glw907/household-it", "glw907/cc-desk",
-                                  "glw907/standards"])
+                                  "glw907/cairn-pub", "glw907/cc-desk-scratch", *ADDED_REPOS])
 def test_ask_only_lists_each_mapped_repo(repo):
     result = subprocess.run([str(SCRIPT), "--ask-only", repo], capture_output=True, text=True)
     assert result.returncode == 0
@@ -339,8 +339,7 @@ def test_dubplate_list_follows_dubplate_build():
     assert [glob for glob in globs + SESSION_FILES if glob not in lines] == []
 
 
-@pytest.mark.parametrize("repo", ["glw907/dubplate", "glw907/household-it", "glw907/cc-desk",
-                                  "glw907/standards"])
+@pytest.mark.parametrize("repo", ADDED_REPOS)
 def test_new_lists_hold_ci_and_session_files(repo):
     lines = ask_only(repo)
     assert [glob for glob in [".github/**", "scripts/**"] + SESSION_FILES if glob not in lines] == []
