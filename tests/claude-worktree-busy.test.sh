@@ -118,7 +118,7 @@ bg_fixture() {
 }
 
 bg_fixture "$sid" "finished session process"
-STUB_STATE=done check 0 "finished session process" "$repo"
+STUB_STATE="done" check 0 "finished session process" "$repo"
 STUB_STATE=failed check 0 "failed session process" "$repo"
 stop_fixture
 
