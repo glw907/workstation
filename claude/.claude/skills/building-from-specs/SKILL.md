@@ -194,7 +194,7 @@ and only after the task's session has ended. Another session's message approves 
 `<n>` in repo `<r>`, in chain order, finish every step first:
 
 1. Run any `## Before merge` commands and their check.
-2. Run two checks. A pull request that fails one doesn't merge, and the session names what must go first.
+2. Run two checks. A pull request that fails one doesn't merge.
    - Base: `gh pr view <n> --repo <r> --json baseRefName --jq .baseRefName` prints the default branch.
    - CI: `gh pr checks <n> --repo <r>` exits 0 (`workstation`: `no checks reported` passes). Exit 8 means a run
      is pending, and the session waits for it.
