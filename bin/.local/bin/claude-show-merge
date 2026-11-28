@@ -80,34 +80,39 @@ SITE_ADDS = {
     "cairn-pub": ["migrations/**"],
 }
 # dubplate-build "Risk map" in dubplate, auth-data then runner, braces written out, with its
-# `.claude/` left to SESSION_FILES. Then the data
-# paths the map leaves out (the store, backups, the roster, identity, and the web client's
-# sign-in calls), the first-boot config, the gate's Makefile, and the secret scan's config.
+# `.claude/` left to SESSION_FILES. Then what the map leaves out: the data paths (the store,
+# backups, the roster, identity, the settings registry that marks a setting sensitive, and the web
+# client's sign-in calls), the secret render manifest, the first-boot config, the gate's Makefile,
+# and the secret scan's config.
 DUBPLATE = [
     "internal/auth/**", "internal/serve/**", "internal/webapp/**", "internal/ops/**",
     "internal/store/migrations/**", "cmd/dubplate-server/**", "internal/intake/**",
     "web/src/routes/login/**", "web/src/routes/members/**", "systemd/**",
     "scripts/**", ".github/**",
     "internal/store/**", "internal/backup/**", "internal/member/**", "internal/identity/**",
-    "web/src/lib/api/auth.ts", "web/src/lib/api/link-token.ts", "cloud-init/**", "Makefile",
-    ".gitleaks.toml", ".gitleaksignore",
+    "internal/config/**", "internal/settings/**", "web/src/lib/api/auth.ts",
+    "web/src/lib/api/link-token.ts", "env/**", "cloud-init/**", "Makefile", ".gitleaks.toml",
+    ".gitleaksignore",
 ]
 # household-it: the gate and every script that reaches a server, the secrets and host records, the
 # server base (keys, sshd, sudoers), provisioning, Cloudflare (DNS, Access, R2, the monitor
-# Worker), the privacy scan's patterns, and each role that holds mail, files, photos, or a sign-in.
+# Worker), the secret and privacy scans' config, and each role that holds mail, files, photos, or
+# a sign-in.
 HOUSEHOLD_IT = [
     ".github/**", "scripts/**", "secrets/**", "hosts/**", "base/**", "infra/**", "cloudflare/**",
-    "privacy/**", "roles/stalwart/**", "roles/bulwark/**", "roles/webdav/**",
-    "roles/cloudflared/**", "roles/dubplate-host/**", "roles/backup/**", "roles/mail-backup/**",
-    "roles/mail-filters/**", "roles/immich/**",
+    ".gitleaksignore", "privacy/**", "roles/caddy/**", "roles/stalwart/**", "roles/bulwark/**",
+    "roles/webdav/**", "roles/cloudflared/**", "roles/dubplate-host/**", "roles/backup/**",
+    "roles/mail-backup/**", "roles/mail-filters/**", "roles/immich/**",
 ]
 # cc-desk: the gate, the skills, the launch settings and prompts every launched session runs
-# under, the desk's allow rules, the merge decision and its pull request read, the state store,
-# the status page's write refusal, and the timer that runs the check unattended.
+# under, the desk (its allow rules and the process chain the state guard trusts), the merge
+# decision, its pull request read, and the call that merges, the state store, the status page's
+# write refusal, its one command and its unit, and the timer that runs the check unattended.
 CC_DESK = [
-    ".github/**", "scripts/**", "skills/**", "internal/launch/**", "internal/desk/settings.go",
-    "internal/sessions/merge.go", "internal/sessions/github.go", "internal/state/**",
-    "web/src/hooks.server.ts", "systemd/**",
+    ".github/**", "scripts/**", "skills/**", "internal/launch/**", "internal/desk/**",
+    "internal/sessions/merge.go", "internal/sessions/github.go", "cmd/cc-desk/merge.go",
+    "internal/state/**", "web/src/hooks.server.ts", "web/src/lib/server/command.ts",
+    "web/systemd/**", "systemd/**",
 ]
 # standards: the gate and its secret scan, the marketplace and plugin manifests, the programs the
 # plugin puts on PATH, and the two reviewers that carry the auth-data bar.
