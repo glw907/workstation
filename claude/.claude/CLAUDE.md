@@ -9,7 +9,7 @@ run it.
 
 ## Work is built from specs
 
-Work larger than a one-sentence change follows the `building-from-specs` skill. Geoff approves a spec, a fresh
+Work that `building-from-specs` "Direct changes" doesn't cover follows that skill. Geoff approves a spec, a fresh
 session builds each task under `/goal`, a fresh subagent reviews the result against the spec, and the work ends in a
 pull request. Only the session Geoff is talking to merges, and only after he approves the pull request in his
 terminal, or, for a task his approved spec marks Show, when `claude-show-merge` passes. Questions and reports reach
@@ -109,8 +109,9 @@ and the STATUS launch prompt. Drop tool output, diffs, and agent transcripts.
 
 Interaction is batched and front-loaded: before approval, probe until the spec carries no open readings, one
 question at a time. After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`.
-Method and architecture calls are Claude's; Geoff's are product, taste, priority, scope, and budget. A fully
-specified one-sentence change lands directly: `building-from-specs` "Direct changes".
+Method and architecture calls are Claude's; Geoff's are product, taste, priority, scope, and budget. One commit
+Geoff asked for in the session lands directly when it passes the repo's gate, touches no sign-in or data path, and,
+in a path that runs unattended work, changes only wording: `building-from-specs` "Direct changes".
 
 ## Writing voice
 
