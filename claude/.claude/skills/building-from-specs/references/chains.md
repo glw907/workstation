@@ -1,33 +1,53 @@
 # Chain details
 
-The parts of a chain that `SKILL.md` "Chains" points to: a child's opening lines, a parent sent back or
-rejected, and a restart. The tick's steps stay in `SKILL.md`.
+The parts of a chain that `SKILL.md` "Chains" points to: the steps of a tick, a parent sent back or rejected, and
+a restart. The rules of a chain stay in `SKILL.md`.
 
-## A child's start
+## A tick
 
-The child launches from the main checkout with `worktree.baseRef` set to `fresh`, and its goal opens with these
-lines. It merges, since a reset was refused as `[Irreversible Local Destruction]` and a rebase rewrites history.
+Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/name`.
 
-```text
-It builds on pull request #<parent> (branch <parent-branch>, head <parent-sha>). Before any edit, run
-`git fetch origin <parent-branch>` and `git merge --no-edit origin/<parent-branch>`. On a conflict, run
-`git merge --abort` and end, listing the conflicting files. Stop unless `git merge-base --is-ancestor
-<parent-sha> HEAD` exits 0. Open the draft pull request with `gh pr create --draft --base <parent-branch>`,
-and make the body's first line `Built on #<parent> at <parent-sha>.` The review reads `<parent-sha>..HEAD`.
-```
+1. Read the spec's `Status:` line. Unless it reads `approved`, launch nothing and end the tick.
+2. Find each chain task's session in `claude agents --json --all`: the entry with its `name` and the newest
+   `startedAt` whose `cwd` is under the repo's checkout. Its `state` reads `done`, `failed`, `blocked`,
+   `stopped`, or `working`. Read its branch with `git -C <cwd> branch --show-current`, its number `<n>` with
+   `gh pr list --repo <r> --head <branch> --state all --json number`, then `gh pr view <n> --repo <r> --json
+   number,isDraft,state,body`.
+3. A task is ready when its `state` is `done`, `isDraft` is `false`, the pull request `state` is `OPEN`, and
+   `gh pr checks <n> --repo <r>` exits 0 (exit 8 means CI is pending, and the task waits; `no checks reported`
+   passes only in `glw907/workstation`, which has no PR CI). The body's `task-score` comment, parsed as JSON since
+   sessions write it with or without spaces, must read `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
+4. In chain order, a ready task whose spec section reads `Tier: show` (no such line means Ask), and whose pull
+   request has no `ask` row in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (each later run on an
+   ask posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec <path> --task
+   <name>` itself, with the path and name from the body's `From spec <path>, task <name>.` line, and never
+   `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
+   Exit 0 is merged, so run `SKILL.md` "Merging" steps 4 and 5 and the repo pass skill's "After a merge", on exit 0 only.
+   Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
+   tick tries once more. Exit 3 is a wait, and the next tick tries again.
+5. A task with no session launches at once with no parent, or once its parent has merged. Run the checks of
+   `SKILL.md` "Launching a task", then read `claude -p "/usage" --model haiku < /dev/null`. `Current week (all models)`, and
+   `Current week (Fable)` for a Fable task, must be under 85 percent or the start prompt's ceiling, and an
+   unreadable one counts as over. Launch with the unchanged launch line.
+6. A task still `working` past its time clause, counted from its `startedAt`, gets one bare `claude stop <id>`
+   with the row's `id`. A task that reads `failed`, `blocked`, or `stopped`, ended with a draft or a short
+   `task-score`, or whose pull request closed unmerged, stops its branch. A launch that is refused, or has no
+   `claude agents` entry by the next tick, is retried once; a second failure stops the branch. The rest of the
+   chain goes on.
+7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
+   exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
+   order, each stop and why, each task waiting on a merge, each usage figure, and the output of
+   `claude-show-merge --report`. Once Geoff merges, the STATUS launch prompt starts the chain again.
 
 ## A parent sent back or rejected
 
-When Geoff sends a parent back, a fresh session launches on its branch with his words. The tick launches no new
-child of it until it is ready again, and a child already built on it goes stale, which the current check in
-"Merging" catches. A parent he rejects never merges. His session closes each child's pull request after the
-child's session has ended, with `gh pr close <n> --repo <r> --comment "Built on #<parent>, which Geoff
-rejected."`, and deletes their branches only with his go-ahead. A child relaunches from the replacement.
+When Geoff sends a parent back, a fresh session launches on its branch with his words, and its children wait
+until it merges. A parent he rejects never merges. Its pull request closes unmerged, so the tick stops its branch
+and launches none of its children.
 
 ## A restart, a dead session, or a pause
 
 A restart stops the tick's session and every task session. At the next sitting, `claude --resume` on the chain's
 session restores the loop, or a new session runs the same launch prompt, since each tick rebuilds the chain from
 GitHub and `claude agents`. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
-row or 20 in all, which halts the chain. A fixed loop expires after 7 days, and a goal holds 4,000 characters,
-500 of them the child's.
+row or 20 in all, which halts the chain. A fixed loop expires after 7 days, and a goal holds 4,000 characters.

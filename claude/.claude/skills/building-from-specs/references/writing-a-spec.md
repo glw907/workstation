@@ -23,13 +23,13 @@ it to Geoff once.
 
 ## What a spec carries
 
-Match a spec's length to what its work needs. Cover the substance, and leave out filler sections, a summary that
-repeats another section, and boilerplate. A spec for a change that is one task covers each point of this list in a
-line or two, and each rule in this guide keeps to that size: a search is its command, its count, and the hits that
-change, a label names its source, and each call Claude made is one sentence. Its goal gives each done item as one
-claim, its command, and what that command prints today and when the item holds, with no commentary. A step another
-skill owns is named and never restated. A point with nothing to say gets one line. A probe's output is quoted only
-where a done item or a label rests on it. A fresh reader's finding is fixed where it lands, and the spec carries no
+A spec holds at most 600 words plus 300 a task, outside its done-item tables, with its evidence in a research file.
+Leave out filler and a summary that repeats a section. A one-task spec covers each point of this list in a line or
+two, and each rule in this guide keeps to that size: a search is its command, its count, and the hits that change,
+a label names its source, and each call Claude made is one sentence. Its goal gives each done item as one claim,
+its command, and what that command prints today and when the item holds, with no commentary. A step another skill
+owns is named and never restated. A point with nothing to say gets one line. A probe's output is quoted only where
+a done item or a label rests on it. A fresh reader's finding is fixed where it lands, and the spec carries no
 account of the read. Before the fresh reader sees the spec, the author cuts each sentence a builder would not miss.
 
 - The intent in Geoff's words, with goals, non-goals, and what would make the work a failure.
@@ -42,8 +42,8 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
 - A file list that comes from searches. Each search is given with its hit count, and every hit is listed or
   dismissed.
 - Each task's commands, read against the last 30 days of the denials log, so a refusal shows before the run.
-- The tasks. Each has a goal, its files, the reviewers it needs, its minutes, and the task it builds on when it
-  has one. The spec gives the merge order, and a chain merges parent before child ("Chains").
+- The tasks. Each has a goal, its files, the reviewers it needs, its minutes, the task it builds on when it has
+  one, and who is trusted when it takes outside input. The spec gives the merge order ("Chains").
 
   The heading of each task's section is followed by these lines, which Geoff approves with the spec:
 
@@ -53,12 +53,12 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   Files: `<glob>`, `<glob>`
   ```
 
-  `Tier:` reads `show` or `ask`, and a task with no `Tier: show` line is Ask. A Show task's `Files:` line has
-  backticked globs that cover every path it will change, and none of them reaches into its repo's Ask-only list.
-  A repo with no list has no Show task. `claude-show-merge --ask-only <owner/repo>` prints the list, one glob per
-  line, and exits 1 for a repo with none. A task's section runs from the heading above its `Name:` line to the next
-  heading of the same or higher level. Only the spec's author sets a tier, and Geoff approves it with the spec: a
-  task session never picks its own.
+  `Tier:` reads `show` or `ask`. The spec's author marks `Tier: show` wherever the files allow it, and a task
+  with no such line is Ask. A Show task's `Files:` line has backticked globs that cover every path it will change,
+  and none reaches into its repo's Ask-only list. `claude-show-merge --ask-only <owner/repo>` prints the list, one
+  glob per line, and exits 1 for a repo with none, which has no Show task. A task's section runs from the heading
+  above its `Name:` line to the next heading of the same or higher level. Geoff approves each tier with the spec,
+  and a task session never picks its own.
 
   Tasks run setup first, then the foundation every feature needs, then one phase per feature in priority order
   (Spec Kit, <https://github.github.com/spec-kit/>). A task that builds on nothing is Spec Kit's parallel mark,
