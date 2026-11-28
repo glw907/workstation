@@ -1,0 +1,8 @@
+[
+  {"isDraft": false, "number": 1, "repository": {"name": "alpha", "nameWithOwner": "example/alpha"},
+   "title": "Add the first thing", "url": "https://example.test/example/alpha/pull/1"},
+  {"isDraft": true, "number": 2, "repository": {"name": "alpha", "nameWithOwner": "example/alpha"},
+   "title": "A draft", "url": "https://example.test/example/alpha/pull/2"},
+  {"isDraft": false, "number": 3, "repository": {"name": "beta", "nameWithOwner": "example/beta"},
+   "title": "Fix the other thing", "url": "https://example.test/example/beta/pull/3"}
+]

@@ -1,0 +1,14 @@
+[
+  {"id": "aaaa0001", "cwd": "@TMP@/work/blocked-one", "kind": "background", "startedAt": 1000000000000,
+   "sessionId": "sess-blocked", "name": "task-blocked", "pid": 11, "status": "idle", "state": "blocked"},
+  {"id": "aaaa0002", "cwd": "@TMP@/work/branch-alpha", "kind": "background", "startedAt": 1000000000000,
+   "sessionId": "sess-done", "name": "task-alpha", "state": "done"},
+  {"id": "aaaa0003", "cwd": "@TMP@/work/branch-nopr", "kind": "background", "startedAt": 1000000000000,
+   "sessionId": "sess-nopr", "name": "task-nopr", "state": "done"},
+  {"id": "aaaa0004", "cwd": "@TMP@/work/gone", "kind": "background", "startedAt": 1000000000000,
+   "sessionId": "sess-gone", "name": "task-gone", "state": "stopped"},
+  {"id": "aaaa0005", "cwd": "@TMP@/work/branch-alpha", "kind": "background", "startedAt": 1000003600000,
+   "sessionId": "sess-busy", "name": "task-busy", "pid": 12, "status": "busy", "state": "working"},
+  {"cwd": "@TMP@/work/branch-alpha", "kind": "interactive", "startedAt": 1000000000000,
+   "sessionId": "sess-live", "name": "live-chat", "pid": 13, "status": "busy"}
+]

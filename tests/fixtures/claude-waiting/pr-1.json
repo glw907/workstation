@@ -1,0 +1,3 @@
+{"headRefName": "branch-alpha",
+ "body": "Report first line.\n\n## For Geoff\n\nOne choice waits.\n\n## Before merge\n\nRun a command.\n\nFrom spec @SPEC@, task alpha.\n",
+ "statusCheckRollup": [{"conclusion": "SUCCESS", "status": "COMPLETED"}, {"conclusion": "FAILURE", "status": "COMPLETED"}]}

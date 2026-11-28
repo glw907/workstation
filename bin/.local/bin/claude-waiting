@@ -1,0 +1,245 @@
+#!/usr/bin/env -S python3 -I
+"""Print what waits on Geoff: blocked sessions, ended sessions with an open pull request, working sessions, and ready pull requests.
+
+`claude-waiting --brief` makes two reads, `claude agents --json --all` and one `gh search prs`, and prints one
+counting line or nothing. Neither form writes anything.
+
+Tests put fake claude and gh binaries first on PATH, point HOME at a temporary directory, and set
+CLAUDE_WAITING_NOW (epoch seconds) in place of the clock.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from pathlib import Path
+
+OWNER = "glw907"
+ENDED = ("done", "failed", "stopped")
+TAIL_BYTES = 256 * 1024
+MESSAGE_CHARS = 280
+HEADINGS = ("## For Geoff", "## Before merge")
+FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
+HEADING = re.compile(r"(#{1,6})\s")
+FENCE = re.compile(r"\s*(```|~~~)")
+
+
+def run(args, cwd=None):
+    """Return a command's stdout, or None when it is missing, hangs, or exits nonzero."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                              timeout=60, cwd=cwd, env=env, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def read_json(args, shape):
+    """Return a command's JSON when it parses as a `shape`, else None."""
+    out = run(args)
+    try:
+        data = json.loads(out) if out else None
+    except ValueError:
+        return None
+    return data if isinstance(data, shape) else None
+
+
+def rows(args):
+    """Return the object rows of a command's JSON list, or None when the read fails."""
+    data = read_json(args, list)
+    return None if data is None else [row for row in data if isinstance(row, dict)]
+
+
+def sessions():
+    return rows(["claude", "agents", "--json", "--all"])
+
+
+def open_prs():
+    """Return every open pull request under OWNER, as the search lists it."""
+    return rows(["gh", "search", "prs", "--owner", OWNER, "--state", "open",
+                 "--json", "repository,number,isDraft,title,url", "--limit", "200"])
+
+
+def label(agent):
+    return agent.get("name", agent.get("id", "?"))
+
+
+def plural(count, noun):
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def brief():
+    """Print the counting line, or nothing when a read fails or nothing waits."""
+    agents, prs = sessions(), open_prs()
+    if agents is None or prs is None:
+        return 0
+    blocked = sum(1 for agent in agents if agent.get("state") == "blocked")
+    ready = sum(1 for pr in prs if not pr.get("isDraft"))
+    parts = []
+    if blocked:
+        parts.append(plural(blocked, "blocked session"))
+    if ready:
+        parts.append(plural(ready, "ready pull request"))
+    if parts:
+        print(f"Waiting on Geoff: {', '.join(parts)}. Run claude-waiting for the lists.")
+    return 0
+
+
+def last_message(session_id):
+    """Return the last assistant text of a session's transcript, trimmed to one line."""
+    for path in sorted((Path.home() / ".claude" / "projects").glob(f"*/{session_id}.jsonl")):
+        try:
+            with open(path, "rb") as handle:
+                handle.seek(0, os.SEEK_END)
+                handle.seek(max(0, handle.tell() - TAIL_BYTES))
+                lines = handle.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            continue
+        for line in reversed(lines):
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            message = record.get("message") if isinstance(record, dict) else None
+            if record.get("type") != "assistant" or not isinstance(message, dict):
+                continue
+            content = message.get("content")
+            blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content or []
+            texts = [b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"]
+            text = " ".join(" ".join(texts).split())
+            if text:
+                return text if len(text) <= MESSAGE_CHARS else text[:MESSAGE_CHARS - 3] + "..."
+    return "no message found"
+
+
+@lru_cache(maxsize=None)
+def repo_and_branch(cwd):
+    """Return the `owner/name` and current branch of a checkout, or None."""
+    if not cwd or not Path(cwd).is_dir():
+        return None
+    branch = run(["git", "-C", cwd, "branch", "--show-current"])
+    url = run(["git", "-C", cwd, "config", "remote.origin.url"])
+    if not branch or not url:
+        return None
+    match = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?/?$", url.strip())
+    return (match.group(1), branch.strip()) if match else None
+
+
+def tier(body):
+    """Read the Tier line of the spec task a body names. A task that is not exactly Tier: show is Ask."""
+    found = FROM_SPEC.search(body or "")
+    if not found:
+        return "no spec line"
+    try:
+        text = Path(found.group(1)).expanduser().read_text()
+    except OSError:
+        return "spec unreadable"
+    live, fenced = [], False
+    for line in text.splitlines():
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced:
+            live.append(line.strip())
+    named = [i for i, line in enumerate(live) if line == f"Name: {found.group(2)}"]
+    if len(named) != 1:
+        return "task not found"
+    start, level = 0, 0
+    for i in range(named[0], -1, -1):
+        if (heading := HEADING.match(live[i])):
+            start, level = i, len(heading.group(1))
+            break
+    section = []
+    for line in live[start + 1:]:
+        heading = HEADING.match(line)
+        if heading and len(heading.group(1)) <= level:
+            break
+        section.append(line)
+    return "show" if [l for l in section if l.startswith("Tier:")] == ["Tier: show"] else "ask"
+
+
+def ci_result(rollup):
+    """Reduce a statusCheckRollup list to failing, pending, passing, or none."""
+    states = [(c.get("conclusion") or c.get("state") or c.get("status") or "").upper() for c in rollup or []]
+    if not states:
+        return "no checks"
+    if any(s in ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED") for s in states):
+        return "failing"
+    if any(s not in ("SUCCESS", "NEUTRAL", "SKIPPED") for s in states):
+        return "pending"
+    return "passing"
+
+
+def pull_request(pr):
+    """Read one open pull request's branch, CI, tier, and waiting headings."""
+    repo, number = pr["repository"]["nameWithOwner"], pr["number"]
+    detail = read_json(["gh", "pr", "view", str(number), "--repo", repo,
+                        "--json", "headRefName,body,statusCheckRollup"], dict) or {}
+    body = detail.get("body") or ""
+    headings = [h for h in HEADINGS if re.search(rf"^{re.escape(h)}\s*$", body, re.MULTILINE)]
+    return {"repo": repo, "number": number, "title": pr.get("title", ""), "url": pr.get("url", ""),
+            "draft": bool(pr.get("isDraft")), "branch": detail.get("headRefName", ""),
+            "ci": ci_result(detail.get("statusCheckRollup")), "tier": tier(body), "headings": headings}
+
+
+def section(title, rows):
+    print(f"## {title}")
+    print("\n".join(rows) if rows else "none")
+    print()
+
+
+def full():
+    agents, prs = sessions(), open_prs()
+    if agents is None or prs is None:
+        print("claude-waiting: a read of `claude agents` or `gh search prs` failed", file=sys.stderr)
+        return 1
+    with ThreadPoolExecutor(8) as pool:
+        pulls = list(pool.map(pull_request, [pr for pr in prs if "repository" in pr]))
+    by_branch = {(p["repo"], p["branch"]): p for p in pulls if p["branch"]}
+    now = float(os.environ.get("CLAUDE_WAITING_NOW") or time.time())
+
+    blocked = [f"- {label(a)}: {last_message(a.get('sessionId', ''))}"
+               for a in agents if a.get("state") == "blocked"]
+    ended, seen = [], set()
+    for agent in agents:
+        if agent.get("state") not in ENDED:
+            continue
+        where = repo_and_branch(agent.get("cwd"))
+        pr = by_branch.get(where) if where else None
+        if pr and (key := (pr["repo"], pr["number"])) not in seen:
+            seen.add(key)
+            ended.append(f"- {label(agent)} ({agent['state']}): "
+                         f"{pr['repo']}#{pr['number']} {pr['url']}")
+    working = [f"- {label(a)}: {int((now - a.get('startedAt', 0) / 1000) // 60)} min"
+               for a in agents if a.get("state") == "working"]
+    ready = []
+    for pr in pulls:
+        if pr["draft"]:
+            continue
+        waits = f"CI {pr['ci']}, tier {pr['tier']}"
+        if pr["headings"]:
+            waits += ", " + ", ".join(f"has `{h}`" for h in pr["headings"])
+        ready.append(f"- {pr['repo']}#{pr['number']} {pr['title']} ({waits}) {pr['url']}")
+
+    section("Blocked sessions", blocked)
+    section("Ended sessions with an open pull request", ended)
+    section("Working sessions", working)
+    section("Open pull requests, no drafts", ready)
+    return 0
+
+
+def main(argv):
+    if argv == ["--brief"]:
+        return brief()
+    if argv:
+        print("usage: claude-waiting [--brief]", file=sys.stderr)
+        return 2
+    return full()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

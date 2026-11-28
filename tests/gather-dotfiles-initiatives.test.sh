@@ -87,6 +87,31 @@ assert_eq "$rc" "0" ".dotfiles: exit 0"
 has "$out" "## Initiatives (workstation)" ".dotfiles: header"
 has "$out" "- beta-plan: Plans the beta work." ".dotfiles: record"
 
+# waiting line: the hook prints claude-waiting --brief's line, skips it in a task session, and
+# survives a failing or slow claude-waiting. The fake binary logs each call.
+mkdir "$root/fake"
+log="$root/waiting.log"
+printf '#!/bin/sh\necho "$*" >> %s\necho "Waiting on Geoff: 1 blocked session."\n' "$log" >"$root/fake/claude-waiting"
+chmod +x "$root/fake/claude-waiting"
+out=$(cd "$root/ws" && env -u CLAUDE_TASK_SESSION PATH="$root/fake:$PATH" INITIATIVES_DIR="$FIXTURES" bash "$SCRIPT" 2>/dev/null)
+has "$out" "Waiting on Geoff: 1 blocked session." "waiting: line printed"
+assert_eq "$(cat "$log")" "--brief" "waiting: brief form only"
+rm "$log"
+out=$(cd "$root/ws" && CLAUDE_TASK_SESSION=1 PATH="$root/fake:$PATH" INITIATIVES_DIR="$FIXTURES" bash "$SCRIPT" 2>/dev/null)
+lacks "$out" "Waiting on Geoff" "waiting: skipped in a task session"
+[ ! -e "$log" ] || { echo "FAIL: waiting: ran in a task session"; fail=1; }
+printf '#!/bin/sh\nexec sleep 30\n' >"$root/fake/claude-waiting"
+start=$SECONDS
+out=$(cd "$root/ws" && env -u CLAUDE_TASK_SESSION PATH="$root/fake:$PATH" INITIATIVES_DIR="$FIXTURES" bash "$SCRIPT" 2>/dev/null)
+rc=$?
+assert_eq "$rc" "0" "waiting: slow read exits 0"
+lacks "$out" "Waiting on Geoff" "waiting: slow read prints no line"
+[ $((SECONDS - start)) -lt 15 ] || { echo "FAIL: waiting: timeout did not cut the read"; fail=1; }
+printf '#!/bin/sh\nexit 1\n' >"$root/fake/claude-waiting"
+out=$(cd "$root/ws" && env -u CLAUDE_TASK_SESSION PATH="$root/fake:$PATH" INITIATIVES_DIR="$FIXTURES" bash "$SCRIPT" 2>/dev/null)
+assert_eq "$?" "0" "waiting: failing read exits 0"
+has "$out" "## Initiatives (workstation)" "waiting: failing read leaves the initiatives"
+
 # yq missing: a PATH of symlinks to the other tools the hook needs.
 mkdir "$root/bin"
 for tool in git grep sed cat hostname basename dirname; do
