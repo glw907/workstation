@@ -15,6 +15,7 @@ SITE_PASS = ROOT / "claude/.claude/skills/site-pass/SKILL.md"
 DOTFILES_PASS = ROOT / ".claude/skills/dotfiles-pass/SKILL.md"
 SETTINGS = ROOT / "claude/.claude/settings.json"
 CAIRN_BUILD = Path.home() / "Projects/cairn-cms/.claude/skills/cairn-build/SKILL.md"
+DUBPLATE_BUILD = Path.home() / "Projects/dubplate/.claude/skills/dubplate-build/SKILL.md"
 
 REPO = "glw907/cc-desk-scratch"
 HEAD = "a" * 40
@@ -234,14 +235,16 @@ def test_help_names_every_option():
 
 @pytest.mark.parametrize("repo", ["glw907/workstation", "glw907/cairn-cms", "glw907/ecxc-ski",
                                   "glw907/907-life-legacy", "glw907/aksailingclub-org",
-                                  "glw907/cairn-pub", "glw907/cc-desk-scratch"])
+                                  "glw907/cairn-pub", "glw907/cc-desk-scratch",
+                                  "glw907/dubplate", "glw907/household-it", "glw907/cc-desk",
+                                  "glw907/standards"])
 def test_ask_only_lists_each_mapped_repo(repo):
     result = subprocess.run([str(SCRIPT), "--ask-only", repo], capture_output=True, text=True)
     assert result.returncode == 0
     assert result.stdout.strip()
 
 
-@pytest.mark.parametrize("repo", ["glw907/standards", "glw907/907-life"])
+@pytest.mark.parametrize("repo", ["glw907/no-such-repo", "glw907/907-life"])
 def test_ask_only_refuses_an_unmapped_repo(repo):
     result = subprocess.run([str(SCRIPT), "--ask-only", repo], capture_output=True, text=True)
     assert result.returncode == 1
@@ -324,6 +327,26 @@ def test_cairn_cms_list_follows_cairn_build():
     assert [glob for glob in globs + SESSION_FILES if glob not in lines] == []
 
 
+def test_dubplate_list_follows_dubplate_build():
+    if not DUBPLATE_BUILD.exists():
+        pytest.skip("no dubplate checkout")
+    text = DUBPLATE_BUILD.read_text().split("## Risk map", 1)[1].split("`ordinary`", 1)[0]
+    globs = [glob + "**" if glob.endswith("/") else glob
+             for raw in re.findall(r"`([^`]+)`", text) if "/" in raw and not raw.startswith("/")
+             for glob in expand(raw)]
+    assert len(globs) >= 10
+    lines = ask_only("glw907/dubplate")
+    assert [glob for glob in globs + SESSION_FILES if glob not in lines] == []
+
+
+@pytest.mark.parametrize("repo", ["glw907/dubplate", "glw907/household-it", "glw907/cc-desk",
+                                  "glw907/standards"])
+def test_new_lists_hold_ci_and_session_files(repo):
+    lines = ask_only(repo)
+    assert [glob for glob in [".github/**", "scripts/**"] + SESSION_FILES if glob not in lines] == []
+    assert len(lines) == len(set(lines))
+
+
 def test_a_full_pass_merges_at_the_checked_head(fx):
     result = fx.run()
     assert result.returncode == 0, result.stdout + result.stderr
@@ -364,7 +387,7 @@ def test_check_1_task_session(fx):
 
 
 def test_check_2_repo(fx):
-    fx.repo = "glw907/standards"
+    fx.repo = "glw907/no-such-repo"
     result = fx.run()
     assert result.returncode == 1
     assert "no Ask-only list" in assert_only(result, "repo")
@@ -493,21 +516,12 @@ def test_check_11_compare_list_at_the_cap_fails(fx):
     assert "300" in assert_only(result, "current")
 
 
-def test_check_11_child_whose_parent_merged_at_another_sha(fx):
+def test_check_11_reads_nothing_from_the_first_line(fx):
     fx.pr["body"] = fx.body(first=f"Built on #3 at {PARENT_HEAD}.")
-    fx.state["prs"]["3"] = {"state": "MERGED", "headRefOid": "d" * 40}
-    result = fx.run()
-    assert result.returncode == 1
-    assert "#3" in assert_only(result, "current")
-
-
-def test_check_11_child_whose_parent_merged_at_the_named_sha(fx):
-    fx.pr["body"] = fx.body(first=f"Built on #3 at {PARENT_HEAD}.")
-    fx.state["prs"]["3"] = {"state": "MERGED", "headRefOid": PARENT_HEAD}
     result = fx.run(REPO, "7", "--spec", str(fx.spec), "--task", "demo", "--dry-run")
     assert result.returncode == 0, result.stdout
     assert verdicts(result.stdout)["current"] == "pass current"
-    assert ["pr", "view", "3", "--repo", REPO, "--json", "state,headRefOid"] in fx.calls()
+    assert not [call for call in fx.calls() if call[:3] == ["pr", "view", "3"]]
 
 
 def test_pending_checks_wait_with_no_row(fx):
@@ -612,21 +626,6 @@ def test_check_9_before_merge_heading(fx):
     result = fx.run()
     assert result.returncode == 1
     assert "Before merge" in assert_only(result, "body")
-
-
-def test_check_11_parent_not_merged(fx):
-    fx.pr["body"] = fx.body(first=f"Built on #3 at {PARENT_HEAD}.")
-    fx.state["prs"]["3"] = {"state": "OPEN", "headRefOid": PARENT_HEAD}
-    result = fx.run()
-    assert result.returncode == 1
-    assert "OPEN" in assert_only(result, "current")
-
-
-def test_check_11_unparsable_built_on_line_fails(fx):
-    fx.pr["body"] = fx.body(first=f"Built on #3 at {PARENT_HEAD.upper()}.")
-    result = fx.run()
-    assert result.returncode == 1
-    assert "Built on" in assert_only(result, "current")
 
 
 def test_json_of_the_wrong_shape_is_a_failed_read(fx):

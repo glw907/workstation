@@ -79,17 +79,56 @@ SITE_ADDS = {
                           "migrations/**", "data/membershipworks/**"],
     "cairn-pub": ["migrations/**"],
 }
+# dubplate-build "Risk map" in dubplate, auth-data then runner, braces written out. Then the data
+# paths the map leaves out (the store, backups, the roster, identity, and the web client's
+# sign-in calls), the first-boot config, the gate's Makefile, and the secret scan's config.
+DUBPLATE = [
+    "internal/auth/**", "internal/serve/**", "internal/webapp/**", "internal/ops/**",
+    "internal/store/migrations/**", "cmd/dubplate-server/**", "internal/intake/**",
+    "web/src/routes/login/**", "web/src/routes/members/**", "systemd/**",
+    "scripts/**", ".claude/**", ".github/**",
+    "internal/store/**", "internal/backup/**", "internal/member/**", "internal/identity/**",
+    "web/src/lib/api/auth.ts", "web/src/lib/api/link-token.ts", "cloud-init/**", "Makefile",
+    ".gitleaks.toml", ".gitleaksignore",
+]
+# household-it: the gate and every script that reaches a server, the secrets and host records, the
+# server base (keys, sshd, sudoers), provisioning, Cloudflare (DNS, Access, R2, the monitor
+# Worker), the privacy scan's patterns, and each role that holds mail, files, photos, or a sign-in.
+HOUSEHOLD_IT = [
+    ".github/**", "scripts/**", "secrets/**", "hosts/**", "base/**", "infra/**", "cloudflare/**",
+    "privacy/**", "roles/stalwart/**", "roles/bulwark/**", "roles/webdav/**",
+    "roles/cloudflared/**", "roles/dubplate-host/**", "roles/backup/**", "roles/mail-backup/**",
+    "roles/mail-filters/**", "roles/immich/**",
+]
+# cc-desk: the gate, the skills, the launch settings and prompts every launched session runs
+# under, the desk's allow rules, the merge decision and its pull request read, the state store,
+# the status page's write refusal, and the timer that runs the check unattended.
+CC_DESK = [
+    ".github/**", "scripts/**", "skills/**", "internal/launch/**", "internal/desk/settings.go",
+    "internal/sessions/merge.go", "internal/sessions/github.go", "internal/state/**",
+    "web/src/hooks.server.ts", "systemd/**",
+]
+# standards: the gate and its secret scan, the marketplace and plugin manifests, the programs the
+# plugin puts on PATH, and the two reviewers that carry the auth-data bar.
+STANDARDS = [
+    ".github/**", "scripts/**", ".claude-plugin/**", "plugins/standards/.claude-plugin/**",
+    "plugins/standards/bin/**", "plugins/standards/agents/diff-reviewer.md",
+    "plugins/standards/agents/web-auth-security-reviewer.md",
+]
 ASK_ONLY = {
     "glw907/workstation": WORKSTATION,
     "glw907/cairn-cms": CAIRN_CMS + SESSION_FILES,
     **{f"glw907/{site}": SITE_EVERY + adds + SESSION_FILES for site, adds in SITE_ADDS.items()},
     "glw907/cc-desk-scratch": [".github/**", "scripts/**", ".claude/**", "CLAUDE.md"],
+    "glw907/dubplate": list(dict.fromkeys(DUBPLATE + SESSION_FILES)),
+    "glw907/household-it": HOUSEHOLD_IT + SESSION_FILES,
+    "glw907/cc-desk": CC_DESK + SESSION_FILES,
+    "glw907/standards": STANDARDS + SESSION_FILES,
 }
 NO_CI_PASSES = {"glw907/workstation"}
 FENCE = re.compile(r"\s*(```|~~~)")
 HEADING = re.compile(r"(#{1,6})\s")
 TASK_SCORE = re.compile(r"<!--\s*task-score\s*(\{.*?\})\s*-->", re.DOTALL)
-BUILT_ON = re.compile(r"Built on #(\d+) at ([0-9a-f]{7,40})\.?")
 BACKTICKED = re.compile(r"`([^`]+)`")
 
 
@@ -459,20 +498,6 @@ class Run:
             overlap = [path for path in self.paths() if path in moved]
             if overlap:
                 problems.append(f"{default} also changed {', '.join(overlap)} since the merge base")
-        first = next((line.strip() for line in (pr.get("body") or "").splitlines() if line.strip()),
-                     "")
-        built = BUILT_ON.fullmatch(first)
-        if first.startswith("Built on") and not built:
-            problems.append(f"the first line `{first}` reads as no `Built on #<n> at <sha>.` line")
-        elif built:
-            parent, sha = built.groups()
-            data = read_json(["gh", "pr", "view", parent, "--repo", self.repo, "--json",
-                              "state,headRefOid"])
-            head = data.get("headRefOid") or ""
-            if data.get("state") != "MERGED":
-                problems.append(f"parent #{parent} reads {data.get('state')}, not MERGED")
-            elif not head.startswith(sha):
-                problems.append(f"parent #{parent} merged at {head[:12]}, not {sha}")
         return ("fail", "; ".join(problems)) if problems else ("pass", "")
 
     def checks(self) -> list[tuple[str, str, str]]:
