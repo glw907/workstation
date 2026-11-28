@@ -141,7 +141,8 @@
       "Bash(scripts/ward-mail-sort.sh prune)",
       "Bash(scripts/ward-mail-sort.sh undo *)",
       "Bash(scripts/mail-test-ids.sh *)",
-      "Bash(claude-show-merge *)"
+      "Bash(claude-show-merge *)",
+      "Bash(claude stop *)"
     ],
     "deny": [
       "Bash(hcloud * delete)",
