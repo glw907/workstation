@@ -19,9 +19,10 @@ git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 
 # Stub claude: one row shaped like a real `claude agents --json` row, ids and paths replaced. STUB_CWD sets its
 # cwd, STUB_STATE its state (default working), and STUB_NOSTATE prints the interactive shape: no state, no id.
-# STUB_SELF_PID adds the caller's own row first, with that pid and the cwd STUB_SELF_CWD.
+# STUB_SELF_PID adds the caller's own row first, with that pid and the cwd STUB_SELF_CWD. STUB_FAIL makes it exit 1.
 cat >"$root/bin/claude" <<'STUB'
 #!/usr/bin/env bash
+[ -z "${STUB_FAIL:-}" ] || exit 1
 if [ -n "${STUB_NOSTATE:-}" ]; then
 cat <<JSON
 [
@@ -106,6 +107,28 @@ stop_fixture
 sleeper=$!
 wait_cmd "$sleeper" "claude daemon status" "claude process that is not daemon run"
 check 1 "claude process that is not daemon run" "$repo" "busy: process"
+stop_fixture
+
+# A background session's process holds --session-id <sessionId> and the path; the stub row's sessionId is sid.
+sid=aaaa1111-0000-0000-0000-000000000000
+bg_fixture() {
+  bash -c 'sleep 30; true' --session-id "$1" "$repo" &
+  sleeper=$!
+  wait_cmd "$sleeper" "bash -c sleep 30" "$2"
+}
+
+bg_fixture "$sid" "finished session process"
+STUB_STATE=done check 0 "finished session process" "$repo"
+STUB_STATE=failed check 0 "failed session process" "$repo"
+stop_fixture
+
+bg_fixture "$sid" "working session process"
+check 1 "working session process" "$repo" "busy: process"
+STUB_FAIL=1 check 1 "session process with unreadable rows" "$repo" "busy: process"
+stop_fixture
+
+bg_fixture "bbbb2222-0000-0000-0000-000000000000" "session process with no row"
+check 0 "session process with no row" "$repo"
 stop_fixture
 
 ln -s "$root" "$root/link"
