@@ -1,0 +1,5 @@
+{"type": "mode", "sessionId": "sess-blocked"}
+{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "An earlier message."}]}}
+{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Which option\nshould I take, red or blue?"}, {"type": "tool_use", "name": "Bash", "input": {}}]}}
+{"type": "attachment", "attachment": {}}
+not json at all

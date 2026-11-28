@@ -54,3 +54,15 @@ initiatives() {
     printf '%s\n' "$out"
 }
 initiatives || true
+
+# One line counting what waits on Geoff. A task session has nobody to tell, so it skips the
+# read. The brief form makes two reads and prints nothing when it fails, and timeout bounds it.
+waiting() {
+    local line
+    [[ ${CLAUDE_TASK_SESSION:-} == 1 ]] && return 0
+    command -v claude-waiting >/dev/null 2>&1 || return 0
+    line=$(timeout 5 claude-waiting --brief 2>/dev/null) || return 0
+    [[ -n $line ]] || return 0
+    printf '%s\n\n' "$line"
+}
+waiting || true
