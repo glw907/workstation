@@ -54,13 +54,7 @@ def world(tmp_path):
     )
     for name in ("claude", "gh"):
         (bins / name).chmod(0o755)
-    env = {
-        "PATH": os.environ["PATH"],
-        "CLAUDE_WAITING_CLAUDE": str(bins / "claude"),
-        "CLAUDE_WAITING_GH": str(bins / "gh"),
-        "CLAUDE_WAITING_HOME": str(tmp_path / "home"),
-        "CLAUDE_WAITING_NOW": str(NOW),
-    }
+    env = {"PATH": f"{bins}:{os.environ['PATH']}", "HOME": str(tmp_path / "home"), "CLAUDE_WAITING_NOW": str(NOW)}
     return {"env": env, "calls": calls, "data": data, "root": tmp_path}
 
 
@@ -157,3 +151,14 @@ def test_full_form_fails_when_a_read_fails(world):
 
 def test_unknown_argument_exits_two(world):
     assert run(world, "--other").returncode == 2
+
+
+def test_tier_ignores_a_fenced_example_and_a_second_tier_line(world):
+    spec = world["root"] / "spec.md"
+    spec.write_text(spec.read_text().replace(
+        "Tier: show\n", "Tier: show\n\n```\nTier: show\n```\n").replace("Name: alpha", "Name: alpha\n\nTier: show"))
+    out = run(world).stdout
+    first = next(line for line in out.splitlines() if "example/alpha#1" in line and "tier" in line)
+    second = next(line for line in out.splitlines() if "example/beta#3" in line)
+    assert "tier ask" in first
+    assert "tier show" in second

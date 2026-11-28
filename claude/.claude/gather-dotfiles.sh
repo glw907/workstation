@@ -60,7 +60,6 @@ initiatives || true
 waiting() {
     local line
     [[ ${CLAUDE_TASK_SESSION:-} == 1 ]] && return 0
-    command -v claude-waiting >/dev/null 2>&1 || return 0
     line=$(timeout 5 claude-waiting --brief 2>/dev/null) || return 0
     [[ -n $line ]] || return 0
     printf '%s\n\n' "$line"
