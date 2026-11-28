@@ -15,7 +15,8 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Open steps
 
-- **Process refinement.** A plan to refine `building-from-specs` waits for Geoff's approval. Its state is in
+- **Process refinement.** Geoff approved the plan to refine `building-from-specs` on 2026-11-28. Its four tasks
+  launch from this checkout next. The state and the launch prompt are in
   `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Open pull requests.** Four wait for Geoff: 85 (manifests), 86 (tail guard), 131 (Survey as the house
   style), and 261 (Zen as the daily browser).
