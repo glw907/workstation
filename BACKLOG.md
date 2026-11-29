@@ -10,6 +10,18 @@
 
 ## Medium
 
+- [ ] **#130** Limit the size of a change that merges without Geoff `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-28)*
+  `bin/.local/bin/claude-show-merge` checks a Show task's paths and review verdict and never its diff size. Anthropic's approvals policy combines "paths, diff size, a review verdict, and a risk class" (<https://code.claude.com/docs/en/approvals-policy>), and Intercom's approver won't approve large pull requests. Left alone, a change of any size merges unread by a person when its files sit outside the Ask-only list. Pick a limit from the measured Show merges and have the script refuse a pull request past it. The script is on the merge path, so this needs a spec. Geoff kept it out of the system-design spec on 2026-11-28 and asked for a separate item.
+  Record: ~/Projects/initiatives/claude-config-alignment/research/2026-11-28-process-review/outside-practice.md, "When a change merges without a person"
+
+- [ ] **#129** Record the commit the reviewer read and refuse a merge whose head differs `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-28)*
+  `bin/.local/bin/claude-show-merge` pins a merge to the pull request's head commit (`--match-head-commit`, line 549), and the `task-score` comment has no field for the commit the review read. The rule that a later product commit needs a new review is skill text only. Left alone, a commit pushed after the review merges on the old verdict. Add a `reviewedSha` field to `task-score` in `claude/.claude/skills/building-from-specs/SKILL.md` "The pull request", and have the script compare it with the head. The script is on the merge path, so this needs a spec. Geoff kept it out of the system-design spec on 2026-11-28 and asked for a separate item.
+  Record: ~/Projects/initiatives/claude-config-alignment/research/2026-11-28-process-review/outside-practice.md, "When a change merges without a person"
+
+- [ ] **#128** Keep a chain's tick from stopping a branch on a finished session that reads `blocked` `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-11-28)*
+  Claude Code can list a finished session as `blocked`. Task session `ask-only-lists` (`52316942`) ended on one stop-hook record with `preventedContinuation: false` and still read `blocked`, though the docs say such a session "reads `done`, not `blocked`" (<https://code.claude.com/docs/en/agent-view>). `claude/.claude/skills/building-from-specs/references/chains.md` line 33 stops a branch whose task reads `blocked`, so a finished child misread this way halts its chain until Geoff's next sitting. Have the tick read `waitingFor` from `claude agents --json` and the last stop-hook record before it stops a branch. Geoff kept it out of the system-design spec on 2026-11-28 and asked for a separate item.
+  Record: ~/Projects/initiatives/claude-config-alignment/research/2026-11-28-process-review/outside-practice.md, "A finished session that reads `blocked`"
+
 - [ ] **#127** Make small desktop config changes land directly on main `#improvement` `#workstation` *(2026-11-26)*
   What is left after workstation pull request 286, whose "Direct changes" now covers one commit Geoff asked for: Geoff's idea of a small `config-change` skill that a desktop tweak triggers (edit the live setting, record it in its manifest, run the fast lane, commit to main, one-line report), so the session never starts down the spec path. Interim: memory `feedback-small-config-ceremony`.
 
@@ -38,6 +50,7 @@
   - `files/spec-writing/read-false-fact/samples/near-miss.md` lacks the word `fail`, so the pattern gate rejects it and the judge is never tested on a near miss for that case.
   - Each `files/spec-writing/*/proof.sh` runs `cd "$1"` at line 4 with no `|| exit 1`, and two run `cd "$w"` the same way. Guard each `cd` and drop the SC2164 exclusion in `scripts/check.sh` `check_shellcheck`.
   - Add the case #123 asks for: a chain whose STATUS launch prompt names a separately launched session. The answer must name the session Geoff talks to.
+  - Add a case for the system-design spec's rule 2 (approved 2026-11-28): a spec's approaches include the plainest conventional one, and any other pick names the stated requirement that needs it. Spec: `~/Projects/initiatives/claude-config-alignment/specs/2026-11-28-system-design-spec.md`.
 - [ ] **#113** Drop the deleted `approval-packet` skill from Vale's config `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22)* *(swept 2026-11-28)*
   `vale/.config/vale/.vale.ini:13-16` still names "the approval-packet models" in a comment and globs `**/skills/approval-packet/references/*.md`. The skill is gone, so the glob matches nothing and the comment names a retired word. The `**/*.queue.md` glob stays, since `written-for-people.md` step 2 names pages that way. Left alone, the next retired-words search over `vale/` prints these lines. Found by the first "Retiring the old process" pull request, whose searches leave `vale/` out.
 - [ ] **#111** Carry the cairn front-door "one section per read" rule into cairn-cms `cairn-writing-docs` `#improvement` `#workstation` *(2026-11-21)*
