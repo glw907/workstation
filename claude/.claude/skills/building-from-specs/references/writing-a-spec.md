@@ -45,7 +45,10 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   dismissed.
 - Each task's commands, read against the last 30 days of the denials log, so a refusal shows before the run.
 - The tasks. Each has a goal, its files, the reviewers it needs, its minutes, the task it builds on when it has
-  one, and who is trusted when it takes outside input. The spec gives the merge order ("Chains").
+  one, and who is trusted when it takes outside input. The spec's tasks heading is followed, ahead of the first
+  task, by one `Stops:` line that lists each Ask merge in merge order with the tasks that wait on it, so Geoff
+  sees at approval where a chain stops for him ("Chains"). For example, Stops: `store`, Geoff's merge, which `web`
+  and `cli` wait on; then `docs`, which nothing waits on.
 
   The heading of each task's section is followed by these lines, which Geoff approves with the spec:
 
@@ -53,6 +56,7 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   Name: <the task's launch name>
   Tier: show
   Files: `<glob>`, `<glob>`
+  Parent: <the Name of the task it builds on, or none>
   ```
 
   `Tier:` reads `show` or `ask`. The spec's author marks `Tier: show` wherever the files allow it, and a task
@@ -122,3 +126,7 @@ already, minor calls Claude makes and marks, and questions only Geoff can answer
 
 A finding that changes what Geoff approved goes to him as one batched question at his sitting. A change of scope
 is a new spec that he approves.
+
+An amendment that changes a task's parent or its files screens the tier again for each task not yet launched, and
+it rewrites the `Stops:` line. A tier changed after a task's pull request opened counts for nothing, because
+`claude-show-merge` ignores it.
