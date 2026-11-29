@@ -128,5 +128,4 @@ A finding that changes what Geoff approved goes to him as one batched question a
 is a new spec that he approves.
 
 An amendment that changes a task's parent or its files screens the tier again for each task not yet launched, and
-it rewrites the `Stops:` line. A tier changed after a task's pull request opened counts for nothing, because
-`claude-show-merge` ignores it.
+it rewrites the `Stops:` line.
