@@ -410,6 +410,45 @@ for a in json.load(sys.stdin)["assets"]:
     # zen.desktop comes from the applications stow package.
     xdg-settings set default-web-browser zen.desktop
     echo "default browser set to zen.desktop"
+    setup_zen_theme
+}
+
+# Zen takes the desktop's dark scheme, accent, and font unaided, but paints its
+# sidebar near-black. ClixTW/zen-gnome-theme (MIT) restyles it as an Adwaita
+# app. The theme is a userChrome stylesheet, which lives in a profile, and Zen
+# creates a profile only on its first launch.
+setup_zen_theme() {
+    # Zen's updater can outrun this pin. To move it, read the upstream diff
+    # for any url() that leaves the theme directory, then change the commit.
+    local theme_rev=33c8da4f2cb1466a5b0a961620b8b11be4cc810a
+    local theme_dir="$HOME/.local/share/zen-gnome-theme"
+    if [[ ! -d "$theme_dir/.git" ]]; then
+        git clone -q https://github.com/ClixTW/zen-gnome-theme "$theme_dir" || return 1
+    fi
+    if ! git -C "$theme_dir" checkout -q --detach "$theme_rev" 2> /dev/null; then
+        git -C "$theme_dir" fetch -q origin || return 1
+        git -C "$theme_dir" checkout -q --detach "$theme_rev" || return 1
+    fi
+
+    # Zen keeps profiles under ~/.config/zen, or ~/.zen where an older
+    # install made that directory first.
+    local root path linked=0
+    for root in "$HOME/.config/zen" "$HOME/.zen"; do
+        [[ -f "$root/profiles.ini" ]] || continue
+        while IFS= read -r path; do
+            [[ -d "$root/$path" ]] || continue
+            mkdir -p "$root/$path/chrome" || return 1
+            ln -sfT "$theme_dir/userChrome.css" "$root/$path/chrome/userChrome.css" || return 1
+            ln -sfT "$theme_dir/theme" "$root/$path/chrome/theme" || return 1
+            ln -sfT "$BLUEFIN_DIR/zen/user.js" "$root/$path/user.js" || return 1
+            linked=$((linked + 1))
+        done < <(sed -n 's/^Path=//p' "$root/profiles.ini")
+    done
+    if [[ $linked -eq 0 ]]; then
+        echo "Zen has no profile yet: launch it once, then rerun bootstrap.sh setup for the theme"
+    else
+        echo "Adwaita theme linked into $linked Zen profile(s); restart Zen to load it"
+    fi
 }
 
 # Prints a --schemadir option for a schema that ships inside a GNOME Shell
@@ -489,17 +528,18 @@ SELinux (brief: skipping this is a documented cause of broken logins):
 
 Browsers:
   - chrome://policy in Chromium shows the managed policies applied (Kagi
-    search and homepage, no Google telemetry, built-in password manager off).
-  - Geoff's own Chromium profile carries the Proton Pass extension
-    (ghmbeldphafepmbegfdlkpapadhbakde) and never Claude's; Claude's `Default`
-    profile carries only Claude's extension. Install each by hand: policy is
-    browser-wide and
-    cannot split them.
+    search and homepage, no Google telemetry, built-in password manager off,
+    no default-browser prompt).
+  - Chromium has one profile, `Default`, for development work. It carries
+    only the Claude extension, installed by hand: policy is browser-wide and
+    would reach every test browser too. Proton Pass and Floccus are in Zen.
   - `flatpak list | grep -i firefox` returns nothing: the
     preinstalled Flatpak builds are gone and the layered Chromium is what runs.
   - `xdg-settings get default-web-browser` prints zen.desktop.
   - about:policies in Zen lists the policies from bluefin/zen/policies.json
     as active, and Proton Pass and Floccus appear in about:addons.
+  - Zen's sidebar is Adwaita gray, not near-black. If it is near-black, Zen
+    had no profile when setup ran: rerun `bootstrap.sh setup`, restart Zen.
 
 Hylki (desktop mail client) and GNOME Online Accounts:
   - `flatpak list | grep -i thunderbird` returns nothing.
