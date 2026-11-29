@@ -1,5 +1,5 @@
 // Prefs the Adwaita theme needs (ClixTW/zen-gnome-theme, linked in by
-// bootstrap.sh setup_zen). policies.json cannot carry them: its Preferences
+// bootstrap.sh setup_zen_theme). policies.json cannot carry them: its Preferences
 // policy accepts no zen. or svg. pref. Zen reapplies this file at every start.
 
 // Loads <profile>/chrome/userChrome.css, which is the theme.
