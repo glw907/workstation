@@ -6,7 +6,7 @@ Every repo carries the files below. Each one is sized by the repo, so a small re
 | --- | --- |
 | `CLAUDE.md` | Only what an agent can't learn from the code: the gate, the stack rules, the safety rails, and pointers to the repo skill and to `docs/decisions/`. Under 200 lines, with no overview or history. |
 | `README.md` | What the repo is and how a person runs it. |
-| `BACKLOG.md` | Work found and not yet built, logged through `standards:log-issue`. |
+| `BACKLOG.md` | Work found and not yet built, logged through `standards:log-issue`. A repo whose work spans several specs keeps one ordered list of milestones at its top, the memory a fresh session lacks (Beck, <https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes>). |
 | The gate | The one script a task runs before its pull request is ready, named in the repo's pass skill. |
 | `docs/STATUS.md` | The repo's state now, kept as "Records" in `SKILL.md` says. |
 | `docs/decisions/` | One decision record per binding decision. The folder appears with its first record. |
@@ -23,6 +23,11 @@ A record follows Nygard's format: a title, `## Status`, `## Context`, `## Decisi
 accepted record binds every change, a proposed one is context, and a superseded one is history. A change of mind
 is a new record that supersedes the old one, which is never edited. A record holds a decision and its reason,
 never a copy of the code.
+
+A record names the options, the plainest among them, the pick, its cost to hold and to undo, and the evidence
+that it works or the task that will show it, in at most 200 words. A record without the plainest option or the
+cost to hold can't show why the pick beat doing nothing new (Zimmermann,
+<https://ozimmer.ch/practices/2023/12/01/ADDefinitionOfReady.html>).
 
 ## Rules a tool can check
 

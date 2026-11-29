@@ -33,7 +33,9 @@ a done item or a label rests on it. A fresh reader's finding is fixed where it l
 account of the read. Before the fresh reader sees the spec, the author cuts each sentence a builder would not miss.
 
 - The intent in Geoff's words, with goals, non-goals, and what would make the work a failure.
-- The approaches considered, what each trades off, and the pick.
+- The approaches considered, what each trades off, and the pick. The approaches include the plainest
+  conventional one, and any other pick names the stated requirement that needs it (McKinley,
+  <https://mcfunley.com/choose-boring-technology>).
 - What happens when it goes wrong, and the number for each limit.
 - The published practice and vendor docs it draws on, with a label on each mechanism. Each label rests on a
   quoted source or on a probe and its output. Nothing says "expected".
@@ -67,8 +69,10 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   <https://henricodolfing.com/2018/04/start-your-project-with-walking-skeleton.html>). Among tasks free to go
   next, the one resting on the least-proven assumption goes first.
 
-  A decision that binds later work becomes a record in the repo's `docs/decisions/`
-  (<https://adr.github.io>), written in the task that first builds on it. When a feature task must change code
+  The author screens the spec's choices by `planning-a-system.md`, and each one that passes is a proposed
+  record. Approval accepts it, and the first task writes it to the repo's `docs/decisions/`
+  (<https://adr.github.io>) as `Accepted`, before the code that builds on it. A spec that adds a second way of
+  doing a job has a task that retires the first. When a feature task must change code
   under a check's exclusion, the spec puts a task that changes no behavior right before it. That task
   restructures the code and removes the exclusion, and the feature task builds on it (Fowler's preparatory
   refactoring, <https://martinfowler.com/articles/preparatory-refactoring-example.html>).
@@ -111,8 +115,10 @@ clause is twice those minutes.
 A spec's start conditions are tested against the day's live sessions. A spec that changes another repo's work
 names the sessions working there and reads that repo's STATUS on the day it is approved.
 
-One fresh reader with no context checks the spec before Geoff sees it. Its questions are sorted into three
-piles: answered already, minor calls Claude makes and marks, and questions only Geoff can answer.
+The author reads the repo's accepted decision records and its milestone list before writing. One fresh reader
+with no context checks the spec before Geoff sees it, and its brief names both. A new system's spec gets the two
+readers of `planning-a-system.md` first. The fresh reader's questions are sorted into three piles: answered
+already, minor calls Claude makes and marks, and questions only Geoff can answer.
 
 A finding that changes what Geoff approved goes to him as one batched question at his sitting. A change of scope
 is a new spec that he approves.
