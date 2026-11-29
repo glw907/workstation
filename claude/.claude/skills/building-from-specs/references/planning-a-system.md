@@ -28,7 +28,7 @@ draft, one with each brief below. Neither sees the other's answer, because the r
 the ones a single reader misses (Brown, <https://riskstorming.com/>). Copy the draft into an empty scratch folder
 and put its path in place of `<design file>`. The author looks hardest at what only one reader named.
 
-At most 10 choices pass. When more do, the 10 costliest to undo stay, and the rest are listed as screened out.
+At most 10 choices pass: when more do, the 10 costliest to undo stay and the rest are listed as screened out.
 When the readers disagree on a choice, its record carries both views.
 
 Each brief asks where the design is heavier than its purpose needs. Geoff sees both of those paragraphs beside
