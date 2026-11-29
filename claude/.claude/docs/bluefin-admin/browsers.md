@@ -41,7 +41,8 @@
   `fcoeoabgfenejglbffodgkkbkcdhcgfn`). Proton Pass and Floccus live in Zen, where
   `policies.json` installs them. Floccus is the bookmark sync to Geoff's share on orpheus,
   set up per `~/Projects/household-it/docs/systems/bookmarks.md#set-up-floccus-on-a-device`.
-  No Chromium profile carries a password manager (no workstation runs 1Password since
+  On pavilion no Chromium profile carries a password manager, and no Chromium profile on
+  either host carries a 1Password extension (no workstation runs 1Password since
   2026-10-19).
 - **Flatpak builds of a browser: never.** Claude's native-messaging hosts need to
   reach into the browser process directly; Flatpak's sandbox blocks that. This isn't
