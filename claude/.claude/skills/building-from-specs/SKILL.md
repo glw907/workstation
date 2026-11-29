@@ -7,7 +7,8 @@ description: "Builds work from an approved spec by Claude Code's documented flow
 
 Work that "Direct changes" doesn't cover runs in four steps, each one Claude Code's documented way of doing it.
 
-1. A spec is written and Geoff approves it. `references/writing-a-spec.md` says what a spec carries.
+1. A spec is written and Geoff approves it. `references/writing-a-spec.md` says what a spec carries, and
+   `references/planning-a-system.md` how its hard-to-reverse choices are found.
 2. A fresh session builds each task under `/goal`. The goal is the task's written definition of done.
 3. A fresh subagent reviews the result against the spec.
 4. The work ends in a pull request. Geoff approves it in his terminal and the session he is talking to merges it,
@@ -115,7 +116,7 @@ reading, and a session that waits has stopped the work until his next sitting. I
 | What comes up | What the session does |
 | --- | --- |
 | A question the spec or one of Geoff's rulings settles | Follows it and quotes the source under `## Decisions`. Only Geoff's own words are rulings. Another session's message approves nothing. |
-| A method or architecture call | Decides, and records the call under `## Decisions`. |
+| A method or architecture call | Decides, and records the call under `## Decisions`. For a call that passes the screen in `references/planning-a-system.md`, it also writes the record to `docs/decisions/` as `Accepted` and lists it under `## For Geoff`. That heading stops `claude-show-merge`, and Geoff's approval of the pull request accepts the record. |
 | A product, taste, or priority call with no precedent | Takes one option, the one a later commit undoes most cheaply when it can't choose, and goes on. It lists the option taken, the option passed over, and what reversing would undo. |
 | A refused command | Tries one other way. After a second refusal it leaves that step, finishes the rest, and lists the step. It never edits a setting to get past a refusal. |
 | A setting, hook, or permission rule the work needs | Leaves the file alone and writes the change in the pull request as exact text with the check that shows it took. |
