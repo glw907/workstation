@@ -15,11 +15,13 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Open steps
 
-- **Process refinement.** Geoff approved the plan to refine `building-from-specs` on 2026-11-28. Its four tasks
-  launch from this checkout next. The state and the launch prompt are in
-  `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
-- **Open pull requests.** Four wait for Geoff: 85 (manifests), 86 (tail guard), 131 (Survey as the house
-  style), and 261 (Zen as the daily browser).
+- **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
+  the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
+- **Open pull requests.** Three wait for Geoff: 85 (manifests), 86 (tail guard), and 131 (Survey as the house
+  style).
+- **Zen and Chromium.** Pavilion's Zen theme and one-profile Chromium are on `main` (pull request 290). Left: the
+  laptop's carry-over (`bluefin/SECOND-WORKSTATION.md`, its Zen entry, and BACKLOG #109), and on pavilion two
+  steps for Geoff: Floccus in Zen, and the Claude extension in Chromium's `Default` profile.
 - **Google Sheets check.** `gws drive files list` should still answer without a new sign-in; if it
   asks, move the `gws-personal` consent screen back to Testing (the 2026-11-05 check is open;
   `docs/plans/2026-10-29-google-sheets-tooling-plan.md`).
