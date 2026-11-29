@@ -28,7 +28,7 @@ Zen Browser, on both hosts, is a second exception. It installs from the upstream
 into `~/.local/zen` (`bootstrap.sh`, `setup_zen`) and updates itself. The Flatpak is out <!-- host-ok -->
 because `browsers.md` bans Flatpak browsers, and the tarball gives `policies.json` a
 writable home. Like kitty, it has no manifest line and no `check-drift` leg;
-`setup_zen` is the record.
+`setup_zen` is the record, and it pins the Adwaita theme's commit too (`browsers.md`).
 
 Homebrew has no Chromium formula/cask on Linux — confirmed dead end, do not
 retry `brew install chromium` or similar.
