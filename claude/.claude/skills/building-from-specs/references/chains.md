@@ -25,7 +25,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    Exit 0 is merged, so run `SKILL.md` "Merging" steps 4 and 5 and the repo pass skill's "After a merge", on exit 0 only.
    Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
    tick tries once more. Exit 3 is a wait, and the next tick tries again.
-5. A task with no session launches at once with no parent, or once its parent has merged. Run the checks of
+5. A task with no session launches at once with no parent, or once its parent has merged. Its parent comes from its
+   `Parent:` line in the spec on the default branch, or from the inline parent text of a spec approved before that
+   line existed, and never from STATUS, whose task lists read like a serial order. Run the checks of
    `SKILL.md` "Launching a task", then read `claude -p "/usage" --model haiku < /dev/null`. `Current week (all models)`, and
    `Current week (Fable)` for a Fable task, must be under 85 percent or the start prompt's ceiling, and an
    unreadable one counts as over. Launch with the unchanged launch line.

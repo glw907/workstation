@@ -96,16 +96,16 @@ rides a feature task. It goes to the backlog through `standards:log-issue`. `ref
 
 ## Chains
 
-A spec names, for each task, the task it builds on, and only when the task needs that work. A child launches from
-the default branch once its parent has merged. A task that builds on nothing launches at the first tick, and two
-children of one parent run side by side.
+Each task's `Parent:` line names the task whose work it needs, or none. A child launches from the default branch
+once its parent has merged. A task with no parent launches at the first tick, and two children of one parent run
+side by side.
 
 Geoff starts a chain in the session he talks to, on Sonnet at medium, from the repo's main checkout, in auto mode
 without the launch line's `--settings` (this session is the one that merges). It runs the launch checks and the
 usage read while he is there, then arms `/loop 15m Run one chain tick for <spec path>, by building-from-specs
-"Chains".` The STATUS launch prompt names his session and quotes that `/loop` line, never a separately launched
-session. A start prompt may name a usage ceiling other than 85 percent. Each tick runs the steps of
-`references/chains.md` "A tick" in order, then ends its turn. That file also holds "A parent sent back or
+"Chains".` The STATUS launch prompt names his session, never a separately launched one, quotes that `/loop`
+line, and lists no task order. A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
+steps of `references/chains.md` "A tick" in order, then ends its turn. That file also holds "A parent sent back or
 rejected" and "A restart, a dead session, or a pause".
 
 ## In place of a question
