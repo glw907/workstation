@@ -22,7 +22,7 @@ the spec; trust it. Check `docs/internal/consultations/` for briefs with unrecor
 
 ## Gates
 
-**Gate**: `cairn-run-gate 'npm run lane:fast -- --range <base>..HEAD'` from the task's worktree
+**Gate**: `cairn-run-gate 'npm run lane:fast -- --range <base>..HEAD && check-backlog'` from the task's worktree
 root, after each commit. The committed fast lane is the one gate form, and its first line carries no
 lane prefix, so the wrapper runs it on the heavy lane. The wrapper outlasts the shell tool's ten-minute
 cap and writes the records `task-report` reads. It exits 75 when the run isn't done: re-issue the same

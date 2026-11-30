@@ -8,7 +8,7 @@ set -uo pipefail
 # Usage: scripts/check.sh [--changed] [--plan] [--leg NAME]...
 #
 #   --changed  run only the legs the working tree's changes touch, plus the legs that
-#              always run (gitleaks, retired names, claude refs, tooling-sync lint)
+#              always run (gitleaks, retired names, claude refs, tooling-sync lint, backlog)
 #   --plan     print the legs that would run, one per line, and run none
 #   --leg      run only the named leg (repeatable); an unknown name exits 2
 #
@@ -126,6 +126,12 @@ check_no_old_names() {
     fi
 }
 
+check_backlog() {
+    # The backlog's sections, placements, and ids, held by the standards plugin's check-backlog.
+    # CI has no plugin, so the leg skips where the script is off PATH.
+    if command -v check-backlog >/dev/null; then check-backlog; else echo 'check-backlog: not on PATH, skipped'; fi
+}
+
 # Shared claim fragments.
 SKILLS='^(\.claude/skills/|claude/\.claude/skills/)'
 GUIDED='^(\.claude/skills/|claude/\.claude/(skills|agents)/|claude/\.claude/(settings\.json|CLAUDE\.md)$)'
@@ -212,6 +218,7 @@ legs() {
         "claude-tooling-sync lint" bin/.local/bin/claude-tooling-sync lint --root .
     run check-lanes '^tests/check-lanes\.test\.sh$' \
         "check.sh lanes and gate.sh flags" bash tests/check-lanes.test.sh
+    run backlog '+^BACKLOG(-ARCHIVE)?\.md$' "check-backlog over the backlog files" check_backlog
     run gitleaks '+-' "gitleaks working-tree scan" gitleaks dir . --no-banner --redact
 }
 

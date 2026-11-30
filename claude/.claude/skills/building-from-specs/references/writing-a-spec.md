@@ -86,8 +86,10 @@ A spec that adds a project, a service, or running infrastructure names where it 
 Cloudflare against the Hetzner servers orpheus and ward: what fails together, what the host already carries,
 cost, and how backup and restore cover it. It never defaults to the host at hand (Geoff, 2026-10-22).
 
-Every spec runs the `standards:backlog-sweep` scoped sweep, never a due full sweep. The spec lists the verdicts,
-and approving the spec approves those backlog edits (Geoff, 2026-10-27 and 2026-10-25).
+A spec names the backlog milestone it closes. It runs the `standards:backlog-sweep` scoped sweep, which reads that
+milestone's section and each On touch item whose path the spec's files match. The spec lists the verdicts, and
+approving the spec approves those backlog edits (Geoff, 2026-10-27 and 2026-10-25). A full sweep never runs inside
+a spec. When `check-backlog --due` prints an item, the spec carries one line telling Geoff a full sweep is due.
 
 A test never cuts a release candidate (Geoff, 2026-11-09). A run that needs a published build publishes a
 snapshot: a `dev` prerelease under a test dist-tag, with no GitHub release, rc tag, or changelog heading
