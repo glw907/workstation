@@ -137,6 +137,11 @@ Stops: `check-backlog`, Geoff's merge. Every other task waits on it. After it, `
 `adopt-dubplate`, `adopt-household-it`, `adopt-poplar`, `adopt-survey`, and `adopt-cairn-themes` are
 Ask, and one answer can merge them all. Nothing waits on them. The three site adoptions are Show.
 
+Each task runs from its repo's main checkout. `check-backlog` runs in `~/Projects/standards`,
+`process` in `~/.dotfiles` (`glw907/workstation`), and each `adopt-<repo>` in `~/Projects/<repo>`
+(`glw907/<repo>`). household-it is private and its Actions never start, so its local gate,
+`bash scripts/check.sh < /dev/null` on the branch's last commit, stands in for CI.
+
 ### Task 1: the check and the two skills
 
 Name: check-backlog
