@@ -24,6 +24,19 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#131** A chain's merge rule fails a repo whose CI cannot pass or does not exist `#improvement` `#workstation` *(2026-11-30)*
+  `building-from-specs` "Merging" step 2 needs `gh pr checks` to exit 0, and `no checks reported` passes only in `glw907/workstation`. In the backlog chain, survey and cairn-themes have no workflow, cairn-pub's runs on push only, household-it's `vale` leg fails on a download and main there has been red since 2026-11-24, aksailingclub-org's visual suite was already red, and ecxc-ski's Actions fail on billing. Survey and cairn-themes merged only on Geoff's waiver. "Launching a task" asks whether CI can run, never whether it passes on the default branch today. Found in the backlog chain, spec `docs/specs/2026-11-30-backlog-process-design.md`.
+  Placement: unplaced.
+- [ ] **#132** A task launched from origin misses a local-only commit in the main checkout `#bug` `#workstation` *(2026-11-30)*
+  `worktree.baseRef` set to `fresh` branches from the remote, so a main checkout one commit ahead of origin (poplar d71cde3a, aksailingclub-org 9f25dc6, ecxc-ski) loses that commit. The aksailingclub-org task rebased onto local main and pushed the unrelated commit in its PR, and poplar's merged adoption now conflicts with its unpushed #79. The launch checks in `building-from-specs` should name `git status -sb` ahead counts, and the launch line or goal should say what a task does with such a commit. Found in the backlog chain.
+  Placement: unplaced.
+- [ ] **#133** A finished task session reads `blocked` and keeps its worktree locked `#bug` `#workstation` *(2026-11-30)*
+  `claude agents` reports `blocked` for a task whose pull request is ready, so a tick cannot tell finished from stuck without reading the PR. Chains step 3 reads only `done`. After a merge, `git worktree remove` fails on the lock (Merging step 5); what works is `claude stop <id>` then `claude rm <id>` on a clean worktree with nothing beyond origin/main. Neither is in `building-from-specs` yet. Reported by the dotfiles-bf session; found in the backlog chain.
+  Placement: unplaced.
+- [ ] **#134** A chain tick stops an over-clause session only when the tick remembers to compute its age `#bug` `#workstation` *(2026-11-30)*
+  `adopt-cairn-pub` ran 59 minutes against a 20-minute clause. `references/chains.md` "A tick" step 6 already says to stop a `working` task past its clause, but nothing prints the age, so the tick missed it until tick 6. A tick should list each working row's minutes against its clause as part of step 2. Found in the backlog chain.
+  Placement: unplaced.
+
 - [ ] **#39** Add the kill-only-your-PIDs rule to the read-only agents in glw907/standards `#bug` `#workstation` `#initiative:docs-system` *(2026-10-25)* *(swept 2026-11-11)*
   On 2026-10-25 a `plan-reviewer` probing a `pgrep` pattern cleaned up its fake processes with `pkill -f 'drafter page'` and killed batch 5's live drafting run, which resumed. Add a line to each read-only agent body: a probe kills only PIDs it started, never by pattern. `plan-reviewer`, `diff-reviewer`, and the rest moved to the standards plugin (glw907/standards), so add it there; `cairn-register-editor` and `prose-voice-reviewer` in `claude/.claude/agents/` need it too.
   Record: ~/Projects/initiatives/docs-system/research/2026-10-25-drafter-batch-4-friction-plan-review-mechanics.md (incident note)
