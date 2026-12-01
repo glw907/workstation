@@ -1,6 +1,7 @@
 # Every backlog is sorted by when work happens, and a gate check keeps it that way
 
-Status: approved by Geoff, 2026-11-30, with a full sweep after each adoption.
+Status: approved by Geoff, 2026-11-30, with a full sweep after each adoption. Tasks 1, 2, and 6 to 10
+merged by 2026-12-01. Tasks 3 to 5, the site adoptions, are deferred (Geoff, 2026-12-01).
 
 The evidence is in `../research/2026-11-30-backlog-process.md`. The brief from `cairn-cms-43` is
 `../research/2026-11-30-backlog-process-brief.md`.
