@@ -6,7 +6,8 @@ Every repo carries the files below. Each one is sized by the repo, so a small re
 | --- | --- |
 | `CLAUDE.md` | Only what an agent can't learn from the code: the gate, the stack rules, the safety rails, and pointers to the repo skill and to `docs/decisions/`. Under 200 lines, with no overview or history. |
 | `README.md` | What the repo is and how a person runs it. |
-| `BACKLOG.md` | Work found and not yet built, logged through `standards:log-issue`. A repo whose work spans several specs keeps one ordered list of milestones at its top, the memory a fresh session lacks (Beck, <https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes>). |
+| `BACKLOG.md` | Work found and not yet built, logged through `standards:log-issue` and grouped by when it happens, in five sections: `## Now`, `## Milestones`, `## On touch`, `## Unplaced`, and `## Won't do`. `## Milestones` opens with one ordered list of milestones, the memory a fresh session lacks (Beck, <https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes>), and holds one `###` for each. Every open item ends with one `Placement:` line that matches its section. cairn-cms carries the worked example. |
+| `BACKLOG-ARCHIVE.md` | Closed items, newest first. A closed item moves here from `BACKLOG.md`, and the file's presence marks a repo that has adopted the five sections. |
 | The gate | The one script a task runs before its pull request is ready, named in the repo's pass skill. |
 | `docs/STATUS.md` | The repo's state now, kept as "Records" in `SKILL.md` says. |
 | `docs/decisions/` | One decision record per binding decision. The folder appears with its first record. |
@@ -32,6 +33,11 @@ cost to hold can't show why the pick beat doing nothing new (Zimmermann,
 ## Rules a tool can check
 
 A rule a tool can check becomes a gate check, and its prose goes from every file that held it.
+
+Every gate carries a `check-backlog` leg, from the standards plugin, which holds the backlog's sections,
+placements, and ids. A gate string in a skill calls it bare. A script that CI runs uses the skip form, since CI
+lacks the plugin:
+`if command -v check-backlog >/dev/null; then check-backlog; else echo 'check-backlog: not on PATH, skipped'; fi`.
 
 A check adopted on existing code lists each finding it raises as a named exclusion, one per finding and never a
 path-wide one, and the list only shrinks. An excluded finding with a score, such as a function's complexity,

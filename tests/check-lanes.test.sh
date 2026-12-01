@@ -18,7 +18,7 @@ plan() {
 
 all=$(bash scripts/check.sh --plan)
 all_n=$(printf '%s\n' "$all" | wc -l)
-always='gitleaks retired-names claude-refs tooling-sync-lint'
+always='gitleaks retired-names claude-refs tooling-sync-lint backlog'
 
 # A doc change selects fewer legs than the list and includes the always-run legs.
 doc=$(plan claude/.claude/docs/bluefin-admin.md)
