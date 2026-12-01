@@ -1,6 +1,6 @@
 {
-  "reviewed": "2026-11-09",
-  "claude_code_version": "2.1.319",
+  "reviewed": "2026-12-01",
+  "claude_code_version": "2.1.333",
   "models": {
     "fable": "claude-fable-5-2",
     "opus": "claude-opus-5-5",
@@ -10,39 +10,39 @@
   "pages": {
     "models-overview": {
       "url": "https://platform.claude.com/docs/en/about-claude/models/overview",
-      "sha256": "a6b6ea43f997802dc8b34aeaaaade72592cb872b8acb692f7a15240c06a3d85f"
+      "sha256": "c4005cd86b6321bfa11ca7fecd6d969692efd30dacde398894dc6fa5848161ea"
     },
     "pricing": {
       "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "sha256": "4fe2b894c1ec51f87e10428bb630886489c6a668fb674bc607a2c36a6834aabb"
+      "sha256": "07b5df43b34efa361864324ca5366778060bd6eff36bb5540f3eb33ee856d566"
     },
     "deprecations": {
       "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-      "sha256": "a04f5853f198f546cbf1927059fc701c3ea82aacf709a9a66f3bf37855045b03"
+      "sha256": "c234c0e47c52dfa54d54fc6f467be3949ad61a43ab404ae98630d48787c594cb"
     },
     "changelog": {
       "url": "https://code.claude.com/docs/en/changelog",
-      "sha256": "ec19d4b5c059d33f730995355a02b6e18ccd2cf4abcce0e77d875f8c5ed988ad"
+      "sha256": "07c0cba1f2a344f0442f7b3b930347634b014fc6b7ee3c2b9ca125bac602efe6"
     },
     "features-overview": {
       "url": "https://code.claude.com/docs/en/features-overview",
-      "sha256": "41ddb642f22cb4ae27db36bce20c87ff4145380450c410948d01efd77918fa5d"
+      "sha256": "d7608d5adefaf75bc4c6479a18d883bb45d4aafb68b6a320f565ef0dfb8d7346"
     },
     "memory": {
       "url": "https://code.claude.com/docs/en/memory",
-      "sha256": "f19bb5aa909fe5588d523cf302a0e15ed5950ca689fbb73bd932c315ec764a49"
+      "sha256": "94d4ed02f1998e6e0b63e707e37b488cf58d93ac07eae448e1e5a0b6a638b4c4"
     },
     "skills": {
       "url": "https://code.claude.com/docs/en/skills",
-      "sha256": "d2a5d07c0d1cef1d1edcf30f38f6b2712ff70ac050e3d50601cd3dadb42f9097"
+      "sha256": "516846af95e5504d006f43221569a0697a18cd4b27c86402327c175554801891"
     },
     "best-practices": {
       "url": "https://code.claude.com/docs/en/best-practices",
-      "sha256": "fd4ff73e26f2d0f0a80ac0ca77b60760b4ae2c9d0d282070fa6e406804f98ddc"
+      "sha256": "75d3f1ba978742e7899e4601592d0da6f7807333f2d771ae99b758a1e6c4dbdd"
     },
     "goal": {
       "url": "https://code.claude.com/docs/en/goal",
-      "sha256": "752950e95deef8812deeca3461208948591b5e982a6402b88eadf3bd6fc98456"
+      "sha256": "f7cc7ef21e6f21a967b46f6ca8f5203ae4b52e87dd96509fddc41a919fc42030"
     },
     "agent-skills-best-practices": {
       "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
@@ -50,7 +50,7 @@
     },
     "prompting-opus-5-5": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5",
-      "sha256": "0203e04ee828c0ad41c99a814aeaf45f2e2e76ffec7a88da7b724a86ba01d9ea"
+      "sha256": "6171e5c0ada4178cf93c40470f7371df9e7380e8b6514b9fb34e183c914c784a"
     },
     "prompting-opus-5": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5",
@@ -58,56 +58,60 @@
     },
     "prompting-sonnet-5-5": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5",
-      "sha256": "cba13dfa2b9852ea8d9a07c562592e149b0bb75e22551033b03c84528bca5e65"
+      "sha256": "c3197181ae54c77e0333cb6965b916cdb27a23efcf2469d25fae93f0ff3d65e0"
     },
     "opus-5-5-migration": {
       "url": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
-      "sha256": "6a1bff4d8f06ec1304752324f7d4469665f73fe179254daf7e45e0c1764cc5ed"
+      "sha256": "1a642a7cbf1b1b581d6d6d81af71553d46309f4c19fecd25c26db72271817bd5"
     },
     "effort": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
-      "sha256": "87c3900847cb21bd1b44f466831fd97a9d19f689e65400da4157b6302a4ee55f"
+      "sha256": "97b187fef4549c13ccfe79465e9d70bd0f1820c6107a0bb4dabca4521fea1b5a"
     },
     "model-config": {
       "url": "https://code.claude.com/docs/en/model-config",
-      "sha256": "c6446dc7662677f023f86607ba9fc009f420bace3e9c9cb18b0a110f2aa9a379"
+      "sha256": "c3aabe3cf9323b1abc9cf7f742e76351b0ddd4a27496bd7694a7122568df6a2a"
     },
     "sub-agents": {
       "url": "https://code.claude.com/docs/en/sub-agents",
-      "sha256": "0fc7d550f8580d12fefae642c4c74b84889817cb3c9f41501c38093016448532"
+      "sha256": "61643ff25371c2fc37c8445a34226e2b4a47cbb3065b5496f61c6752ba7a60ca"
     },
     "env-vars": {
       "url": "https://code.claude.com/docs/en/env-vars",
-      "sha256": "c6af9335007280dfe50572702d0025e0d4bb8dc28554f607cb739614b7b5c096"
+      "sha256": "f93e8a3abd3cbd5c535fafc8c9e04f9dd9d43b6e138cc0b8c6beedd709a0f573"
     },
     "hooks": {
       "url": "https://code.claude.com/docs/en/hooks",
-      "sha256": "8e4d5d8c03b5a4cd0e6fe15cc8d71d782a5acc29cf738c584337d024ff1e4ca1"
+      "sha256": "5ea319c1f0e79b08db031ba69e629720125d5378a7c318d855015633b4b76ca0"
     },
     "fable-5-2-overview": {
       "url": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
-      "sha256": "ffc55e1cf381b571ce8868388ff8fe223437edee54f9ed910df26b47d0764e92"
+      "sha256": "4786688504a7c7ca7b8af108954734b5cabc09d3f4fb10234b82f199068502b8"
     },
     "fable-5-2-whats-new": {
       "url": "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2",
-      "sha256": "8c42cb814b8231528b3684711fe30d30f0855cc388b7f57a3f63f762839f0098"
+      "sha256": "dfecabf91142e40ed8ef4e8abf01c4a93d92f98798e19dade95643ec27f56cd0"
     },
     "fable-5-2-migration": {
       "url": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide",
-      "sha256": "7cb7cd45c09f1d728e65406a6f3cf7a6ef5b5676f4c7e4458365765667f974ff"
+      "sha256": "098990db0a8760d184eeeef2adebb6dbb430969ccb1f5da60804df5b877c478e"
     },
     "prompting-fable-5-2": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2",
-      "sha256": "6e2ad08df7e9468048a4a57b63a6c154fe9f82d46e292aec944cefbfa3b22a84"
+      "sha256": "c20db12661c1cea8594aaf29a20dc2ad460437200f6ffbbbf8d3086b9c724c5d"
     },
     "advisor": {
       "url": "https://code.claude.com/docs/en/advisor",
-      "sha256": "372783706a7a700ac52a80ef267561e6a57fee2f7c905cc4132a1255a69c033a"
+      "sha256": "3dabbf3a2f501bd6bedd90f23db51104dabe28a5c3376f784a10ea7b328399e6"
     },
     "fable-on-plan": {
       "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan",
       "sha256": "dcf51dd57d0c00a2e75daa00c5cb95c9020edc1729ceb853a00662739de2612b"
+    },
+    "settings-reference": {
+      "url": "https://code.claude.com/docs/en/settings-reference",
+      "sha256": "efbc3c301662b85388f5d8cc6893d1d263645102b7d63994428a8b0e4593306e"
     }
   },
-  "note": "2026-11-09 off-cycle run for the Fable 5.2 release. It graded the model, pricing, deprecation, effort, model-config, advisor, and Fable 5.2 pages only. The changelog and the other Claude Code pages keep their 2026-11-01 digests so the December run regrades them."
+  "note": "2026-12-01 monthly run. Every page was fetched; each hash is the sha256 of the page's .md variant. The models overview URL now redirects to /docs/en/models/overview. settings-reference is new this month."
 }
