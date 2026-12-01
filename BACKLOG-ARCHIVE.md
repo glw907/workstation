@@ -2,6 +2,12 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#1** Fix the 22 pytest failures that read Homebrew Python 3.15 paths on pavilion `#improvement` `#workstation` *(2026-10-14 → 2026-11-30)* *(swept 2026-11-30)*
+  **Check the pavilion gate baseline on Homebrew Python 3.15** (Geoff, 2026-10-13, triage of PR #49): the gate's baseline on pavilion has 22 pytest failures that read Homebrew's Python 3.15 paths (a `runner` pass). The ratchet lines went with the ratchet (workstation#225), and the Thunderbird items left with PR #93.
+  Done: PR #53 fixed these 22 failures under Python 3.15 (`18575068`; `tests/test_check_claude_refs.py:28-30`).
+- [x] **#17** Devcontainers `#improvement` `#workstation` *(2026-10-14 → 2026-11-30)* *(swept 2026-11-30)*
+  **Devcontainers** for the SvelteKit/Cloudflare site repos: logged per repo (907-life #2, ecxc-ski #39, xcathletes-org #4, the ASC STATUS chore), built as each repo matures. Research: `bluefin/devenv-research.md`.
+  Done: duplicate of 907-life #2 and ecxc-ski #39.
 - [x] **#93** Move the due full sweep out of the design in `standards:backlog-sweep` (glw907/standards) `#improvement` `#workstation` *(2026-11-14 → 2026-11-30)* *(swept 2026-11-28)*
   In `glw907/standards`, the sweep skill's "The two sweeps" says a full sweep runs beside a design's scoped sweep. Reword it so a due full sweep runs as a separate session and document, in the words of the spec-based process.
   Done: task `check-backlog` of `docs/specs/2026-11-30-backlog-process-design.md` has `standards:backlog-sweep` run a due full sweep as a separate session, never beside a scoped sweep (glw907/standards pull request 32).
