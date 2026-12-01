@@ -223,6 +223,15 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#135** `claude-show-merge` reads task metadata outside code fences only and its error never says so `#bug` `#workstation` *(2026-12-01)*
+  A spec whose `Name:`, `Tier:` and `Files:` lines sat inside fenced blocks failed `claude-show-merge` with an error that never named the fence, so the chain blocked at launch. The error should say the lines were found only inside a fence. Found in the cairn-cms delete chain; see `docs/internal/plans/2026-11-30-cleanup-delete-spec.md` "Planning misses" in cairn-cms.
+  Placement: unplaced.
+- [ ] **#136** A finished task's leftover language server keeps `claude-worktree-busy` busy and blocks `git pull --ff-only` `#bug` `#workstation` *(2026-12-01)*
+  After a task session in the cairn-cms delete chain ended, its language server kept `claude-worktree-busy` busy on the main checkout, so the pull in Merging step 4 refused to run. The busy report should name the process, or the session's end should reap it. Found in the cairn-cms delete chain, reported by the cairn-cms-0d session.
+  Placement: unplaced.
+- [ ] **#137** The `building-from-specs` spec check misses five planning faults `#improvement` `#workstation` *(2026-12-01)*
+  Each was found while the cairn-cms delete chain ran (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md` "Planning misses", in cairn-cms; #601 is cairn-cms's issue). (a) Sibling tasks' `Files:` lines are never intersected: `delete-signin` and `delete-engine` shared `packages/cairn-cms-dev/**`, and `delete-tooling` and `delete-exports` shared `scripts/**`. (b) A `Files:` line is not checked against the paths its findings' evidence names: `delete-signin` omitted the fake D1, `src/lib/index.ts` and `src/lib/auth-crypto/index.ts`. (c) A baseline count is set without tracing which findings own the entries: the spec said 98 and it was 96. (d) CI headroom is not checked before a chain launches: cairn-cms's `test` job runs 39 to 45 minutes against a 45-minute cap. (e) A spec approved at `Status: proposed` stops the tick.
+  Placement: unplaced.
 - [ ] **#131** A chain's merge rule fails a repo whose CI cannot pass or does not exist `#improvement` `#workstation` *(2026-11-30)*
   `building-from-specs` "Merging" step 2 needs `gh pr checks` to exit 0, and `no checks reported` passes only in `glw907/workstation`. In the backlog chain, survey and cairn-themes have no workflow, cairn-pub's runs on push only, household-it's `vale` leg fails on a download and main there has been red since 2026-11-24, aksailingclub-org's visual suite was already red, and ecxc-ski's Actions fail on billing. Survey and cairn-themes merged only on Geoff's waiver. "Launching a task" asks whether CI can run, never whether it passes on the default branch today. Found in the backlog chain, spec `docs/specs/2026-11-30-backlog-process-design.md`.
   Placement: unplaced.
