@@ -12,6 +12,9 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#138** `claude-worktree-busy` counts a dead session's leftover row, so the main checkout reads busy `#bug` `#workstation` *(2026-12-02)*
+  Session `2b48402d` (`backlog-chain`) has no process, and its `~/.claude/jobs/2b48402d/state.json` says `done`. `claude agents --json` still lists it as `working` with its cwd at `~/.dotfiles`, and `claude stop 2b48402d` prints "stopped" without changing the row. The session check (`bin/.local/bin/claude-worktree-busy`, the `FINISHED_STATES` test) trusts the row, so `claude-worktree-busy ~/.dotfiles` exits 1 and the pull in Merging step 4 refuses to run after every merge on pavilion. The row appeared after the background daemon restarted on Claude Code 2.1.334; that cause is unconfirmed. The check should skip a row with no live pid, or read the session's state file. Until then the row clears only with `claude rm 2b48402d`, which Geoff has not approved. Found while merging pull requests 301 and 302. Sibling of #136.
+  Placement: now.
 - [ ] **#108** Read one week of hook and auto-mode refusals after the core spec landed, due 2026-11-27 `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-11-30)*
   The core spec's settings went live on 2026-11-20 (pull request 255, `claude-tooling-sync apply`). Its "How it lands" asks for one look a week later: read `~/.local/state/claude-denials.jsonl` and every refusal the two new `claude-git-guard` checks made (forced push to `main`, whole-tree staging in a primary checkout), found in the session records, and mark each refusal right or wrong. A check with more wrong refusals than right ones gets an item to narrow or remove it. Left alone, a removed allow rule or grant that sessions still need goes unnoticed.
   Spec: `~/Projects/cc-desk/docs/specs/2026-11-20-core-design.md`, "How it lands" and "When something goes wrong".
@@ -61,6 +64,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#139** `claude-worktree-busy` counts a wait loop whose command line names the path `#bug` `#workstation` *(2026-12-02)*
+  A session that waits for a checkout to go idle with a background loop such as `until claude-worktree-busy ~/.dotfiles; do sleep 60; done` never sees it idle: the loop's shell holds the path in its command line, and the process check counts it. Left alone, a session that waits this way waits forever. The process check should skip the caller's process group, or the script should offer a `--wait` mode. Found while merging pull request 302.
+  Placement: on touch `bin/.local/bin/claude-worktree-busy`.
 - [ ] **#39** Add the kill-only-your-PIDs rule to the read-only agents in glw907/standards `#bug` `#workstation` `#initiative:docs-system` *(2026-10-25)* *(swept 2026-11-30)*
   On 2026-10-25 a `plan-reviewer` probing a `pgrep` pattern cleaned up its fake processes with `pkill -f 'drafter page'` and killed batch 5's live drafting run, which resumed. Add a line to each read-only agent body: a probe kills only PIDs it started, never by pattern. `plan-reviewer`, `diff-reviewer`, and the rest moved to the standards plugin (glw907/standards), so add it there; `cairn-register-editor` and `prose-voice-reviewer` in `claude/.claude/agents/` need it too.
   Record: ~/Projects/initiatives/docs-system/research/2026-10-25-drafter-batch-4-friction-plan-review-mechanics.md (incident note)
