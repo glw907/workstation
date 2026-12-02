@@ -68,13 +68,14 @@ fi
 # Nothing else refreshes the marketplaces, so a plugin would stay at its install version.
 section "Claude Code plugins"
 if claude plugin marketplace update; then
+    before=${#ERRORS[@]}
     plugins=$(claude plugin list --json | jq -r \
         '[.[] | select(.scope == "user" and .enabled and (.id | endswith("@builtin") | not)) | .id] | unique | .[]') \
         || ERRORS+=("plugin list")
     for plugin in $plugins; do
         claude plugin update "$plugin" || ERRORS+=("plugin $plugin")
     done
-    echo -e "${GREEN}✓ plugins checked${NC}"
+    [ "${#ERRORS[@]}" -gt "$before" ] || echo -e "${GREEN}✓ plugins current${NC}"
 else
     echo -e "${RED}✗ marketplace refresh failed${NC}"
     ERRORS+=("plugins")

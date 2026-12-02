@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # workstation-sync.test.sh: prove workstation-sync's repo rules and failure handling,
-# workstation-install's plugin step, workstation-update's tiers, the MEMORY.md union in workstation-syncthing, its pairing
-# calls, and check-drift's work leg, on temporary repos with every outside command stubbed.
+# workstation-install's plugin step, workstation-update's tiers, the MEMORY.md union in
+# workstation-syncthing, its pairing calls, and check-drift's work leg, on temporary repos with
+# every outside command stubbed.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 bin="$(pwd)/bin/.local/bin"
@@ -62,10 +63,9 @@ git clone -q "$origin" "$dot"
 for name in plain dirty branch live dead sub worktree other; do git clone -q "$origin" "$root/$name"; done
 git -C "$root/branch" switch -q -c pass
 touch "$root/dirty/edit" && git -C "$root/dirty" add edit
-echo '[]' >"$tmp/agents.json"
-# The test shell is an ancestor of the sync, so its row stands for the session that started the run.
-printf '[{"status":"busy","cwd":"%s"},{"status":null,"cwd":"%s"},{"status":"idle","cwd":"%s"},{"status":"busy","cwd":"%s"},{"status":"busy","cwd":"%s","pid":%s},{"status":"busy","cwd":"%s","pid":1}]' \
-    "$root/live" "$root/dead" "$root/sub/src" "$root/worktree/.claude/worktrees/x" "$dot" "$$" "$root/other" >"$tmp/agents.json"
+# run() names session "self" as the one that started the sync.
+printf '[{"status":"busy","cwd":"%s"},{"status":null,"cwd":"%s"},{"status":"idle","cwd":"%s"},{"status":"busy","cwd":"%s"},{"status":"busy","cwd":"%s","sessionId":"self"},{"status":"busy","cwd":"%s","sessionId":"peer"}]' \
+    "$root/live" "$root/dead" "$root/sub/src" "$root/worktree/.claude/worktrees/x" "$dot" "$root/other" >"$tmp/agents.json"
 : >"$tmp/work.txt"
 touch "$seed/package-lock.json"
 git -C "$seed" add .
@@ -74,7 +74,7 @@ git -C "$seed" push -q origin HEAD:main
 
 run() {
     : >"$calls"
-    out=$(PATH="$stubs:$PATH" SYNC_DOTFILES=$dot SYNC_ROOT=$root SYNC_STATE=$tmp/state \
+    out=$(PATH="$stubs:$PATH" CLAUDE_CODE_SESSION_ID=self SYNC_DOTFILES=$dot SYNC_ROOT=$root SYNC_STATE=$tmp/state \
         SYNC_PROBE=${1:-$origin} "$bin/workstation-sync" 2>&1)
     rc=$?
 }
@@ -92,7 +92,7 @@ refute "repo under a live session left" "$want" "$(head_of "$root/live")"
 refute "session in a subdirectory holds the repo" "$want" "$(head_of "$root/sub")"
 check "session in a pass worktree does not" "$want" "$(head_of "$root/worktree")"
 check "the calling session does not hold the dotfiles" "$want" "$(head_of "$dot")"
-refute "another session with a pid still holds its repo" "$want" "$(head_of "$root/other")"
+refute "another named session still holds its repo" "$want" "$(head_of "$root/other")"
 log=$(cat "$calls")
 check "pull restows" "stow -R bin" "$log"
 check "lockfile change runs npm ci" "npm ci" "$log"
