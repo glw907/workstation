@@ -241,13 +241,13 @@ writing one file collide. A hand-over commits directly and takes no pull request
 
 Every dispatch names a model and an effort, picked by the work. Opus runs at medium unless this section says
 high. Spec writing runs on Fable at high. A fresh reader of a spec or a design runs on Opus at high. A
-brainstorm runs on Opus at high in a session launched with `--advisor fable --effort high`, and it consults the
-advisor before it recommends an approach and before it writes the design. A brainstorm in a session launched
-without those flags tells Geoff so once and continues.
+brainstorm runs on Opus at high in a session launched with `--model opus --effort high --advisor fable`, and it
+consults the advisor before it recommends an approach and before it writes the design. A brainstorm in a
+session launched without those flags tells Geoff so once and continues. The brainstorm seat is a trial through
+2026-12-09 (Geoff, 2026-12-02).
 
-A task is built on Sonnet at medium when its spec names each change the task makes. It is built on Opus when
-the task leaves a design or correctness call to the builder, or touches a sign-in or data path. The brainstorm
-seat and the Sonnet task seat are trials through 2026-12-09 (Geoff, 2026-12-02).
+A task is built on Sonnet at medium when its spec names each change the task makes and the task touches no
+sign-in or data path. Any other task is built on Opus.
 
 Review runs on Opus at the effort its agent pins: `medium`, or `high` for the auth and security reviewer.
 Reads, searches, and mechanical edits run on Sonnet. `haiku` reads and never decides. `xhigh` and `max` are for
