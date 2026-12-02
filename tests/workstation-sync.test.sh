@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # workstation-sync.test.sh: prove workstation-sync's repo rules and failure handling,
-# workstation-install's plugin step, the MEMORY.md union in workstation-syncthing, its pairing
+# workstation-install's plugin step, workstation-update's tiers, the MEMORY.md union in workstation-syncthing, its pairing
 # calls, and check-drift's work leg, on temporary repos with every outside command stubbed.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -59,12 +59,13 @@ dot=$tmp/dot
 root=$tmp/projects
 mkdir "$root"
 git clone -q "$origin" "$dot"
-for name in plain dirty branch live dead sub worktree; do git clone -q "$origin" "$root/$name"; done
+for name in plain dirty branch live dead sub worktree other; do git clone -q "$origin" "$root/$name"; done
 git -C "$root/branch" switch -q -c pass
 touch "$root/dirty/edit" && git -C "$root/dirty" add edit
 echo '[]' >"$tmp/agents.json"
-printf '[{"status":"busy","cwd":"%s"},{"status":null,"cwd":"%s"},{"status":"idle","cwd":"%s"},{"status":"busy","cwd":"%s"}]' \
-    "$root/live" "$root/dead" "$root/sub/src" "$root/worktree/.claude/worktrees/x" >"$tmp/agents.json"
+# The test shell is an ancestor of the sync, so its row stands for the session that started the run.
+printf '[{"status":"busy","cwd":"%s"},{"status":null,"cwd":"%s"},{"status":"idle","cwd":"%s"},{"status":"busy","cwd":"%s"},{"status":"busy","cwd":"%s","pid":%s},{"status":"busy","cwd":"%s","pid":1}]' \
+    "$root/live" "$root/dead" "$root/sub/src" "$root/worktree/.claude/worktrees/x" "$dot" "$$" "$root/other" >"$tmp/agents.json"
 : >"$tmp/work.txt"
 touch "$seed/package-lock.json"
 git -C "$seed" add .
@@ -90,6 +91,8 @@ refute "repo on another branch left" "$want" "$(head_of "$root/branch")"
 refute "repo under a live session left" "$want" "$(head_of "$root/live")"
 refute "session in a subdirectory holds the repo" "$want" "$(head_of "$root/sub")"
 check "session in a pass worktree does not" "$want" "$(head_of "$root/worktree")"
+check "the calling session does not hold the dotfiles" "$want" "$(head_of "$dot")"
+refute "another session with a pid still holds its repo" "$want" "$(head_of "$root/other")"
 log=$(cat "$calls")
 check "pull restows" "stow -R bin" "$log"
 check "lockfile change runs npm ci" "npm ci" "$log"
@@ -254,5 +257,46 @@ check "unpushed commit named" "held: 1 unpushed" "$out"
 check "behind repo named" "stale: 1 behind origin" "$out"
 check "conflict copy named" "sync-conflict-20261101" "$out"
 refute "clean repo quiet" "clean:" "$out"
+
+# workstation-update, with every tool stubbed and a PATH that reaches no real updater.
+ub=$tmp/updbin
+mkdir -p "$ub"
+for cmd in brew flatpak mise uv update-kitty; do
+    printf '#!/bin/sh\necho "%s $*" >>"%s"\n' "$cmd" "$tmp/upd.log" >"$ub/$cmd"
+done
+cat >"$ub/claude" <<STUB
+#!/bin/sh
+echo "claude \$*" >>"$tmp/upd.log"
+[ "\$2" = list ] || exit 0
+echo '[{"id":"a@m","scope":"user","enabled":true},{"id":"a@m","scope":"project","enabled":true},
+{"id":"off@m","scope":"user","enabled":false},{"id":"p@m","scope":"project","enabled":true},
+{"id":"x@builtin","scope":"user","enabled":true}]'
+STUB
+chmod +x "$ub"/*
+upd() {
+    : >"$tmp/upd.log"
+    out=$(env -u ANDROID_HOME PATH="$ub:/usr/bin:/bin" "$bin/workstation-update" 2>&1)
+    rc=$?
+}
+upd
+[ "$rc" -eq 0 ] || { echo "FAIL: update exit $rc: $out"; fail=1; }
+log=$(cat "$tmp/upd.log")
+check "brew refreshed" "brew update" "$log"
+check "brew upgraded" "brew upgrade" "$log"
+check "system flatpaks" "flatpak update --system --noninteractive --assumeyes" "$log"
+check "user flatpaks" "flatpak update --user --noninteractive --assumeyes" "$log"
+check "marketplaces refreshed" "claude plugin marketplace update" "$log"
+check "enabled user plugin updated" "claude plugin update a@m" "$log"
+[ "$(grep -c 'plugin update a@m' "$tmp/upd.log")" -eq 1 ] || { echo "FAIL: a@m updated more than once"; fail=1; }
+refute "disabled plugin skipped" "update off@m" "$log"
+refute "project-only plugin skipped" "update p@m" "$log"
+refute "builtin plugin skipped" "update x@builtin" "$log"
+check "mise upgraded" "mise upgrade" "$log"
+check "uv tools upgraded" "uv tool upgrade --all" "$log"
+printf '#!/bin/sh\nexit 1\n' >"$ub/flatpak"
+upd
+[ "$rc" -eq 1 ] || { echo "FAIL: failed flatpak exit $rc"; fail=1; }
+check "failed tier named" "Errors in: flatpak" "$out"
+check "later tiers still run" "mise upgrade" "$(cat "$tmp/upd.log")"
 
 exit "$fail"

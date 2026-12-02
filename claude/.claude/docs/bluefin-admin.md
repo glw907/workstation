@@ -23,7 +23,7 @@ your task; a reference by old section name (`bluefin-admin.md "Secrets"`) finds 
 - /tmp is a quota'd tmpfs: `~/.claude/docs/bluefin-admin/tmp.md`. Covers the 8G tmpfs quota and what to keep out of it.
 - Calm desktop (Geoff, 2026-09-29): `~/.claude/docs/bluefin-admin/calm-desktop.md`. Covers the rule that only critical items interrupt, and how to keep the desktop quiet.
 - gsettings: always /usr/bin/gsettings: `~/.claude/docs/bluefin-admin/gsettings.md`. Covers why Homebrew's gsettings has no dconf module and which binary to call.
-- Update cadence and rollback: `~/.claude/docs/bluefin-admin/update-cadence.md`. Covers the 6-hour update check, applying at reboot, and rollback.
+- Update cadence and rollback: `~/.claude/docs/bluefin-admin/update-cadence.md`. Covers the 6-hour update check, applying at reboot, updating on request, and rollback.
 - /etc drift discipline: `~/.claude/docs/bluefin-admin/etc-drift.md`. Covers landing every `/etc` change in `bluefin/etc/` first, then installing it.
 - Browsers: `~/.claude/docs/bluefin-admin/browsers.md`. Covers Chromium profiles, policy files, extensions, and showing a visual.
 - Headless real-terminal capture: `~/.claude/docs/bluefin-admin/terminal-capture.md`. Covers `kitty-headless-shot` and the `term-headless` distrobox.
