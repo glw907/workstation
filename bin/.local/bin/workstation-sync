@@ -13,11 +13,24 @@ state=${SYNC_STATE:-$HOME/.local/state/workstation-sync}
 probe=${SYNC_PROBE:-https://github.com/glw907/workstation}
 units=${SYNC_UNITS:-$HOME/.config/systemd/user}
 
+usage="usage: workstation-sync [--status]"
+case "$#:${1:-}" in
+    0:) ;;
+    1:--status)
+        cat "$state/result" 2>/dev/null || echo "not run"
+        exit 0
+        ;;
+    1:-h | 1:--help)
+        echo "$usage"
+        echo "With no argument, run the sync. --status prints the last run's result."
+        exit 0
+        ;;
+    *)
+        echo "$usage" >&2
+        exit 2
+        ;;
+esac
 mkdir -p "$state"
-if [ "${1:-}" = --status ]; then
-    cat "$state/result" 2>/dev/null || echo "not run"
-    exit 0
-fi
 
 # A unit starts with no login shell, and these go last so a test's stubs win.
 export PATH="$PATH:$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.local/share/mise/installs/node/lts/bin:/home/linuxbrew/.linuxbrew/bin:/usr/sbin"

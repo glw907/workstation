@@ -1,6 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+case "$#:${1:-}" in
+    0:) ;;
+    1:-h | 1:--help)
+        echo "usage: workstation-update"
+        exit 0
+        ;;
+    *)
+        echo "usage: workstation-update (takes no arguments)" >&2
+        exit 2
+        ;;
+esac
+
 # Workstation maintenance: update tools outside the ujust update flow
 # Usage: workstation-update
 #

@@ -5,6 +5,18 @@
 # line up on its next pull. Git repos and secrets stay out of Syncthing: they travel through GitHub.
 set -uo pipefail
 
+case "$#:${1:-}" in
+    0:) ;;
+    1:-h | 1:--help)
+        echo "usage: workstation-syncthing"
+        exit 0
+        ;;
+    *)
+        echo "usage: workstation-syncthing (takes no arguments)" >&2
+        exit 2
+        ;;
+esac
+
 list=${SYNCTHING_DEVICES:-$HOME/.dotfiles/bluefin/syncthing-devices.txt}
 memory=${SYNCTHING_MEMORY:-$HOME/.claude/projects}
 documents=${SYNCTHING_DOCUMENTS:-$HOME/Documents}
