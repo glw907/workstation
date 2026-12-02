@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks the flags claude-as passes for each seat, against a fake claude that prints its arguments.
 set -u
+cd "$(dirname "$0")/.." || exit 1
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@"\n' >"$dir/claude"
 chmod +x "$dir/claude"
@@ -17,4 +18,6 @@ PATH="$dir:$PATH" "$launcher" spec >/dev/null 2>&1
 [ $? = 2 ] || { echo "FAIL: an unknown seat exits 2"; exit 1; }
 PATH="$dir:$PATH" "$launcher" >/dev/null 2>&1
 [ $? = 2 ] || { echo "FAIL: no seat exits 2"; exit 1; }
+[ -z "$(PATH="$dir:$PATH" "$launcher" spec 2>/dev/null)" ] || { echo "FAIL: usage went to stdout"; exit 1; }
+PATH="$dir:$PATH" "$launcher" spec 2>&1 | grep -q '^usage: claude-as' || { echo "FAIL: no usage on stderr"; exit 1; }
 echo "claude-as: OK"

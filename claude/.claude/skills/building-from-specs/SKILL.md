@@ -100,8 +100,9 @@ Each task's `Parent:` line names the task whose work it needs, or none. A child 
 once its parent has merged. A task with no parent launches at the first tick, and two children of one parent run
 side by side.
 
-Geoff starts a chain in the session he talks to, from the repo's main checkout. `claude-as chain` launches it on
-Sonnet at medium in auto mode, without the launch line's `--settings` (this session is the one that merges). It runs the launch checks and the
+Geoff starts a chain in the session he talks to, from the repo's main checkout. He starts that session with
+`claude-as chain`, on Sonnet at medium in auto mode, without the launch line's `--settings` (this session is the
+one that merges). It runs the launch checks and the
 usage read while he is there, then arms `/loop 15m Run one chain tick for <spec path>, by building-from-specs
 "Chains".` The STATUS launch prompt names his session, never a separately launched one, quotes that `/loop`
 line, and lists no task order. A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
@@ -240,12 +241,12 @@ writing one file collide. A hand-over commits directly and takes no pull request
 ## Models
 
 Every dispatch names a model and an effort, picked by the work. Opus runs at medium unless this section says
-high. Spec writing runs on Fable at high, in a subagent the session dispatches with every settled decision in
-its brief. The session checks the returned spec against the conversation before the fresh reader sees it. A
-fresh reader of a spec or a design runs on Opus at high. A brainstorm runs on Opus at high in a session launched
-with `claude-as brainstorm`, which passes `--model opus --effort high --advisor fable`, and it consults the
-advisor before it recommends an approach and before it briefs the spec writer. A brainstorm in a session
-launched without those flags tells Geoff so once and continues.
+high. Spec writing runs on Fable at high, in a subagent that the session Geoff talks to dispatches with every
+settled decision in its brief. That session checks the returned spec against the conversation, then dispatches
+the readers. A fresh reader of a spec or a design runs on Opus at high. A brainstorm runs on Opus at high in a
+session launched with `claude-as brainstorm`, which passes `--model opus --effort high --advisor fable`, and it
+consults the advisor before it recommends an approach and before it briefs the spec writer. A brainstorm in a
+session launched without those flags tells Geoff so once and continues.
 
 A task is built on Sonnet at medium when its spec names each change the task makes and the task touches no
 sign-in or data path. Any other task is built on Opus.
