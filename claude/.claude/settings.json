@@ -393,7 +393,7 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "autoCompactWindow": 200000,
-      "effortLevel": "high"
+      "effortLevel": "medium"
     },
     "claude-fable-5-2": {
       "autoCompactWindow": 200000,
