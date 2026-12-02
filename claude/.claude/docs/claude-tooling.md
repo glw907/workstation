@@ -47,9 +47,9 @@ repin from a fresh headless session by grepping the subagent transcript's `"mode
 never from the agent's own answer.
 
 The advisor (2026-11-12, <https://code.claude.com/docs/en/advisor>): a session that should
-consult Fable launches with `--advisor fable`. The flag carries it, never `advisorModel` in
-`settings.json`: the key would attach an advisor to every session, and `/advisor` typed in a session saves
-that key as the default. A background session that fails a pairing
+consult Fable launches with `--advisor fable`, which `claude-as brainstorm` passes. The flag carries it,
+never `advisorModel` in `settings.json`: the key would attach an advisor to every session, and `/advisor`
+typed in a session saves that key as the default. A background session that fails a pairing
 check starts without the advisor and prints no error, so prove it from a fresh session:
 `claude -p "/advisor" --model sonnet --advisor fable < /dev/null` prints `Advisor: Fable 5.2`.
 
