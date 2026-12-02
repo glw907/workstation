@@ -114,7 +114,8 @@ A step Geoff will run is rehearsed from his login shell (`bash -lic`), never fro
 
 A task's minutes come from the measured minutes of like tasks, read with `task-report`, plus the waits of
 everything the task drives: CI, timers, and idle limits. An outline is no source for an estimate. The goal's time
-clause is twice those minutes.
+clause is twice those minutes. A task planned past 90 minutes is split in two. A session that long compacts
+repeatedly, and each compaction rewrites its whole context.
 
 ## Before approval
 
