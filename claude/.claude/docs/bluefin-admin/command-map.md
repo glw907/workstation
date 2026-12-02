@@ -4,7 +4,8 @@
   update path; prefer it over invoking `rpm-ostree upgrade`, `flatpak update`, and
   `brew upgrade` separately.
 - `workstation-update` — updates every tier a user can reach without sudo: Homebrew, Flatpaks,
-  Claude Code plugins, mise, uv tools, kitty, and the Android SDK. `workstation-sync` runs it daily,
+  Claude Code plugins, mise, uv tools, kitty, and the Android SDK. System Flatpaks update only
+  from an active login session; before login they stay with uupd. `workstation-sync` runs it daily,
   and `update-cadence.md` "Updating on request" gives the full sequence.
 - `ujust rebase-helper` — switch streams (`gts`/`stable`/`latest`) or roll back to a
   specific date-tagged build. Use this for rollback, not a manual `bootc` invocation,

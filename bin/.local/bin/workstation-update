@@ -52,15 +52,25 @@ fi
 
 # ── Flatpak ────────────────────────────────────────────────────────────────
 
-# Flatpak's polkit policy lets any user update a signed app without a password, so the
-# system installation updates from a timer too.
+# Flatpak's polkit policy lets a user update the system installation without a password only
+# from an active login session. A run before login, such as a timer catching up after boot,
+# leaves it to uupd, which runs as root.
 section "Flatpak"
-if flatpak update --system --noninteractive --assumeyes \
-    && flatpak update --user --noninteractive --assumeyes; then
-    echo -e "${GREEN}✓ Flatpaks current${NC}"
+if [ "$(loginctl show-user "$USER" -p State --value 2>/dev/null)" = active ]; then
+    if flatpak update --system --noninteractive --assumeyes; then
+        echo -e "${GREEN}✓ system Flatpaks current${NC}"
+    else
+        echo -e "${RED}✗ system flatpak update failed${NC}"
+        ERRORS+=("flatpak-system")
+    fi
 else
-    echo -e "${RED}✗ flatpak update failed${NC}"
-    ERRORS+=("flatpak")
+    echo -e "${YELLOW}⚠ no active session, system Flatpaks left to uupd${NC}"
+fi
+if flatpak update --user --noninteractive --assumeyes; then
+    echo -e "${GREEN}✓ user Flatpaks current${NC}"
+else
+    echo -e "${RED}✗ user flatpak update failed${NC}"
+    ERRORS+=("flatpak-user")
 fi
 
 # ── Claude Code plugins ────────────────────────────────────────────────────
@@ -73,7 +83,7 @@ if claude plugin marketplace update; then
         '[.[] | select(.scope == "user" and .enabled and (.id | endswith("@builtin") | not)) | .id] | unique | .[]') \
         || ERRORS+=("plugin list")
     for plugin in $plugins; do
-        claude plugin update "$plugin" || ERRORS+=("plugin $plugin")
+        claude plugin update --scope user "$plugin" || ERRORS+=("plugin $plugin")
     done
     [ "${#ERRORS[@]}" -gt "$before" ] || echo -e "${GREEN}✓ plugins current${NC}"
 else

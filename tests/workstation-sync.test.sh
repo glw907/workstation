@@ -273,6 +273,12 @@ echo '[{"id":"a@m","scope":"user","enabled":true},{"id":"a@m","scope":"project",
 {"id":"x@builtin","scope":"user","enabled":true}]'
 STUB
 chmod +x "$ub"/*
+echo active >"$tmp/session"
+cat >"$ub/loginctl" <<STUB
+#!/bin/sh
+cat "$tmp/session"
+STUB
+chmod +x "$ub/loginctl"
 upd() {
     : >"$tmp/upd.log"
     out=$(env -u ANDROID_HOME PATH="$ub:/usr/bin:/bin" "$bin/workstation-update" 2>&1)
@@ -286,17 +292,24 @@ check "brew upgraded" "brew upgrade" "$log"
 check "system flatpaks" "flatpak update --system --noninteractive --assumeyes" "$log"
 check "user flatpaks" "flatpak update --user --noninteractive --assumeyes" "$log"
 check "marketplaces refreshed" "claude plugin marketplace update" "$log"
-check "enabled user plugin updated" "claude plugin update a@m" "$log"
-[ "$(grep -c 'plugin update a@m' "$tmp/upd.log")" -eq 1 ] || { echo "FAIL: a@m updated more than once"; fail=1; }
+check "enabled user plugin updated" "claude plugin update --scope user a@m" "$log"
+[ "$(grep -c 'plugin update --scope user a@m' "$tmp/upd.log")" -eq 1 ] || { echo "FAIL: a@m updated more than once"; fail=1; }
 refute "disabled plugin skipped" "update off@m" "$log"
 refute "project-only plugin skipped" "update p@m" "$log"
 refute "builtin plugin skipped" "update x@builtin" "$log"
 check "mise upgraded" "mise upgrade" "$log"
 check "uv tools upgraded" "uv tool upgrade --all" "$log"
-printf '#!/bin/sh\nexit 1\n' >"$ub/flatpak"
+echo lingering >"$tmp/session"
+upd
+[ "$rc" -eq 0 ] || { echo "FAIL: update before login exit $rc: $out"; fail=1; }
+refute "no session skips system flatpaks" "flatpak update --system" "$(cat "$tmp/upd.log")"
+check "no session still updates user flatpaks" "flatpak update --user" "$(cat "$tmp/upd.log")"
+echo active >"$tmp/session"
+printf '#!/bin/sh\necho "flatpak $*" >>"%s"\n[ "$1 $2" != "update --system" ]\n' "$tmp/upd.log" >"$ub/flatpak"
 upd
 [ "$rc" -eq 1 ] || { echo "FAIL: failed flatpak exit $rc"; fail=1; }
-check "failed tier named" "Errors in: flatpak" "$out"
+check "failed tier named" "Errors in: flatpak-system" "$out"
+check "user flatpaks still run" "flatpak update --user" "$(cat "$tmp/upd.log")"
 check "later tiers still run" "mise upgrade" "$(cat "$tmp/upd.log")"
 
 exit "$fail"

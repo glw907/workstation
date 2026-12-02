@@ -27,7 +27,8 @@ When Geoff asks to update the workstation, update every tier and report what sta
 1. Run `workstation-sync` in the background and let it finish. It pulls the repos, applies the
    dotfiles and Claude settings, and runs `workstation-update`, which updates Homebrew (Claude Code
    included), every Flatpak, Claude Code plugins, mise, uv tools, kitty, and the Android SDK. The
-   session that runs it doesn't count as live, so it pulls `~/.dotfiles` even from inside it.
+   session that runs it doesn't count as live, so it pulls `~/.dotfiles` even from inside it. A
+   repo that is dirty or off its default branch still stays put, and the report should say so.
 2. Run `sudo -A true`, then `ujust update` for the system image. The image update takes root from
    that cached sudo, so the timer can't run it. If `sudo -A true` fails, run `claude-sudo-setup`
    first.
