@@ -40,7 +40,7 @@ stays the record of what's actually on disk. Current captured files:
   `/usr/etc/avahi/avahi-daemon.conf` after an Avahi upgrade. After a change:
   `sudo -A systemctl restart avahi-daemon`, then `avahi-resolve -n pavilion.local`
 - `bluefin/etc/samba/smb.conf.pavilion` → `/etc/samba/smb.conf` and <!-- host-ok -->
-  `bluefin/etc/sysusers.d/music-share.conf` → `/etc/sysusers.d/` (pavilion only, Geoff
+  `bluefin/etc/sysusers.d/music-share.conf` → `/etc/sysusers.d/` (pavilion only, Geoff <!-- host-ok -->
   2026-11-24): the `Fresh Tracks` share, `~/Fresh Tracks` read-write for Geoff and Oliver from <!-- host-ok -->
   the `Warwick` network alone. It is an inbox: `fresh-tracks.path` starts the `fresh-tracks`
   importer, which moves new music into `~/Music` through beets, and no share reads `~/Music`

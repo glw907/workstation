@@ -57,8 +57,11 @@ if ! timeout 20 git ls-remote "$probe" HEAD >/dev/null 2>&1; then
 fi
 
 # `claude agents` keeps a session that has exited, with a null status, so only a live one counts.
-# If the listing fails, nothing can be ruled out, so every repo stays put.
-live=$(timeout 10 claude agents --json 2>/dev/null | jq -r '.[] | select(.status != null) | .cwd // empty')
+# The session that started this run, which Claude Code names in CLAUDE_CODE_SESSION_ID, is skipped,
+# so an agent asked to update the host from inside ~/.dotfiles does not hold it back. If the listing
+# fails, nothing can be ruled out, so every repo stays put.
+live=$(timeout 10 claude agents --json 2>/dev/null | jq -r --arg self "${CLAUDE_CODE_SESSION_ID:-}" \
+    '.[] | select(.status != null and ($self == "" or .sessionId != $self)) | .cwd // empty')
 listed=$?
 
 # A session in a pass worktree leaves the main checkout free to move.
