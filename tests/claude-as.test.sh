@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Checks the flags claude-as passes for each seat, against a fake claude that prints its arguments.
+set -u
+dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@"\n' >"$dir/claude"
+chmod +x "$dir/claude"
+launcher=$PWD/bin/.local/bin/claude-as
+run() { PATH="$dir:$PATH" "$launcher" "$@" 2>/dev/null | paste -sd'|'; }
+
+want='--model|opus|--effort|high|--advisor|fable|/standards:brainstorming'
+[ "$(run brainstorm)" = "$want" ] || { echo "FAIL: brainstorm with no topic"; exit 1; }
+[ "$(run brainstorm mail filters)" = "$want mail filters" ] || { echo "FAIL: brainstorm topic"; exit 1; }
+want='--model|sonnet|--effort|medium|--permission-mode|auto'
+[ "$(run chain)" = "$want" ] || { echo "FAIL: chain"; exit 1; }
+[ "$(run chain --name tick)" = "$want|--name|tick" ] || { echo "FAIL: chain passes arguments on"; exit 1; }
+PATH="$dir:$PATH" "$launcher" spec >/dev/null 2>&1
+[ $? = 2 ] || { echo "FAIL: an unknown seat exits 2"; exit 1; }
+PATH="$dir:$PATH" "$launcher" >/dev/null 2>&1
+[ $? = 2 ] || { echo "FAIL: no seat exits 2"; exit 1; }
+echo "claude-as: OK"
