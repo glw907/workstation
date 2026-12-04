@@ -28,7 +28,7 @@ fi
 month=$(date +%Y-%m)
 cd "$survey" || exit 1
 systemd-run --user --scope --collect --unit="survey-writing-$month" \
-    claude --bg --model claude-opus-5-5 --effort medium \
+    env -u ANTHROPIC_API_KEY claude --bg --model claude-opus-5-5 --effort medium \
     --name "survey-writing-$month" "$prompt" || {
     echo "survey writing review failed to launch"
     exit 1

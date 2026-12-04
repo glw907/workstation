@@ -197,8 +197,8 @@ legs() {
         "cairn-run-gate vanish handling" bash tests/cairn-run-gate.test.sh
     run claude-denied-log '^tests/claude-denied-log\.test\.sh$|^bin/\.local/bin/claude-denied-log$' \
         "claude-denied-log hook" bash tests/claude-denied-log.test.sh
-    run claude-as '^tests/claude-as\.test\.sh$|^bin/\.local/bin/claude-as$' \
-        "claude-as seat flags" bash tests/claude-as.test.sh
+    run claude-as '^tests/claude-as\.test\.sh$|^bin/\.local/bin/(claude-as|cld|model-review-notify|survey-writing-review)$' \
+        "claude-as seat flags and the launchers' key strip" bash tests/claude-as.test.sh
     run cairn-docs-cycle '^tests/cairn-docs-cycle\.test\.sh$|^bin/\.local/bin/cairn-docs-cycle$' \
         "cairn-docs-cycle argument guard" bash tests/cairn-docs-cycle.test.sh
     run model-review-notify '^tests/model-review-notify\.test\.sh$|^bin/\.local/bin/(cairn-docs-cycle|model-review-notify|survey-writing-review)$|^upkeep/\.config/systemd/user/model-review\.service$' \

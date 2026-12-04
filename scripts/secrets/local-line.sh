@@ -9,15 +9,24 @@
 # Geoff, 2026-12-04: never bill the API unless he asks for it. A script that means to call the
 # API sources the file and exports the key itself, as cleanroom hands it to a clean room.
 
+# A reader that matches only the `export NAME=` form (artist-photos, voipms-sms, bluefin/
+# bootstrap.sh) misses a name added here; widen it to LOCAL_SECRET_RE first.
 UNEXPORTED_KEYS="ANTHROPIC_API_KEY"
 
 # local_secret_line NAME VALUE prints NAME's line. %q makes the value one shell word, byte-exact
-# when the file is sourced.
+# when the file is sourced. It refuses a NAME outside UPPER_SNAKE_CASE, which the file would
+# otherwise run as code or write past the unexported list. An unexported key gets a second line,
+# `export -n`, because assigning to a variable a shell already exported keeps it exported, and a
+# shell that sourced an older file, or sources this one under `set -a`, would pass it on.
 local_secret_line() {
     local key="$1" value="$2" k
+    if [[ ! "$key" =~ ^[A-Z][A-Z0-9_]*$ ]]; then
+        echo "local-line.sh: refusing secret name ${key@Q}" >&2
+        return 1
+    fi
     for k in $UNEXPORTED_KEYS; do
         if [[ "$key" == "$k" ]]; then
-            printf '%s=%q\n' "$key" "$value"
+            printf '%s=%q\nexport -n %s\n' "$key" "$value" "$key"
             return
         fi
     done

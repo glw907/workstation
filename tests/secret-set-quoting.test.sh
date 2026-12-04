@@ -53,6 +53,12 @@ got_api=$(env -i bash -c '. "$1" && printf %s "$ANTHROPIC_API_KEY"' _ "$root/loc
 assert_eq "$got_api" "$api_value" "a sourcing script still reads the API key"
 child_api=$(env -i bash -c '. "$1" && bash -c "printf %s \"\${ANTHROPIC_API_KEY-unset}\""' _ "$root/local-secrets")
 assert_eq "$child_api" "unset" "a program the shell starts does not inherit the API key"
+inherited=$(env -i ANTHROPIC_API_KEY=old bash -c '. "$1" && bash -c "printf %s \"\${ANTHROPIC_API_KEY-unset}\""' _ "$root/local-secrets")
+assert_eq "$inherited" "unset" "sourcing withdraws a key the shell had already exported"
+under_set_a=$(env -i bash -c 'set -a; . "$1"; set +a; bash -c "printf %s \"\${ANTHROPIC_API_KEY-unset}\""' _ "$root/local-secrets")
+assert_eq "$under_set_a" "unset" "sourcing under set -a still withholds the key"
+bad_name=$(bash -c '. "$1"; local_secret_line "X\$(id)" v' _ scripts/secrets/local-line.sh 2>/dev/null; echo "exit=$?")
+assert_eq "$bad_name" "exit=1" "a malformed secret name is refused and writes nothing"
 child_plain=$(env -i bash -c '. "$1" && bash -c "printf %s \"\$PLAIN_ONE\""' _ "$root/local-secrets")
 assert_eq "$child_plain" "$plain" "other secrets stay exported"
 regen=$(VALUES="$root/values.age" LOCAL_SECRETS="$root/local-secrets" RECIP="$recip" CACHE="$root/cache" \
