@@ -1,4 +1,7 @@
-"""Tests for claude-show-merge, driven by subprocess with fake gh and claude on PATH."""
+"""Tests for claude-show-merge, driven by subprocess with fake gh and claude on PATH.
+
+The script reads sessions through the claude-sessions beside it, which calls the fake claude.
+"""
 
 import json
 import os
@@ -41,7 +44,7 @@ WORKSTATION_ASK_ONLY = [
     "bin/.local/bin/claude-askpass", "bin/.local/bin/claude-sudo-setup",
     "bin/.local/bin/claude-sudo-clear", "bin/.local/bin/secret-receive",
     "bin/.local/bin/claude-show-merge", "bin/.local/bin/cairn-run-gate", "bin/.local/bin/ci-green",
-    "bin/.local/bin/ci-green-lib.mjs",
+    "bin/.local/bin/ci-green-lib.mjs", "bin/.local/bin/claude-sessions",
 ]
 SITES = {"ecxc-ski": "ecxc-ski", "907-life-legacy": "907-life",
          "aksailingclub-org": "aksailingclub-org", "cairn-pub": "cairn-pub"}
@@ -168,12 +171,16 @@ class Fixture:
         }
 
     def commit_spec(self, status: str, tier: str, date: str) -> None:
-        self.spec.write_text(SPEC.format(status=status, tier=tier))
+        self.commit_text(SPEC.format(status=status, tier=tier), date)
+
+    def commit_text(self, text: str, date: str) -> None:
+        self.spec.write_text(text)
         git(self.specs, "add", "spec.md")
         git(self.specs, "commit", "-q", "-m", "spec", date=date)
 
     def body(self, first: str = "Demo landed.", extra: str = "") -> str:
-        score = '{"planPathMin": 20, "verdict": "accept", "openFindings": 0, "unmet": 0}'
+        score = json.dumps({"planPathMin": 20, "verdict": "accept", "openFindings": 0, "unmet": 0,
+                            "reviewedSha": HEAD})
         return (f"{first}\n\nFrom spec {self.spec}, task demo.\n{extra}\n"
                 f"<!-- task-score {score} -->\n")
 
@@ -187,7 +194,8 @@ class Fixture:
         env = {key: value for key, value in os.environ.items()
                if not key.startswith("GIT_") and key != "CLAUDE_TASK_SESSION"}
         env.update(PATH=f"{self.bin}:{env['PATH']}", XDG_STATE_HOME=str(self.state_dir),
-                   FAKE_STATE=str(state_file), FAKE_LOG=str(self.log), **self.env_extra)
+                   FAKE_STATE=str(state_file), FAKE_LOG=str(self.log),
+                   CLAUDE_SESSIONS_JOBS=str(self.tmp / "jobs"), **self.env_extra)
         argv = list(args) or [self.repo, "7", "--spec", str(self.spec), "--task", "demo"]
         return subprocess.run([str(SCRIPT), *argv], capture_output=True, text=True, env=env,
                               check=False, timeout=60)
@@ -432,10 +440,28 @@ def test_check_4_missing_section_is_named(fx):
 
 
 def test_check_5_session(fx):
-    fx.state["agents"].append({"name": "demo", "state": "blocked", "startedAt": 9})
+    fx.state["agents"].append({"name": "demo", "state": "stopped", "startedAt": 9})
     result = fx.run()
     assert result.returncode == 1
-    assert "blocked" in assert_only(result, "session")
+    assert "stopped" in assert_only(result, "session")
+
+
+def test_a_blocked_session_passes(fx):
+    fx.state["agents"].append({"name": "demo", "state": "blocked", "startedAt": 9})
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert verdicts(result.stdout)["session"] == "pass session"
+
+
+def test_the_session_check_reads_claude_sessions(fx):
+    """A dead row still listed as working reads done, as its job file says."""
+    fx.state["agents"] = [{"id": "dead0001", "name": "demo", "state": "working", "startedAt": 1}]
+    job = fx.tmp / "jobs" / "dead0001"
+    job.mkdir(parents=True)
+    (job / "state.json").write_text(json.dumps({"state": "done"}))
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert verdicts(result.stdout)["session"] == "pass session"
 
 
 def test_check_6_pull_request(fx):
@@ -610,6 +636,30 @@ def test_check_6_mergeable_unknown_waits(fx):
     assert fx.rows() == []
 
 
+@pytest.mark.parametrize("new, shown", [
+    ("", "reviewedSha is null"),
+    (f', "reviewedSha": "{PARENT_HEAD}"', PARENT_HEAD),
+    (f', "reviewedSha": "{HEAD[:12]}"', f'"{HEAD[:12]}"'),
+], ids=["missing", "another-commit", "abbreviated"])
+def test_check_8_reviewed_sha_must_be_the_head(fx, new, shown):
+    old = f', "reviewedSha": "{HEAD}"'
+    assert old in fx.pr["body"]
+    fx.pr["body"] = fx.pr["body"].replace(old, new)
+    result = fx.run()
+    assert result.returncode == 1
+    assert shown in assert_only(result, "review")
+
+
+@pytest.mark.parametrize("line", ["Name: demo", "Tier: show", "Files: `show/*.txt`"],
+                         ids=["name", "tier", "files"])
+def test_check_4_line_only_in_a_code_fence_is_named(fx, line):
+    text = fx.spec.read_text().replace(f"\n{line}\n", f"\n```text\n{line}\n```\n", 1)
+    fx.commit_text(text, "2026-11-01T00:00:01Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "inside a code fence" in verdicts(result.stdout)["spec"]
+
+
 @pytest.mark.parametrize("old, new", [('"verdict": "accept"', '"verdict": "fix"'),
                                       ('"unmet": 0', '"unmet": 2'),
                                       ('"unmet": 0', '"unmet": false')])
@@ -631,7 +681,7 @@ def test_json_of_the_wrong_shape_is_a_failed_read(fx):
     fx.state["agents"] = {"name": "demo", "state": "done"}
     result = fx.run()
     assert result.returncode == 2
-    assert "not a list" in verdicts(result.stdout)["session"]
+    assert "claude-sessions --all` exited 2" in verdicts(result.stdout)["session"]
 
 
 @pytest.mark.skipif(sys.version_info < (3, 13), reason="PurePath.full_match needs Python 3.13")
