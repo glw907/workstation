@@ -165,7 +165,7 @@ STUB_CWD="$repo" STUB_NOSTATE=1 check 1 "session row with no state" "$repo" "bus
 STUB_CWD="$repo" STUB_FAIL=1 check 0 "session rows that can't be read skip the session check" "$repo"
 
 # A dead row that still reads working is finished when its job file says so, and busy while the file agrees.
-job_state done
+job_state "done"
 STUB_CWD="$repo" STUB_NOPID=1 check 0 "dead working row whose job file reads done" "$repo"
 sleep 30 &
 sleeper=$!
