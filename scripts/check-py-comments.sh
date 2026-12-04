@@ -14,7 +14,7 @@ bin_py=()
 for f in bin/.local/bin/*; do
   [ -f "$f" ] || continue
   case "$f" in *.py) continue ;; esac   # .py already covered by py_files
-  if head -1 "$f" | grep -qi 'python'; then bin_py+=("$f"); fi
+  if grep -qi 'python' < <(head -1 "$f"); then bin_py+=("$f"); fi
 done
 
 echo "== ruff D (docstring) rules =="

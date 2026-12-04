@@ -28,6 +28,8 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SECRETS_FILE="${VALUES:-$DOTFILES_DIR/secrets/values.age}"
 WS_PASS_KEY="${WS_PASS_KEY:-$DOTFILES_DIR/bin/.local/bin/ws-pass-key}"
 LOCAL_SECRETS="${LOCAL_SECRETS:-$HOME/.local/secrets}"
+# shellcheck source=scripts/secrets/local-line.sh
+source "$DOTFILES_DIR/scripts/secrets/local-line.sh"
 
 CACHE="${CACHE:-/dev/shm/.age-key-$(id -u)}"      # session-cached age key (RAM, chmod 600; shared with secret-set.sh)
 DECRYPTED_FILE="$(mktemp /dev/shm/secrets-XXXXXX)"
@@ -130,8 +132,8 @@ if [[ "$VERIFY" == true ]]; then
     if [[ -f "$LOCAL_SECRETS" ]]; then
         echo "Local ($LOCAL_SECRETS): present"
         # List keys present in local secrets
-        while IFS='=' read -r key _; do
-            [[ "$key" =~ ^export\ ([A-Z0-9_]+)$ ]] && echo "  ✓ ${BASH_REMATCH[1]}"
+        while IFS= read -r line; do
+            [[ "$line" =~ $LOCAL_SECRET_RE ]] && echo "  ✓ ${BASH_REMATCH[2]}"
         done < "$LOCAL_SECRETS"
     else
         echo "Local ($LOCAL_SECRETS): MISSING" >&2
@@ -148,7 +150,7 @@ if [[ "$VERIFY" == true ]]; then
             | grep '"name"' | sed 's/.*"name": "\([^"]*\)".*/\1/' | sort)
 
         for key in $EXPECTED_KEYS; do
-            if echo "$ACTUAL_KEYS" | grep -q "^${key}$"; then
+            if grep -q "^${key}$" <<< "$ACTUAL_KEYS"; then
                 echo "  ✓ $key"
             else
                 echo "  ✗ $key MISSING" >&2
@@ -158,7 +160,7 @@ if [[ "$VERIFY" == true ]]; then
 
         # Report extra keys (present on worker but not in registry)
         for actual_key in $ACTUAL_KEYS; do
-            if ! echo "$EXPECTED_KEYS" | grep -qw "$actual_key"; then
+            if ! grep -qw "$actual_key" <<< "$EXPECTED_KEYS"; then
                 echo "  ~ $actual_key (extra — not managed by this registry)"
             fi
         done
@@ -229,7 +231,7 @@ push_local() {
         if [[ "$DRY_RUN" == true ]]; then
             echo "[dry-run]   $key=***"
         else
-            printf 'export %s=%q\n' "$key" "$value" >> "$out_file"  # %q: one shell word, byte-exact on source
+            local_secret_line "$key" "$value" >> "$out_file"
         fi
         count=$((count + 1))
     done < "$DECRYPTED_FILE"

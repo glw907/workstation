@@ -78,8 +78,8 @@ J
 setup; STUB_MODULES="$work/held/node_modules" run; check "held majors run stays quiet" $? 0 1 0
 [ "$(cat "$work/state/demo.blocked")" = 'lang 7.0.2: refused by @fw/kit (^6.0.0)
 tool 5.0.0: no peer refuses it' ] || { echo "FAIL: held major's peers: $(cat "$work/state/demo.blocked")"; fail=1; }
-PATH="$work/bin:$PATH" MAINTAIN_LIST="$work/list" MAINTAIN_STATE="$work/state" "$script" --status \
-    | grep -q '1 majors refused by a peer' || { echo "FAIL: --status omits the refused major"; fail=1; }
+grep -q '1 majors refused by a peer' \
+    < <(PATH="$work/bin:$PATH" MAINTAIN_LIST="$work/list" MAINTAIN_STATE="$work/state" "$script" --status) || { echo "FAIL: --status omits the refused major"; fail=1; }
 setup; echo x >>"$work/Projects/demo/package.json"; STUB_CHANGE=1 run
 check "dirty checkout is skipped" $? 1 1 1
 

@@ -5,6 +5,18 @@
 # line up on its next pull. Git repos and secrets stay out of Syncthing: they travel through GitHub.
 set -uo pipefail
 
+case "$#:${1:-}" in
+    0:) ;;
+    1:-h | 1:--help)
+        echo "usage: workstation-syncthing"
+        exit 0
+        ;;
+    *)
+        echo "usage: workstation-syncthing (takes no arguments)" >&2
+        exit 2
+        ;;
+esac
+
 list=${SYNCTHING_DEVICES:-$HOME/.dotfiles/bluefin/syncthing-devices.txt}
 memory=${SYNCTHING_MEMORY:-$HOME/.claude/projects}
 documents=${SYNCTHING_DOCUMENTS:-$HOME/Documents}
@@ -45,12 +57,12 @@ write_ignore() {
 }
 
 share() { # id path
-    syncthing cli config folders list | grep -qxF -- "$1" \
+    grep -qxF -- "$1" < <(syncthing cli config folders list) \
         || syncthing cli config folders add --id "$1" --label "$1" --path "$2" || return 1
     # Every change reaches both hosts, so a deletion keeps a copy in .stversions.
     syncthing cli config folders "$1" versioning type set simple || return 1
     for peer in "${peers[@]}"; do
-        syncthing cli config folders "$1" devices list | grep -qxF -- "$peer" \
+        grep -qxF -- "$peer" < <(syncthing cli config folders "$1" devices list) \
             || syncthing cli config folders "$1" devices add --device-id "$peer" || return 1
     done
 }
@@ -64,7 +76,7 @@ grep -qE "^$host $own$" "$list" || {
 
 peers=()
 while read -r name id; do
-    syncthing cli config devices list | grep -qxF -- "$id" \
+    grep -qxF -- "$id" < <(syncthing cli config devices list) \
         || syncthing cli config devices add --device-id "$id" --name "$name" || exit 1
     peers+=("$id")
 done < <(grep -vE "^[[:space:]]*(#|$)|^$host " "$list")

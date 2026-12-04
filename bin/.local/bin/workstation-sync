@@ -13,11 +13,24 @@ state=${SYNC_STATE:-$HOME/.local/state/workstation-sync}
 probe=${SYNC_PROBE:-https://github.com/glw907/workstation}
 units=${SYNC_UNITS:-$HOME/.config/systemd/user}
 
+usage="usage: workstation-sync [--status]"
+case "$#:${1:-}" in
+    0:) ;;
+    1:--status)
+        cat "$state/result" 2>/dev/null || echo "not run"
+        exit 0
+        ;;
+    1:-h | 1:--help)
+        echo "$usage"
+        echo "With no argument, run the sync. --status prints the last run's result."
+        exit 0
+        ;;
+    *)
+        echo "$usage" >&2
+        exit 2
+        ;;
+esac
 mkdir -p "$state"
-if [ "${1:-}" = --status ]; then
-    cat "$state/result" 2>/dev/null || echo "not run"
-    exit 0
-fi
 
 # A unit starts with no login shell, and these go last so a test's stubs win.
 export PATH="$PATH:$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.local/share/mise/installs/node/lts/bin:/home/linuxbrew/.linuxbrew/bin:/usr/sbin"
@@ -44,8 +57,11 @@ if ! timeout 20 git ls-remote "$probe" HEAD >/dev/null 2>&1; then
 fi
 
 # `claude agents` keeps a session that has exited, with a null status, so only a live one counts.
-# If the listing fails, nothing can be ruled out, so every repo stays put.
-live=$(timeout 10 claude agents --json 2>/dev/null | jq -r '.[] | select(.status != null) | .cwd // empty')
+# The session that started this run, which Claude Code names in CLAUDE_CODE_SESSION_ID, is skipped,
+# so an agent asked to update the host from inside ~/.dotfiles does not hold it back. If the listing
+# fails, nothing can be ruled out, so every repo stays put.
+live=$(timeout 10 claude agents --json 2>/dev/null | jq -r --arg self "${CLAUDE_CODE_SESSION_ID:-}" \
+    '.[] | select(.status != null and ($self == "" or .sessionId != $self)) | .cwd // empty')
 listed=$?
 
 # A session in a pass worktree leaves the main checkout free to move.
@@ -82,10 +98,10 @@ forward() { # repo
     git -C "$repo" merge -q --ff-only "origin/$def" || { fail "fast-forward ${repo##*/}"; return; }
     echo "${repo##*/}: pulled $behind"
     [ "$repo" != "$dotfiles" ] || dotfiles_moved=1
-    if [ -d "$repo/node_modules" ] && git -C "$repo" diff --name-only "$old" HEAD | grep -qx package-lock.json; then
+    if [ -d "$repo/node_modules" ] && grep -qx package-lock.json < <(git -C "$repo" diff --name-only "$old" HEAD); then
         (cd "$repo" && npm ci >/dev/null) || fail "npm ci ${repo##*/}"
     fi
-    if git -C "$repo" diff --name-only "$old" HEAD | grep -qx secrets/values.age; then
+    if grep -qx secrets/values.age < <(git -C "$repo" diff --name-only "$old" HEAD); then
         "$repo/scripts/secrets/secret-set.sh" --sync || fail "secret store"
     fi
 }

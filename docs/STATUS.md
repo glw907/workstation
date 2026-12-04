@@ -18,10 +18,11 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Backlog process.** Spec `docs/specs/2026-11-30-backlog-process-design.md`, approved 2026-11-30.
-  `check-backlog` merged as standards#32. Launch prompt, in a fresh session on Sonnet at medium from
-  `~/.dotfiles`, in auto mode: `/loop 15m Run one chain tick for docs/specs/2026-11-30-backlog-process-design.md,
-  by building-from-specs "Chains".` After each adoption merges, that session launches the repo's full sweep
-  (the spec's "The full sweep after adoption").
+  Adopted and swept: standards, `~/.dotfiles`, cairn-cms, dubplate, poplar, survey, cairn-themes, and
+  household-it (pull request 52, merged 2026-12-01). household-it's full sweep waits on Geoff's triage. The three
+  site adoptions are deferred (Geoff, 2026-12-01), and their pull requests are closed with branches kept. When a
+  site adopts, launch its task from the spec, and push or drop the unpushed local commit in its main checkout
+  first (backlog #132).
 - **Open pull requests.** Three wait for Geoff: 85 (manifests), 86 (tail guard), and 131 (Survey as the house
   style).
 - **Zen and Chromium.** Pavilion's Zen theme and one-profile Chromium are on `main` (pull request 290). Left: the

@@ -60,15 +60,20 @@ changed_files() {
     printf '%s\n' "$files"
 }
 
+# is_bash PATH: true when the file's first line is a shebang that names bash.
+is_bash() {
+    grep -aq '^#!.*bash' < <(head -n1 "$1" 2>/dev/null)
+}
+
 # claim_matches CLAIM PATH: true when the claim holds for the changed path.
 claim_matches() {
     local claim=${1#+} path=$2
     case $claim in
     -) return 1 ;;
     shebang-bash)
-        [ -f "$path" ] && head -n1 "$path" 2>/dev/null | grep -aq '^#!.*bash'
+        [ -f "$path" ] && is_bash "$path"
         ;;
-    *) printf '%s\n' "$path" | grep -Eq -- "$claim" ;;
+    *) grep -Eq -- "$claim" <<< "$path" ;;
     esac
 }
 
@@ -77,7 +82,7 @@ check_bash_syntax() {
     # (extensionless skill scripts included).
     local f ok=0
     while IFS= read -r f; do
-        if head -1 "$f" 2>/dev/null | grep -q '^#!.*bash'; then
+        if is_bash "$f"; then
             bash -n "$f" || ok=1
         fi
     done < <(git ls-files)
@@ -88,20 +93,20 @@ check_shellcheck() {
     # Warning-level findings over the same files check_bash_syntax reads. bin/.local/bin/check-drift
     # is excluded from SC2140 only: its line 173 carries a finding in an auth-data file this pass
     # leaves alone (BACKLOG has the item). Any other finding there still fails. The spec-writing
-    # proof scripts are excluded from SC2164 only: each one's cd is unguarded, and any edit to them
-    # changes the suite hash that the 2026-11-22 baseline was recorded against (BACKLOG has the item).
+    # proof scripts are excluded from SC2164 and SC2337 only: each one's cd is unguarded, each pipes
+    # into grep -q under pipefail, and any edit to them changes the suite hash that the 2026-11-22 baseline was recorded against (BACKLOG has the item).
     if ! command -v shellcheck >/dev/null 2>&1; then
         echo "shellcheck is not installed (brew install shellcheck)" >&2
         return 1
     fi
     local f ok=0
     while IFS= read -r f; do
-        if head -1 "$f" 2>/dev/null | grep -q '^#!.*bash'; then
+        if is_bash "$f"; then
             case "$f" in
                 bin/.local/bin/check-drift)
                     shellcheck -S warning --exclude=SC2140 "$f" || ok=1 ;;
                 claude/.claude/skills/building-from-specs/evals/files/spec-writing/*/proof.sh)
-                    shellcheck -S warning --exclude=SC2164 "$f" || ok=1 ;;
+                    shellcheck -S warning --exclude=SC2164,SC2337 "$f" || ok=1 ;;
                 *)
                     shellcheck -S warning "$f" || ok=1 ;;
             esac
@@ -152,7 +157,7 @@ legs() {
         "roadmap-refs check test" bash tests/check-roadmap-refs.test.sh
     run memory-write-check '^tests/claude-memory-write-check\.test\.sh$|^bin/\.local/bin/claude-memory-write-check$' \
         "claude-memory-write-check hook" bash tests/claude-memory-write-check.test.sh
-    run pytest "\\.py\$|^ruff\\.toml\$|^tests/(fixtures|vale)/|^bin/\\.local/bin/(claude-(block-pass|git-guard|secret-guard|show-merge|tail-guard|tierguard|tooling-sync|pass|worktree-busy)|artist-photos|cairn-run-gate|ci-green|cleanroom|fresh-tracks|music-backup|phone-check|task-report|vale-hook|voipms-sms|pass-access|pass-count|pass-sitting|secret-receive|shanling-sync|ws-pass-key|planner)\$|^bin/\\.local/bin/claude-waiting\$|^bin/\\.local/share/cleanroom/|^systemd/\\.config/systemd/user/music-backup\\.|^scripts/(check-claude-refs\\.py|check\\.sh|gate\\.sh|githooks/)|^vale/|^claude/\\.claude/(CLAUDE\\.md\$|settings\\.json|tooling/|docs/bluefin-admin)|^bluefin/(Brewfile|layered-packages\\.txt|etc/sudoers\\.d/)|^systemd/\\.config/systemd/user/(navidrome\\.service|fresh-tracks\\.service|artist-photos\\.(service|timer))\$|$SKILLS" \
+    run pytest "\\.py\$|^ruff\\.toml\$|^tests/(fixtures|vale)/|^bin/\\.local/bin/(claude-(block-pass|git-guard|secret-guard|sessions|show-merge|tail-guard|tierguard|tooling-sync|pass|worktree-busy)|artist-photos|cairn-run-gate|ci-green|cleanroom|fresh-tracks|music-backup|phone-check|task-report|vale-hook|voipms-sms|pass-access|pass-count|pass-sitting|secret-receive|shanling-sync|ws-pass-key|planner)\$|^bin/\\.local/bin/claude-waiting\$|^bin/\\.local/share/cleanroom/|^systemd/\\.config/systemd/user/music-backup\\.|^scripts/(check-claude-refs\\.py|check\\.sh|gate\\.sh|githooks/)|^vale/|^claude/\\.claude/(CLAUDE\\.md\$|settings\\.json|tooling/|docs/bluefin-admin)|^bluefin/(Brewfile|layered-packages\\.txt|etc/sudoers\\.d/)|^systemd/\\.config/systemd/user/(navidrome\\.service|fresh-tracks\\.service|artist-photos\\.(service|timer))\$|$SKILLS" \
         "vale-hook test suite" uv run --with pytest --no-project python -m pytest tests/ -q
     run vale-fixtures '^tests/(vale/|test_vale_hook\.py$)|^vale/|^bin/\.local/bin/vale-hook$' \
         "vale style fixtures" bash tests/vale/run-fixtures.sh
@@ -192,6 +197,8 @@ legs() {
         "cairn-run-gate vanish handling" bash tests/cairn-run-gate.test.sh
     run claude-denied-log '^tests/claude-denied-log\.test\.sh$|^bin/\.local/bin/claude-denied-log$' \
         "claude-denied-log hook" bash tests/claude-denied-log.test.sh
+    run claude-as '^tests/claude-as\.test\.sh$|^bin/\.local/bin/(claude-as|cld|model-review-notify|survey-writing-review)$' \
+        "claude-as seat flags and the launchers' key strip" bash tests/claude-as.test.sh
     run cairn-docs-cycle '^tests/cairn-docs-cycle\.test\.sh$|^bin/\.local/bin/cairn-docs-cycle$' \
         "cairn-docs-cycle argument guard" bash tests/cairn-docs-cycle.test.sh
     run model-review-notify '^tests/model-review-notify\.test\.sh$|^bin/\.local/bin/(cairn-docs-cycle|model-review-notify|survey-writing-review)$|^upkeep/\.config/systemd/user/model-review\.service$' \
@@ -208,7 +215,7 @@ legs() {
         "guidance citation test" bash tests/check-guidance-cite.test.sh
     run context-budget-test "^tests/claude-context-budget\\.test\\.sh\$|^bin/\\.local/bin/(claude-context-budget|planner)\$|^claude/\\.claude/(CLAUDE\\.md|docs/claude-md-archive\\.md)\$|$SKILLS" \
         "claude-context-budget line cap" bash tests/claude-context-budget.test.sh
-    run worktree-busy '^tests/claude-worktree-busy\.test\.sh$|^bin/\.local/bin/claude-worktree-busy$' \
+    run worktree-busy '^tests/claude-worktree-busy\.test\.sh$|^bin/\.local/bin/claude-(worktree-busy|sessions)$' \
         "claude-worktree-busy" bash tests/claude-worktree-busy.test.sh
     run claude-md-budget '^claude/\.claude/CLAUDE\.md$|^bin/\.local/bin/claude-context-budget$' \
         "CLAUDE.md context budget" bash bin/.local/bin/claude-context-budget claude/.claude/CLAUDE.md
@@ -255,7 +262,7 @@ if [ "$changed_only" = 1 ]; then
     [ -n "$changed" ] || echo "check: no changed files; running only the legs that always run" >&2
     while IFS= read -r path; do
         [ -n "$path" ] || continue
-        if printf '%s\n' "$path" | grep -Eq '^scripts/(check|gate)\.sh$'; then
+        if grep -Eq '^scripts/(check|gate)\.sh$' <<< "$path"; then
             echo "check: $path changed; running every leg" >&2
             select_all=1
             continue

@@ -4,6 +4,17 @@
 # they stay with the check-drift report. Runs every tier, then exits nonzero if any failed.
 set -uo pipefail
 
+usage="usage: workstation-install <bluefin-dir>"
+case "${1:-}" in
+    -h | --help)
+        echo "$usage"
+        exit 0
+        ;;
+esac
+if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
+    echo "$usage" >&2
+    exit 2
+fi
 manifests=$1
 ok=0
 read_list() { grep -vE '^[[:space:]]*(#|$)' "$1"; }

@@ -30,8 +30,8 @@ capped (ask for a verdict/decision table, not prose); never inside a loop.
 
 ## Mode 3 — CACHED INTERACTIVE (rare; the design sitting)
 
-A live Fable session ONLY for true interactive judgment with Geoff (a design sitting, a
-brainstorm). Structured for cache economics:
+A live Fable session ONLY for true interactive judgment with Geoff (a design sitting). A
+brainstorm takes the seat in `building-from-specs` "Models". Structured for cache economics:
 - Fresh session, pre-baked brief file, context kept <50k. NEVER >150k (the mega-session
   lesson: 1.3B cache reads = the tax).
 - The stable prefix (brief + exhibits) enters ONCE at the top; turns stay inside the
@@ -69,8 +69,9 @@ the mode, and the rough size — and Geoff decides. The triggers:
 - **Propose a PER-DISPATCH when:** a single verdict gates the next step and Opus's own
   confidence is genuinely low (say so plainly: "I'd trust Fable's judgment over mine
   here"); or a design synthesis must reconcile conflicting constraints in one shot.
-- **Propose a SITTING when:** an interactive design/brainstorm session with Geoff is
-  itself the work (candidates + picks). Never for anything a batch job could do.
+- **Propose a SITTING when:** an interactive design session with Geoff is
+  itself the work (candidates + picks). Never for a brainstorm, whose seat is in
+  `building-from-specs` "Models", or for anything a batch job could do.
 - **Do NOT propose when:** Opus can verify the answer mechanically; the work is
   execution-shaped (Sonnet's); the gain is stylistic; or the same question was already
   Fable-answered this initiative (reuse the recorded answer).

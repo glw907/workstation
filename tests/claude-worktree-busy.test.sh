@@ -18,7 +18,8 @@ git -C "$repo" init -q
 git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 
 # Stub claude: one row shaped like a real `claude agents --json` row, ids and paths replaced. STUB_CWD sets its
-# cwd, STUB_STATE its state (default working), and STUB_NOSTATE prints the interactive shape: no state, no id.
+# cwd, STUB_STATE its state (default working), STUB_PID its pid, and STUB_NOPID drops the pid, as a dead background
+# row has none. STUB_NOSTATE prints the interactive shape: no state, no id.
 # STUB_SELF_PID adds the caller's own row first, with that pid and the cwd STUB_SELF_CWD. STUB_FAIL makes it exit 1.
 cat >"$root/bin/claude" <<'STUB'
 #!/usr/bin/env bash
@@ -34,10 +35,12 @@ self=
 if [ -n "${STUB_SELF_PID:-}" ]; then
   self="{\"pid\": ${STUB_SELF_PID}, \"id\": \"self0000\", \"cwd\": \"${STUB_SELF_CWD:-/nowhere}\", \"kind\": \"background\", \"status\": \"idle\", \"state\": \"working\"},"
 fi
+pid="\"pid\": ${STUB_PID:-4242}, "
+[ -z "${STUB_NOPID:-}" ] || pid=
 cat <<JSON
 [
   ${self}
-  {"pid": 4242, "id": "aaaa1111", "cwd": "${STUB_CWD:-/nowhere}", "kind": "background", "startedAt": 1794000000000,
+  {${pid}"id": "aaaa1111", "cwd": "${STUB_CWD:-/nowhere}", "kind": "background", "startedAt": 1794000000000,
    "sessionId": "aaaa1111-0000-0000-0000-000000000000", "name": "fake-session", "status": "idle", "state": "${STUB_STATE:-working}"}
 ]
 JSON
@@ -45,6 +48,12 @@ fi
 STUB
 chmod +x "$root/bin/claude"
 export PATH="$root/bin:$PATH"
+# claude-sessions reads job files from a fixture folder and logs its corrections under the temp root, never the
+# real ones. job_state writes the state the stub row's job file reads.
+export CLAUDE_SESSIONS_JOBS="$root/jobs" XDG_STATE_HOME="$root/state"
+mkdir -p "$root/jobs/aaaa1111"
+job_state() { printf '{"state": "%s"}\n' "$1" >"$root/jobs/aaaa1111/state.json"; }
+job_state working
 
 # check <want rc> <label> <path> [message prefix]: free cases must also print nothing, busy cases must name the check.
 check() {
@@ -76,6 +85,7 @@ bash -c 'sleep 30; true' "$repo" &
 sleeper=$!
 wait_cmd "$sleeper" "bash -c sleep 30" "process holds path"
 check 1 "process holds path" "$repo" "busy: process"
+case "$out" in *"command line: bash -c sleep 30; true $repo") ;; *) echo "FAIL: the holder's message names no command: '$out'"; fail=1 ;; esac
 stop_fixture
 
 bash -c 'sleep 30; true' "${repo}0" &
@@ -109,6 +119,19 @@ wait_cmd "$sleeper" "claude daemon status" "claude process that is not daemon ru
 check 1 "claude process that is not daemon run" "$repo" "busy: process"
 stop_fixture
 
+# A second caller's wait loop holds the path in a command line that runs the check itself.
+(cd "$root" && exec -a "until claude-worktree-busy $repo; do sleep 60; done" bash -c 'sleep 30; true') &
+sleeper=$!
+wait_cmd "$sleeper" "until claude-worktree-busy" "a waiter's command line"
+check 0 "a waiter's command line" "$repo"
+stop_fixture
+
+(cd "$root" && exec -a "until /x/claude-worktree-busy-not $repo; do sleep 60; done" bash -c 'sleep 30; true') &
+sleeper=$!
+wait_cmd "$sleeper" "until /x/claude-worktree-busy-not" "a command named like the check"
+check 1 "a command named like the check" "$repo" "busy: process"
+stop_fixture
+
 # A background session's process holds --session-id <sessionId> and the path; the stub row's sessionId is sid.
 sid=aaaa1111-0000-0000-0000-000000000000
 bg_fixture() {
@@ -139,6 +162,17 @@ STUB_CWD="$repo" STUB_STATE="done" check 0 "finished session row" "$repo"
 STUB_CWD="$repo" STUB_STATE=stopped check 0 "stopped session row" "$repo"
 STUB_CWD="$repo" STUB_STATE=failed check 0 "failed session row" "$repo"
 STUB_CWD="$repo" STUB_NOSTATE=1 check 1 "session row with no state" "$repo" "busy: claude session"
+STUB_CWD="$repo" STUB_FAIL=1 check 0 "session rows that can't be read skip the session check" "$repo"
+
+# A dead row that still reads working is finished when its job file says so, and busy while the file agrees.
+job_state "done"
+STUB_CWD="$repo" STUB_NOPID=1 check 0 "dead working row whose job file reads done" "$repo"
+sleep 30 &
+sleeper=$!
+STUB_CWD="$repo" STUB_PID="$sleeper" check 1 "live working row whose job file reads done" "$repo" "busy: claude session"
+stop_fixture
+job_state working
+STUB_CWD="$repo" STUB_NOPID=1 check 1 "dead working row whose job file reads working" "$repo" "busy: claude session"
 
 STUB_SELF_PID="$$" STUB_SELF_CWD="$repo" check 0 "caller's own row in the path" "$repo"
 STUB_SELF_PID="$$" STUB_SELF_CWD="$repo" STUB_CWD="$repo" check 1 "caller's row and another session in the path" "$repo" "busy: claude session aaaa1111"

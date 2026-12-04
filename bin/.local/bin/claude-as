@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# claude-as: starts a Claude Code session in a seat of building-from-specs "Models".
+#
+# The flags hold for the one session and leave the saved defaults alone, which `/model`,
+# `/effort`, and `/advisor` typed in a session do not
+# (https://code.claude.com/docs/en/model-config, https://code.claude.com/docs/en/advisor).
+#
+# Each seat starts without ANTHROPIC_API_KEY, as the `claude` function in ~/.bashrc does, so the
+# session bills the claude.ai plan (https://code.claude.com/docs/en/authentication).
+set -euo pipefail
+
+usage() {
+    cat >&2 <<'EOF'
+usage: claude-as brainstorm [topic...]     Opus at high with a Fable advisor, in the brainstorming skill
+       claude-as chain [claude args...]    Sonnet at medium in auto mode
+EOF
+}
+
+seat=${1:-}
+[ $# -gt 0 ] && shift
+
+case "$seat" in
+    brainstorm)
+        prompt="/standards:brainstorming"
+        [ $# -gt 0 ] && prompt+=" $*"
+        exec env -u ANTHROPIC_API_KEY claude --model opus --effort high --advisor fable "$prompt"
+        ;;
+    chain)
+        exec env -u ANTHROPIC_API_KEY claude --model sonnet --effort medium --permission-mode auto "$@"
+        ;;
+    *)
+        usage
+        exit 2
+        ;;
+esac

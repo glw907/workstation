@@ -44,6 +44,8 @@ VALUES="${VALUES:-$HOME/.dotfiles/secrets/values.age}"
 LOCAL_SECRETS="${LOCAL_SECRETS:-$HOME/.local/secrets}"
 CACHE="${CACHE:-/dev/shm/.age-key-$(id -u)}"      # session-cached age key (RAM, chmod 600)
 WS_PASS_KEY="${WS_PASS_KEY:-$(cd "$(dirname "$0")/../.." && pwd -P)/bin/.local/bin/ws-pass-key}"
+# shellcheck source=scripts/secrets/local-line.sh
+source "$(dirname "$0")/local-line.sh"
 
 die() { echo "Error: $*" >&2; exit 1; }
 
@@ -111,7 +113,7 @@ write_local() {
         echo ""
         while IFS='=' read -r k v; do
             [[ -z "$k" || "$k" =~ ^# ]] && continue
-            printf 'export %s=%q\n' "$k" "$v"  # %q: one shell word, byte-exact on source
+            local_secret_line "$k" "$v"
         done < "$dec"
     } > "$out"
     cp "$out" "$LOCAL_SECRETS"
@@ -119,12 +121,17 @@ write_local() {
     shred -u "$out" 2>/dev/null || rm -f "$out"
 }
 
+# Print the names in the new ciphertext, one per line. Under pipefail a failed decrypt fails it.
+new_names() {
+    age --decrypt -i "$CACHE" "$VALUES.tmp" | cut -d= -f1
+}
+
 # Fail unless every name in the old plaintext ($DEC) is in the new ciphertext. $1 is the one name
 # a --delete run may drop.
 check_no_drops() {
-    local new_names missing
-    new_names="$(age --decrypt -i "$CACHE" "$VALUES.tmp" | cut -d= -f1)"
-    missing="$(cut -d= -f1 "$DEC" | grep -v '^$' | grep -vxF -- "${1:-}" | grep -vxFf <(printf '%s\n' "$new_names") || true)"
+    local have missing
+    have="$(new_names)"
+    missing="$(cut -d= -f1 "$DEC" | grep -v '^$' | grep -vxF -- "${1:-}" | grep -vxFf <(printf '%s\n' "$have") || true)"
     if [[ -n "$missing" ]]; then
         rm -f "$VALUES.tmp"; die "the new store would drop: $(echo "$missing" | tr '\n' ' ')— $VALUES left untouched"
     fi
@@ -145,7 +152,7 @@ if [[ "$SYNC_ONLY" == true ]]; then
         exit 0
     fi
     write_local "$DEC"
-    echo "Regenerated $LOCAL_SECRETS ($(grep -c '^export ' "$LOCAL_SECRETS") secrets)."
+    echo "Regenerated $LOCAL_SECRETS ($(grep -cE "$LOCAL_SECRET_RE" "$LOCAL_SECRETS") secrets)."
     exit 0
 fi
 
@@ -163,7 +170,7 @@ if [[ "$DELETE" == true ]]; then
     fi
     age -r "$RECIP" -o "$VALUES.tmp" "$NEW"
     check_no_drops "$NAME"
-    if ! age --decrypt -i "$CACHE" "$VALUES.tmp" | grep -q "^${NAME}=" \
+    if names="$(new_names)" && ! grep -qxF -- "$NAME" <<< "$names" \
         && [[ "$(age --decrypt -i "$CACHE" "$VALUES.tmp" | grep -c '=')" -eq "$(grep -c '=' "$NEW")" ]]; then
         mv "$VALUES.tmp" "$VALUES"
     else
@@ -204,7 +211,7 @@ fi
 # --- Re-encrypt, verify the new ciphertext before swapping ---
 age -r "$RECIP" -o "$VALUES.tmp" "$NEW"
 check_no_drops
-if age --decrypt -i "$CACHE" "$VALUES.tmp" | grep -q "^${NAME}="; then
+if names="$(new_names)" && grep -qxF -- "$NAME" <<< "$names"; then
     mv "$VALUES.tmp" "$VALUES"
 else
     rm -f "$VALUES.tmp"; die "verification failed — values.age left untouched"

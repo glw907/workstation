@@ -37,7 +37,7 @@ audit_standards() {
     else
         git -C "$standards_repo" worktree add --detach "$standards_wt" origin/main || return 1
     fi
-    (cd "$standards_wt" && claude -p --model opus --effort medium \
+    (cd "$standards_wt" && env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium \
         "/doctor prompt-audit plugins/standards") > "$report_standards"
 }
 
@@ -89,7 +89,7 @@ echo "monthly model review starting from $repo (dry run: $dry_run)"
 
 status=0
 
-if claude -p --model opus --effort medium "/doctor prompt-audit" > "$report"; then
+if env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor prompt-audit" > "$report"; then
     # A /goal keeps an unattended session going until the condition holds, so
     # a text-only end of turn with steps still owed does not end the run.
     # The condition carries the whole task, since /goal takes no other text.
@@ -106,7 +106,7 @@ if claude -p --model opus --effort medium "/doctor prompt-audit" > "$report"; th
     fi
     prompt+="$condition"
 
-    claude -p --model opus --effort high --permission-mode auto \
+    env -u ANTHROPIC_API_KEY claude -p --model opus --effort high --permission-mode auto \
         -w "model-review-$(date +%Y-%m)" "$prompt" || {
         echo "review session failed"
         status=1
