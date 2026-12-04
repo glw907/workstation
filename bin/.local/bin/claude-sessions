@@ -18,6 +18,7 @@ Exits 2 when the list can't be read.
 """
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -29,7 +30,7 @@ from pathlib import Path
 LIVE_STATES = ("working", "blocked")
 FINISHED_STATES = ("done", "stopped", "failed")
 CLAUSE = re.compile(r"stop after (\d+) minutes")
-TAIL_BLOCK = 256 * 1024
+TAIL_BLOCK = 32 * 1024
 
 
 def list_rows(show_all):
@@ -59,10 +60,11 @@ def alive(pid):
     except ProcessLookupError:
         return False
     except PermissionError:
-        return True
+        pass
     return True
 
 
+@functools.cache
 def parent_pid(pid):
     """Return the parent pid of a process from /proc, or None when it can't be read."""
     try:
@@ -91,7 +93,7 @@ def parent_of(pid, owners):
 
 def read_job(jobs, row_id):
     """Return the row's state.json as a dict, or None when the row has no id or the file can't be read."""
-    if not isinstance(row_id, str) or not row_id or "/" in row_id or row_id.startswith("."):
+    if not isinstance(row_id, str) or row_id.startswith(".") or Path(row_id).name != row_id:
         return None
     try:
         job = json.loads((jobs / row_id / "state.json").read_text())
@@ -209,12 +211,11 @@ def main():
     owners = {}
     for row in rows:
         owner = row.get("id") or row.get("sessionId")
-        if pid_of(row) is not None and owner:
-            owners.setdefault(pid_of(row), owner)
+        if (pid := pid_of(row)) is not None and owner:
+            owners.setdefault(pid, owner)
 
     out, corrected = [], []
     for row in rows:
-        row = dict(row)
         pid = pid_of(row)
         job = read_job(jobs, row.get("id"))
         row["alive"] = alive(pid)

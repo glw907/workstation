@@ -41,11 +41,6 @@ def ancestors():
     return pids
 
 
-def runs_busy_check(cmdline):
-    """Report whether a NUL-separated command line runs claude-worktree-busy, as a wait loop does."""
-    return BUSY_CHECK.search(cmdline) is not None
-
-
 def command(cmdline):
     """Return a NUL-separated command line as one printable line, cut to COMMAND_CHARS characters."""
     line = " ".join(arg for arg in cmdline.split("\0") if arg)
@@ -75,10 +70,9 @@ def agent_rows():
     """Return the rows `claude-sessions` prints, or None when it fails or its output is unreadable."""
     try:
         out = subprocess.run([SESSIONS], capture_output=True, text=True, check=True).stdout
-        rows = json.loads(out)
+        return json.loads(out)
     except (OSError, subprocess.CalledProcessError, ValueError):
         return None
-    return rows if isinstance(rows, list) and all(isinstance(row, dict) for row in rows) else None
 
 
 def session_finished(sid):
@@ -103,7 +97,7 @@ def process_hit(path):
                 cmdline = f.read().decode(errors="replace")
         except OSError:
             continue
-        if not held.search(cmdline) or background_service(cmdline) or runs_busy_check(cmdline):
+        if not held.search(cmdline) or background_service(cmdline) or BUSY_CHECK.search(cmdline):
             continue
         sid = session_id(cmdline)
         if sid is not None and session_finished(sid):
