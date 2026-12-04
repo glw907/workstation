@@ -38,7 +38,7 @@ if [[ ! -f "$prompt_file" ]]; then
     exit 1
 fi
 
-# ~/.local/secrets exports the API key, and a session that sees it bills the API.
+# ~/.local/secrets holds the API key unexported; the unset covers a shell that exported it another way.
 unset ANTHROPIC_API_KEY
 
 prompt="$(cat "$prompt_file")"
