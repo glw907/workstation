@@ -123,7 +123,7 @@ command -v distrobox >/dev/null 2>&1 || {
   echo "kitty-headless-shot: distrobox not found; install it first (tier 5 in ~/.claude/docs/bluefin-admin/software-tiers.md)" >&2
   exit 1
 }
-distrobox list 2>/dev/null | grep -qw "$box" || {
+grep -qw "$box" < <(distrobox list 2>/dev/null) || {
   echo "kitty-headless-shot: distrobox '$box' does not exist; run 'kitty-headless-shot setup' first" >&2
   exit 1
 }

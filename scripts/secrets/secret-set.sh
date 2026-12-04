@@ -119,12 +119,17 @@ write_local() {
     shred -u "$out" 2>/dev/null || rm -f "$out"
 }
 
+# Print the names in the new ciphertext, one per line. Under pipefail a failed decrypt fails it.
+new_names() {
+    age --decrypt -i "$CACHE" "$VALUES.tmp" | cut -d= -f1
+}
+
 # Fail unless every name in the old plaintext ($DEC) is in the new ciphertext. $1 is the one name
 # a --delete run may drop.
 check_no_drops() {
-    local new_names missing
-    new_names="$(age --decrypt -i "$CACHE" "$VALUES.tmp" | cut -d= -f1)"
-    missing="$(cut -d= -f1 "$DEC" | grep -v '^$' | grep -vxF -- "${1:-}" | grep -vxFf <(printf '%s\n' "$new_names") || true)"
+    local have missing
+    have="$(new_names)"
+    missing="$(cut -d= -f1 "$DEC" | grep -v '^$' | grep -vxF -- "${1:-}" | grep -vxFf <(printf '%s\n' "$have") || true)"
     if [[ -n "$missing" ]]; then
         rm -f "$VALUES.tmp"; die "the new store would drop: $(echo "$missing" | tr '\n' ' ')— $VALUES left untouched"
     fi
@@ -163,7 +168,7 @@ if [[ "$DELETE" == true ]]; then
     fi
     age -r "$RECIP" -o "$VALUES.tmp" "$NEW"
     check_no_drops "$NAME"
-    if ! age --decrypt -i "$CACHE" "$VALUES.tmp" | grep -q "^${NAME}=" \
+    if names="$(new_names)" && ! grep -qxF -- "$NAME" <<< "$names" \
         && [[ "$(age --decrypt -i "$CACHE" "$VALUES.tmp" | grep -c '=')" -eq "$(grep -c '=' "$NEW")" ]]; then
         mv "$VALUES.tmp" "$VALUES"
     else
@@ -204,7 +209,7 @@ fi
 # --- Re-encrypt, verify the new ciphertext before swapping ---
 age -r "$RECIP" -o "$VALUES.tmp" "$NEW"
 check_no_drops
-if age --decrypt -i "$CACHE" "$VALUES.tmp" | grep -q "^${NAME}="; then
+if names="$(new_names)" && grep -qxF -- "$NAME" <<< "$names"; then
     mv "$VALUES.tmp" "$VALUES"
 else
     rm -f "$VALUES.tmp"; die "verification failed — values.age left untouched"
