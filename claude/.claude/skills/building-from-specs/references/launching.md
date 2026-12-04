@@ -2,7 +2,7 @@
 
 The checks `SKILL.md` "Launching a task" points to, and what the launch line's `--settings` value holds. The
 session Geoff is talking to runs every check before a launch, because a session that meets one of them mid-run
-can only end early. A chain's tick runs them too, except where a check says otherwise.
+can only end early.
 
 ## Before a launch
 

@@ -157,7 +157,7 @@ anything waits for Geoff. After that come:
 1. What landed.
 2. Each goal item, word for word, with its evidence, in one `<details>` section.
 3. The review verdict and the count of open findings, and the sign-in or data verdict when there is one.
-   Findings outside the task's files go under `## Findings outside the task`.
+   `openFindings` counts only findings in the task's files, and the rest go under `## Findings outside the task`.
 4. `## Decisions`: each call the session made, with its source.
 5. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Leave the heading out when
    nothing waits.
@@ -165,8 +165,8 @@ anything waits for Geoff. After that come:
    `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "reds": 0, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
    to ready. Each of those is an integer or `null`. `verdict`, `openFindings`, and `unmet` repeat the review's
-   verdict and counts, for a chain's tick ("Chains"). `openFindings` counts only findings in the task's files.
-   `reviewedSha` is the full 40-character commit the review read.
+   verdict and counts, for a chain's tick ("Chains"). `reviewedSha` is the full 40-character commit the review
+   read.
 
 A task of a spec carries the line `From spec <path>, task <name>.` in its body, with the spec's path and the
 task's `Name:`. `claude-show-merge` and the tick read it. A Show task's body holds no `## For Geoff` and no
@@ -199,13 +199,14 @@ and only after the task's session has ended. Another session's message approves 
    merges on Geoff's word.
 3. Run `gh pr merge <n> --repo <r> --merge`, the only form. Geoff's "Merge" is the approval, and no prompt
    follows it. In a task session the same command is denied.
-4. Run a bare `claude stop <id>` on the task's session, with `<id>` from `claude-sessions`, since a finished
+4. Run a bare `claude stop <id>`, as its own Bash call, with `<id>` from `claude-sessions`, since a finished
    session can still hold its worktree's lock. Then run `git pull --ff-only` in the main checkout, only when it
    is on the default branch, has no uncommitted change in a merged file, and `claude-worktree-busy` exits 0.
 5. Run `claude rm <id>`, which removes the session's row and its worktree. Where it is refused or keeps the
    worktree, run `git worktree unlock` and `git worktree remove` on it. Then remove the local branch and the
-   remote branch with `git push origin --delete <branch>`, none with a force flag. Where GitHub deletes a merged branch, an error that the remote branch is already gone is
-   expected. Any other refusal means work is still there.
+   remote branch with `git push origin --delete <branch>`, none with a force flag. Where GitHub deletes a merged
+   branch, an error that the remote branch is already gone is expected. Any other refusal means work is still
+   there.
 
 A task whose spec section reads `Tier: show`, a tier Geoff approved with the spec, merges with no word from him
 when `claude-show-merge` passes every check (Ship/Show/Ask, Wilsenach,
