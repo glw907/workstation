@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#56** Prove the dollar cap fires from the transcript alone with a stale statusline `#improvement` `#workstation` `#initiative:cairn-setup` *(2026-11-09 → 2026-12-04)* *(swept 2026-12-04)*
+  `observe()` in `bin/.local/bin/cleanroom` sets `cost` to the larger of the statusline and transcript figures, and the live test in `tests/test_cleanroom_live.py` proves only the time cap. Unit-test that a stale statusline with a transcript cost over `cap_usd` yields `stopped:cost`, in #55's table.
+  Duplicate: folded into #55 by the spec-writing round's sweep (approved 2026-12-04).
 - [x] **#129** Record the commit the reviewer read and refuse a merge whose head differs `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-28 → 2026-12-04)* *(swept 2026-11-30)*
   `bin/.local/bin/claude-show-merge` pins a merge to the pull request's head commit (`--match-head-commit`, line 549), and the `task-score` comment has no field for the commit the review read. The rule that a later product commit needs a new review is skill text only. Left alone, a commit pushed after the review merges on the old verdict. Add a `reviewedSha` field to `task-score` in `claude/.claude/skills/building-from-specs/SKILL.md` "The pull request", and have the script compare it with the head. The script is on the merge path, so this needs a spec. Geoff kept it out of the system-design spec on 2026-11-28 and asked for a separate item.
   Record: ~/Projects/initiatives/claude-config-alignment/research/2026-11-28-process-review/outside-practice.md, "When a change merges without a person"
