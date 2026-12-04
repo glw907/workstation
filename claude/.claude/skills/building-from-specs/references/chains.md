@@ -8,8 +8,8 @@ a restart. The rules of a chain stay in `SKILL.md`.
 Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/name`.
 
 1. Read the spec's `Status:` line. Unless it reads `approved`, launch nothing and end the tick.
-2. Find each chain task's session in `claude-sessions --all`: the row with its `name` and the newest
-   `startedAt` whose `cwd` is under the repo's checkout. Its `state` reads `done`, `failed`, `blocked`,
+2. Find each chain task's session in `claude-sessions --all`, and on its exit 2 launch and merge nothing: the
+   row with its `name` and the newest `startedAt` whose `cwd` is under the repo's checkout. Its `state` reads `done`, `failed`, `blocked`,
    `stopped`, or `working`. Print each `working` task's `ageMin` beside its clause, `clauseMin`. Read its
    branch from the row's `worktree`, or its `cwd` when that is null, with `git -C <worktree> branch
    --show-current`, its number `<n>` with `gh pr list --repo <r> --head <branch> --state all --json number`,
@@ -40,13 +40,13 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    claude --bg --resume <sessionId> "Continue toward the goal."
    ```
 
-   The tick then comments `Resumed after an API error at <UTC time>.` on the pull request. A pull request with
-   that comment is never resumed again, and the task's age, in place of `ageMin`, counts from that comment. A
-   task still `working` whose `ageMin` is past its clause gets one bare `claude stop <id>` with the row's `id`.
-   A refused launch is a task session that is not `working` at the first tick after its launch, with no pull
-   request, or a launch with no `claude-sessions` row by that tick. It is retried once, and a second failure
-   stops the branch. Otherwise, a task not resumed this tick that reads `failed` or `stopped`, reads `blocked`
-   with no ready pull request, ended with a draft or a short `task-score`, or whose pull request closed
+   The tick then comments `Resumed after an API error at <UTC time>.` A pull request with that comment is never
+   resumed again, and the task's age, in place of `ageMin`, counts from that comment. A task still `working`
+   whose `ageMin` is past its clause gets one bare `claude stop <id>`. A refused launch is a task session that
+   is not `working` at the first tick after its launch, with no pull request, or a launch with no
+   `claude-sessions` row by that tick. It is retried once, and a second failure stops the branch. Otherwise, a
+   task not resumed this tick that reads `failed` or `stopped`, reads `blocked` with no ready pull request and
+   none waiting on a pending run, ended with a draft or a short `task-score`, or whose pull request closed
    unmerged, stops its branch. The rest of the chain goes on.
 7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
    exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
