@@ -2,6 +2,15 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#138** `claude-worktree-busy` counts a dead session's leftover row, so the main checkout reads busy `#bug` `#workstation` *(2026-12-02 → 2026-12-04)*
+  Session `2b48402d` (`backlog-chain`) has no process, and its `~/.claude/jobs/2b48402d/state.json` says `done`. `claude agents --json` still lists it as `working` with its cwd at `~/.dotfiles`, and `claude stop 2b48402d` prints "stopped" without changing the row. The session check (`bin/.local/bin/claude-worktree-busy`, the `FINISHED_STATES` test) trusts the row, so `claude-worktree-busy ~/.dotfiles` exits 1 and the pull in Merging step 4 refuses to run after every merge on pavilion. The row appeared after the background daemon restarted on Claude Code 2.1.334; that cause is unconfirmed. The check should skip a row with no live pid, or read the session's state file. Until then the row clears only with `claude rm 2b48402d`, which Geoff has not approved. Found while merging pull requests 301 and 302. Sibling of #136.
+  Done: workstation pull request 305 (`574d3ab4`), task `session-state` of the process-cleanup spec.
+- [x] **#139** `claude-worktree-busy` counts another session's wait loop as busy `#bug` `#workstation` *(2026-12-02 → 2026-12-04)* *(swept 2026-12-04)*
+  A background loop such as `until claude-worktree-busy ~/.dotfiles; do sleep 60; done` holds the path in its command line, so a second session's busy check counts it and reads the checkout busy. The loop itself sees the checkout idle, since the check skips its own process; the item as first filed did not reproduce. Folded into the process-cleanup spec (`~/Projects/initiatives/claude-config-alignment/specs/2026-12-03-process-cleanup-spec.md`), task `session-state`.
+  Done: workstation pull request 305 (`574d3ab4`), task `session-state` of the process-cleanup spec.
+- [x] **#136** A finished task's leftover language server keeps `claude-worktree-busy` busy and blocks `git pull --ff-only` `#bug` `#workstation` *(2026-12-01 → 2026-12-04)*
+  After a task session in the cairn-cms delete chain ended, its language server kept `claude-worktree-busy` busy on the main checkout, so the pull in Merging step 4 refused to run. The busy report should name the process, or the session's end should reap it. Found in the cairn-cms delete chain, reported by the cairn-cms-0d session.
+  Done: workstation pull request 305 (`574d3ab4`), task `session-state` of the process-cleanup spec.
 - [x] **#144** Fix the pipes that shellcheck 0.12.0 rejects, so the full gate passes again `#bug` `#workstation` *(2026-12-03 → 2026-12-04)*
   Homebrew's shellcheck 0.12.0 added SC2337 (`grep -q` in a pipe under pipefail), and `check_shellcheck` now fails `bash scripts/gate.sh` on untouched scripts, among them `bin/.local/bin/workstation-sync`, `workstation-syncthing`, `kitty-headless-shot`, and the `proof.sh` fixtures under `building-from-specs/evals`. Left alone, every full gate run is red. The same version fails cairn-cms's local gate (its #625).
   Done: workstation pull request 304 (`dee46011`), task `gate-green` of the process-cleanup spec.

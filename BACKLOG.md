@@ -15,9 +15,6 @@ Live defects, worked before the next milestone.
 - [ ] **#140** Make a task session load `building-from-specs` before it works `#bug` `#workstation` *(2026-12-03)*
   A task's `/goal` names only the spec, and its sessions load `cairn-build`, which says `building-from-specs` owns the process without making them load it. In the cairn-cms `layers` chain, five of nine task sessions never loaded it (`fix-insert-form`, `fix-list-items`, `fix-banners-props-nav`, `layers-content`, `layers-shared`), and two more loaded it only after the tick asked. Four pull requests lack the `task-score` comment (cairn-cms 289, 290, 291, 296), six branches never ran `simplify`, and the tick had to message two parents to unblock their children. Left alone, a chain stalls on a missing score line and branches merge without the pre-review pass. Fix: the launch line's goal, or each repo's build skill as its first step, names the skill to load. `claude/.claude/skills/building-from-specs/SKILL.md` "Launching a task"
   Placement: now.
-- [ ] **#138** `claude-worktree-busy` counts a dead session's leftover row, so the main checkout reads busy `#bug` `#workstation` *(2026-12-02)*
-  Session `2b48402d` (`backlog-chain`) has no process, and its `~/.claude/jobs/2b48402d/state.json` says `done`. `claude agents --json` still lists it as `working` with its cwd at `~/.dotfiles`, and `claude stop 2b48402d` prints "stopped" without changing the row. The session check (`bin/.local/bin/claude-worktree-busy`, the `FINISHED_STATES` test) trusts the row, so `claude-worktree-busy ~/.dotfiles` exits 1 and the pull in Merging step 4 refuses to run after every merge on pavilion. The row appeared after the background daemon restarted on Claude Code 2.1.334; that cause is unconfirmed. The check should skip a row with no live pid, or read the session's state file. Until then the row clears only with `claude rm 2b48402d`, which Geoff has not approved. Found while merging pull requests 301 and 302. Sibling of #136.
-  Placement: now.
 - [ ] **#108** Read one week of hook and auto-mode refusals after the core spec landed, due 2026-11-27 `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-12-03)*
   The core spec's settings went live on 2026-11-20 (pull request 255, `claude-tooling-sync apply`). Its "How it lands" asks for one look a week later: read `~/.local/state/claude-denials.jsonl` and every refusal the two new `claude-git-guard` checks made (forced push to `main`, whole-tree staging in a primary checkout), found in the session records, and mark each refusal right or wrong. A check with more wrong refusals than right ones gets an item to narrow or remove it. Left alone, a removed allow rule or grant that sessions still need goes unnoticed.
   Spec: `~/Projects/cc-desk/docs/specs/2026-11-20-core-design.md`, "How it lands" and "When something goes wrong".
@@ -65,9 +62,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
-- [ ] **#139** `claude-worktree-busy` counts another session's wait loop as busy `#bug` `#workstation` *(2026-12-02)* *(swept 2026-12-04)*
-  A background loop such as `until claude-worktree-busy ~/.dotfiles; do sleep 60; done` holds the path in its command line, so a second session's busy check counts it and reads the checkout busy. The loop itself sees the checkout idle, since the check skips its own process; the item as first filed did not reproduce. Folded into the process-cleanup spec (`~/Projects/initiatives/claude-config-alignment/specs/2026-12-03-process-cleanup-spec.md`), task `session-state`.
-  Placement: on touch `bin/.local/bin/claude-worktree-busy`.
 - [ ] **#39** Add the kill-only-your-PIDs rule to the read-only agents `#bug` `#workstation` `#initiative:docs-system` *(2026-10-25)* *(swept 2026-12-03)*
   On 2026-10-25 a `plan-reviewer` probing a `pgrep` pattern cleaned up its fake processes with `pkill -f 'drafter page'` and killed batch 5's live drafting run, which resumed. No agent carries a rule about killing processes today. Add a line to each read-only agent body: a probe kills only PIDs it started, never by pattern. In glw907/standards that is `diff-reviewer`, `figure-verifier`, `visual-verifier`, and the other read-only agents; in `claude/.claude/agents/`, `cairn-register-editor` and `prose-voice-reviewer`.
   Record: ~/Projects/initiatives/docs-system/research/2026-10-25-drafter-batch-4-friction-plan-review-mechanics.md (incident note)
@@ -226,6 +220,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#146** Close five low-severity gaps in the secrets scripts' checks `#bug` `#security` `#workstation` *(2026-12-04)*
   The security review of workstation pull request 304 found five gaps that predate it, each failing open on an error. In `scripts/secrets/secret-set.sh`: at line 132 a `grep` error empties `missing` and passes the drop check; at line 171 `!` reads a `grep` error as the name being absent; at line 172 the count ignores the decrypt's exit status, and only clause order covers it. In `scripts/secrets/sync.sh`: at line 147 a failed `wrangler secret list` aborts with no MISSING report; at line 161 `grep -qw` treats a Worker key as a regex.
   Placement: on touch `scripts/secrets/secret-set.sh`.
+- [ ] **#147** `claude-worktree-busy` misses a task session whose worktree is not its `cwd` `#bug` `#workstation` *(2026-12-04)*
+  The session check in `bin/.local/bin/claude-worktree-busy` matches a row's `cwd` only. A launch-line session's row can hold the main checkout as its `cwd`, so the check misses that session's worktree unless one of its processes names the path. `claude-sessions` prints each row's `worktree`, so the fix is one more comparison. Found by the review of workstation pull request 305.
+  Placement: on touch `bin/.local/bin/claude-worktree-busy`.
 
 ## Unplaced
 
@@ -242,9 +239,6 @@ Swept first. Each sweep places these items or drops them.
   Placement: unplaced.
 - [ ] **#135** `claude-show-merge` reads task metadata outside code fences only and its error never says so `#bug` `#workstation` *(2026-12-01)*
   A spec whose `Name:`, `Tier:` and `Files:` lines sat inside fenced blocks failed `claude-show-merge` with an error that never named the fence, so the chain blocked at launch. The error should say the lines were found only inside a fence. Found in the cairn-cms delete chain; see `docs/internal/plans/2026-11-30-cleanup-delete-spec.md` "Planning misses" in cairn-cms.
-  Placement: unplaced.
-- [ ] **#136** A finished task's leftover language server keeps `claude-worktree-busy` busy and blocks `git pull --ff-only` `#bug` `#workstation` *(2026-12-01)*
-  After a task session in the cairn-cms delete chain ended, its language server kept `claude-worktree-busy` busy on the main checkout, so the pull in Merging step 4 refused to run. The busy report should name the process, or the session's end should reap it. Found in the cairn-cms delete chain, reported by the cairn-cms-0d session.
   Placement: unplaced.
 - [ ] **#137** The `building-from-specs` spec check misses four planning faults `#improvement` `#workstation` *(2026-12-01)* *(swept 2026-12-04)*
   Each was found while the cairn-cms delete chain ran (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md` "Planning misses", in cairn-cms; #601 is cairn-cms's issue). (a) Sibling tasks' `Files:` lines are never intersected: `delete-signin` and `delete-engine` shared `packages/cairn-cms-dev/**`, and `delete-tooling` and `delete-exports` shared `scripts/**`. (b) A `Files:` line is not checked against the paths its findings' evidence names: `delete-signin` omitted the fake D1, `src/lib/index.ts` and `src/lib/auth-crypto/index.ts`. (c) A baseline count is set without tracing which findings own the entries: the spec said 98 and it was 96. (e) A spec approved at `Status: proposed` stops the tick.
