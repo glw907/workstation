@@ -5,8 +5,8 @@ Each row comes through unchanged except for these keys. When a row reads working
 dead, and its `~/.claude/jobs/<id>/state.json` reads done, stopped, or failed, `state` holds the file's state and
 `listed` what the row said; otherwise `listed` is null. Every row also gains `alive`, `ageMin` (whole minutes since
 `startedAt`), `clauseMin` (the goal's "stop after <n> minutes"), `worktree`, `detail`, `apiError` (the transcript's
-last message is an API error), and `parent` (the id of the row whose process is an ancestor of this row's). Each is
-null when its source can't be read.
+last message is an API error), and `parent` (the id of the row whose process is an ancestor of this row's, or that
+row's sessionId when it has no id, as an interactive row has none). Each is null when its source can't be read.
 
 The job files are not a stable interface (https://code.claude.com/docs/en/agent-view), so every value falls back to
 null. Sessions write those files, so their values are printed as data and never run. The first time a row is
@@ -38,7 +38,7 @@ def list_rows(show_all):
     cmd = ["claude", "agents", "--json"] + (["--all"] if show_all else [])
     try:
         rows = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
-    except (OSError, subprocess.CalledProcessError, ValueError):
+    except (OSError, subprocess.CalledProcessError, ValueError, RecursionError):
         return None
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         return None
@@ -97,7 +97,7 @@ def read_job(jobs, row_id):
         return None
     try:
         job = json.loads((jobs / row_id / "state.json").read_text())
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
     return job if isinstance(job, dict) else None
 
@@ -136,7 +136,7 @@ def last_message(path):
             for line in reversed(lines):
                 try:
                     record = json.loads(line)
-                except ValueError:
+                except (ValueError, RecursionError):
                     continue
                 if isinstance(record, dict) and record.get("type") in ("user", "assistant"):
                     return record
@@ -177,7 +177,7 @@ def log_corrections(log, corrected, now):
             for line in log.read_text().splitlines():
                 try:
                     logged.add(json.loads(line).get("id"))
-                except (ValueError, AttributeError):
+                except (ValueError, AttributeError, TypeError, RecursionError):
                     continue
         new = [row for row in corrected if row.get("id") not in logged]
         if not new:

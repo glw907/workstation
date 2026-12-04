@@ -251,3 +251,25 @@ def test_help_exits_0(world):
     proc = run(world, "--help")
     assert proc.returncode == 0
     assert "--all" in proc.stdout
+
+
+def test_a_deeply_nested_job_file_or_transcript_gives_nulls(world):
+    deep = "[" * 200000
+    path = world["root"] / "deep.jsonl"
+    path.write_text(deep + "\n")
+    rows(world, bg("a0000001"), bg("a0000002", state="stopped"))
+    (world["root"] / "jobs/a0000001").mkdir()
+    (world["root"] / "jobs/a0000001/state.json").write_text(deep)
+    job(world, "a0000002", state="stopped", linkScanPath=str(path))
+    out = listed(world)
+    assert (out[0]["state"], out[0]["detail"], out[0]["clauseMin"]) == ("working", None, None)
+    assert out[1]["apiError"] is None
+
+
+def test_an_unreadable_log_line_is_passed_over(world):
+    world["log"].parent.mkdir(parents=True)
+    world["log"].write_text('{"id": ["not", "hashable"]}\n' + "[" * 200000 + "\nnot json\n")
+    rows(world, bg("dead0001"))
+    job(world, "dead0001", state="done")
+    listed(world)
+    assert world["log"].read_text().splitlines()[-1].startswith('{"time"')
