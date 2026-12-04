@@ -142,9 +142,13 @@
       "Bash(scripts/ward-mail-sort.sh undo *)",
       "Bash(scripts/mail-test-ids.sh *)",
       "Bash(claude-show-merge *)",
-      "Bash(claude stop *)"
+      "Bash(claude stop *)",
+      "Bash(claude rm *)",
+      "Bash(claude --bg --resume *)"
     ],
     "deny": [
+      "Bash(claude rm *--discard-unpushed*)",
+      "Bash(claude rm *--force-remove-worktree*)",
       "Bash(hcloud * delete)",
       "Bash(hcloud * delete *)",
       "Bash(hcloud * disable-protection)",
