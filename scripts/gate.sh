@@ -23,5 +23,5 @@ export CAIRN_GATE_LANE=light
 out=$(cairn-run-gate "${args[@]}" "$gate" 2>&1)
 rc=$?
 printf '%s\n' "$out"
-printf '%s\n' "$out" | grep -m1 '^gate exit:' || true
+grep -m1 '^gate exit:' <<< "$out" || true
 exit "$rc"

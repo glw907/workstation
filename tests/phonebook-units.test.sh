@@ -62,7 +62,7 @@ chmod 755 "$tmp/stub/nightly.sh"
 for pass in base; do
     dir="$tmp/$pass"
     mkdir -p "$dir"
-    cp -r "$units"/phonebook-* "$dir/"
+    cp -R "$units"/phonebook-* "$dir/"
     find "$dir" -type f -exec sed -i -E "s#/var/home/glw907/Projects/phonebook/[^ ]*nightly\.sh#$tmp/stub/nightly.sh#" {} +
     out="$(systemd-analyze verify "$dir"/phonebook-nightly.timer "$dir"/phonebook-nightly.service \
         "$dir"/phonebook-gate.timer "$dir"/phonebook-gate.service 2>&1)"

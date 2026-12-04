@@ -27,7 +27,7 @@ assert_lacks() {
 
 mkdir -p "$root/bin" "$root/run"
 cp "$repo/tests/fixtures/pass-cli" "$root/bin/pass-cli"
-cp -r "$FIX" "$root/vault"
+cp -R "$FIX" "$root/vault"
 cp "$FIX/ops.jsonl" "$root/ops.jsonl"
 
 reset() { rm -f "$root/pass.log" "$root/ops.jsonl.results.tsv"; rm -rf "$root"/run/pass-sitting.*; }

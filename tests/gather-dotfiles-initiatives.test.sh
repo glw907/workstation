@@ -49,7 +49,7 @@ assert_eq "$rc" "0" "no clone: exit 0"
 has "$out" "initiatives: no clone at ~/Projects/initiatives" "no clone: line"
 
 # unreadable record: reported, and the valid records still print.
-cp -r "$FIXTURES" "$root/bad"
+cp -R "$FIXTURES" "$root/bad"
 mkdir "$root/bad/broken"
 printf 'id: broken\nsummary: [unclosed\n  status: : active\n' >"$root/bad/broken/initiative.yaml"
 run "$root/ws" "$root/bad"

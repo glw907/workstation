@@ -148,7 +148,7 @@ if [[ "$VERIFY" == true ]]; then
             | grep '"name"' | sed 's/.*"name": "\([^"]*\)".*/\1/' | sort)
 
         for key in $EXPECTED_KEYS; do
-            if echo "$ACTUAL_KEYS" | grep -q "^${key}$"; then
+            if grep -q "^${key}$" <<< "$ACTUAL_KEYS"; then
                 echo "  ✓ $key"
             else
                 echo "  ✗ $key MISSING" >&2
@@ -158,7 +158,7 @@ if [[ "$VERIFY" == true ]]; then
 
         # Report extra keys (present on worker but not in registry)
         for actual_key in $ACTUAL_KEYS; do
-            if ! echo "$EXPECTED_KEYS" | grep -qw "$actual_key"; then
+            if ! grep -qw "$actual_key" <<< "$EXPECTED_KEYS"; then
                 echo "  ~ $actual_key (extra — not managed by this registry)"
             fi
         done

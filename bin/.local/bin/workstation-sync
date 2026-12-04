@@ -98,10 +98,10 @@ forward() { # repo
     git -C "$repo" merge -q --ff-only "origin/$def" || { fail "fast-forward ${repo##*/}"; return; }
     echo "${repo##*/}: pulled $behind"
     [ "$repo" != "$dotfiles" ] || dotfiles_moved=1
-    if [ -d "$repo/node_modules" ] && git -C "$repo" diff --name-only "$old" HEAD | grep -qx package-lock.json; then
+    if [ -d "$repo/node_modules" ] && grep -qx package-lock.json < <(git -C "$repo" diff --name-only "$old" HEAD); then
         (cd "$repo" && npm ci >/dev/null) || fail "npm ci ${repo##*/}"
     fi
-    if git -C "$repo" diff --name-only "$old" HEAD | grep -qx secrets/values.age; then
+    if grep -qx secrets/values.age < <(git -C "$repo" diff --name-only "$old" HEAD); then
         "$repo/scripts/secrets/secret-set.sh" --sync || fail "secret store"
     fi
 }
