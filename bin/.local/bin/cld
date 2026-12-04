@@ -2,4 +2,5 @@
 # cld — thin alias for claude (modal pattern retired 2026-03-19)
 # Model and session context now handled via settings.json and SessionStart hook.
 # Kept as a convenience alias; behavior is identical to running `claude` directly.
-exec claude "$@"
+# It starts without ANTHROPIC_API_KEY so the session bills the claude.ai plan (Geoff, 2026-12-04).
+exec env -u ANTHROPIC_API_KEY claude "$@"

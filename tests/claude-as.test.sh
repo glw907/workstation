@@ -20,4 +20,17 @@ PATH="$dir:$PATH" "$launcher" >/dev/null 2>&1
 [ $? = 2 ] || { echo "FAIL: no seat exits 2"; exit 1; }
 [ -z "$(PATH="$dir:$PATH" "$launcher" spec 2>/dev/null)" ] || { echo "FAIL: usage went to stdout"; exit 1; }
 PATH="$dir:$PATH" "$launcher" spec 2>&1 | grep -q '^usage: claude-as' || { echo "FAIL: no usage on stderr"; exit 1; }
+# Each seat starts without the API key, so the session bills the claude.ai plan (Geoff, 2026-12-04).
+printf '#!/usr/bin/env bash\nprintf "%%s" "${ANTHROPIC_API_KEY-unset}"\n' >"$dir/claude"
+for seat in brainstorm chain; do
+    got=$(ANTHROPIC_API_KEY=sk-test-key PATH="$dir:$PATH" "$launcher" "$seat" 2>/dev/null)
+    [ "$got" = unset ] || { echo "FAIL: the $seat seat passed the API key on"; exit 1; }
+done
+# The other launchers that start Claude Code strip the key on every call.
+for f in cld model-review-notify survey-writing-review; do
+    bare=$(grep -nE '(^\s*|[;&|(]\s*|exec\s+|then\s+|if\s+)claude ' "bin/.local/bin/$f" | grep -v 'env -u ANTHROPIC_API_KEY claude' | grep -vE '^[0-9]+:\s*#')
+    [ -z "$bare" ] || { echo "FAIL: $f starts claude with the key: $bare"; exit 1; }
+done
+got=$(ANTHROPIC_API_KEY=sk-test-key PATH="$dir:$PATH" "$PWD/bin/.local/bin/cld" 2>/dev/null)
+[ "$got" = unset ] || { echo "FAIL: cld passed the API key on"; exit 1; }
 echo "claude-as: OK"
