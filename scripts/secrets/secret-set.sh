@@ -44,6 +44,8 @@ VALUES="${VALUES:-$HOME/.dotfiles/secrets/values.age}"
 LOCAL_SECRETS="${LOCAL_SECRETS:-$HOME/.local/secrets}"
 CACHE="${CACHE:-/dev/shm/.age-key-$(id -u)}"      # session-cached age key (RAM, chmod 600)
 WS_PASS_KEY="${WS_PASS_KEY:-$(cd "$(dirname "$0")/../.." && pwd -P)/bin/.local/bin/ws-pass-key}"
+# shellcheck source=scripts/secrets/local-line.sh
+source "$(dirname "$0")/local-line.sh"
 
 die() { echo "Error: $*" >&2; exit 1; }
 
@@ -111,7 +113,7 @@ write_local() {
         echo ""
         while IFS='=' read -r k v; do
             [[ -z "$k" || "$k" =~ ^# ]] && continue
-            printf 'export %s=%q\n' "$k" "$v"  # %q: one shell word, byte-exact on source
+            local_secret_line "$k" "$v"
         done < "$dec"
     } > "$out"
     cp "$out" "$LOCAL_SECRETS"
@@ -150,7 +152,7 @@ if [[ "$SYNC_ONLY" == true ]]; then
         exit 0
     fi
     write_local "$DEC"
-    echo "Regenerated $LOCAL_SECRETS ($(grep -c '^export ' "$LOCAL_SECRETS") secrets)."
+    echo "Regenerated $LOCAL_SECRETS ($(grep -cE "$LOCAL_SECRET_RE" "$LOCAL_SECRETS") secrets)."
     exit 0
 fi
 

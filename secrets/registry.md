@@ -600,7 +600,8 @@ tmpfs cache; no password manager holds it for scripts.
 
 ### ANTHROPIC_API_KEY
 - **Grants**: Claude API access (claude-3-*, claude-sonnet-*, etc.)
-- **Used by**: Claude CLI, any scripts using the Anthropic SDK, ecxc worker and asc-site worker (editor tidy copy-edit)
+- **Used by**: `cleanroom` when a run asks for it (`--secret ANTHROPIC_API_KEY`), ecxc worker and asc-site worker (editor tidy copy-edit). Never Claude Code itself, which bills Geoff's claude.ai plan (Geoff, 2026-12-04: never bill the API unless he asks for it).
+- **Local form**: `~/.local/secrets` writes it as a plain assignment, not an `export`, so no program a shell starts inherits it (`scripts/secrets/local-line.sh`). A script that calls the API sources the file and exports the key itself.
 - **Rotate at**: https://console.anthropic.com/settings/keys
 - **Rotated 2026-07-14**: the prior key had been silently revoked (discovered when asc-site's
   editor Tidy failed auth); new key validated with a live messages call and pushed to both workers.
