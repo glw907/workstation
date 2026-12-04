@@ -1,14 +1,17 @@
 #!/usr/bin/env -S python3 -I
 """Report whether a worktree path is in use: exit 0 and print nothing when free, exit 1 with one line when busy.
 
-Three checks run in order: a process whose command line holds the path, a `claude agents --json` row whose
-cwd is the path or under it, and an uncommitted file edited in the last 60 minutes.
+Three checks run in order: a process whose command line holds the path, a session row whose cwd is the path or
+under it, and an uncommitted file edited in the last 60 minutes. The session rows come from the `claude-sessions`
+beside this script, which corrects a dead row whose job file reads finished, so such a row counts as finished.
 
-The process check skips the command line `claude daemon run`. A command line that holds `--session-id <id>`, as a
-background session's `claude bg-pty-host` process and its child do, counts only when a `claude agents --json` row
-with that sessionId isn't finished; when the rows can't be read, it counts as any other command line does. The
-session check skips a row whose state is done, stopped, or failed, and the row of the session that runs the check
-(a row whose pid is this process or an ancestor); a row with no state, as an interactive session's has, still counts.
+The process check skips the command line `claude daemon run` and any command line that runs claude-worktree-busy,
+as a second caller's wait loop does. A command line that holds `--session-id <id>`, as a background session's
+`claude bg-pty-host` process and its child do, counts only when a session row with that sessionId isn't finished;
+when the rows can't be read, it counts as any other command line does. The session check skips a row whose state is
+done, stopped, or failed, and the row of the session that runs the check (a row whose pid is this process or an
+ancestor); a row with no state, as an interactive session's has, still counts. When `claude-sessions` exits nonzero,
+the session check is skipped with a note on stderr.
 """
 
 import functools
@@ -21,6 +24,9 @@ import time
 
 RECENT_SECONDS = 60 * 60
 FINISHED_STATES = ("done", "stopped", "failed")
+SESSIONS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "claude-sessions")
+BUSY_CHECK = re.compile(r"(?:^|[\0\s/;&|(])claude-worktree-busy(?![\w.-])")
+COMMAND_CHARS = 120
 
 
 def ancestors():
@@ -33,6 +39,18 @@ def ancestors():
             stat = f.read()
         pid = int(stat.rsplit(")", 1)[1].split()[1])
     return pids
+
+
+def runs_busy_check(cmdline):
+    """Report whether a NUL-separated command line runs claude-worktree-busy, as a wait loop does."""
+    return BUSY_CHECK.search(cmdline) is not None
+
+
+def command(cmdline):
+    """Return a NUL-separated command line as one printable line, cut to COMMAND_CHARS characters."""
+    line = " ".join(arg for arg in cmdline.split("\0") if arg)
+    line = "".join(c if c.isprintable() else "?" for c in line)
+    return line if len(line) <= COMMAND_CHARS else line[: COMMAND_CHARS - 3] + "..."
 
 
 def background_service(cmdline):
@@ -54,12 +72,13 @@ def session_id(cmdline):
 
 @functools.cache
 def agent_rows():
-    """Return the rows of `claude agents --json`, or None when claude is absent or its output unreadable."""
+    """Return the rows `claude-sessions` prints, or None when it fails or its output is unreadable."""
     try:
-        out = subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True, check=True).stdout
-        return json.loads(out)
+        out = subprocess.run([SESSIONS], capture_output=True, text=True, check=True).stdout
+        rows = json.loads(out)
     except (OSError, subprocess.CalledProcessError, ValueError):
         return None
+    return rows if isinstance(rows, list) and all(isinstance(row, dict) for row in rows) else None
 
 
 def session_finished(sid):
@@ -84,12 +103,12 @@ def process_hit(path):
                 cmdline = f.read().decode(errors="replace")
         except OSError:
             continue
-        if not held.search(cmdline) or background_service(cmdline):
+        if not held.search(cmdline) or background_service(cmdline) or runs_busy_check(cmdline):
             continue
         sid = session_id(cmdline)
         if sid is not None and session_finished(sid):
             continue
-        return f"busy: process {entry} has the path in its command line"
+        return f"busy: process {entry} has the path in its command line: {command(cmdline)}"
     return None
 
 
@@ -102,7 +121,8 @@ def session_hit(path):
     """Return a message naming a claude session whose cwd is in the path, or None; skips with a note on stderr."""
     rows = agent_rows()
     if rows is None:
-        print("claude-worktree-busy: skipping the claude agents check (claude absent or output unreadable)", file=sys.stderr)
+        print("claude-worktree-busy: skipping the session check (claude-sessions failed or its output is unreadable)",
+              file=sys.stderr)
         return None
     own = ancestors()
     for row in rows:
