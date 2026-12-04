@@ -12,6 +12,12 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#144** Fix the pipes that shellcheck 0.12.0 rejects, so the full gate passes again `#bug` `#workstation` *(2026-12-03)*
+  Homebrew's shellcheck 0.12.0 added SC2337 (`grep -q` in a pipe under pipefail), and `check_shellcheck` now fails `bash scripts/gate.sh` on untouched scripts, among them `bin/.local/bin/workstation-sync`, `workstation-syncthing`, `kitty-headless-shot`, and the `proof.sh` fixtures under `building-from-specs/evals`. Left alone, every full gate run is red. The same version fails cairn-cms's local gate (its #625).
+  Placement: now.
+- [ ] **#140** Make a task session load `building-from-specs` before it works `#bug` `#workstation` *(2026-12-03)*
+  A task's `/goal` names only the spec, and its sessions load `cairn-build`, which says `building-from-specs` owns the process without making them load it. In the cairn-cms `layers` chain, five of nine task sessions never loaded it (`fix-insert-form`, `fix-list-items`, `fix-banners-props-nav`, `layers-content`, `layers-shared`), and two more loaded it only after the tick asked. Four pull requests lack the `task-score` comment (cairn-cms 289, 290, 291, 296), six branches never ran `simplify`, and the tick had to message two parents to unblock their children. Left alone, a chain stalls on a missing score line and branches merge without the pre-review pass. Fix: the launch line's goal, or each repo's build skill as its first step, names the skill to load. `claude/.claude/skills/building-from-specs/SKILL.md` "Launching a task"
+  Placement: now.
 - [ ] **#138** `claude-worktree-busy` counts a dead session's leftover row, so the main checkout reads busy `#bug` `#workstation` *(2026-12-02)*
   Session `2b48402d` (`backlog-chain`) has no process, and its `~/.claude/jobs/2b48402d/state.json` says `done`. `claude agents --json` still lists it as `working` with its cwd at `~/.dotfiles`, and `claude stop 2b48402d` prints "stopped" without changing the row. The session check (`bin/.local/bin/claude-worktree-busy`, the `FINISHED_STATES` test) trusts the row, so `claude-worktree-busy ~/.dotfiles` exits 1 and the pull in Merging step 4 refuses to run after every merge on pavilion. The row appeared after the background daemon restarted on Claude Code 2.1.334; that cause is unconfirmed. The check should skip a row with no live pid, or read the session's state file. Until then the row clears only with `claude rm 2b48402d`, which Geoff has not approved. Found while merging pull requests 301 and 302. Sibling of #136.
   Placement: now.
@@ -84,6 +90,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: trigger the Proton Pass token design session.
 - [ ] **#120** Make the session-count and busy checks match how a task session runs `#bug` `#workstation` `#initiative:cairn-dubplate-reshape` *(2026-11-23)* *(swept 2026-11-30)*
   What is left after workstation pull requests 286 and 287: the session count. "Launching a task" says fewer than four sessions are working, read from `claude agents --json`, and that list shows each `claude -p` eval child of a task as a working session, so a task running its eval suite counts as several. Decide whether the count excludes a session's children, by parent id. The busy-check half is done: 287 counts a session as busy only while it is unfinished, and 286 drops the check from launches. Lands through `claude-infra`.
+  The cairn-cms `layers` chain (2026-12-03) also met the stale rows of #138: two finished chain sessions read `working` and counted against the four-session cap, so the tick launched one task where three could run.
   Placement: on touch `claude/.claude/skills/building-from-specs/SKILL.md`.
 - [ ] **#119** Record the failed check labels in the `cairn-run-gate` run record `#improvement` `#workstation` *(2026-11-23)* *(swept 2026-11-30)*
   `cairn-run-gate` writes `kind: "gate"` rows to `~/.local/state/cairn-run-gate/runs.jsonl` with the lane string, `exit`, and `outcome`, but no field for which check failed (`bin/.local/bin/cairn-run-gate:221-222`). `check:close` in cairn-cms already prints the failed names (`scripts/checks/run.mjs:199`). A per-gate failure read therefore needs the per-key `/tmp` gate logs, which are overwritten per key and gone on reboot. Carry the labels into the row. Moved from cairn-cms #308 by the reshape's backlog sweep (cairn-cms pull request 265). Placement: the next task that changes `cairn-run-gate`.
@@ -229,6 +236,15 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#141** Decide whether a finding outside a task's files should count in `openFindings` `#improvement` `#workstation` *(2026-12-03)*
+  A chain builds on a parent only at `openFindings` 0. cairn-cms pull request 293 reported 2, both stale pointers in documents, one in a file the task could not edit. The tick held three tasks until Geoff ruled. Left alone, a doc pointer stops an unattended run. Option: count only findings the task may fix, and list the rest under `## Findings`.
+  Placement: unplaced.
+- [ ] **#142** Handle a stacked branch that GitHub refuses to merge though git merges it cleanly `#bug` `#workstation` *(2026-12-03)*
+  A task stacked on three parents had four merge bases with the default branch once they merged. GitHub marked cairn-cms pull request 296 conflicting, while `git merge-tree` and `git merge` showed no conflict. The sitting merged `main` into the branch, waited for CI again, then merged. Left alone, a stacked spec's sitting stops on a step `building-from-specs` "Merging" does not describe.
+  Placement: unplaced.
+- [ ] **#143** Say which session runs a spec's `## Before merge` step `#improvement` `#workstation` *(2026-12-03)*
+  A cairn-cms spec gave a held-path step to "your session", meaning the one Geoff talks to. The task session (`layers-check`) finished its pull request, then asked for a go to run the step itself and read `blocked`, which a tick treats as a stopped branch. Fix: the spec-writing reference names the sitting session in such a step.
+  Placement: unplaced.
 - [ ] **#135** `claude-show-merge` reads task metadata outside code fences only and its error never says so `#bug` `#workstation` *(2026-12-01)*
   A spec whose `Name:`, `Tier:` and `Files:` lines sat inside fenced blocks failed `claude-show-merge` with an error that never named the fence, so the chain blocked at launch. The error should say the lines were found only inside a fence. Found in the cairn-cms delete chain; see `docs/internal/plans/2026-11-30-cleanup-delete-spec.md` "Planning misses" in cairn-cms.
   Placement: unplaced.
@@ -246,6 +262,7 @@ Swept first. Each sweep places these items or drops them.
   Placement: unplaced.
 - [ ] **#133** A finished task session reads `blocked` and keeps its worktree locked `#bug` `#workstation` *(2026-11-30)*
   `claude agents` reports `blocked` for a task whose pull request is ready, so a tick cannot tell finished from stuck without reading the PR. Chains step 3 reads only `done`. After a merge, `git worktree remove` fails on the lock (Merging step 5); what works is `claude stop <id>` then `claude rm <id>` on a clean worktree with nothing beyond origin/main. Neither is in `building-from-specs` yet. Reported by the dotfiles-bf session; found in the backlog chain.
+  Seen again after the cairn-cms `layers` chain (2026-12-03): the tick ran `claude stop` on its nine task sessions, and four worktrees stayed locked to pids that no longer existed. `git worktree unlock`, then `git worktree remove`, cleared them.
   Placement: unplaced.
 - [ ] **#134** A chain tick stops an over-clause session only when the tick remembers to compute its age `#bug` `#workstation` *(2026-11-30)*
   `adopt-cairn-pub` ran 59 minutes against a 20-minute clause. `references/chains.md` "A tick" step 6 already says to stop a `working` task past its clause, but nothing prints the age, so the tick missed it until tick 6. A tick should list each working row's minutes against its clause as part of step 2. Found in the backlog chain.
