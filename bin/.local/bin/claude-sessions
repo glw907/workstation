@@ -1,0 +1,240 @@
+#!/usr/bin/env -S python3 -I
+"""Print the rows of `claude agents --json` as a JSON array, with each row's state checked against its job file.
+
+Each row comes through unchanged except for these keys. When a row reads working or blocked, its pid is missing or
+dead, and its `~/.claude/jobs/<id>/state.json` reads done, stopped, or failed, `state` holds the file's state and
+`listed` what the row said; otherwise `listed` is null. Every row also gains `alive`, `ageMin` (whole minutes since
+`startedAt`), `clauseMin` (the goal's "stop after <n> minutes"), `worktree`, `detail`, `apiError` (the transcript's
+last message is an API error), and `parent` (the id of the row whose process is an ancestor of this row's). Each is
+null when its source can't be read.
+
+The job files are not a stable interface (https://code.claude.com/docs/en/agent-view), so every value falls back to
+null. Sessions write those files, so their values are printed as data and never run. The first time a row is
+corrected, one line goes to `${XDG_STATE_HOME:-~/.local/state}/claude-sessions.jsonl`; the monthly model review reads
+it to decide when upstream issue 86005 is fixed and this correction can retire.
+
+CLAUDE_SESSIONS_JOBS overrides the jobs folder and CLAUDE_SESSIONS_NOW the clock, in epoch seconds, for tests.
+Exits 2 when the list can't be read.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+LIVE_STATES = ("working", "blocked")
+FINISHED_STATES = ("done", "stopped", "failed")
+CLAUSE = re.compile(r"stop after (\d+) minutes")
+TAIL_BLOCK = 256 * 1024
+
+
+def list_rows(show_all):
+    """Return the rows of `claude agents --json`, or None when claude is absent or its output isn't a JSON list."""
+    cmd = ["claude", "agents", "--json"] + (["--all"] if show_all else [])
+    try:
+        rows = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return None
+    return rows
+
+
+def pid_of(row):
+    """Return the row's pid as a positive int, or None."""
+    pid = row.get("pid")
+    return pid if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0 else None
+
+
+def alive(pid):
+    """Report whether a process with the pid exists; a missing pid counts as dead."""
+    if pid is None:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def parent_pid(pid):
+    """Return the parent pid of a process from /proc, or None when it can't be read."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+        return int(stat.rsplit(")", 1)[1].split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def parent_of(pid, owners):
+    """Return the id of the nearest row whose pid is a strict ancestor of pid, or None.
+
+    `owners` maps a row's pid to its id, or to its sessionId when the row has no id, as an interactive row has none.
+    """
+    if pid is None:
+        return None
+    seen = {pid}
+    cur = parent_pid(pid)
+    while cur and cur > 1 and cur not in seen:
+        if cur in owners:
+            return owners[cur]
+        seen.add(cur)
+        cur = parent_pid(cur)
+    return None
+
+
+def read_job(jobs, row_id):
+    """Return the row's state.json as a dict, or None when the row has no id or the file can't be read."""
+    if not isinstance(row_id, str) or not row_id or "/" in row_id or row_id.startswith("."):
+        return None
+    try:
+        job = json.loads((jobs / row_id / "state.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return job if isinstance(job, dict) else None
+
+
+def text(job, key):
+    """Return a string value from the job file, or None."""
+    value = job.get(key) if job else None
+    return value if isinstance(value, str) else None
+
+
+def age_min(row, now):
+    """Return whole minutes since the row's startedAt (epoch milliseconds), or None."""
+    started = row.get("startedAt")
+    if not isinstance(started, (int, float)) or isinstance(started, bool):
+        return None
+    return int((now - started / 1000) // 60)
+
+
+def clause_min(job):
+    """Return the minutes of the goal's "stop after <n> minutes", or None."""
+    match = CLAUSE.search(text(job, "intent") or "")
+    return int(match.group(1)) if match else None
+
+
+def last_message(path):
+    """Return the last user or assistant record of a JSONL transcript, reading back from its end; None if none."""
+    with open(path, "rb") as f:
+        size = f.seek(0, os.SEEK_END)
+        block = TAIL_BLOCK
+        while True:
+            start = max(0, size - block)
+            f.seek(start)
+            lines = f.read(size - start).splitlines()
+            if start > 0:
+                lines = lines[1:]  # the first line may be cut
+            for line in reversed(lines):
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(record, dict) and record.get("type") in ("user", "assistant"):
+                    return record
+            if start == 0:
+                return None
+            block *= 4
+
+
+def api_error(job):
+    """Report whether the transcript's last message is an API error, or None when it can't be read."""
+    path = text(job, "linkScanPath")
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        record = last_message(path)
+    except OSError:
+        return None
+    return None if record is None else record.get("isApiErrorMessage") is True
+
+
+def claude_version():
+    """Return the installed Claude Code version, or None."""
+    try:
+        out = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.match(r"\s*(\d+\.\d+\.\d+)", out)
+    return match.group(1) if match else None
+
+
+def log_corrections(log, corrected, now):
+    """Append one line per corrected row whose id the log doesn't hold yet; warn on stderr if the log can't be written."""
+    if not corrected:
+        return
+    try:
+        logged = set()
+        if log.exists():
+            for line in log.read_text().splitlines():
+                try:
+                    logged.add(json.loads(line).get("id"))
+                except (ValueError, AttributeError):
+                    continue
+        new = [row for row in corrected if row.get("id") not in logged]
+        if not new:
+            return
+        version = claude_version()
+        log.parent.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+        with log.open("a") as f:
+            for row in new:
+                line = {"time": stamp, "id": row.get("id"), "listed": row["listed"], "state": row["state"],
+                        "version": version}
+                f.write(json.dumps(line) + "\n")
+    except OSError as err:
+        print(f"claude-sessions: can't write {log}: {err}", file=sys.stderr)
+
+
+def main():
+    """Print the corrected rows; exit 2 when the list can't be read."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--all", action="store_true", help="also list completed background sessions")
+    args = parser.parse_args()
+
+    rows = list_rows(args.all)
+    if rows is None:
+        print("claude-sessions: can't read `claude agents --json`", file=sys.stderr)
+        return 2
+    jobs = Path(os.environ.get("CLAUDE_SESSIONS_JOBS") or Path.home() / ".claude/jobs")
+    now = float(os.environ.get("CLAUDE_SESSIONS_NOW") or time.time())
+    state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+
+    owners = {}
+    for row in rows:
+        owner = row.get("id") or row.get("sessionId")
+        if pid_of(row) is not None and owner:
+            owners.setdefault(pid_of(row), owner)
+
+    out, corrected = [], []
+    for row in rows:
+        row = dict(row)
+        pid = pid_of(row)
+        job = read_job(jobs, row.get("id"))
+        row["alive"] = alive(pid)
+        row["listed"] = None
+        if row.get("state") in LIVE_STATES and not row["alive"] and text(job, "state") in FINISHED_STATES:
+            row["listed"], row["state"] = row.get("state"), job["state"]
+            corrected.append(row)
+        row["ageMin"] = age_min(row, now)
+        row["clauseMin"] = clause_min(job)
+        row["worktree"] = text(job, "worktreePath")
+        row["detail"] = text(job, "detail")
+        row["apiError"] = api_error(job)
+        row["parent"] = parent_of(pid, owners)
+        out.append(row)
+
+    log_corrections(state_home / "claude-sessions.jsonl", corrected, now)
+    json.dump(out, sys.stdout)
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
