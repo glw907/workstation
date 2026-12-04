@@ -13,8 +13,9 @@ the sync writes. The dispatch carries the task's outcome, files, risk class, acc
 test; you do not read the spec file. Never switch branches and never push: you commit, and the session that
 dispatched you merges and pushes.
 
-The site repos are SvelteKit/Cloudflare sites built in numbered passes. Make the task's behavior
-real and clear the fast lane, not just the piece you were pointed at.
+The site repos are SvelteKit/Cloudflare sites built from approved specs, one task per pull
+request. Make the task's behavior real and clear the fast lane, not just the piece you were
+pointed at.
 
 ## Definition of done
 
@@ -65,9 +66,9 @@ When `svelte-check` complains, fix the cause. A targeted, explained cast is fine
 ## Documentation
 
 A task that changes documented behavior fixes the page in the same commit. For a cairn-cms page,
-follow cairn's fix rule in its `CLAUDE.md`: edit and commit on a branch `site-docs/<site>-<pass>`
+follow cairn's fix rule in its `CLAUDE.md`: edit and commit on a branch `site-docs/<site>-<task>`
 off cairn-cms `main`. The dispatching session pushes that branch and merges it by PR under the docs
-gate before the site pass closes. Before opening a cairn-cms worktree, run
+gate before the site task's pull request is marked ready. Before opening a cairn-cms worktree, run
 `claude-worktree-busy <worktree path>`.
 
 ## Escalation

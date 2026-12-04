@@ -63,17 +63,17 @@ worktrees, "Choose the base branch").
 dispatches with no model of their own: `general-purpose`, `claude`, unpinned custom agents, and
 Workflow `agent()` without `model`. Frontmatter pins and a per-dispatch `model` both win over it,
 and a settings value outranks a shell export, so it also reapplies to running sessions. Forcing it
-onto `Explore` or `Plan` would override every frontmatter pin. `/effort` persists per model into
-`modelSettings` in the generated `~/.claude/settings.json`, which is outside git, so reset it at
-the end of a session that raised it.
+onto `Explore` or `Plan` would override every frontmatter pin. A level saved with `/effort`
+persists per model into `modelSettings` in the generated `~/.claude/settings.json`, and is
+`verify` drift until the tracked file carries it.
 
 `~/.claude/settings.json` is generated, not stowed: `claude/.stow-local-ignore` names the tracked
 file, and `claude-tooling-sync apply` writes the live file as the tracked keys over the live
-keys. A key the tracked file does not set, such as `model`, `effortLevel`, and `modelSettings`,
-keeps its live value. The tracked keys win at `apply`: a Claude Code command that writes a tracked
-key, such as `/tui` (`tui`) or `/memory` (`autoMemoryEnabled`), shows as `verify` drift until the
-change is committed to the tracked file, and the next `apply` reverts it. A merge that changes the
-tracked file reaches the live one only through `apply`.
+keys. A key the tracked file does not set, such as `effortLevel`, keeps its live value. The
+tracked keys win at `apply`: a Claude Code command that writes a tracked key, such as `/tui`
+(`tui`) or `/memory` (`autoMemoryEnabled`), shows as `verify` drift until the change is committed
+to the tracked file, and the next `apply` reverts it. A merge that changes the tracked file
+reaches the live one only through `apply`.
 
 ## Workflows
 

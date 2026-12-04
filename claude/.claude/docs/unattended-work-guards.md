@@ -37,7 +37,7 @@ arms one by hand:
 
 - **The activity lease covers every Claude session in every project.** The
   `claude-awake-touch` hook (`~/.claude/settings.json`: `PreToolUse` on all tools,
-  `UserPromptSubmit`, `SubagentStart`, `SubagentStop`) refreshes
+  `UserPromptSubmit`) refreshes
   `$XDG_RUNTIME_DIR/claude-awake/lease` and starts `claude-awake-holder` when none runs. Hooks
   fire for tool calls inside subagents too (the hook input carries `agent_id`), so background
   agents and workflow chains keep the lease fresh. The holder, a flock singleton, holds both
@@ -100,9 +100,9 @@ timer: the session sits until a human types. On 2026-09-20 an `EAI_AGAIN` drop k
 implementer at about 04:00, the chain halted, and the session sat unwoken until Geoff's 09:16
 message, with no suspend in `journalctl` and every inhibitor held. A session that only waits on
 an idle notice arms no wake-up and no Monitor, because the notice wakes it. Any working session
-left unattended (a task session, a workflow run) arms a scheduled wake-up as well: `/loop` with
-no interval (dynamic pacing), started as the session's first guard and, for a workflow, once it
-is launched. The notification is the primary signal and a 1200 to 1800 second fallback is the backstop. The
+left unattended (a task session, a workflow run) arms a scheduled wake-up as well: `/loop 25m
+<tick prompt>`, started as the session's first guard and, for a workflow, once it is launched.
+The notification is the primary signal and the 25-minute tick is the backstop. The
 fallback tick checks the journal or the branch's task commits for a dead or halted run and
 relaunches with `resumeFromRunId`, or resumes at the first task whose acceptance fails. A tick
 that fires while the link is still down fails and the next one retries, which is the property the
@@ -122,9 +122,10 @@ Facts that shape the launch form:
 - `claude -p "/goal <condition>"` is the whole form. The condition is the directive, up to 4,000
   characters, so any file path or instruction the session needs goes inside it.
 - A goal doesn't change the permission mode. Unattended goal turns need `--permission-mode auto`.
-- A small fast model evaluates the condition at each end of turn. The page documents no exit codes.
-- A condition must allow every legitimate end. A dry run or a quiet month ends early on purpose, so
-  the condition names that end state, or the goal never clears.
+- A small fast model checks the condition at each end of turn with no background work running. A
+  goal also ends when that model judges it impossible, and it stops with the goal still set after
+  several turns with no tool use. A condition still names every legitimate end: a dry run or a
+  quiet month ends early on purpose, so the condition names that end state.
 
 `model-review-notify` launches the monthly review this way. Two probes on 2026-11-10 proved the
 form under `-p` with `--permission-mode auto`: a goal needing two steps ran both and cleared, and a
