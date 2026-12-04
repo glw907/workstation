@@ -3,7 +3,6 @@
 import json
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -54,7 +53,7 @@ def bg(row_id, state="working", **extra):
 
 
 def run(world, *args):
-    return subprocess.run([sys.executable, "-I", str(SCRIPT), *args], env=world["env"], capture_output=True,
+    return subprocess.run([str(SCRIPT), *args], env=world["env"], capture_output=True,
                           text=True, stdin=subprocess.DEVNULL, check=False)
 
 
