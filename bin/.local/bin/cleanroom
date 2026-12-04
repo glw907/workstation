@@ -760,10 +760,8 @@ def verdict(meta: dict, obs: dict) -> str | None:
 
 
 def record_state(name: str, meta: dict, state: str, obs: dict | None, ended: bool) -> None:
+    """Write the run's state.json, then, for an ended run, its ledger row."""
     obs = obs or {}
-    if ended:
-        ledger_write({"name": name, "start": meta["start"], "end": time.time(), "state": state,
-                      "cost": round(obs.get("cost", 0.0), 4), "turns": obs.get("turns", 0)})
     body = {
         "state": state,
         "elapsed_min": round(obs.get("elapsed_min", 0.0), 2),
@@ -773,6 +771,9 @@ def record_state(name: str, meta: dict, state: str, obs: dict | None, ended: boo
         "updated": time.time(),
     }
     write_atomic(trusted_dir(run_dir(name)) / "state.json", json.dumps(body) + "\n")
+    if ended:
+        ledger_write({"name": name, "start": meta["start"], "end": time.time(), "state": state,
+                      "cost": round(obs.get("cost", 0.0), 4), "turns": obs.get("turns", 0)})
 
 
 def end_run(name: str, meta: dict, state: str, obs: dict | None) -> None:

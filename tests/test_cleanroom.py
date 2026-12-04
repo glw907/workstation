@@ -1,5 +1,7 @@
 """Tests for the cleanroom tool, run through its CLI under a temporary root with no sudo."""
 
+import importlib.machinery
+import importlib.util
 import json
 import os
 import stat
@@ -267,3 +269,17 @@ def test_a_missing_clean_user_is_a_refusal_not_a_quiet_downgrade(room, tmp_path)
 
 def test_the_tool_names_no_product():
     assert subprocess.run(["grep", "-ci", "cairn", str(TOOL)], capture_output=True).stdout == b"0\n"
+
+
+def test_record_state_writes_state_json_before_the_ledger_row(monkeypatch, tmp_path):
+    """A reader that finds the ledger row must also find the run's final state.json."""
+    loader = importlib.machinery.SourceFileLoader("cleanroom", str(TOOL))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("cleanroom", loader))
+    loader.exec_module(module)
+    calls = []
+    monkeypatch.setattr(module, "ledger_write", lambda *a, **k: calls.append("ledger"))
+    monkeypatch.setattr(module, "write_atomic", lambda *a, **k: calls.append("state"))
+    monkeypatch.setattr(module, "trusted_dir", lambda *a, **k: tmp_path)
+    monkeypatch.setattr(module, "run_dir", lambda *a, **k: tmp_path)
+    module.record_state("demo", {"start": 0.0}, "stopped:time", None, True)
+    assert calls == ["state", "ledger"]
