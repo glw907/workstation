@@ -15,9 +15,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    `gh pr list --repo <r> --head <branch> --state all --json number`, then `gh pr view <n> --repo <r> --json
    number,isDraft,state,body,comments`.
 3. A task is ready when its `state` is `done` or `blocked`, `isDraft` is `false`, the pull request `state` is
-   `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says (exit 8 means CI is pending, and the task
-   waits). The body's `task-score` comment, parsed as JSON since sessions write it with or without spaces, must
-   read `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
+   `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait.
+   The body's `task-score` comment, parsed as JSON since sessions write it with or without spaces, must read
+   `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
 4. In chain order, a ready task whose spec section reads `Tier: show` (no such line means Ask), and whose pull
    request has no `ask` row in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (each later run on an
    ask posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec <path> --task
