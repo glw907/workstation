@@ -127,9 +127,9 @@ new_names() {
 # Fail unless every name in the old plaintext ($DEC) is in the new ciphertext. $1 is the one name
 # a --delete run may drop.
 check_no_drops() {
-    local new_names missing
-    new_names="$(new_names)"
-    missing="$(cut -d= -f1 "$DEC" | grep -v '^$' | grep -vxF -- "${1:-}" | grep -vxFf <(printf '%s\n' "$new_names") || true)"
+    local have missing
+    have="$(new_names)"
+    missing="$(cut -d= -f1 "$DEC" | grep -v '^$' | grep -vxF -- "${1:-}" | grep -vxFf <(printf '%s\n' "$have") || true)"
     if [[ -n "$missing" ]]; then
         rm -f "$VALUES.tmp"; die "the new store would drop: $(echo "$missing" | tr '\n' ' ')— $VALUES left untouched"
     fi

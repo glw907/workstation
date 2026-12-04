@@ -60,13 +60,18 @@ changed_files() {
     printf '%s\n' "$files"
 }
 
+# is_bash PATH: true when the file's first line is a shebang that names bash.
+is_bash() {
+    grep -aq '^#!.*bash' < <(head -n1 "$1" 2>/dev/null)
+}
+
 # claim_matches CLAIM PATH: true when the claim holds for the changed path.
 claim_matches() {
     local claim=${1#+} path=$2
     case $claim in
     -) return 1 ;;
     shebang-bash)
-        [ -f "$path" ] && grep -aq '^#!.*bash' < <(head -n1 "$path" 2>/dev/null)
+        [ -f "$path" ] && is_bash "$path"
         ;;
     *) grep -Eq -- "$claim" <<< "$path" ;;
     esac
@@ -77,7 +82,7 @@ check_bash_syntax() {
     # (extensionless skill scripts included).
     local f ok=0
     while IFS= read -r f; do
-        if grep -q '^#!.*bash' < <(head -1 "$f" 2>/dev/null); then
+        if is_bash "$f"; then
             bash -n "$f" || ok=1
         fi
     done < <(git ls-files)
@@ -89,15 +94,14 @@ check_shellcheck() {
     # is excluded from SC2140 only: its line 173 carries a finding in an auth-data file this pass
     # leaves alone (BACKLOG has the item). Any other finding there still fails. The spec-writing
     # proof scripts are excluded from SC2164 and SC2337 only: each one's cd is unguarded, each pipes
-    # into grep -q under pipefail, and any edit to them
-    # changes the suite hash that the 2026-11-22 baseline was recorded against (BACKLOG has the item).
+    # into grep -q under pipefail, and any edit to them changes the suite hash that the 2026-11-22 baseline was recorded against (BACKLOG has the item).
     if ! command -v shellcheck >/dev/null 2>&1; then
         echo "shellcheck is not installed (brew install shellcheck)" >&2
         return 1
     fi
     local f ok=0
     while IFS= read -r f; do
-        if grep -q '^#!.*bash' < <(head -1 "$f" 2>/dev/null); then
+        if is_bash "$f"; then
             case "$f" in
                 bin/.local/bin/check-drift)
                     shellcheck -S warning --exclude=SC2140 "$f" || ok=1 ;;
