@@ -18,7 +18,8 @@ Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). `--report` prints each merged and
 ask row written since the last report, then stores its start time in claude-show-merge.reported.
 `--ask-only <owner/repo>` prints the repo's Ask-only globs, one per line, and exits 1 for a repo with
-no list. The script runs `gh`, `claude`, and `git` from PATH.
+no list. The script runs `gh` and `git` from PATH, and the `claude-sessions` beside it, which runs
+`claude`.
 """
 
 import argparse
@@ -33,6 +34,7 @@ from pathlib import Path, PurePosixPath
 USAGE_EXIT = 64
 FILES_CAP = 3000
 COMPARE_CAP = 300
+SESSIONS = Path(__file__).resolve().with_name("claude-sessions")
 
 # The repo's hook scripts, the ones claude/.claude/settings.json runs.
 WORKSTATION_HOOKS = (
@@ -46,7 +48,8 @@ WORKSTATION_SECRETS = (
     "check-drift", "claude-secret-guard", "claude-tierguard", "claude-askpass", "claude-sudo-setup",
     "claude-sudo-clear", "secret-receive",
 )
-WORKSTATION_GATE = ("claude-show-merge", "cairn-run-gate", "ci-green", "ci-green-lib.mjs")
+WORKSTATION_GATE = ("claude-show-merge", "claude-sessions", "cairn-run-gate", "ci-green",
+                    "ci-green-lib.mjs")
 WORKSTATION = [
     "claude/.claude/settings.json", "claude/.claude/CLAUDE.md", "claude/.claude/rules/**",
     "claude/.claude/tooling/**", "claude/.claude/skills/building-from-specs/**",
@@ -139,7 +142,7 @@ BACKTICKED = re.compile(r"`([^`]+)`")
 
 
 class ReadError(Exception):
-    """A `gh`, `claude`, or `git` read that failed, which exits 2 rather than 1."""
+    """A `gh`, `claude-sessions`, or `git` read that failed, which exits 2 rather than 1."""
 
 
 def state_dir() -> Path:
@@ -244,15 +247,18 @@ def task_section(text: str, task: str) -> dict:
     """Read a spec's Status line and the task's Tier and Files lines.
 
     The section runs from the heading above the `Name: <task>` line to the next heading of the
-    same or higher level. Lines inside a fenced block count for nothing. The result holds
-    `problems`, a list that is empty when the section reads as one Show task.
+    same or higher level. Lines inside a fenced block count for nothing, and a problem says so
+    when the task's Name, Tier, or Files line sits only there. The result holds `problems`, a list
+    that is empty when the section reads as one Show task.
     """
     lines = text.splitlines()
-    live, fenced = [], False
+    live, quoted, fenced = [], [], False
     for index, line in enumerate(lines):
         if FENCE.match(line):
             fenced = not fenced
-        elif not fenced:
+        elif fenced:
+            quoted.append((index, line.strip()))
+        else:
             live.append((index, line))
     status = next((line.strip() for _, line in live if line.startswith("Status:")), "")
     headings = [(index, len(found.group(1))) for index, line in live
@@ -262,7 +268,9 @@ def task_section(text: str, task: str) -> dict:
     if not status.startswith("Status: approved"):
         found["problems"].append(f"its Status line reads `{status or 'nothing'}`, not approved")
     if not names:
-        found["problems"].append(f"no section holds `Name: {task}`")
+        hidden = any(line == f"Name: {task}" for _, line in quoted)
+        found["problems"].append(f"no section holds `Name: {task}`" + (
+            ", and its only such line sits inside a code fence" if hidden else ""))
         return found
     if len(names) > 1:
         found["problems"].append(f"{len(names)} lines read `Name: {task}`")
@@ -273,6 +281,10 @@ def task_section(text: str, task: str) -> dict:
     section = [line.strip() for index, line in live if start <= index < end]
     tiers = [line for line in section if line.startswith("Tier:")]
     files = [line for line in section if line.startswith("Files:")]
+    for label, kept in (("Tier", tiers), ("Files", files)):
+        if not kept and any(start <= index < end and line.startswith(f"{label}:")
+                            for index, line in quoted):
+            found["problems"].append(f"the section's only {label} line sits inside a code fence")
     if len(tiers) != 1 or tiers[0] != "Tier: show":
         found["problems"].append(f"the `Name: {task}` section reads "
                                  f"{', '.join(f'`{tier}`' for tier in tiers) or 'no Tier line'}, "
@@ -397,14 +409,15 @@ class Run:
         return "pass", ""
 
     def check_session(self):
-        entries = read_json(["claude", "agents", "--json", "--all"], list)
+        entries = read_json([str(SESSIONS), "--all"], list)
         named = [entry for entry in entries if isinstance(entry, dict)
                  and entry.get("name") == self.task]
         if not named:
-            return "wait", (f"`claude agents` has no entry named {self.task}; it may have run on "
-                            "the other host")
+            return "wait", (f"`claude-sessions` lists no session named {self.task}; it may have run "
+                            "on the other host")
         state = max(named, key=lambda entry: entry.get("startedAt") or 0).get("state")
-        if state == "done":
+        # A finished session can read blocked. The review check holds it to the reviewed head.
+        if state in ("done", "blocked"):
             return "pass", ""
         if state == "working":
             return "wait", f"the {self.task} session is still working"
@@ -457,6 +470,9 @@ class Run:
         problems = [f"{key} is {json.dumps(score.get(key))}"
                     for key, want in (("verdict", "accept"), ("openFindings", 0), ("unmet", 0))
                     if score.get(key) != want or isinstance(score.get(key), bool)]
+        reviewed, head = score.get("reviewedSha"), self.pr().get("headRefOid")
+        if not reviewed or reviewed != head:
+            problems.append(f"reviewedSha is {json.dumps(reviewed)}, not the head {head}")
         return ("fail", "task-score " + "; ".join(problems)) if problems else ("pass", "")
 
     def check_body(self):
