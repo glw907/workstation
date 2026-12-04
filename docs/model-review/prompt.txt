@@ -41,6 +41,15 @@ Steps, in order:
    to the standards `plan-reviewer` agent in its proposed diff. Both files sit at their word
    caps, so each proposed addition names the line it removes. A one-off entry needs no design.
 
+   Then check whether `claude-sessions` still needs its correction of stale session rows. Read
+   ~/.local/state/claude-sessions.jsonl, one line per row it corrected, and run `gh issue view
+   86005 --repo anthropics/claude-code`. When the issue is closed, or the log has gained no line
+   in 30 days, file a backlog item through `standards:log-issue` to retire the correction: each
+   reader of `claude-sessions` goes back to `claude agents --json`. A missing or empty log counts
+   its days from the script's first commit (`git log --diff-filter=A --format=%as --
+   bin/.local/bin/claude-sessions`). Name the issue's state and the log's newest date in your
+   hand-over either way.
+
 5. Run the item-title lint: `check-drift --titles`, with the Bash tool's `run_in_background` (it
    makes five Proton sign-ins 150 seconds apart, past the foreground limit) and never with
    PASS_ACCESS_SKIP. Wait for it to exit. Put only the finding count in your hand-over: the titles
