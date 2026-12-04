@@ -2,6 +2,12 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#144** Fix the pipes that shellcheck 0.12.0 rejects, so the full gate passes again `#bug` `#workstation` *(2026-12-03 → 2026-12-04)*
+  Homebrew's shellcheck 0.12.0 added SC2337 (`grep -q` in a pipe under pipefail), and `check_shellcheck` now fails `bash scripts/gate.sh` on untouched scripts, among them `bin/.local/bin/workstation-sync`, `workstation-syncthing`, `kitty-headless-shot`, and the `proof.sh` fixtures under `building-from-specs/evals`. Left alone, every full gate run is red. The same version fails cairn-cms's local gate (its #625).
+  Done: workstation pull request 304 (`dee46011`), task `gate-green` of the process-cleanup spec.
+- [x] **#112** Fix the write order that makes `test_a_run_past_cap_min_ends_as_stopped_time` fail some gate runs `#bug` `#workstation` *(2026-11-21 → 2026-12-04)* *(swept 2026-11-30)*
+  `test_a_run_past_cap_min_ends_as_stopped_time` fails now and then because `record_state` in `bin/.local/bin/cleanroom` lines 762 to 775 writes the final ledger row before `state.json`. Write `state.json` first, or have the test wait for both.
+  Done: workstation pull request 304 (`dee46011`), task `gate-green` of the process-cleanup spec.
 - [x] **#1** Fix the 22 pytest failures that read Homebrew Python 3.15 paths on pavilion `#improvement` `#workstation` *(2026-10-14 → 2026-11-30)* *(swept 2026-11-30)*
   **Check the pavilion gate baseline on Homebrew Python 3.15** (Geoff, 2026-10-13, triage of PR #49): the gate's baseline on pavilion has 22 pytest failures that read Homebrew's Python 3.15 paths (a `runner` pass). The ratchet lines went with the ratchet (workstation#225), and the Thunderbird items left with PR #93.
   Done: PR #53 fixed these 22 failures under Python 3.15 (`18575068`; `tests/test_check_claude_refs.py:28-30`).

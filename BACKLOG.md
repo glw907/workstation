@@ -12,9 +12,6 @@
 
 Live defects, worked before the next milestone.
 
-- [ ] **#144** Fix the pipes that shellcheck 0.12.0 rejects, so the full gate passes again `#bug` `#workstation` *(2026-12-03)*
-  Homebrew's shellcheck 0.12.0 added SC2337 (`grep -q` in a pipe under pipefail), and `check_shellcheck` now fails `bash scripts/gate.sh` on untouched scripts, among them `bin/.local/bin/workstation-sync`, `workstation-syncthing`, `kitty-headless-shot`, and the `proof.sh` fixtures under `building-from-specs/evals`. Left alone, every full gate run is red. The same version fails cairn-cms's local gate (its #625).
-  Placement: now.
 - [ ] **#140** Make a task session load `building-from-specs` before it works `#bug` `#workstation` *(2026-12-03)*
   A task's `/goal` names only the spec, and its sessions load `cairn-build`, which says `building-from-specs` owns the process without making them load it. In the cairn-cms `layers` chain, five of nine task sessions never loaded it (`fix-insert-form`, `fix-list-items`, `fix-banners-props-nav`, `layers-content`, `layers-shared`), and two more loaded it only after the tick asked. Four pull requests lack the `task-score` comment (cairn-cms 289, 290, 291, 296), six branches never ran `simplify`, and the tick had to message two parents to unblock their children. Left alone, a chain stalls on a missing score line and branches merge without the pre-review pass. Fix: the launch line's goal, or each repo's build skill as its first step, names the skill to load. `claude/.claude/skills/building-from-specs/SKILL.md` "Launching a task"
   Placement: now.
@@ -24,9 +21,6 @@ Live defects, worked before the next milestone.
 - [ ] **#108** Read one week of hook and auto-mode refusals after the core spec landed, due 2026-11-27 `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-12-03)*
   The core spec's settings went live on 2026-11-20 (pull request 255, `claude-tooling-sync apply`). Its "How it lands" asks for one look a week later: read `~/.local/state/claude-denials.jsonl` and every refusal the two new `claude-git-guard` checks made (forced push to `main`, whole-tree staging in a primary checkout), found in the session records, and mark each refusal right or wrong. A check with more wrong refusals than right ones gets an item to narrow or remove it. Left alone, a removed allow rule or grant that sessions still need goes unnoticed.
   Spec: `~/Projects/cc-desk/docs/specs/2026-11-20-core-design.md`, "How it lands" and "When something goes wrong".
-  Placement: now.
-- [ ] **#112** Fix the write order that makes `test_a_run_past_cap_min_ends_as_stopped_time` fail some gate runs `#bug` `#workstation` *(2026-11-21)* *(swept 2026-11-30)*
-  `test_a_run_past_cap_min_ends_as_stopped_time` fails now and then because `record_state` in `bin/.local/bin/cleanroom` lines 762 to 775 writes the final ledger row before `state.json`. Write `state.json` first, or have the test wait for both.
   Placement: now.
 - [ ] **#33** Keep the workstation secrets out of apps a Claude session launches `#bug` `#security` `#initiative:self-hosting` *(2026-10-24)* *(swept 2026-12-03)*
   On thinkpad-x1 the running Hylki Flatpak carried every `~/.local/secrets` value in its environment, along with `CLAUDE_CODE_SESSION_ID=82707928-…`, so a Claude session launched it and it inherited that session's exported secrets. Any process listing shows them: a `pgrep -af claude` on 2026-10-24 matched Hylki's web process and printed them all into a session transcript. A GUI app started from a session should get a clean environment (`env -i` with the display variables, or `systemd-run --user`/`gio launch`), and Hylki should be restarted from the desktop. Source: servers session of 2026-10-24.
@@ -229,6 +223,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#145** `claude-waiting` reads session rows from `claude agents --json` `#bug` `#workstation` *(2026-12-04)*
   `bin/.local/bin/claude-waiting` lists sessions from `claude agents --json`, so it shows the stale rows #138 describes. Read `claude-sessions` instead once the process-cleanup spec's `session-state` task merges. Found by that spec's scoped sweep.
   Placement: on touch `bin/.local/bin/claude-waiting`.
+- [ ] **#146** Close five low-severity gaps in the secrets scripts' checks `#bug` `#security` `#workstation` *(2026-12-04)*
+  The security review of workstation pull request 304 found five gaps that predate it, each failing open on an error. In `scripts/secrets/secret-set.sh`: at line 132 a `grep` error empties `missing` and passes the drop check; at line 171 `!` reads a `grep` error as the name being absent; at line 172 the count ignores the decrypt's exit status, and only clause order covers it. In `scripts/secrets/sync.sh`: at line 147 a failed `wrangler secret list` aborts with no MISSING report; at line 161 `grep -qw` treats a Worker key as a regex.
+  Placement: on touch `scripts/secrets/secret-set.sh`.
 
 ## Unplaced
 
