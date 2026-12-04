@@ -268,9 +268,9 @@ def task_section(text: str, task: str) -> dict:
     if not status.startswith("Status: approved"):
         found["problems"].append(f"its Status line reads `{status or 'nothing'}`, not approved")
     if not names:
-        hidden = any(line == f"Name: {task}" for _, line in quoted)
+        fenced_name = any(line == f"Name: {task}" for _, line in quoted)
         found["problems"].append(f"no section holds `Name: {task}`" + (
-            ", and its only such line sits inside a code fence" if hidden else ""))
+            ", and its only such line sits inside a code fence" if fenced_name else ""))
         return found
     if len(names) > 1:
         found["problems"].append(f"{len(names)} lines read `Name: {task}`")
@@ -281,9 +281,9 @@ def task_section(text: str, task: str) -> dict:
     section = [line.strip() for index, line in live if start <= index < end]
     tiers = [line for line in section if line.startswith("Tier:")]
     files = [line for line in section if line.startswith("Files:")]
+    hidden = [line for index, line in quoted if start <= index < end]
     for label, kept in (("Tier", tiers), ("Files", files)):
-        if not kept and any(start <= index < end and line.startswith(f"{label}:")
-                            for index, line in quoted):
+        if not kept and any(line.startswith(f"{label}:") for line in hidden):
             found["problems"].append(f"the section's only {label} line sits inside a code fence")
     if len(tiers) != 1 or tiers[0] != "Tier: show":
         found["problems"].append(f"the `Name: {task}` section reads "

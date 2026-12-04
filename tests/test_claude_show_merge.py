@@ -171,7 +171,10 @@ class Fixture:
         }
 
     def commit_spec(self, status: str, tier: str, date: str) -> None:
-        self.spec.write_text(SPEC.format(status=status, tier=tier))
+        self.commit_text(SPEC.format(status=status, tier=tier), date)
+
+    def commit_text(self, text: str, date: str) -> None:
+        self.spec.write_text(text)
         git(self.specs, "add", "spec.md")
         git(self.specs, "commit", "-q", "-m", "spec", date=date)
 
@@ -651,8 +654,7 @@ def test_check_8_reviewed_sha_must_be_the_head(fx, new, shown):
                          ids=["name", "tier", "files"])
 def test_check_4_line_only_in_a_code_fence_is_named(fx, line):
     text = fx.spec.read_text().replace(f"\n{line}\n", f"\n```text\n{line}\n```\n", 1)
-    fx.spec.write_text(text)
-    git(fx.specs, "commit", "-q", "-am", "fence", date="2026-11-01T00:00:01Z")
+    fx.commit_text(text, "2026-11-01T00:00:01Z")
     result = fx.run()
     assert result.returncode == 1
     assert "inside a code fence" in verdicts(result.stdout)["spec"]
