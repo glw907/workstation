@@ -25,13 +25,7 @@ site repos, `dotfiles-pass` for the workstation repo. Read it before the first s
 
 ## Launching a task
 
-The session Geoff is talking to launches each task. Before a launch it checks three things, because a session
-that meets one of them mid-run can only end early.
-
-- Every secret the task needs is in the store, checked by name.
-- Each repo whose CI the task needs can run CI today. `gh repo view <owner/repo> --json visibility` answers for a
-  public repo. A CI run that starts no job is read from its annotation, never fixed as a failing test.
-- On pavilion, fewer than four sessions are working, a chain's tick included. `claude agents --json` lists them.
+The session Geoff is talking to launches each task, after the checks in `references/launching.md`.
 
 A task starts from the default branch. A child launches only after its parent merges ("Chains").
 
@@ -42,17 +36,13 @@ inside a worktree someone else made asks before it commits, and nobody is there 
 claude --bg --name <task-name> --model <model> --effort <effort> --permission-mode auto \
   --settings '{"permissions":{"denyInsteadOfPrompting":true},"env":{"CLAUDE_TASK_SESSION":"1"},"worktree":{"baseRef":"fresh"}}' \
   "$(cat <<'GOAL'
-/goal <condition>
+/goal Load `building-from-specs` first. <condition>
 GOAL
 )"
 ```
 
-The `--settings` value holds three keys for this one session. `permissions.denyInsteadOfPrompting` turns a call
-that would wait on a prompt into a refusal, so the session keeps working. `env.CLAUDE_TASK_SESSION` set to `1`
-makes `claude-git-guard` deny every merge the session tries, so it can't merge. `worktree.baseRef` set to
-`fresh` starts the worktree from the remote's default branch. Never set any of the three in
-`~/.claude/settings.json`: the first would refuse every prompt in Geoff's own sessions, the second would stop
-his session merging, and the third would change every other worktree.
+`references/launching.md` says what the `--settings` keys do and where they must never go. The launch line's goal
+opens with ``Load `building-from-specs` first.``, whatever goal block a spec supplies.
 
 The goal travels in a here-document with a quoted delimiter, so the shell leaves its backticks, dollar signs, and
 apostrophes alone. The condition names the spec's path and the task and lists the task's done items. A checker
@@ -167,14 +157,16 @@ anything waits for Geoff. After that come:
 1. What landed.
 2. Each goal item, word for word, with its evidence, in one `<details>` section.
 3. The review verdict and the count of open findings, and the sign-in or data verdict when there is one.
+   Findings outside the task's files go under `## Findings outside the task`.
 4. `## Decisions`: each call the session made, with its source.
 5. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Leave the heading out when
    nothing waits.
 6. One HTML comment that `task-report` reads for the measured minutes:
-   `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "reds": 0, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0} -->`.
+   `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "reds": 0, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
-   to ready. Each of those is an integer or `null`. The last three repeat the review's verdict and counts, for a
-   chain's tick ("Chains").
+   to ready. Each of those is an integer or `null`. `verdict`, `openFindings`, and `unmet` repeat the review's
+   verdict and counts, for a chain's tick ("Chains"). `openFindings` counts only findings in the task's files.
+   `reviewedSha` is the full 40-character commit the review read.
 
 A task of a spec carries the line `From spec <path>, task <name>.` in its body, with the spec's path and the
 task's `Name:`. `claude-show-merge` and the tick read it. A Show task's body holds no `## For Geoff` and no
@@ -198,14 +190,21 @@ and only after the task's session has ended. Another session's message approves 
 1. Run any `## Before merge` commands and their check.
 2. Run two checks. A pull request that fails one doesn't merge.
    - Base: `gh pr view <n> --repo <r> --json baseRefName --jq .baseRefName` prints the default branch.
-   - CI: `gh pr checks <n> --repo <r>` exits 0 (`workstation`: `no checks reported` passes). Exit 8 means a run
-     is pending, and the session waits for it.
+   - CI: `gh pr checks <n> --repo <r>` exits 0. Exit 8 means a run is pending, and the session waits for it.
+     `no checks reported` passes in a repo with no workflow that runs on `pull_request`, when the body quotes the
+     gate's run on the head commit.
+
+   When GitHub calls the pull request conflicting and `git merge-tree --write-tree origin/<default>
+   origin/<branch>` exits 0, the session merges the default branch into the branch, pushes, waits for CI, and
+   merges on Geoff's word.
 3. Run `gh pr merge <n> --repo <r> --merge`, the only form. Geoff's "Merge" is the approval, and no prompt
    follows it. In a task session the same command is denied.
-4. Run `git pull --ff-only` in the main checkout, only when it is on the default branch, has no uncommitted
-   change in a merged file, and `claude-worktree-busy` exits 0.
-5. Remove the worktree, the local branch, and the remote branch with `git push origin --delete <branch>`, none
-   with a force flag. Where GitHub deletes a merged branch, an error that the remote branch is already gone is
+4. Run a bare `claude stop <id>` on the task's session, with `<id>` from `claude-sessions`, since a finished
+   session can still hold its worktree's lock. Then run `git pull --ff-only` in the main checkout, only when it
+   is on the default branch, has no uncommitted change in a merged file, and `claude-worktree-busy` exits 0.
+5. Run `claude rm <id>`, which removes the session's row and its worktree. Where it is refused or keeps the
+   worktree, run `git worktree unlock` and `git worktree remove` on it. Then remove the local branch and the
+   remote branch with `git push origin --delete <branch>`, none with a force flag. Where GitHub deletes a merged branch, an error that the remote branch is already gone is
    expected. Any other refusal means work is still there.
 
 A task whose spec section reads `Tier: show`, a tier Geoff approved with the spec, merges with no word from him
