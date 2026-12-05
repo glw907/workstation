@@ -229,6 +229,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#151** `claude-tooling.md` still limits CLAUDE.md to a fact that applies every turn `#bug` `#workstation` *(2026-12-04)*
   `claude/.claude/docs/claude-tooling.md` lines 110 and 111 say to add a CLAUDE.md line "only for a fact that applies every turn". Workstation pull request 313 (`claude-md-home`) changed `claude-infra` step 2 so CLAUDE.md also carries the short always-do and never-do conventions every session needs, The lines sit in the steps for adding a user-scope MCP server, where an every-turn fact may still be the right test, so check them against the skill and reword only if they conflict. Found by that task's review.
   Placement: on touch `claude/.claude/docs/claude-tooling.md`.
+- [ ] **#152** Bring `writing-a-spec.md` level with the skill's second read and approval status `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-04)*
+  Workstation pull request 314 (`skill-text`) added to `building-from-specs/SKILL.md` a second, short read on the builder's model and the rule that a spec reads `Status: proposed` until Geoff approves it. `references/writing-a-spec.md` "Before approval" still names one fresh reader ("One fresh reader with no context checks the spec"), and the guide never asks a new spec for the `Status: proposed` line a chain waits on. The spec-writing round barred that task from the guide. Changing the guide changes the spec-writing suite's `guideHash`, so land it with the first full spec-writing run after the spec-writing round's `rule-edits`.
+  Placement: trigger the next full spec-writing run after the spec-writing round.
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
