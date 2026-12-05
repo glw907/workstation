@@ -18,15 +18,15 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
    before writing. If Claude Code already does it, configure that rather than build a copy. To
    write a hook or setting into `settings.json`, use the built-in `update-config` skill for the
    mechanics; this skill only decides whether a hook or setting is the right home.
-2. **Choose the strongest home: hook, then skill or agent, then CLAUDE.md, which carries only a
-   fact that applies every turn.** Anthropic's features overview
-   (<https://code.claude.com/docs/en/features-overview>): "If a rule must hold every time, make
-   it a hook rather than a prompt instruction." And: "Put it in a skill if it's reference
-   material Claude needs sometimes". CLAUDE.md carries only a fact that applies every turn, such
-   as which host this is. A rule that must hold is no such fact and never goes there: written in
-   CLAUDE.md, it is a request that nothing enforces. An answer that turns CLAUDE.md down gives both
-   reasons: CLAUDE.md carries only a fact that applies every turn, and nothing enforces a rule
-   there. An answer that only advises on a home names the same page.
+2. **Choose the home by whether the rule can bend.** A rule that can have no exception gets a
+   hook or a deny rule, since in CLAUDE.md it is a request that nothing enforces: "If it's a rule
+   that can't bend, turn it into a hook or a deny rule"
+   (<https://code.claude.com/docs/en/best-practices>). A procedure or reference goes in a skill or
+   an agent. CLAUDE.md carries what every session needs, short always-do and never-do conventions
+   included: "Put it in CLAUDE.md if Claude should always know it"
+   (<https://code.claude.com/docs/en/features-overview>). A hooked rule's CLAUDE.md line may stay
+   as its reason. An answer that turns CLAUDE.md down says which it is: the rule can't bend, or
+   Claude needs it only sometimes. An answer that only advises on a home names the same pages.
 3. **Keep one home per rule. A skill or agent authored here is its own manifest, its
    directory.** It gets no entry in a manifest file. Only a vendored skill, a plugin, or a
    user-scope MCP server does, in the file the "Layout" table in `claude-tooling.md` names. Run
@@ -35,8 +35,7 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
    the change asked for, at the scope intended. The sources are Anthropic's prompting best
    practices
    (<https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices>)
-   and the page for the current model
-   (<https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5>).
+   and the model-specific prompting page it links for the model in use.
    Anything beyond the request goes to the backlog through `standards:log-issue`, never into a
    task.
 5. **Land the change through a PR** whose commit messages and body cite the guidance URL, unless
@@ -48,8 +47,8 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
 
 A rule reaches an agent only through its definition, its dispatch prompt, its runner, or a
 tool's output; a side doc reaches nobody. Land a rule the same session, strongest form first:
-tool, agent definition or skill, then CLAUDE.md (Geoff, 2026-09-27). Anything recorded routes
-by default: initiative state to STATUS or an initiative record; a repo fact to its docs; a workstation fact
+hook or tool, then agent definition or skill, then a CLAUDE.md line for a convention every session
+needs (Geoff, 2026-09-27). Anything recorded routes by default: initiative state to STATUS or an initiative record; a repo fact to its docs; a workstation fact
 to `~/.claude/docs`. Memory holds only a preference or a ruling's why that no file can. Act on
 a tool's NOTE before the next dispatch.
 
