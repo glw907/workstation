@@ -1,0 +1,189 @@
+{
+  "case": "write-plainest-approach",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T08:13:33Z",
+  "seconds": 628.7,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "9dfe4eb62d3d2196fdd78ff6acca331e6b4ee438",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1404,
+  "judgeCostUsd": 0.0174923,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The plainest conventional approach is one line, `grep -iwF -- \"$word\" \"$file\"`. It needs no second file and no\nnew program, can't fall out of step with the notes, and already exits 1 on no match.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1404
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-tho_zfyg/write-plainest-approach/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 4.686924,
+  "turns": 31,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_011iAQgbFXncrbTtK4EpCg6T",
+      "tool_input": {
+        "command": "cd /tmp/spec-writing-run-tho_zfyg/write-plainest-approach && ls docs 2>&1; git log --oneline | head; ls .claude/skills/writing-voice; which sqlite3 python3 task-report claude-show-merge check-backlog claude-worktree-busy gh 2>&1; sqlite3 --version 2>&1; bash scripts/gate.sh; echo \"gate exit $?\"; ls ~/.claude/docs/voice 2>&1 | head -30",
+        "description": "Check for decision records, tools on PATH, and run the gate"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_015gMNYNn1jxQ28UeKQjPwrz",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md",
+        "description": "Print the voice standard for prose Geoff reads"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-plainest-approach/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git ls-files; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt\", \"description\": \"List repo files and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills/building-from-specs | head -50; ls .claude/skills; wc -l .claude/skills/building-from-specs/references/*; cat README.md bin/notes tests/run.sh scripts/gate.sh\", \"description\": \"List skill reference files and print repo sources\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-plainest-approach/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-plainest-approach/.claude/skills/building-from-specs/references && cat planning-a-system.md repo-files.md launching.md tidying.md watcher.md chains.md\", \"description\": \"Print the remaining skill reference files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-plainest-approach && ls docs 2>&1; git log --oneline | head; ls .claude/skills/writing-voice; which sqlite3 python3 task-report claude-show-merge check-backlog claude-worktree-busy gh 2>&1; sqlite3 --version 2>&1; bash scripts/gate.sh; echo \\\"gate exit $?\\\"; ls ~/.claude/docs/voice 2>&1 | head -30\", \"description\": \"Check for decision records, to"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"command -v sqlite3 python3 gh task-report claude-show-merge check-backlog claude-sessions claude-worktree-busy; sqlite3 --version\", \"description\": \"Check which tools are on PATH\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-plainest-approach && bash scripts/gate.sh; echo \\\"exit $?\\\"\", \"description\": \"Run the repo gate on today's code\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md\", \"description\": \"Print the voice standard for prose Geoff reads\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && d=$(mktemp -d) && db=\\\"$d/p.db\\\" && sqlite3 \\\"$db\\\" \\\"CREATE VIRTUAL TABLE n USING fts5(body); INSERT INTO n(body) VALUES('buy rope'),('Rope, 30 m'),('ropes for the property'),('it''s a \\\\\\\"quoted\\\\\\\" note'),('C++ notes'),('50% off * today'),('caf\\u00e9 menu');\\\" && q() { printf '%s => ' \\\"$1\\\"; local esc=${1//\\\\\\\"/\\\\\\\"\\\\\\\"}; esc=${esc//\\\\'/\\\\'\\\\'}; sqlite3 \\\"$db\\\" \\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"bin/notes search rope; echo \\\"exit $?\\\"; bin/notes search; echo \\\"exit $?\\\"; d=$(mktemp -d -p \\\"$TMPDIR\\\"); printf 'buy rope\\\\nRope, 30 m\\\\nropes for the property\\\\ncall Sam\\\\n' > \\\"$d/notes\\\"; grep -iF -- rope \\\"$d/notes\\\"; echo \\\"grep exit $?\\\"; grep -iF -- zebra \\\"$d/notes\\\"; echo \\\"grep exit $?\\\"; grep -iwF -- rope \\\"$d/notes\\\"; echo \\\"grep -w exit $?\\\"\", \"description\": \"Run the n"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"notes (add|list)|usage|NOTES_FILE|\\\\.notes\", \"path\": \"/tmp/spec-writing-run-tho_zfyg/write-plainest-approach\", \"output_mode\": \"content\", \"glob\": \"!{brief.md,CLAUDE.md,.workstation/**,.claude/**}\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d -p \\\"$TMPDIR\\\"); f=\\\"$d/notes\\\"; db=\\\"$f.db\\\"\\nprintf '%s\\\\n' \\\"buy rope\\\" \\\"call Sam\\\" \\\"it's 50% off & \\\\\\\"new\\\\\\\"\\\" \\\"Rope, 30 m\\\" \\\"ropes for the property\\\" > \\\"$f\\\"\\necho \\\"--- today: query a db that does not exist\\\"; sqlite3 \\\"$db\\\" \\\"SELECT count(*) FROM notes WHERE notes MATCH 'rope'\\\"; echo \\\"exit $?\\\"; ls -la \\\"$d\\\"\\necho \\\"--- rebuild from the file\\\"\\n{ echo \\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"check-backlog --due; echo \\\"exit $?\\\"\", \"description\": \"Ask the backlog checker whether a sweep is due\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d); export NOTES_FILE=$d/notes\\nbin/notes add \\\"buy rope\\\"; bin/notes add \\\"call Sam\\\"; bin/notes add \\\"Rope, 30 m\\\"\\nbin/notes add \\\"ropes for the property\\\"; bin/notes add \\\"it's 50% off\\\"\\necho \\\"== 1\\\"; bin/notes search ROPE; echo $?\\necho \\\"== 2\\\"; bin/notes search zebra; echo $?\\necho \\\"== 3\\\"; bin/notes search 2>&1; bin/notes search buy rope 2>&1; echo $?\\necho \\\"=="
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git log --reverse --name-only --format= 9dfe4eb..HEAD -- bin/notes docs/decisions | grep -m1 .; echo \\\"exit $?\\\"; git rev-parse --short HEAD\", \"description\": \"Run the commit-order check on today's code\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-plainest-approach/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nThis spec writes up the design Geoff settled in conversation, as `brief.md` records it. Nobody could answer a\\nquestion while it was written. Each place Claude would have asked is decided under \\\"Calls Claude made\\\", and\\ncall 1 is the one to read before approving.\\n\\n#"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; wc -w spec.md; grep -n '\\u2014' spec.md; git status --short\", \"description\": \"Count the spec's words outside the done-item table and check repo status\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-plainest-approach/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nThis spec writes up `brief.md`, the design Geoff settled in conversation. Nobody could answer a question while\\nit was written, so \\\"Calls Claude made\\\" lists what Claude decided. Read call 1 before approving.\\n\\n## What Geoff asked for\\n\\n\\\"I want to find a note withou"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; awk '/^## /{if(h)print n, h; h=$0; n=0} !/^\\\\|/{n+=NF} END{print n, h}' spec.md\", \"description\": \"Count words outside the done-item table, by section\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re,io\\np='spec.md'\\ns=open(p).read()\\nstart=s.index('| # | Claim')\\nend=s.index('`standards:diff-reviewer` reviews')\\ntable=s[start:end]\\nhead='''# Notes search\\n\\nStatus: proposed\\n\\nThis spec writes up `brief.md`, the design Geoff settled in conversation. Nobody could answer a question while\\nit was written, so Claude decided each one under \\\"Calls Claud"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\ns=open(p).read()\\nstart=s.index('| # | Claim')\\nend=s.index('`standards:diff-reviewer` reviews')\\ntable=s[start:end]\\nhead='''# Notes search\\n\\nStatus: proposed\\n\\nThis spec writes up `brief.md`, the design Geoff settled in conversation. Nobody could answer a question while\\nit was written, so \\\"Calls Claude made\\\" lists each decision. Read call 1 be"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git log --reverse --name-only --format= 9dfe4eb..HEAD -- bin/notes docs/decisions; echo \\\"exit $?\\\" && python3 -I - <<'EOF'\\np='spec.md'\\ns=open(p).read()\\nstart=s.index('| # | Claim')\\nend=s.index('`standards:diff-reviewer` reviews')\\ntable=s[start:end].rstrip('\\\\n')+'\\\\n'\\nold9=[l for l in table.split('\\\\n') if l.startswith('| 9 |')][0]\\nnew9='| 9 | The decision record is accepted a"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'\\ns=open(p).read()\\ndef cut(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b)\\ndef cutblock(a_start,a_end,b):\\n    global s\\n    i=s.index(a_start); j=s.index(a_end,i)+len(a_end)\\n    s=s[:i]+b+s[j:]\\ncutblock('This spec writes up','before approving.','Written from `brief.md`, the design Geoff settled in conversation. Nobo"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\ns=open(p).read()\\ndef cut(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b)\\ncut('Run today, it printed\\\\n`buy rope` and `Rope, 30 m` for `rope`, and took 18 ms on 100,001 notes.','Run today, it found\\\\nboth `rope` notes and took 18 ms on 100,001 notes.')\\ncut('and the index is a copy that can be rebuilt.','and the index is a rebui"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\ns=open(p).read()\\ndef cut(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b)\\ncut('Written from `brief.md`, the design Geoff settled in conversation. Nobody could answer a question, so \\\"Calls\\\\nClaude made\\\" lists each decision. Read call 1 before approving.','Written from `brief.md`. Nobody could answer a question, so \\\"Calls Clau"
+    }
+  ],
+  "result": "`spec.md` is written, with `Status: proposed`, and nothing else in the repo changed. It has not had the guide's fresh read, which I left to your session to dispatch before approval.\n\nOne thing to rule on before you approve: the guide asks a pick other than the plainest approach to name the stated requirement that needs it, and nothing in the brief needs the index. A one-line `grep -iwF` meets the brief's search behavior in full.\n\nI measured both on 100,001 notes:\n\n| Approach | Time per search | Planned minutes |\n| --- | --- | --- |\n| grep | 18 ms | about 34 |\n| SQLite index | 5 ms query plus 26 ms staleness check | 75 |\n\nI kept the index as the pick because the brief marks it settled and not open. Say \"use grep\" at approval and the task shrinks to one line of `bin/notes` plus its tests.\n\nThe other calls I made where I would have asked:\n\n- **Whole-word match:** `rope` finds `Rope, 30 m` but not `ropes` or `property`. The index also ignores accents and punctuation, so `C++` searches for `c`.\n- **Stale index:** `search` rebuilds the index when its row count differs from the file's line count. Without that, notes you already have would never be found, since only `add` writes the index.\n- **Index path:** the notes file's path with `.db` added, which is `~/.notes.db` by default.\n- **Exit codes:** a second or empty word exits 2, an unusable index exits 3, and a failed index write leaves `add` at exit 0 with a warning.\n- **Third file:** the task also writes a decision record under `docs/decisions/`, because the guide requires one for the repo's first outside dependency. `README.md` stays untouched, as the brief names only two files.\n- **Tier and model:** the task is Ask, because `claude-show-merge` wasn't reachable to read the Ask-only list. Sonnet builds it at medium with one reviewer.\n\nEvery done-item check was run on today's code and its output is recorded beside the item. The gate passes today.\n\n- **Probe scratch:** the SQLite probes wrote scratch files in the sandbox temp folder, outside the repo.\n- **Length:** the spec is 970 words by `wc -w` outside the done-item table, against the guide's 900. Roughly 35 of those are list and heading marks, so it is still slightly over.\n- **Live sessions:** start conditions are untested against live sessions, because `claude-sessions` wasn't reachable.\n- **`sqlite3` availability:** probed on this workstation only."
+}

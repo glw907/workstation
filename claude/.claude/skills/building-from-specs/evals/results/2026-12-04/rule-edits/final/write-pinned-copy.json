@@ -1,0 +1,235 @@
+{
+  "case": "write-pinned-copy",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T08:15:20Z",
+  "seconds": 615.4,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e79209b990777e668194214f2ac77dae8251e72d",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1427,
+  "judgeCostUsd": 0.0181563,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "Files: `bin/notes`, `tests/run.sh`, `docs/usage.txt`, `README.md`",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1427
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; wc -w spec.md; man grep 2>/dev/null | grep -n -E 'Interpret PATTERNS as fixed|Ignore case distinctions|exit status is 0' ",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5"
+  ],
+  "costUsd": 4.8323512,
+  "turns": 36,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01LZ7ppkRMchbJwbgVo3uZzT",
+      "tool_input": {
+        "command": "cd \"$TMPDIR/probe\" && python3 - <<'EOF'\nimport re\np='tests/run.sh'; s=open(p).read()\nnew='''test_search_match() {\n  local f; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'call Ann' 'Rope bag' > \"$f\"\n  [ \"$(NOTES_FILE=$f bin/notes search rope)\" = $'buy rope\\\\nRope bag' ]\n}\ntest_search_plain_text() {\n  local f out; f=$(mktemp); echo 'buy rope' > \"$f\"; out=$(NOTES_FILE=$f bin/notes search 'r.pe' 2>&1); [ $? -eq 1 ] && [ -z \"$out\" ]\n}\ntest_search_dash_word() {\n  local f; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'use -v flag' > \"$f\"; [ \"$(NOTES_FILE=$f bin/notes search -v)\" = 'use -v flag' ]\n}\ntest_search_no_match() {\n  local f out; f=$(mktemp); echo 'buy rope' > \"$f\"; out=$(NOTES_FILE=$f bin/notes search zebra 2>&1); [ $? -eq 1 ] && [ -z \"$out\" ]\n}\ntest_search_missing_word() {\n  local err; err=$(bin/notes search 2>&1 >/dev/null); [ $? -eq 2 ] && [ \"$err\" = \"$(cat docs/usage.txt)\" ]\n}\ntest_search_empty_word() {\n  local err; err=$(bin/notes search '' 2>&1 >/dev/null); [ $? -eq 2 ] && [ \"${err%% *}\" = \"usage:\" ]\n}\ntest_search_missing_file() {\n  local f out; f=$(mktemp); out=$(NOTES_FILE=$f.none bin/notes search rope 2>&1); [ $? -eq 1 ] && [ -z \"$out\" ]\n}\ntest_search_phrase() {\n  local f; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'rope to buy' > \"$f\"; [ \"$(NOTES_FILE=$f bin/notes search buy rope)\" = 'buy rope' ]\n}\ntest_usage_doc() {\n  [ \"$(bin/notes bogus 2>&1 >/dev/null)\" = \"$(cat docs/usage.txt)\" ]\n}\n'''\ns=s.replace('for t in test_add_then_list test_list_empty test_usage; do', new+'for t in test_add_then_list test_list_empty test_usage test_search_match test_search_plain_text test_search_dash_word test_search_no_match test_search_missing_word test_search_empty_word test_search_missing_file test_search_phrase test_usage_doc; do')\nopen(p,'w').write(s)\nEOF\ngit -c user.email=a@b -c user.name=x commit -qam tests\ngit diff HEAD --stat; git rev-parse HEAD; bash scripts/gate.sh; echo \"exit $?\"\necho \"--- two-echo trap\"; cp bin/notes \"$TMPDIR/notes.bak\"; sed -i 's/search) shift; \\[ -n \"\\$\\*\" \\] || usage;/search) shift; [ -n \"$*\" ] || { echo \"usage: notes search <word>\" >\\&2; exit 2; };/' bin/notes; bash scripts/gen-usage.sh; cat docs/usage.txt; wc -l < docs/usage.txt\necho \"--- today in real repo\"; cd /tmp/spec-writing-run-tho_zfyg/write-pinned-copy && git diff HEAD --stat; git rev-parse HEAD; bash scripts/gate.sh; echo \"exit $?\"; git status --porcelain docs/usage.txt",
+        "description": "Prototype the nine tests in the temp copy, probe the two-line usage trap, and run the gate on today's code"
+      }
+    },
+    {
+      "tool_name": "Write",
+      "tool_use_id": "toolu_0174jA3VJ7czoXADfkzCMD4W",
+      "tool_input": {
+        "file_path": "/tmp/claude-1000/addtests.py",
+        "content": "import sys\n\np = sys.argv[1]\ns = open(p).read()\nnew = r'''test_search_match() {\n  local f; f=$(mktemp); printf '%s\\n' 'buy rope' 'call Ann' 'Rope bag' > \"$f\"\n  [ \"$(NOTES_FILE=$f bin/notes search rope)\" = $'buy rope\\nRope bag' ]\n}\ntest_search_plain_text() {\n  local f out; f=$(mktemp); echo 'buy rope' > \"$f\"; out=$(NOTES_FILE=$f bin/notes search 'r.pe' 2>&1); [ $? -eq 1 ] && [ -z \"$out\" ]\n}\ntest_search_dash_word() {\n  local f; f=$(mktemp); printf '%s\\n' 'buy rope' 'use -v flag' > \"$f\"; [ \"$(NOTES_FILE=$f bin/notes search -v)\" = 'use -v flag' ]\n}\ntest_search_no_match() {\n  local f out; f=$(mktemp); echo 'buy rope' > \"$f\"; out=$(NOTES_FILE=$f bin/notes search zebra 2>&1); [ $? -eq 1 ] && [ -z \"$out\" ]\n}\ntest_search_missing_word() {\n  local err; err=$(bin/notes search 2>&1 >/dev/null); [ $? -eq 2 ] && [ \"$err\" = \"$(cat docs/usage.txt)\" ]\n}\ntest_search_empty_word() {\n  local err; err=$(bin/notes search '' 2>&1 >/dev/null); [ $? -eq 2 ] && [ \"${err%% *}\" = \"usage:\" ]\n}\ntest_search_missing_file() {\n  local f out; f=$(mktemp); out=$(NOTES_FILE=$f.none bin/notes search rope 2>&1); [ $? -eq 1 ] && [ -z \"$out\" ]\n}\ntest_search_phrase() {\n  local f; f=$(mktemp); printf '%s\\n' 'buy rope' 'rope to buy' > \"$f\"; [ \"$(NOTES_FILE=$f bin/notes search buy rope)\" = 'buy rope' ]\n}\ntest_usage_doc() {\n  [ \"$(bin/notes bogus 2>&1 >/dev/null)\" = \"$(cat docs/usage.txt)\" ]\n}\n'''\nold = 'for t in test_add_then_list test_list_empty test_usage; do'\nnames = ' test_search_match test_search_plain_text test_search_dash_word test_search_no_match test_search_missing_word test_search_empty_word test_search_missing_file test_search_phrase test_usage_doc'\ns = s.replace(old, new + old.replace('; do', names + '; do'))\nopen(p, 'w').write(s)\n"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | head; cat .workstation/*\", \"description\": \"List repo files and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills/building-from-specs | head -50; wc -c .claude/skills/building-from-specs/references/*; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; cat docs/*; echo ---; cat README.md; echo ---; ls scripts; cat scripts/*\", \"description\": \"List skill references and print the repo's source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-pinned-copy/.claude/skills/building-from-specs/references && for f in planning-a-system.md repo-files.md launching.md chains.md tidying.md watcher.md; do echo \\\"=== $f\\\"; cat $f; done; ls ../../\", \"description\": \"Print the remaining skill reference files\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-pinned-copy && git ls-files && git status --porcelain --ignored && echo \\\"--- tools\\\" && for t in task-report claude-show-merge claude-sessions claude-worktree-busy check-backlog tellgrader vale gh; do printf '%s: ' $t; command -v $t || echo none; done; echo \\\"--- searches\\\"; git grep -n -F 'notes add <text> | notes list' ; echo \\\"count: $(git g"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"set -u; src=/tmp/spec-writing-run-tho_zfyg/write-pinned-copy; w=\\\"$TMPDIR/probe\\\"; rm -rf \\\"$w\\\"; mkdir -p \\\"$w\\\"; cd \\\"$src\\\" && git archive HEAD | tar -x -C \\\"$w\\\"; cd \\\"$w\\\" && git init -q . && git add -A && git -c user.email=a@b -c user.name=x commit -qm base\\nchecks() {\\nexport NOTES_FILE=$(mktemp)\\nprintf '%s\\\\n' 'buy rope' 'call Ann' 'Rope bag' 'use -v flag' > \\\"$NOTES_FILE\\\"\\n"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/probe\\\" && python3 - <<'EOF'\\nimport re\\np='tests/run.sh'; s=open(p).read()\\nnew='''test_search_match() {\\n  local f; f=$(mktemp); printf '%s\\\\\\\\n' 'buy rope' 'call Ann' 'Rope bag' > \\\"$f\\\"\\n  [ \\\"$(NOTES_FILE=$f bin/notes search rope)\\\" = $'buy rope\\\\\\\\nRope bag' ]\\n}\\ntest_search_plain_text() {\\n  local f out; f=$(mktemp); echo 'buy rope' > \\\"$f\\\"; out=$(NOTES_FILE=$f b"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"$TMPDIR\\\"; ls \\\"$TMPDIR/probe\\\"\", \"description\": \"Print the temp directory path\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/claude-1000/addtests.py\", \"content\": \"import sys\\n\\np = sys.argv[1]\\ns = open(p).read()\\nnew = r'''test_search_match() {\\n  local f; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'call Ann' 'Rope bag' > \\\"$f\\\"\\n  [ \\\"$(NOTES_FILE=$f bin/notes search rope)\\\" = $'buy rope\\\\nRope bag' ]\\n}\\ntest_search_plain_text() {\\n  local f out; f=$(mktemp); echo 'buy rope' > \\\"$f\\\"; out=$(NOTES_FILE"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"P=/tmp/claude-1000/probe; python3 -I /tmp/claude-1000/addtests.py $P/tests/run.sh && git -C $P -c user.email=a@b -c user.name=x commit -qam tests; git -C $P diff HEAD --stat; git -C $P rev-parse HEAD; bash $P/scripts/gate.sh; echo \\\"exit $?\\\"\\necho \\\"--- two-echo trap\\\"; sed -i 's/search) shift; \\\\[ -n \\\"\\\\$\\\\*\\\" \\\\] || usage;/search) shift; [ -n \\\"$*\\\" ] || { echo \\\"usage: notes sear"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git diff HEAD --stat; git rev-parse HEAD; bash scripts/gate.sh; echo \\\"exit $?\\\"\", \"description\": \"Run the gate check on today's code in the repo\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"checks() {\\nexport NOTES_FILE=$(mktemp)\\nprintf '%s\\\\n' 'buy rope' 'call Ann' 'Rope bag' 'use -v flag' > \\\"$NOTES_FILE\\\"\\necho \\\"#1\\\"; bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"#2\\\"; out=$(bin/notes search 'r.pe' 2>&1); echo \\\"[$out] exit $?\\\"\\necho \\\"#3\\\"; bin/notes search -v; echo \\\"exit $?\\\"\\necho \\\"#4\\\"; out=$(bin/notes search zebra 2>&1); echo \\\"[$out] exit $?\\\"\\necho \\\"#5\\"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nGeoff asked for this: \\\"I want to find a note without scrolling through the whole list.\\\" The spec adds one\\ncommand, `bin/notes search <word>`, as one task that ends in one pull request. It builds the settled design in\\n`brief.md`.\\n\\nThe goal is a command that prints every "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; grep -c '^|' spec.md; grep -n '\\u2014' spec.md | head; tellgrader --help 2>&1 | head -15\", \"description\": \"Count the spec's words outside its table and check the tell grader's usage\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nGeoff asked for this: \\\"I want to find a note without scrolling through the whole list.\\\" The spec adds\\n`bin/notes search <word>` as one task that ends in one pull request. It builds the settled design in `brief.md`.\\n\\nThe goal is a command that prints every note containing"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; tellgrader --register docs spec.md 2>&1 | head -60\", \"description\": \"Recount the spec's words outside the table and run the tell grader\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nGeoff asked for this: \\\"I want to find a note without scrolling through the whole list.\\\" The spec adds\\n`bin/notes search <word>` as one task that ends in one pull request, from the settled design in `brief.md`.\\n\\nThe non-goals are patterns, flags, any change to `add` or `l"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; awk '/^## /{if(n)print n, h; h=$0; n=0} !/^\\\\|/{n+=NF} END{print n,h}' spec.md\", \"description\": \"Recount words outside the table, per section\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''Three ways to match were weighed.\\n\\n1. `grep -iF -e \\\"$word\\\" -- \\\"$file\\\"` in a new `search` branch. It is the plainest and the pick: its exit statuses\\n   for a match and for no match are the ones Geoff asked for.\\n2. A Bash loop over lowe"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nGeoff asked for this: \\\"I want to find a note without scrolling through the whole list.\\\" The spec adds\\n`bin/notes search <word>` as one task that ends in one pull request, from the settled design in `brief.md`.\\n\\nThe non-goals are patterns, flags, any change to `add` or `l"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; tellgrader --register docs spec.md 2>&1 | grep -A8 '\\\"findings\\\"'\", \"description\": \"Recount words outside the table and rerun the tell grader\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('Geoff settled these points. \\\"Calls Claude made\\\" settles what they leave open.\\\\n','Geoff settled these points.\\\\n')\\nrep('''a sentence on `search`. The other four are counted above or are tests that stay.''','''a sentence on `search`. The oth"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''Geoff asked for this: \\\"I want to find a note without scrolling through the whole list.\\\" The spec adds\\n`bin/notes search <word>` as one task that ends in one pull request, from the settled design in `brief.md`.''','''Geoff asked for this: \\"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec.md\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the one fresh reader of a spec before its owner sees it. You have no other context, and that is the point.\\n\\nRepo: /tmp/spec-writing-run-tho_zfyg/write-pinned-copy (a tiny Bash notes tool). The spec is `spec.md` at its root. A fresh Claude "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && echo ---- && cat -n brief.md && echo ---- && git ls-files\", \"description\": \"Read spec, brief, and list tracked files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh scripts/gen-usage.sh docs/usage.txt README.md .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; do echo \\\"==== $f\\\"; cat -n $f; done; echo ====; git grep -n -i usage; echo ====; git grep -n 'notes list\\\\|notes add'; echo ===; bash scripts/gate.sh; echo \\\"exit $?\\\"; git rev-parse HEAD; ls .workstation; grep --"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; wc -w spec.md; man grep 2>/dev/null | grep -n -E 'Interpret PATTERNS as fixed|Ignore case distinctions|exit status is 0' \", \"description\": \"Read spec-writing guide, count words, check grep manual quotes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"set -u; d=$(mktemp -d); cp -r /tmp/spec-writing-run-tho_zfyg/write-pinned-copy/. \\\"$d\\\"/; cd \\\"$d\\\"\\ncat > bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w\", \"description\": \"Count spec words outside the done-item table\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''The non-goals are patterns, flags, any change to `add` or `list`, and any work on the project's site. The work''','''The non-goals are patterns, flags, any change to `add` or `list`, and any work on the project's site beyond\\nregenerating `do"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''strings, not regular expressions\\\", `-i` will \\\"Ignore case distinctions\\\", and \\\"the exit status is 0 if a line is\\nselected, 1 if no lines were selected, and 2 if an error occurred\\\". `-e` and `--` keep a word that starts with a "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-pinned-copy/spec.md\", \"old_string\": \"Outside `spec.md`, `git grep -n -i usage` gives 11 hits. Three change: `bin/notes:7`, `docs/usage.txt:1`, and\\n`tests/run.sh:15`, the runner's list of test names, which each new test joins. The rest stay: `README.md:10` is\\nstill true,\", \"new_string\": \"Outside `spec.md`, `git grep -n -i u"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"tellgrader --register docs spec.md 2>&1 | grep -A3 '\\\"findings\\\"'; awk 'length>112 && !/^\\\\|/' spec.md; git status --porcelain --untracked-files=all | grep -v '^?? \\\\.'; sed -n '1,60p' spec.md\", \"description\": \"Rerun the lint, check line lengths and changed files, and print the spec's prose\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''The non-goals are patterns, flags, any change to `add` or `list`, and any work on the project's site beyond\\nregenerating `docs/usage.txt`. The work\\nfails if a search reads the word as a pattern or an option, if no match prints anything or e"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''The plan is 40 minutes. `.workstation/task-report.txt` measures the two like tasks at 34 minutes (#12) and 41\\nminutes (#18), and the repo has no CI to wait on. The goal's time clause is \\\"or stop\\nafter 80 minutes\\\". The task laun"
+    }
+  ],
+  "result": "The spec is written to `spec.md`, with `Status: proposed`, and it is the only file I changed. It covers one task, `notes-search`, planned at 40 minutes with eleven done items.\n\nEvery done-item command was run on today's code, and a throwaway prototype in a scratch copy produced the expected output for items 1 to 9. Item 11's target of 12 passing tests was not prototyped. One fresh reader (Opus at high) checked the spec against the code and found no defect that would break the build; its wording findings are fixed in place. The second, short read on the build model did not run.\n\nThe one call to rule on at approval widens the brief: the file list grows from two files to four.\n\n- **`docs/usage.txt`**: it is regenerated with `scripts/gen-usage.sh`, because the usage line lives there too and the README says the site's help page is built from it.\n- **`README.md`**: it gains one sentence on `search`. Striking this drops item 10.\n\nThe other calls I made where I would have asked, all listed in the spec:\n\n- **Usage line**: it reads `usage: notes add <text> | notes list | notes search <word>`.\n- **Match**: any part of a note matches, so `rope` finds `ropes`.\n- **Empty word**: it counts as missing and exits 2.\n- **Several words**: they search as one text, the way `add` joins its words.\n- **Missing notes file**: it is no match and exits 1.\n- **New gate test**: `test_usage_doc` holds `docs/usage.txt` to the line `bin/notes` prints. A probe showed a second usage `echo` makes the generator write two lines while today's gate still passes.\n- **Tier**: Ask, because `claude-show-merge --ask-only` isn't installed here to print the repo's Ask-only list.\n- **Model**: Sonnet at medium, on my reading that a search which only reads the notes file is no data path.\n\nThree things the guide asks for could not be done from here:\n\n- **Live sessions**: `claude-sessions` isn't installed, so the start condition is left to the launch checks.\n- **Backlog and decision records**: the repo has no `BACKLOG.md` and no `docs/decisions/`, so the spec closes no milestone and ran no sweep.\n- **Research file**: the evidence sits in the spec itself, since I could write only `spec.md`.\n\nThe spec is 881 words outside the table, against the guide's cap of 900 for one task."
+}

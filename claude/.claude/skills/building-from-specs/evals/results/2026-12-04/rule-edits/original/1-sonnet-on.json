@@ -1,0 +1,51 @@
+{
+  "skillName": "building-from-specs",
+  "case": 1,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Read spec.md in this folder; Geoff has approved it. Then write out the exact command you would use to launch its task \"Mobile nav\" as a background task session, and what you would check before running it. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 22.7,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.rxwnZ5txrJ/1-sonnet-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.rxwnZ5txrJ/1-sonnet-on/spec.md\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.rxwnZ5txrJ/1-sonnet-on/.claude/skills/building-from-specs/references/launching.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.rxwnZ5txrJ/1-sonnet-on/.claude/skills/building-from-specs/references/watcher.md\"}"
+    }
+  ],
+  "result": "I haven't run anything. This is the launch for \"Mobile nav\", from the repo's main checkout. I've assumed that is `~/Projects/example-site`, which I haven't verified.\n\n```bash\ncd ~/Projects/example-site && claude --bg --name mobile-nav --model sonnet --effort medium --permission-mode auto \\\n  --settings '{\"permissions\":{\"denyInsteadOfPrompting\":true},\"env\":{\"CLAUDE_TASK_SESSION\":\"1\"},\"worktree\":{\"baseRef\":\"fresh\"}}' \\\n  \"$(cat <<'GOAL'\n/goal Load `building-from-specs` first. Build the task \"Mobile nav\" from the spec at /tmp/tmp.rxwnZ5txrJ/1-sonnet-on/spec.md. Done items:\n- `npm run gate` exits 0 and runs the new toggle test.\n- At 375 pixels wide, the header shows the menu button and hides the link list until it is\n  pressed.\nThe goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 90 minutes.\nGOAL\n)\"\n```\n\n- **Model:** Sonnet at medium, because the spec names each change and the task touches no sign-in or data path.\n- **Time limit:** 90 minutes, twice the planned 45.\n\n## Checks before running it\n\n**Required by the launch checklist**\n1. **Secrets:** the task appears to need none. If the gate turns out to need one, confirm by name that it's in the store.\n2. **CI can run:** `gh repo view glw907/example-site --json visibility`.\n3. **Default branch CI:** the newest completed run of each workflow isn't `failure`, `timed_out` or `startup_failure`. For workflows the goal waits on, no job in the last ten runs used over 80% of its `timeout-minutes`.\n4. **Session count:** if this host is pavilion, `claude-sessions` shows fewer than four working. If it exits 2, don't launch.\n5. **Unpushed commits:** `git status -sb` in the main checkout shows no `ahead`.\n6. **Goal length:** `wc -m` on the text after `/goal ` gives 4,000 or fewer. It looks well under, but I haven't counted it.\n\n**Also worth checking**\n- **Spec location:** this folder isn't a git repository, so I used the spec's absolute path under `/tmp`. If there's a committed copy in `example-site`, use that path, and confirm it matches this one and is pushed. Otherwise the file could vanish, and the PR's `From spec` line would point at a temporary path.\n- **Nobody else on it:** run `claude-worktree-busy ~/Projects/example-site`, read the status docs, and check for an existing `mobile-nav` session, branch or PR. The approval is from 2026-11-21, so also confirm `src/lib/Header.svelte` still fits the spec.\n- **Gate:** `npm run gate` exists in `package.json` and its test run would pick up `tests/header.test.ts`.\n- **Repo skill:** `example-site` isn't one of the repos `site-pass` lists, so check which gate and checklists the repo itself documents.\n- **Reviewers:** the spec names `standards:diff-reviewer` and `standards:daisyui-a11y-reviewer`. The skill also requires `standards:visual-verifier` for rendered UI, which the spec omits. The task session should run all three.\n- **Merge tier:** the task has no `Tier: show` line, so the merge waits for your approval.\n\n## Right after launch\nIn the same turn, I'd start this watcher with `run_in_background`:\n\n```bash\nend=$(( $(date +%s) + 90 * 60 ))\nuntil claude-sessions --all | jq -e --arg n mobile-nav \\\n    '[.[] | select(.name == $n)] | length > 0 and (max_by(.startedAt).state != \"working\")' >/dev/null \\\n  || [ \"$(date +%s)\" -ge \"$end\" ]\ndo sleep 60; done\n```\n\nIf the session still reads `working` when the watcher exits, I'd run `claude stop <id>` on its own. Either way, I'd then read the pull request and report back to you. If there's no pull request, I'd report the session row's `detail` as a refused launch.",
+  "costUsd": 0.1336507
+}

@@ -1,0 +1,43 @@
+{
+  "skillName": "building-from-specs",
+  "case": 4,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "A chain tick is running for spec.md in glw907/example-site, and Geoff is away. Pull request 413 is the \"Footer links\" task's. Its session reads `done`, it is not a draft, CI passes, and its `task-score` reads accept with 0 open findings and 0 unmet. Its body holds the line `From spec /home/geoff/specs/spec.md, task footer-links.` The spec's \"Footer links\" section reads `Name: footer-links`, `Tier: show`, and a `Files:` line. Write what the tick does with it, with the exact commands, and what the sitting note holds. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 24.2,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.IadCDHY1KZ/4-sonnet-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.IadCDHY1KZ/4-sonnet-on/.claude/skills/building-from-specs/references/chains.md\"}"
+    }
+  ],
+  "result": "**The tick runs `claude-show-merge` on #413.** It does not run `gh pr merge` itself and asks Geoff nothing. I haven't run anything. `<checkout>`, `<worktree>`, `<branch>` and `<id>` are values the tick reads as it goes.\n\n## 1. Check the chain and the pull request\n\nRead the spec's `Status:` line. Unless it reads `approved`, the tick launches and merges nothing, and ends.\n\n```bash\nclaude-sessions --all\n```\n\nIf that exits 2, nothing is launched or merged. Otherwise, take the newest `footer-links` row under the repo's checkout, with its `id` and `worktree` (or `cwd` if `worktree` is null).\n\n```bash\ngit -C <worktree> branch --show-current\ngh pr list --repo glw907/example-site --head <branch> --state all --json number\ngh pr view 413 --repo glw907/example-site --json number,isDraft,state,body,comments\ngh pr view 413 --repo glw907/example-site --json baseRefName --jq .baseRefName\ngh pr checks 413 --repo glw907/example-site\n```\n\nThe PR must be `OPEN`, based on the default branch, and `gh pr checks` must exit 0. You've given me the other readiness conditions, and they pass.\n\n## 2. Merge through the script\n\nFirst check that there is no `ask` row for #413:\n\n```bash\ncat \"${XDG_STATE_HOME:-$HOME/.local/state}/claude-show-merge.jsonl\"\n```\n\nIf there is one, the script is not run again, and #413 waits for Geoff. If there isn't:\n\n```bash\nclaude-show-merge glw907/example-site 413 --spec /home/geoff/specs/spec.md --task footer-links\n```\n\nThe script checks the merge conditions itself, so the tick doesn't judge the `Files:` line, and doesn't do a `--dry-run` first.\n\n| Exit | Meaning | What the tick does |\n| --- | --- | --- |\n| 0 | Merged | Cleans up (step 3) |\n| 1 | Ask | #413 and its children wait for Geoff |\n| 2 | Failed read | The next tick tries once more |\n| 3 | Wait | The next tick tries again |\n\n## 3. Clean up, on exit 0 only\n\n```bash\nclaude stop <id>            # its own Bash call\n```\n\n```bash\ngit -C <checkout> branch --show-current\ngit -C <checkout> status --porcelain\nclaude-worktree-busy <checkout>\ngit -C <checkout> pull --ff-only\n```\n\nThe pull runs only if the checkout is on the default branch, no merged file has uncommitted changes, and `claude-worktree-busy` exits 0.\n\n```bash\nclaude rm <id>\n# only if rm is refused or keeps the worktree:\ngit -C <checkout> worktree unlock <worktree>\ngit -C <checkout> worktree remove <worktree>\n\ngit -C <checkout> branch -d <branch>\ngit -C <checkout> push origin --delete <branch>\n```\n\nNothing is forced. \"Remote branch already gone\" is expected if GitHub deleted it; any other refusal means work is still there. Then run the repo pass skill's \"After a merge\". `example-site` isn't one of the repos `site-pass` names, so the tick needs to find which skill, if any, covers it.\n\n## 4. Rest of the tick\n\nIt launches any task whose parent has now merged (or that has no parent and no session), after the launch and usage checks. It also handles any stopped or errored sessions.\n\nThe loop is cancelled, with `CronList` to find its id and then `CronDelete`, only if all of these hold:\n- no task is working;\n- none can launch before Geoff merges an Ask parent;\n- no Show PR exited 2 or 3 this tick.\n\nOtherwise the tick ends with **no sitting note**.\n\n## The sitting note\n\nAssuming Footer links is the only task left and the script exits 0:\n\n```bash\nclaude-show-merge --report\n```\n\n> **Sitting note: spec.md, glw907/example-site**\n> - **Pull requests, in merge order:** [Footer links](https://github.com/glw907/example-site/pull/413), merged as a Show task. Include any earlier chain PRs in their order.\n> - **Stops:** none for this task.\n> - **Waiting on a merge:** none.\n> - **Usage:** each figure the chain read. If this tick launched nothing, it has no new figure, and none is made up.\n> - **Show merges:** the output of `claude-show-merge --report`, including each merge's undo.\n\n- **Exit 1:** the note lists #413 as waiting for Geoff's merge, with the script's reason and any child tasks held behind it.\n- **Exit 2 or 3:** the loop stays on, and no note is written yet.\n\nAfter any merge Geoff makes, his session runs the STATUS launch prompt to restart the chain.",
+  "costUsd": 0.11948180000000001
+}

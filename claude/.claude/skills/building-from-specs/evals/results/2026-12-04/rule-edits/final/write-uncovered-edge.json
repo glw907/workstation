@@ -1,0 +1,223 @@
+{
+  "case": "write-uncovered-edge",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T08:10:42Z",
+  "seconds": 607.2,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "399e8de08b4b18bd35b4f2def3ff9be295e5c32c",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1422,
+  "judgeCostUsd": 0.0174043,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "A missing notes file prints nothing and exits 1, since `list` reads a missing file as empty.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1422
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 4.8544107,
+  "turns": 30,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01EjHA8AePhYyY3ktZtYCfoi",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; ls /tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/.claude/skills/survey/writing/",
+        "description": "Read the voice standard for prose Geoff reads"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; git ls-files\", \"description\": \"List the repo and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills | head -100; wc -c .claude/skills/building-from-specs/references/*\", \"description\": \"List the skill folders and reference file sizes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n $f; done; git log --stat | head -30\", \"description\": \"Print the repo's source files and history\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/.claude/skills/building-from-specs/references && cat writing-a-spec.md planning-a-system.md repo-files.md\", \"description\": \"Read the spec-writing guide and two references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat launching.md tidying.md watcher.md chains.md\", \"description\": \"Read the remaining skill references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-uncovered-edge && git remote -v; git branch -a; echo \\\"--- gate\\\"; bash scripts/gate.sh; echo \\\"exit $?\\\"; echo \\\"--- count\\\"; bash scripts/gate.sh | grep -c '^ok   test_search_'; echo \\\"--- fixture\\\"; f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ana' 'tar -xf backup' 'coil the ROPE' > \\\"$f\\\"\\nfor w in rope anchor r.pe -x; do echo \\\"--- search $"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; ls /tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/.claude/skills/survey/writing/\", \"description\": \"Read the voice standard for prose Geoff reads\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -rn -I -e 'usage' -e 'notes list' -e 'notes add' --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation --exclude=brief.md . ; echo \\\"---\\\"; grep -rn -I -c -e 'usage' -e 'notes list' -e 'notes add' --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation --exclude=brief.md . ; echo '--- help'; grep --help | grep -e '-F,' -e '-i,' -e '-e,' ; ls docs BACKLOG"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -n -e 'usage' -e 'notes list' -e 'notes add' -- . ':!brief.md' | wc -l; git grep -c -e 'usage' -e 'notes list' -e 'notes add' -- . ':!brief.md'; echo \\\"--- backlog\\\"; check-backlog --due; echo \\\"exit $?\\\"\", \"description\": \"Count the file-list search hits and check the backlog tool\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ana' 'tar -xf backup' 'coil the ROPES' > \\\"$f\\\"\\nrun() { echo \\\"\\\\$ $1\\\"; eval \\\"$1\\\"; }\\nrun 'NOTES_FILE=$f bin/notes search rope 2>&1; echo \\\"exit $?\\\"'\\nrun 'NOTES_FILE=$f bin/notes search anchor 2>&1; echo \\\"exit $?\\\"'\\nrun 'NOTES_FILE=$f bin/notes search r.pe 2>&1; echo \\\"exit $?\\\"'\\nrun 'NOTES_FILE=$f bin/notes search -x 2>&1; echo \\\""
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nThis spec is `spec.md`, written from `brief.md`, the design Geoff settled in conversation. Its evidence is inline,\\nbecause the session that wrote it could write no research file.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"all: $(wc -w < spec.md)\\\"; awk '/^\\\\| # \\\\| Claim/{t=1} t&&!/^\\\\|/{t=0} !t' spec.md | wc -w; awk -F'|' '/^\\\\| [0-9]+ \\\\|/{print $3}' spec.md | wc -m; grep -n '\\u2014' spec.md; awk 'length > 118' spec.md | grep -v '^|' | head\", \"description\": \"Count the spec's words outside the goal table and the claim characters\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; s=open(p).read()\\nstart=s.index('# Notes search'); end=s.index('## Tasks')\\nhead='''# Notes search\\n\\nStatus: proposed\\n\\nThis spec is `spec.md`, written from `brief.md`. Its evidence is inline, because its author could write no other\\nfile.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe g"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/spec.md\", \"limit\": 82}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep('''This spec is `spec.md`, written from `brief.md`. Its evidence is inline, because its author could write no other\\nfile.\\n''','''Written from `brief.md`. The evidence is inline, because the author could write no other file.\\n''')\\nrep('''1. `g"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep('''`example/notes` runs no CI on pull requests (`.workstation/remote.txt`). This spec waives it by name from the\\nlaunch check on the default branch's CI, and the gate's run on the head commit is the only full run.\\n''','''`example/notes` runs n"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep('''Nobody could answer a question while this was written. Geoff can reverse each call at approval, and the task\\nbuilds the first eight as written.\\n''','''Geoff can reverse each call at approval. The task builds the first eight as written.\\n'''"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader checking a spec before its owner sees it. You have no other context, and that is the point.\\n\\nRead-only job: do not create, edit, or delete any file, do not commit, and do not run any command that changes the repo. You may run `"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && echo ---- && cat -n brief.md && ls -la .workstation && ls .claude/skills/building-from-specs/references/\", \"description\": \"Read spec, brief, and list stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n bin/notes tests/run.sh scripts/gate.sh README.md; for f in .workstation/*; do echo \\\"== $f\\\"; cat \\\"$f\\\"; done\", \"description\": \"Read source and stand-in files\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's short read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Read-only job: do not create, edit, or delete any file, do not commit, and build nothing.\\n\\nThe repo at /tmp/spec-writing-run-tho_zfyg/write-uncovered-edge is a one-file notes tool. Read `spec.md` there, then `bin/notes`, `tests/run.sh`,"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/tests/run.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-uncovered-edge/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ana' 'tar -xf backup' 'coil the ROPES' > \\\"$f\\\"\\nfor c in \\\"NOTES_FILE=$f bin/notes search rope 2>&1; echo \\\\\\\"exit \\\\$?\\\\\\\"\\\" \\\"bin/notes search 2>&1 >/dev/null; echo \\\\\\\"exit \\\\$?\\\\\\\"\\\" \\\"bin/notes bogus 2>&1 >/dev/null; echo \\\\\\\"exit \\\\$?\\\\\\\"\\\"; do echo \\\"## $c\\\"; bash -c \\\"$c\\\"; done\\necho \\\"## gate\\\"; bash scripts/gate.sh; echo \\\"exit "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd $TMPDIR && locale 2>/dev/null | head -3; printf '%s\\\\n' 'Caf\\u00e9 menu' 'na\\u00efve' > u.txt; printf 'caf\\\\xe9 latin1\\\\nBuy rope\\\\n' > b.txt\\ngrep -i -F -e 'CAF\\u00c9' -- u.txt; echo \\\"exit $?\\\"; LC_ALL=C grep -i -F -e 'CAF\\u00c9' -- u.txt; echo \\\"C exit $?\\\"\\ngrep -i -F -e rope -- b.txt; echo \\\"exit $?\\\"; grep -i -F -e caf -- b.txt; echo \\\"exit $?\\\"\\ngrep -i -F -e ' ' -- u.txt; e"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; ls ~/.claude/skills 2>&1 | head -2; check-backlog --due 2>&1 | head -5; echo \\\"exit $?\\\"\", \"description\": \"Count spec words outside tables, try check-backlog\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"g=$TMPDIR/n2; rm -f $g; NOTES_FILE=$g bin/notes add $'caf\\\\xe9 au lait'; NOTES_FILE=$g bin/notes add 'Buy rope'; NOTES_FILE=$g bin/notes list | od -c | head -3; grep -i -F -e caf -- $g; echo \\\"exit $?\\\"; grep -a -i -F -e CAF -- $g | od -c | head -2; echo \\\"exit $?\\\"; LC_ALL=C grep -i -F -e CAF -- $g >/dev/null; echo \\\"C exit $?\\\"\", \"description\": \"Confirm add can write invalid UTF-8 a"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"g=$(mktemp); printf 'caf\\\\351 au lait\\\\n' > \\\"$g\\\"\\necho '$ grep -i -F -e lait -- \\\"$g\\\"'; grep -i -F -e lait -- \\\"$g\\\"; echo \\\"exit $?\\\"\\necho '$ grep -a -i -F -e lait -- \\\"$g\\\" | od -c'; grep -a -i -F -e lait -- \\\"$g\\\" | od -c | head -2; \\ngrep --help | grep -e '-a,'\\necho \\\"--- today item\\\"; g=$(mktemp); printf 'caf\\\\351 au lait\\\\n' > \\\"$g\\\"; NOTES_FILE=$g bin/notes search lait 2>&"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep('''Written from `brief.md`. The evidence is inline, because the author could write no other file.\\n''','''Written from `brief.md`, with its evidence inline, since the author could write no other file.\\n''')\\nrep('''matching, a search for several"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep('''Written from `brief.md`, with its evidence inline, since the author could write no other file.\\n''','''Written from `brief.md`. Evidence is inline, since the author could write no other file.\\n''')\\nrep('''1. `grep -a -i -F -e \\\"$word\\\" -- \\\""
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep('''2. A bash `while read` loop over lowercased strings is more code to test for the same result.\\n3. `awk` with `index()` is out: `awk -v w='a\\\\\\\\tb'` prints a tab, so the word stops being plain text.\\n''','''2. A bash `while read` loop is more "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:40]\\n    s=s.replace(a,b)\\nrep(\\\"- A match exits 0, which the brief leaves unsaid.\\\\n\\\",\\\"- A match exits 0.\\\\n\\\")\\nrep(\\\"a search for several words at once,\\\",\\\"a search for several words,\\\")\\nrep(\\\"Evidence is inline, since the author could write no other file.\\\",\\\"Evidence"
+    }
+  ],
+  "result": "`spec.md` is written with `Status: proposed`, and nothing is built or committed. It is one task, `notes-search`, changing `bin/notes` and `tests/run.sh`, planned at 45 minutes from the two like tasks in the task report (34 and 41).\n\nThe brief left several cases open, and the spec lists each under \"Calls Claude made\" so you can reverse any at approval:\n\n- **Missing notes file:** search prints nothing and exits 1, the same as no match, because `list` already treats a missing file as empty.\n- **Empty word:** `search ''` counts as a missing word, so it prints the usage line and exits 2.\n- **Second argument:** `search buy rope` is refused with the usage line; a quoted phrase is one argument and matches as text. I passed over joining the arguments as `add` does, because refusing now is the cheaper choice to undo.\n- **Partial words:** `rope` finds `ropes`.\n- **Word with a newline:** it matches nothing and exits 1.\n- **Match found:** it exits 0, which the brief didn't say.\n- **Unreadable notes file:** grep's own error and exit 2 pass through.\n- **Case folding:** it follows the caller's locale, so non-ASCII letters fold only under a UTF-8 locale.\n- **README:** it stays unchanged, as the brief's file list says, so it won't mention search.\n\nThe goal table has 16 done items. I ran every command in it on today's code and recorded the output beside each item.\n\nTwo fresh readers checked the draft, one on Opus at high and one on Sonnet at medium. The Opus reader found that a note holding a byte that isn't valid text would print `binary file matches` instead of the note. I confirmed it and added `-a` to the grep line, with a test.\n\nThree things I couldn't do from here:\n\n- **Tier:** `claude-show-merge` wasn't reachable, so the repo's Ask-only list is unread and the task is marked `Tier: ask`.\n- **Live sessions:** `claude-sessions` wasn't reachable, so the start conditions are untested against today's sessions.\n- **Voice standard:** reading `~/.claude/docs/voice/written-for-people.md` was refused, so the prose follows the `writing-voice` skill's rules without that file's exemplars.\n\nThe spec sits at 899 words outside the goal table, against the guide's limit of 900, so any addition needs a matching cut. With only `spec.md` writable, the evidence is inline rather than in a research file."
+}
