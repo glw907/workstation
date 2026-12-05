@@ -235,6 +235,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#153** The spec-writing judge's quote check fails a right answer whose quote joins two sentences `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-04)*
   `quote_found` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` accepts a quote only when its pieces, split at an ellipsis, appear in order. In the spec-writing round's `rule-cases` run 2 of `write-read-only-access`, the judge answered yes with a quote that joined two sentences seven lines apart and no ellipsis, so the trap graded `fail` on a spec that met the pass line. A fail by this route is a grader error, not a guide gap, and under the round's bar it puts a rule in. Split the quote at sentence ends too, or have the judge prompt ask for one contiguous quote, and add a test. Found by workstation pull request 315.
   Placement: on touch `claude/.claude/skills/building-from-specs/evals/run_evals.py`.
+- [ ] **#154** The spec-writing runner's guide check misses a read made from inside `references/` `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-05)*
+  In the spec-writing round's final run (workstation pull request 316), `write-missing-file` read the guide by its bare name from inside `references/`, and `run_evals.py` marked its guide check `FAIL`. The check is recorded only, so no verdict moved, but a reader of the results sees a false miss. Match the read by its resolved path, and add a test. Found by that task.
+  Placement: on touch `claude/.claude/skills/building-from-specs/evals/run_evals.py`.
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
