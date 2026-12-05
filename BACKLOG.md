@@ -232,6 +232,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#152** Bring `writing-a-spec.md` level with the skill's second read and approval status `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-04)*
   Workstation pull request 314 (`skill-text`) added to `building-from-specs/SKILL.md` a second, short read on the builder's model and the rule that a spec reads `Status: proposed` until Geoff approves it. `references/writing-a-spec.md` "Before approval" still names one fresh reader ("One fresh reader with no context checks the spec"), and the guide never asks a new spec for the `Status: proposed` line a chain waits on. The spec-writing round barred that task from the guide. Changing the guide changes the spec-writing suite's `guideHash`, so land it with the first full spec-writing run after the spec-writing round's `rule-edits`.
   Placement: trigger the next full spec-writing run after the spec-writing round.
+- [ ] **#153** The spec-writing judge's quote check fails a right answer whose quote joins two sentences `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-04)*
+  `quote_found` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` accepts a quote only when its pieces, split at an ellipsis, appear in order. In the spec-writing round's `rule-cases` run 2 of `write-read-only-access`, the judge answered yes with a quote that joined two sentences seven lines apart and no ellipsis, so the trap graded `fail` on a spec that met the pass line. A fail by this route is a grader error, not a guide gap, and under the round's bar it puts a rule in. Split the quote at sentence ends too, or have the judge prompt ask for one contiguous quote, and add a test. Found by workstation pull request 315.
+  Placement: on touch `claude/.claude/skills/building-from-specs/evals/run_evals.py`.
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
