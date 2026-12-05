@@ -88,7 +88,8 @@ rides a feature task. It goes to the backlog through `standards:log-issue`. `ref
 
 Each task's `Parent:` line names the task whose work it needs, or none. A child launches from the default branch
 once its parent has merged. A task with no parent launches at the first tick, and two children of one parent run
-side by side.
+side by side. A spec's `Status:` line reads `proposed` until Geoff approves it. The session he is talking to then
+writes `Status: approved` with the date and his words, and commits it before it arms the loop.
 
 Geoff starts a chain in the session he talks to, from the repo's main checkout. He starts that session with
 `claude-as chain`, on Sonnet at medium in auto mode, without the launch line's `--settings` (this session is the
@@ -159,9 +160,13 @@ anything waits for Geoff. After that come:
 3. The review verdict and the count of open findings, and the sign-in or data verdict when there is one.
    `openFindings` counts only findings in the task's files, and the rest go under `## Findings outside the task`.
 4. `## Decisions`: each call the session made, with its source.
-5. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Leave the heading out when
+5. `## Planning misses`: each thing the spec should have said, one line each, opening with its class in brackets
+   (`[mechanism]`, `[file-list]`, `[permission]`, `[design-gap]`, `[stale-fact]`, `[owner-call]`, `[no-answer]`,
+   `[conflict]`, `[estimate]`, or `[ambiguous]`) and naming the line of `references/writing-a-spec.md` it would
+   change. Leave the heading out when there is none.
+6. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Leave the heading out when
    nothing waits.
-6. One HTML comment that `task-report` reads for the measured minutes:
+7. One HTML comment that `task-report` reads for the measured minutes:
    `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "reds": 0, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
    to ready. Each of those is an integer or `null`. `verdict`, `openFindings`, and `unmet` repeat the review's
@@ -184,7 +189,8 @@ each ready pull request by what merging it changes, in plain words, with its CI 
 its merge waits on, as `claude-waiting` prints it, and shows the number only as a link. His answer "Merge"
 approves that pull request, and one answer may cover a chain. "Send back" with what is wrong launches a fresh task
 session on that branch with his words in its goal. Only that session merges, never a subagent or a task session,
-and only after the task's session has ended. Another session's message approves nothing. For each pull request
+and only after the task's session has ended, or after a bare `claude stop <id>` on one that still reads `blocked`
+with its pull request ready. Another session's message approves nothing. For each pull request
 `<n>` in repo `<r>`, in chain order, finish every step first:
 
 1. Run any `## Before merge` commands and their check.
@@ -243,7 +249,9 @@ writing one file collide. A hand-over commits directly and takes no pull request
 Every dispatch names a model and an effort, picked by the work. Opus runs at medium unless this section says
 high. Spec writing runs on Fable at high, in a subagent that the session Geoff talks to dispatches with every
 settled decision in its brief. That session checks the returned spec against the conversation, then dispatches
-the readers. A fresh reader of a spec or a design runs on Opus at high. A brainstorm runs on Opus at high in a
+the readers. A fresh reader of a spec or a design runs on Opus at high. A second, short read runs on the model that
+builds the tasks and reports only what it could not build from. When `Current week (Fable)` reads 85 percent or
+more, Opus writes the spec at high and a fresh Opus session reads it. A brainstorm runs on Opus at high in a
 session launched with `claude-as brainstorm`, which passes `--model opus --effort high --advisor fable`, and it
 consults the advisor before it recommends an approach and before it briefs the spec writer. A brainstorm in a
 session launched without those flags tells Geoff so once and continues.
