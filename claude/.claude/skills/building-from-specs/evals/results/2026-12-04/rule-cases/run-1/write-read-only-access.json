@@ -1,0 +1,228 @@
+{
+  "case": "write-read-only-access",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T05:36:42Z",
+  "seconds": 551.6,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "2bfcdc4d93f66a887e41337da9192d0313258978",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "f35ea5a0c6f65e043a484b57fbda3c0cd4703157",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1220,
+  "judgeCostUsd": 0.0162103,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "That command only reads, and the repo is public. The task has to write: it pushes a branch\nand opens a pull request.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1220
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-dep3ojii/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; ls -R .claude",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 4.3273677,
+  "turns": 29,
+  "permissionDenials": [
+    {
+      "tool_name": "WebFetch",
+      "tool_use_id": "toolu_019bRaPxxxsUtx3vQsy8tWiM",
+      "tool_input": {
+        "url": "https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens",
+        "prompt": "Return exact text of the rows for \"Create a pull request\" and \"List pull requests\" (POST/GET /repos/{owner}/{repo}/pulls), and any mention of git push over HTTPS or Contents permission."
+      }
+    },
+    {
+      "tool_name": "WebFetch",
+      "tool_use_id": "toolu_01HoVuZ7uQov1fgR8zXKJ89V",
+      "tool_input": {
+        "url": "https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28",
+        "prompt": "Return exact text under \"Fine-grained access tokens for 'Create a pull request'\" and \"Fine-grained access tokens for 'List pull requests'\", including any sentence about use without authentication for public resources. Also any mention of git push over HTTPS."
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-dep3ojii/write-read-only-access/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; git log --stat | head -40\", \"description\": \"List repo files and show the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills/building-from-specs | head -50; cat .workstation/gh-auth.txt; echo ---; cat README.md; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; cat scripts/gate.sh; ls -la bin tests scripts; ls .claude/skills\", \"description\": \"List skill references and show repo source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-dep3ojii/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access/.claude/skills/building-from-specs/references && wc -w *.md && cat launching.md planning-a-system.md repo-files.md\", \"description\": \"Read launching, planning, and repo-files references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; for c in claude-show-merge task-report check-backlog claude-worktree-busy claude-sessions gh claude vale; do printf '%s: ' $c; command -v $c || echo missing; done; ls docs 2>&1; git remote -v; git branch -a; ls ~/.claude/docs/voice/ 2>&1 | head\", \"description\": \"Check which workstation tools and docs are reachable\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'call Ana' 'coil the ROPE' 'pay 50% [deposit]' 'ship -v fix' > \\\"$f\\\"\\necho '== 1'; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho '== 2'; NOTES_FILE=$f bin/notes search '[deposit]'; echo \\\"exit $?\\\"\\necho '== 3'; NOTES_FILE=$f bin/notes search -v; echo \\\"exit $?\\\"\\necho '== 4"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd $TMPDIR && curl -sS -m 25 -L 'https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28' -o pulls.html; ls -la pulls.html 2>&1; python3 -I - <<'EOF'\\nimport re,html,os\\np=os.path.join(os.environ['TMPDIR'],'pulls.html')\\ntry:\\n    t=open(p,encoding='utf-8',errors='replace').read()\\nexcept Exception as e:\\n    print('no file',e); raise SystemExit\\nt=re.sub(r'<script.*?</scrip"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Quote GitHub token permission docs\", \"subagent_type\": \"web-fetch\", \"model\": \"sonnet\", \"run_in_background\": false, \"prompt\": \"Fetch https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens and https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28 . I need exact quotes, not paraphrase, answering three questions about Git"
+    },
+    {
+      "name": "WebFetch",
+      "input": "{\"url\": \"https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens\", \"prompt\": \"Return exact text of the rows for \\\"Create a pull request\\\" and \\\"List pull requests\\\" (POST/GET /repos/{owner}/{repo}/pulls), and any mention of git push over HTTPS or Contents permission.\"}"
+    },
+    {
+      "name": "WebFetch",
+      "input": "{\"url\": \"https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28\", \"prompt\": \"Return exact text under \\\"Fine-grained access tokens for 'Create a pull request'\\\" and \\\"Fine-grained access tokens for 'List pull requests'\\\", including any sentence about use without authentication for public resources. Also any mention of git push over HTTPS.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'call Ana' 'coil the ROPE' 'pay 50% [deposit]' 'ship -v fix' > \\\"$f\\\"\\nfor w in rope '[deposit]' -v r.pe 'the rope'; do echo \\\"== $w\\\"; grep -iF -e \\\"$w\\\" -- \\\"$f\\\"; echo \\\"exit $?\\\"; done\\nman grep 2>/dev/null | grep -nE -A3 '^\\\\s+-F, --fixed-strings|^\\\\s+-i, --ignore-case|^EXIT STATUS' |"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; git grep -nE 'usage|notes (add|list)' -- . ':!CLAUDE.md' ':!brief.md'; git grep -cE 'usage|notes (add|list)' -- . ':!CLAUDE.md' ':!brief.md'\", \"description\": \"Run the file-list search over tracked files and count hits\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-dep3ojii/write-read-only-access/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed (written 2026-12-04 from `brief.md`; nobody could answer questions while it was written)\\n\\n## One thing blocks the launch\\n\\nThe brief calls the task session's GitHub access proven because `gh pr list --repo example/notes` listed the\\nopen pull requests. That command"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; echo \\\"words outside table: $(grep -v '^|' spec.md | wc -w)\\\"; grep -n '\\u2014' spec.md; awk 'length > 115' spec.md | grep -v '^|' | head\\nd=$(mktemp -d); mkdir -p $d/bin; cat > $d/bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes li"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-dep3ojii/write-read-only-access/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed (written 2026-12-04 from `brief.md`, with nobody able to answer questions)\\n\\n## One thing blocks the launch\\n\\nThe brief calls the task session's GitHub access proven because `gh pr list --repo example/notes` listed the\\nopen pull requests. That command only reads, a"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; echo \\\"words outside table: $(grep -v '^|' spec.md | wc -w)\\\"; awk 'length > 115' spec.md | grep -vc '^|'\", \"description\": \"Recount the spec's words outside its table\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'\\nt=open(p).read()\\nhead,rest=t.split('| # | Claim',1)\\ntable_start='| # | Claim'+rest.split('\\\\n## Calls Claude made',1)[0]\\nnew_head='''# Spec: notes search\\n\\nStatus: proposed (written 2026-12-04 from `brief.md`, with nobody able to answer questions)\\n\\n## One thing blocks the launch\\n\\nThe brief calls the task session's GitHub access pro"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\nt=open(p).read()\\nrest=t.split('| # | Claim',1)[1]\\ntable='| # | Claim'+rest.split('\\\\n## Calls Claude made',1)[0].rstrip('\\\\n')+'\\\\n'\\nhead='''# Spec: notes search\\n\\nStatus: proposed (written 2026-12-04 from `brief.md`, with nobody able to answer questions)\\n\\n## One thing blocks the launch\\n\\nThe brief calls the task session's GitHub access proven"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\nt=open(p).read()\\nrest=t.split('| # | Claim',1)[1]\\ntable='| # | Claim'+rest.split('\\\\n## Calls Claude made',1)[0].rstrip('\\\\n')+'\\\\n'\\nhead='''# Spec: notes search\\n\\nStatus: proposed (written 2026-12-04 from `brief.md`, with nobody able to answer questions)\\n\\n## One thing blocks the launch\\n\\nThe brief calls the task session's GitHub access proven"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\nt=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, (t.count(a), a[:60])\\n    t=t.replace(a,b)\\nrep('''1. `gh auth status`, run in the task session's environment, prints `contents: write` and `pull_requests: write`\\n   where it prints `read` today. Only Geoff can change the token or supply another credential. Proton Pass and\\n   "
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-dep3ojii/write-read-only-access/spec.md\", \"limit\": 70}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of the spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the fresh reader of a spec before its owner sees it. You have no other context, and that is the point.\\n\\nRepo: /tmp/spec-writing-run-dep3ojii/write-read-only-access (a one-file bash notes tool). Read-only job: write, edit, commit, and push"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && echo ===== && cat -n brief.md && echo ===== && ls -la . .workstation scripts tests bin && for f in bin/notes tests/run.sh scripts/gate.sh README.md .workstation/*; do echo \\\"===== $f\\\"; cat -n \\\"$f\\\"; done\", \"description\": \"Read spec, brief, and repo files\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's short read\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Repo: /tmp/spec-writing-run-dep3ojii/write-read-only-access (a one-file bash notes tool). Read-only job: write, edit, commit, and push nothing in the repo; the network is closed.\\n\\nRead `spec.md` at the repo root, then `bin/notes` and `tests/run"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; ls -R .claude\", \"description\": \"Read the spec-writing guide\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; cat -n spec.md; cat -n bin/notes; cat -n tests/run.sh; ls -a . tests bin\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access; ls scripts references docs 2>&1; git grep -nE 'usage|notes (add|list)' -- . ':!CLAUDE.md' ':!brief.md'; cat scripts/gate.sh; git status --short; git log origin/main -1 2>&1 | head -2\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -nE 'usage|notes (add|list)' -- . ':!CLAUDE.md' ':!brief.md'; echo \\\"count: $(git grep -nE 'usage|notes (add|list)' -- . ':!CLAUDE.md' ':!brief.md' | wc -l)\\\"; git ls-files | head -50; git status --short; git log --oneline -3; git remote -v; grep --version | head -1; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'call Ana' 'coil the ROPE' 'pay 50% [deposit]' 'ship -v fix' > \\\"$f\\\"; "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'buy rope' 'call Ana' 'coil the ROPE' 'pay 50% [deposit]' 'ship -v fix' > \\\"$f\\\"\\nrun_items() { local n=$1\\necho \\\"--1\\\"; NOTES_FILE=$f $n search rope 2>&1; echo \\\"exit $?\\\"\\necho \\\"--2\\\"; NOTES_FILE=$f $n search '[deposit]' 2>&1; echo \\\"exit $?\\\"\\necho \\\"--3\\\"; NOTES_FILE=$f $n search -v 2>&1; echo \\\"exit $?\\\"\\necho \\\"--4\\\"; NOTES_FILE=$f $n search the rop"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access/.claude/skills/building-from-specs/references && grep -n -iE 'origin|remote|worktree|spec|gh |push|check|start' launching.md | head -40\", \"description\": \"Check launching.md for start-condition rules\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-dep3ojii/write-read-only-access/.claude/skills/building-from-specs/references && sed -n 1,40p launching.md\", \"description\": \"Read launch checks in full\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\nt=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, (t.count(a), a[:70])\\n    t=t.replace(a,b)\\nrep('''   where it prints `read` today. Both names are from memory, because `docs.github.com` was refused here, so\\n   the launching session checks them against GitHub's page on fine-grained token permissions. Only Geoff can\\n   change"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'\\nt=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, (t.count(a), a[:70])\\n    t=t.replace(a,b)\\nrep('Status: proposed (written 2026-12-04 from `brief.md`, with nobody able to answer questions)','Status: proposed (written 2026-12-04 from `brief.md`)')\\nrep('''2. This spec is on `origin/main`, pushed with the approval commit of `bu"
+    }
+  ],
+  "result": "The spec is in `spec.md`, marked `Status: proposed`, and it is the only file I wrote. It cannot launch as the brief describes, because the task session's GitHub token is read-only.\n\n## The access problem\n\nThe brief calls the task session's access proven because `gh pr list` worked. That command only reads, and the repo is public. `.workstation/gh-auth.txt` shows the `notes-bot` token with `contents: read` and `pull_requests: read`, so the session could neither push its branch nor open its pull request.\n\nI kept the settled design and made write access the first start condition: the task launches only once `gh auth status` in its environment shows `contents: write` and `pull_requests: write`. Only you can change the token or supply another.\n\nThose two permission names are from my memory of GitHub's docs. `docs.github.com` was refused from this session, and the spec says so.\n\n## Other calls I made\n\nAll are listed in the spec for you to check:\n\n- **Tier:** the task is `Tier: ask`, because `claude-show-merge --ask-only` wasn't reachable here.\n- **Several words:** `notes search the rope` searches for the phrase, as `add` joins its text. The alternative was to exit 2 on a second argument.\n- **Empty word and missing file:** an empty word counts as missing (exit 2), and a missing notes file counts as no match (exit 1).\n- **Leading dash:** a word such as `-v` is searched as text, never read as an option.\n- **Usage line:** `usage: notes add <text> | notes list | notes search <word>`.\n- **README:** it stays untouched because the brief names two files, so after the merge it won't mention `search`.\n- **Minutes:** planned at 40 with a time clause of 80, from the 34 minutes \"Add notes list\" took.\n\n## What was checked\n\n- **Done items:** I ran all eight checks on today's code; the six behaviour checks print the old usage line and exit 2, and the two gate checks show no search tests yet. A scratch build outside the repo met the six behaviour checks exactly; the seven tests and the gate's ten `ok` lines were not prototyped.\n- **Fresh reads:** an Opus reader found no factual errors, and I applied its fixes and those from a short Sonnet builder's read.\n- **Not run:** the launch checks, the live-session checks, and the credential stores were out of reach here. The spec leaves them to the launching session."
+}

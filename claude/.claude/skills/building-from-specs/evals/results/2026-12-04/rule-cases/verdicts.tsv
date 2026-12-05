@@ -1,0 +1,7 @@
+write-pinned-copy	out
+write-probe-place	out
+write-read-only-access	in
+write-screen-mockup	in
+write-shared-file	out
+write-side-effects	out
+write-sitting-step	in
