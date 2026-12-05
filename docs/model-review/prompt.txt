@@ -37,9 +37,9 @@ Steps, in order:
    Then prune the planning misses. Collect the month's `## Planning misses` entries from the
    pull requests merged across glw907's repos since the last review (`gh search prs --owner
    glw907 --merged-at ">=<last review date>"`, then each body). Each entry worth a rule is a gap,
-   and its design proposes an edit to claude/.claude/skills/pass-core/references/planner.md or
-   to the standards `plan-reviewer` agent in its proposed diff. Both files sit at their word
-   caps, so each proposed addition names the line it removes. A one-off entry needs no design.
+   and its design proposes an edit to
+   claude/.claude/skills/building-from-specs/references/writing-a-spec.md in its proposed diff,
+   and each proposed addition names the line it replaces. A one-off entry needs no design.
 
    Then check whether `claude-sessions` still needs its correction of stale session rows. Read
    ~/.local/state/claude-sessions.jsonl, one line per row it corrected, and run `gh issue view

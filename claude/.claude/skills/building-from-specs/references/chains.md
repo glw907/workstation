@@ -45,9 +45,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    whose `ageMin` is past its clause gets one bare `claude stop <id>`. A refused launch is a task session that
    is not `working` at the first tick after its launch, with no pull request, or a launch with no
    `claude-sessions` row by that tick. It is retried once, and a second failure stops the branch. Otherwise, a
-   task not resumed this tick that reads `failed` or `stopped`, reads `blocked` with no ready pull request and
-   none waiting on a pending run, ended with a draft or a short `task-score`, or whose pull request closed
-   unmerged, stops its branch. The rest of the chain goes on.
+   task not resumed this tick that reads `failed` or `stopped`, reads `done` or `blocked` with no pull request, or
+   with an open one that is neither ready nor waiting on a pending run, ended with a draft or a short `task-score`,
+   or whose pull request closed unmerged, stops its branch. The rest of the chain goes on.
 7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
    exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
    order, each stop and why, each task waiting on a merge, each usage figure, and the output of
