@@ -200,7 +200,7 @@ def run_case(args):
     project(proj, skill_dir, case, args.state)
     cmd = [
         "claude", "-p", case["query"],
-        "--model", MODELS[args.model], "--effort", args.effort or "medium",
+        "--model", MODELS[args.model], "--effort", args.effort,
         "--output-format", "stream-json", "--verbose",
         "--tools", "Read,Glob,Grep,Skill",
         # --tools alone let Bash through in one round, so the write tools are refused outright.
@@ -220,7 +220,7 @@ def run_case(args):
         "skillName": args.skill,
         "case": args.case,
         "model": MODELS[args.model],
-        "effort": args.effort or "medium",
+        "effort": args.effort,
         "skill": args.state,
         "query": case["query"],
         "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -294,19 +294,13 @@ def prompt_source(skill_dir, suite_dir, case):
     return brief if brief.is_file() else suite_dir / "builder-check-prompt.md"
 
 
-def reader_prompt(source):
-    """Return the reader's prompt: the fenced text of source, with the domain and the spec's path filled in."""
-    text = source.read_text()
+def reader_prompt(text):
+    """Return the reader's prompt: the fenced part of text, with the domain and the spec's path filled in."""
     fenced = re.search(r"^```\n(.*?)^```", text, re.S | re.M)
     if fenced:
         text = fenced.group(1)
     text = re.sub(r"\[DOMAIN[^\]]*\]", "software engineer", text)
     return text.replace("[DOCUMENT_PATH]", "spec.md").replace("<path>", "spec.md").strip() + "\n"
-
-
-def case_prompt(skill_dir, suite_dir, case):
-    source = prompt_source(skill_dir, suite_dir, case)
-    return source.read_text() if case["kind"] == "write" else reader_prompt(source)
 
 
 def hidden_paths():
@@ -444,8 +438,10 @@ def judge(question, text, cwd):
     except ValueError:
         return {"answer": None, "quote": "", "cost": 0, "error": f"exit {code}: {out[:200]}"}
     answer = reply.get("structured_output") or {}
-    return {"answer": answer.get("answer"), "quote": answer.get("quote", ""),
-            "cost": reply.get("total_cost_usd", 0) or 0}
+    cost = reply.get("total_cost_usd", 0) or 0
+    if answer.get("answer") not in ("yes", "no"):
+        return {"answer": None, "quote": "", "cost": cost, "error": f"no answer: {out[:200]}"}
+    return {"answer": answer["answer"], "quote": answer.get("quote", ""), "cost": cost}
 
 
 def trap_check(case, text, cwd):
@@ -645,8 +641,8 @@ def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort):
             shutil.rmtree(proj)
         head = build_fixture(skill_dir, case, proj)
         copy_skills(proj, skill_dir, True)
-        prompt = case_prompt(skill_dir, suite_dir, case)
-        source_hash = blob_hash(prompt_source(skill_dir, suite_dir, case).read_text())
+        source = prompt_source(skill_dir, suite_dir, case).read_text()
+        prompt = source if case["kind"] == "write" else reader_prompt(source)
         session_settings = suite_settings(proj)
         cmd = ["claude", "-p", prompt, "--model", FABLE, "--effort", effort, "--permission-mode", "dontAsk",
                "--allowedTools", kind["tools"], "--disallowedTools", "mcp__plugin_cloudflare_cloudflare",
@@ -669,7 +665,7 @@ def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort):
         evidence_file = {
             "case": case["name"], "kind": case["kind"], "suite": suite,
             "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "seconds": seconds,
-            "suiteHash": digest, "guideHash": guide_hash, "promptHash": source_hash,
+            "suiteHash": digest, "guideHash": guide_hash, "promptHash": blob_hash(source),
             "fixtureHead": head, "effort": effort, "sandbox": session_settings["sandbox"]["enabled"],
             "costCapUsd": kind["cap"],
             "timeLimitSeconds": kind["limit"], "words": len(text.split()), "judgeCostUsd": judge_cost,
@@ -772,6 +768,7 @@ def main():
     parser.add_argument("--summary", type=Path, nargs="+", help="run folders to summarize")
     parser.add_argument("--require-pass", action="store_true", help="with --summary, exit 1 on a failed check")
     args = parser.parse_args()
+    args.effort = args.effort or ("high" if args.suite else "medium")
     skill_dir = SKILLS_DIR / args.skill
 
     if args.summary:
@@ -788,8 +785,7 @@ def main():
                 parser.error("--run needs --out")
             # Under /tmp the project has no ancestor CLAUDE.md, so the session reads only its copy.
             scratch = args.scratch or Path(tempfile.mkdtemp(prefix=f"{args.suite}-run-", dir="/tmp"))
-            sys.exit(cmd_run(skill_dir, args.suite, cases, args.out, args.jobs, budget, scratch,
-                             args.effort or "high"))
+            sys.exit(cmd_run(skill_dir, args.suite, cases, args.out, args.jobs, budget, scratch, args.effort))
         else:
             parser.error("--suite needs --list, --check-graders, or --run")
         return

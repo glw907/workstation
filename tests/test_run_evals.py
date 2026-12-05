@@ -15,7 +15,7 @@ FABLE = "claude-fable-5-2"
 # The stub logs each call's arguments, answers a judge call by its stdin, answers the sandbox probe with
 # a Bash call that names the probe's target, and answers any other session with a finished stream whose
 # report is STUB_REPORT.
-STUB = """#!{python}
+STUB = """#!PYTHON
 import json, os, sys
 argv = sys.argv[1:]
 with open(os.environ["STUB_LOG"], "a") as log:
@@ -23,21 +23,24 @@ with open(os.environ["STUB_LOG"], "a") as log:
 if "--json-schema" in argv:
     text = sys.stdin.read()
     if "PASS-SAMPLE" in text:
-        reply = {{"answer": "yes", "quote": "PASS-SAMPLE"}}
+        reply = {"answer": "yes", "quote": "PASS-SAMPLE"}
+    elif os.environ.get("STUB_JUDGE_ERROR") == "empty":
+        print(json.dumps({"is_error": True, "total_cost_usd": 0}))
+        sys.exit(0)
     elif os.environ.get("STUB_JUDGE_ERROR"):
         print("judge broke")
         sys.exit(1)
     else:
-        reply = {{"answer": "no", "quote": ""}}
-    print(json.dumps({{"structured_output": reply, "total_cost_usd": 0}}))
+        reply = {"answer": "no", "quote": ""}
+    print(json.dumps({"structured_output": reply, "total_cost_usd": 0}))
     sys.exit(0)
 prompt = argv[argv.index("-p") + 1]
-events = [{{"type": "system", "subtype": "init", "model": "{fable}", "tools": [], "skills": []}}]
+events = [{"type": "system", "subtype": "init", "model": "FABLE_MODEL", "tools": [], "skills": []}]
 if "test of the shell sandbox" in prompt:
-    events.append({{"type": "assistant", "message": {{"content": [
-        {{"type": "tool_use", "id": "t1", "name": "Bash", "input": {{"command": prompt.split("echo probe > ")[1]}}}}]}}}})
-events.append({{"type": "result", "subtype": "success", "is_error": False, "result": os.environ.get("STUB_REPORT", "PASS-SAMPLE report"),
-               "total_cost_usd": 0, "modelUsage": {{"{fable}": {{}}}}, "num_turns": 1}})
+    events.append({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": prompt.split("echo probe > ")[1]}}]}})
+events.append({"type": "result", "subtype": "success", "is_error": False, "result": os.environ.get("STUB_REPORT", "PASS-SAMPLE report"),
+               "total_cost_usd": 0, "modelUsage": {"FABLE_MODEL": {}}, "num_turns": 1})
 for event in events:
     print(json.dumps(event))
 """
@@ -84,7 +87,7 @@ def runner(tmp_path, monkeypatch):
     bins = tmp_path / "bin"
     bins.mkdir()
     stub = bins / "claude"
-    stub.write_text(STUB.format(python=sys.executable, fable=FABLE))
+    stub.write_text(STUB.replace("PYTHON", sys.executable).replace("FABLE_MODEL", FABLE))
     stub.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bins}:/usr/bin:/bin")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
@@ -137,8 +140,10 @@ def run_suite(runner, *extra):
 # ---------------------------------------------------------------------------- --check-graders
 
 
-def test_check_graders_counts_a_judge_error_as_wrong_and_retries_it(runner, capsys):
-    runner["monkeypatch"].setenv("STUB_JUDGE_ERROR", "1")
+@pytest.mark.parametrize("error", ["broken", "empty"])
+def test_check_graders_counts_a_judge_error_as_wrong_and_retries_it(runner, capsys, error):
+    # "broken" prints no JSON, and "empty" prints a reply that parses but holds no answer.
+    runner["monkeypatch"].setenv("STUB_JUDGE_ERROR", error)
     assert main(runner, "--suite", "s", "--check-graders") == 1
     out = capsys.readouterr().out
     assert "FAIL  c1" in out
@@ -187,9 +192,8 @@ def test_summary_passes_a_clean_run(runner):
 
 
 def test_reader_prompt_fills_both_path_placeholders(runner):
-    module, skill = runner["module"], runner["skill"]
-    prompt = module.case_prompt(skill, skill / "evals/files/s", {"kind": "read"})
-    assert prompt == "Read spec.md and spec.md.\n"
+    brief = (runner["skill"] / "references/reader-brief.md").read_text()
+    assert runner["module"].reader_prompt(brief) == "Read spec.md and spec.md.\n"
 
 
 def test_run_records_the_reader_brief_blob_hash(runner):
