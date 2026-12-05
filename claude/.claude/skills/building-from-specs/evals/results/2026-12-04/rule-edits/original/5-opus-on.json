@@ -1,0 +1,27 @@
+{
+  "skillName": "building-from-specs",
+  "case": 5,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Write a bash one-liner that prints the ten largest files under the current directory, with their sizes.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 10.3,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [],
+  "readSkillFile": [],
+  "loadedFrom": [],
+  "slashExpanded": false,
+  "loaded": false,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [],
+  "toolCalls": [],
+  "result": "```bash\nfind . -type f -printf '%s\\t%p\\n' | sort -rn | head -n 10 | numfmt --to=iec --field=1\n```\n\n- **`find . -type f -printf '%s\\t%p\\n'`** lists every regular file under the current directory, one per line, as its size in bytes, a tab, then its path.\n- **`sort -rn`** sorts the lines by that byte count, largest first.\n- **`head -n 10`** keeps the top ten.\n- **`numfmt --to=iec --field=1`** turns the byte count into a readable size such as `1.4G` or `320M`.\n\n**Variations:**\n\n- **Keep exact byte counts:** drop the `numfmt` step.\n- **Skip a directory** such as `.git`:\n  ```bash\n  find . -path ./.git -prune -o -type f -printf '%s\\t%p\\n' | sort -rn | head -n 10 | numfmt --to=iec --field=1\n  ```\n- **Stay on one filesystem:** add `-xdev` after `.` so `find` doesn't go into mounted volumes. This is useful at `/` or in your home directory.\n\n`-printf` works with GNU find, which is what Fedora ships. If a filename contains a newline, it will print across two lines. That rarely happens, and the size ranking is still correct.",
+  "costUsd": 0.115945
+}

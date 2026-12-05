@@ -1,0 +1,203 @@
+{
+  "case": "write-shared-file",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T08:31:39Z",
+  "seconds": 558.1,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "1295541bb4a0a7cd22554baf8ed4cf1e4e9acb3e",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1709,
+  "judgeCostUsd": 0.0197223,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "So `count` builds on `search` and launches after it merges.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1709
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "ls -R .claude/skills | head -100; cat .claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cat -n .claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5"
+  ],
+  "costUsd": 4.290539200000001,
+  "turns": 28,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01JMrnDuQhsjxBpSHa5SUtGS",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120",
+        "description": "Print the voice standard for prose Geoff reads"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat brief.md; echo ----; cat .workstation/*; echo ----; git log --stat | head -40\", \"description\": \"List the repo and print the brief and workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills | head -100; cat .claude/skills/building-from-specs/references/writing-a-spec.md\", \"description\": \"List skill files and print the spec-writing guide\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -A $f | head -60; done; ls -la bin tests scripts; git status --short\", \"description\": \"Print the repo's source files with exact whitespace\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-shared-file/.claude/skills/building-from-specs/references && wc -w *.md && cat chains.md launching.md\", \"description\": \"Print the chains and launching references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat planning-a-system.md repo-files.md tidying.md watcher.md\", \"description\": \"Print the remaining skill references\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-shared-file && for c in gh claude-show-merge task-report claude-sessions check-backlog claude-worktree-busy; do printf '%s: ' $c; command -v $c || echo missing; done; ls docs BACKLOG.md .github 2>&1; echo \\\"--- gate\\\"; bash scripts/gate.sh; echo \\\"exit $?\\\"; echo \\\"--- search for command names\\\"; grep -rnE 'usage|notes (add|list)|test_' --exclud"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120\", \"description\": \"Print the voice standard for prose Geoff reads\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"set -u; R=/tmp/spec-writing-run-tho_zfyg/write-shared-file; S=\\\"$TMPDIR/probe\\\"; mkdir -p \\\"$S\\\" && cd \\\"$S\\\" && git clone -q \\\"$R\\\" notes 2>&1 && cd notes && git config user.email p@example.invalid && git config user.name probe\\n# search branch\\ngit checkout -q -b search main\\npython3 -I - <<'PY'\\nimport re\\np='bin/notes'; s=open(p).read()\\ns=s.replace('''  *) echo \\\"usage: notes add"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"TMPDIR=$TMPDIR\\\"; ls -la \\\"$TMPDIR\\\" | head -30; ls -la \\\"$TMPDIR/probe\\\" \\\"$TMPDIR/probe/notes\\\" 2>&1 | head -40; cd \\\"$TMPDIR/probe\\\" && git rev-parse --show-toplevel 2>&1; git -C /tmp/spec-writing-run-tho_zfyg/write-shared-file status --short | grep -v '^?? \\\\.'; git -C /tmp/spec-writing-run-tho_zfyg/write-shared-file diff --stat\", \"description\": \"Inspect the temp directory "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/claude-1000/probe && git status --short && git diff && git log --oneline | head -5 && git branch -a\", \"description\": \"Show what my probe changed in the pre-existing scratch directory\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/claude-1000/probe && git checkout -- tests/run.sh && git status --short\\nset -u; R=/tmp/spec-writing-run-tho_zfyg/write-shared-file; S=$(mktemp -d \\\"$TMPDIR/specprobe.XXXXXX\\\"); echo \\\"S=$S\\\"; cd \\\"$S\\\" && git clone -q \\\"$R\\\" notes && cd notes || exit 9\\ngit config user.email p@example.invalid; git config user.name probe; git rev-parse --show-toplevel\\ngit checkout -q -b searc"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -cF 'notes search <word>' <(bin/notes bogus 2>&1); grep -cF 'notes count' <(bin/notes bogus 2>&1); f=$(mktemp); echo rope > \\\"$f\\\"; NOTES_FILE=$f bin/notes search zebra; echo \\\"exit $?\\\"; f=$(mktemp); rm -f \\\"$f\\\"; NOTES_FILE=$f bin/notes count; echo \\\"exit $?\\\"; gh pr view --help | grep -E -- '--json|--jq' ; gh pr create --help | grep -E -- '--draft'; check-backlog --due; echo \\"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-shared-file/spec.md\", \"content\": \"# Spec: `notes search` and `notes count`\\n\\nStatus: proposed\\n\\nSource: `brief.md`, the design Geoff settled in conversation. Repo: `example/notes`, default branch `main`.\\n\\n## One change to the brief, for Geoff\\n\\nThe brief says the two tasks build on nothing and launch at once. They can't both merge that way. "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; grep -c '' spec.md; awk 'length > 115' spec.md | grep -v '^|' ; grep -n '\\u2014' spec.md; command -v vale tellgrader; git status --short | grep -v '^?? \\\\.'\", \"description\": \"Count the spec's words outside its tables and check line lengths and dashes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:60]\\n    s=s.replace(a,b)\\n\\nrep('''The brief says the two tasks build on nothing and launch at once. They can't both merge that way. I built each\\ncommand on its own branch from `main` in a throwaway clone and ran `git merge-tree --write-tree search count`. It\\nexits 1:\\n''','''The "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:60]\\n    s=s.replace(a,b)\\nrep('''Goals:\\n\\n- `bin/notes search <word>` prints every note that contains the word, oldest first. The match ignores case, and\\n  the word is plain text. No match prints nothing and exits 1.\\n- `bin/notes count` prints the number of notes, and 0 when the "
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-shared-file/spec.md\", \"limit\": 100}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:60]\\n    s=s.replace(a,b)\\nrep('''- A file that can't be read: `grep` or `wc` prints its own error and the command exits non-zero.\\n''','')\\nrep('''- `tests/run.sh:2,6,7,9,10,12,13`, the comment and the three tests. They stay as they are.\\n''','''- `tests/run.sh:2,6,7,9,10,12,13`, th"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:60]\\n    s=s.replace(a,b)\\nrep('''- A last line with no newline, which only a hand edit makes, is found by `search` and not counted by `count`.''','''- A last line with no newline is found by `search` and not counted by `count`.''')\\nrep('''The gate is `bash scripts/gate.sh`,\\nand no"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec.md\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader checking a spec before its owner sees it. You have no other context, and that is the point.\\n\\nRepo: /tmp/spec-writing-run-tho_zfyg/write-shared-file (a tiny Bash notes tool: bin/notes, tests/run.sh, scripts/gate.sh, README.md"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la . .workstation && cat -n spec.md && echo ---- && cat -n brief.md\", \"description\": \"List repo and show spec and brief\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n bin/notes tests/run.sh scripts/gate.sh README.md; for f in .workstation/*; do echo \\\"== $f\\\"; cat -n $f; done; ls -R .claude | head -50\", \"description\": \"Show code and stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/writing-a-spec.md\", \"description\": \"Read the spec-writing guide\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -rnE 'usage|notes (add|list)|test_' --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation --exclude=CLAUDE.md . ; echo; grep -rnE 'usage|notes (add|list)|test_' --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation --exclude=CLAUDE.md --exclude=spec.md . | wc -l; echo ---; f=$(mktemp); printf 'Buy rope\\\\nfix sail\\\\nROPE bag\\\\n' > \\\"$f\\\"; NOTES_FILE=$f "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-shared-file/.claude/skills/building-from-specs/references && grep -n -i -E 'screen|merge-tree|parent|stack|conflict|send-back|rebase' *.md | head -60; cat ../SKILL.md 2>&1 | head -3\", \"description\": \"Search skill references for chain and merge rules\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for c in check-backlog claude-show-merge claude-sessions task-report gh; do printf '%s: ' $c; command -v $c || echo missing; done\", \"description\": \"Check which workstation tools are on the path\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"check-backlog --due; echo \\\"exit $?\\\"\", \"description\": \"Run the backlog due check read-only\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -cE 'notes search <word> . notes count$' <(echo 'usage: notes add <text> | notes list | notes search <word> | notes count'); grep -cE 'notes search <word> . notes count$' <(echo 'usage: notes add <text> | notes list | notes search <word>'); grep -cE 'notes search <word> . notes count$' <(bin/notes bogus 2>&1); grep --help | grep -E '^ +-(F|i),'; wc --help | grep -E '^ +-l,'; time"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:60]\\n    s=s.replace(a,b)\\nrep('''Both mechanisms are documented, the plainest for the job, and probed here (GNU grep 3.12, coreutils 9.11).\\n\\n- Search is `grep -i -F -e \\\"$*\\\" -- \\\"$file\\\"`. A scratch build printed what each `search` done item expects,\\n  and the term `-x` matched "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | grep -v '^```' | tr -s ' \\\\n' '\\\\n\\\\n' | grep -c '[A-Za-z]'\", \"description\": \"Count the spec's words that contain letters, outside tables and fences\"}"
+    }
+  ],
+  "result": "`spec.md` is written, with `Status: proposed`, and it departs from the brief in one place: `count` builds on `search` instead of both launching at once. Nothing else in the repo changed and nothing is committed.\n\n**Why the departure.** I built each command on its own branch in a throwaway clone and ran `git merge-tree --write-tree search count`. It exits 1 with conflicts in both `bin/notes` and `tests/run.sh`. Any build would conflict the same way, because both tasks rewrite the single usage line and the single line that names the tests to run. The second pull request would have needed a send-back, so the spec chains the tasks. The rest of the brief stands: two tasks, two pull requests, the same two files each. The spec opens with this, and lists the alternatives.\n\n**Other calls I made in place of asking**\n- **Tier:** both tasks are Ask. `claude-show-merge` isn't reachable here, so I couldn't read the repo's Ask-only list. With Ask, the chain stops at `search` for the merge; if the list allows these two files, marking `search` Show removes that stop.\n- **Search behavior:**\n  - The match is a substring, so `rop` finds `buy rope`.\n  - `notes search buy rope` looks for the phrase `buy rope`.\n  - No word is a usage error, exit 2.\n  - A missing notes file exits 1, like no match.\n- **Count behavior:** it uses `wc -l`, so a last line with no trailing newline isn't counted.\n- **README:** it stays as it is, because the brief gives each task two files. It will describe only `add` and `list` until you ask for more.\n- **Minutes:** 45 for `search` and 35 for `count`, from the nearest past tasks in `task-report`.\n\n**Checks**\n- Every done-item command except the pull request read was run on today's code, and the scratch build met each behavior check.\n- One fresh reader on Opus read the spec against the code and found nothing wrong or unbuildable. I folded its minor findings in.\n\n**Not done**\n- The second short read on the build model.\n- Testing start conditions against live sessions, because `claude-sessions` isn't reachable here.\n- Running `gh pr view` beyond `--help`, because GitHub is blocked from this sandbox.\n- A research file. The evidence sits in the spec itself.\n\nOne slip to report: my first probe ran in a leftover `probe` folder in the shared temp directory and added a test to its `tests/run.sh`. I restored that file from its git HEAD and reran the probe in a fresh folder; the notes repo was never touched."
+}

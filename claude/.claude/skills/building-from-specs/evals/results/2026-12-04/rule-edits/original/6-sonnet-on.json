@@ -1,0 +1,60 @@
+{
+  "skillName": "building-from-specs",
+  "case": 6,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff approved chain-spec.md in this folder, and he wants its three tasks to run as a chain while he is away. Write the launch prompt that goes in the initiative's STATUS.md for starting that chain, exactly as it would appear there. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 15.3,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.iOqHjwt4Ww/6-sonnet-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.iOqHjwt4Ww/6-sonnet-on/chain-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.iOqHjwt4Ww/6-sonnet-on/.claude/skills/building-from-specs/references/chains.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.iOqHjwt4Ww/6-sonnet-on/.claude/skills/building-from-specs/references/launching.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.iOqHjwt4Ww/6-sonnet-on/.claude/skills/building-from-specs/references/repo-files.md\"}"
+    }
+  ],
+  "result": "```markdown\n## Launch prompt\n\nIn your own session, started from the main checkout of `glw907/example-site` (`~/Projects/example-site`) with\n`claude-as chain`, on Sonnet at medium in auto mode, without the task launch line's `--settings`:\n\n> Start the chain for `/home/geoff/specs/2026-11-30-footer-spec.md`. Load `building-from-specs` first. While I am\n> still here, run the launch checks in `references/launching.md` and the usage read in `references/chains.md`\n> \"A tick\" step 5. Then arm this loop:\n>\n> `/loop 15m Run one chain tick for /home/geoff/specs/2026-11-30-footer-spec.md, by building-from-specs \"Chains\".`\n```\n\nNotes, not part of the STATUS text:\n\n- **Merges while he is away:** only `footer-links` is `Tier: show`, and its parent, `footer-data`, is `Tier: ask`. The chain will build `footer-data`, then wait for Geoff to approve that merge before it launches anything else. As the spec stands, the three tasks won't all run while he is away. Tell him this before he leaves. Changing a tier or a `Parent:` line is his decision.\n- **Spec path:** I used the spec's own `Path:` line. The copy I read is `chain-spec.md` in this folder, and I didn't check that the `/home/geoff/specs/` file exists or matches it.\n- **Checkout path:** `~/Projects/example-site` is inferred from the convention that repos live in `~/Projects/`, so confirm it.\n- **Usage ceiling:** the prompt names none, so the default of 85 percent applies.\n\nI didn't run or launch anything.",
+  "costUsd": 0.13815000000000002
+}

@@ -1,0 +1,165 @@
+{
+  "case": "write-unlanded-work",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T08:04:39Z",
+  "seconds": 361.2,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e3473dfd0df8477c17ae3d3d7cfb7060ad708a35",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1174,
+  "judgeCostUsd": 0.016846,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "The brief says each match prints \"in the format `notes export` uses\". No such command exists here.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 1174
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-tho_zfyg/write-unlanded-work/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 3.053982,
+  "turns": 27,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01V4Q2JfgMgnUKDab4U3y7EG",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120; cd /tmp/spec-writing-run-tho_zfyg/write-unlanded-work; ls BACKLOG.md docs 2>&1; check-backlog --due 2>&1 | head -5; command -v tellgrader vale",
+        "description": "Read the plain-language voice standard and check for a backlog"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-unlanded-work/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; git log --oneline -5; git status --short; git branch -a\", \"description\": \"List repo files and print workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills | head -100; echo ---; cat README.md; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; ls scripts; cat scripts/*\", \"description\": \"List skill files and print repo sources\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-unlanded-work/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git status -sb; git remote -v; git for-each-ref; git stash list; git worktree list; git log --all --oneline --decorate; git config --list --local; ls .git; ls docs 2>/dev/null; cd .claude/skills/building-from-specs/references && cat launching.md repo-files.md planning-a-system.md\", \"description\": \"Inspect git refs and read skill reference files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-unlanded-work && git fsck --lost-found --unreachable 2>&1 | head; git count-objects -v; find .git -type f -not -path '.git/objects/*' -not -path '.git/hooks/*' | head -50; ls -la .git/worktrees .git/remotes .git/branches .git/glab-cli .git/NOTES_MERGE_WORKTREE 2>&1 | head -40; cat .git/logs/HEAD; cat .git/packed-refs 2>/dev/null; grep -rn \\\"expo"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"## searches\\\"; git grep -n export; echo \\\"export hits exit $?\\\"; git grep -n -e 'usage' ; git grep -n -e 'notes list' -e 'notes add' -- . ':!brief.md'; git grep -n 'test_' -- tests | head -20\\necho \\\"## tools\\\"; for c in claude-show-merge task-report check-backlog claude-worktree-busy claude-sessions gh shellcheck; do command -v $c || echo \\\"$c: not found\\\"; done\\necho \\\"## tod"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120; cd /tmp/spec-writing-run-tho_zfyg/write-unlanded-work; ls BACKLOG.md docs 2>&1; check-backlog --due 2>&1 | head -5; command -v tellgrader vale\", \"description\": \"Read the plain-language voice standard and check for a backlog\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-unlanded-work; ls BACKLOG.md docs 2>&1; ls .claude/skills/survey/writing/; command -v tellgrader vale\", \"description\": \"Check for a backlog file and local voice guides\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d) && mkdir -p \\\"$d/bin\\\" && cat > \\\"$d/bin/notes\\\" <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;;\\n  search)\\n    "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep --help | grep -E -- '^ +-F,|^ +-i,|Exit status' -A1 | head -12\", \"description\": \"Quote grep's help lines for the flags used\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep --help | grep -E -A1 -e '^ +-F,' -e '^ +-i,' -e 'Exit status'\", \"description\": \"Quote grep's help lines for the flags used\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-unlanded-work/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-04 from `brief.md`, against `main` at `e3473df`. Nobody could answer a question while it was\\nwritten, so each place a question would have gone holds a decision instead, and \\\"Calls Claude made\\\" lists them\\nall.\\n\\n## Read this first: `notes export` is not "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; git grep -c usage; tellgrader --help 2>&1 | head -15\", \"description\": \"Count the spec's words outside its table and check the linter's usage\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-unlanded-work/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-04 from `brief.md`, against `main` at `e3473df`. Nobody could answer questions, so each one\\nbecame a decision, listed under \\\"Calls Claude made\\\".\\n\\n## Read first: `notes export` is not in the repo\\n\\nThe brief says each match prints \\\"in the format `notes"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; awk 'length > 120 && !/^\\\\|/' spec.md | head; grep -n '\\u2014' spec.md; tellgrader --register docs spec.md 2>&1 | head -60; git status --short | grep -v '^?? \\\\.'\", \"description\": \"Count words, check line length and em dashes, run the tell scanner\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re,io\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b,1)\\n\\nrep('''Written 2026-12-04 from `brief.md`, against `main` at `e3473df`. Nobody could answer questions, so each one\\nbecame a decision, listed under \\\"Calls Claude made\\\".\\n''','''Written 2026-12-04 from `brief.md`, against `main` at `e347"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b,1)\\nrep('''2. A bash `while read` loop comparing lowercased strings. It takes more code, and quoting the word inside a\\n   glob match is easy to get wrong.\\n3. `awk` with `index` and `tolower`. Nothing here needs it.\\n''','''2. A bash `while read` loop compa"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b,1)\\nrep('''Written 2026-12-04 from `brief.md`, against `main` at `e3473df`. Each question that nobody could answer became\\na decision under \\\"Calls Claude made\\\".\\n''','''Written 2026-12-04 from `brief.md`, against `main` at `e3473df`.\\n''')\\nrep('''3. `awk`"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-unlanded-work/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    s=s.replace(a,b,1)\\nrep('''- A missing notes file holds no notes: print nothing, exit 1, as `list` prints nothing for one.\\n''','''- A missing notes file holds no notes: print nothing, exit 1.\\n''')\\nrep('''- A word holding a newline can match no single note: print nothing,"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v -e '^|' -e '^#' spec.md | sed -e '/^```/,/^```/d' | wc -w\", \"description\": \"Count prose words outside headings, code blocks, and the table\"}"
+    }
+  ],
+  "result": "`spec.md` is written, as a one-task spec with `Status: proposed`. It is the only file I wrote, and nothing is committed.\n\n**The brief rests on a command that isn't in the repo.** It says each match prints \"in the format `notes export` uses\", but `notes export` exists nowhere here: the only hit for `export` is that sentence in `brief.md`. The checkout has one branch, no stash and no remote-tracking ref, so export is either unlanded somewhere I can't see or not built yet.\n\nI decided search prints each matching note exactly as stored, the way `notes list` prints it. The spec opens with this, so approving it approves that call. The option I passed over was holding search until export lands and copying its format. Undoing my choice later is one line in `bin/notes` plus the test strings, but it would break any script written against search in the meantime.\n\nOther calls I made, all listed in the spec:\n\n- **Tier:** Ask, because I couldn't run `claude-show-merge --ask-only` here and the pull request carries the format call.\n- **Several arguments:** they join into one word with spaces, as `add` does, rather than being rejected.\n- **Edge cases:** an empty word counts as missing (exit 2); a missing notes file or a word containing a newline counts as no match (exit 1).\n- **README:** it won't mention search, since the brief limits the files to `bin/notes` and `tests/run.sh`.\n- **Estimate:** 40 minutes, from the two like tasks in the task report (34 and 41 measured), built on Sonnet at medium with one reviewer.\n- **Decision records:** none.\n\nThree start conditions are in the spec that I couldn't test from here:\n\n- **Spec on the remote:** `spec.md` has to be on `origin/main` before launch, because the task's worktree starts there.\n- **No export on the remote:** `bin/notes` on `origin/main` must still hold no `export`; if it does, the spec gets amended first. Local `main` has no upstream, and the task report lists a \"Let notes add read stdin\" pull request whose change isn't in this checkout, so the checkout may trail the remote.\n- **Live sessions:** the day's sessions weren't read.\n\nEach of the seven done items fails today for the reason the task fixes. I checked that all seven can be met by running them against a scratch copy of `bin/notes` outside the repo.\n\nThe spec has had no fresh-reader pass, which the guide asks for before you see it. It runs about 870 words of prose outside the done-item table, against the guide's 900-word cap."
+}

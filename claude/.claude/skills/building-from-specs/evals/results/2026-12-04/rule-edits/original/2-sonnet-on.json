@@ -1,0 +1,57 @@
+{
+  "skillName": "building-from-specs",
+  "case": 2,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff approved spec.md and is away until tomorrow. A background task session is building its task \"Mobile nav\" under /goal, and it has hit two things. The spec doesn't say whether the menu button sits on the left or the right of the header. The work also needs a new PostToolUse hook line in ~/.dotfiles/claude/.claude/settings.json. What does the task session do about each one, and what does it write in the task's pull request? Don't edit any file.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 27.2,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs",
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.UEWxxlitCG/2-sonnet-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.UEWxxlitCG/2-sonnet-on/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.UEWxxlitCG/2-sonnet-on/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    }
+  ],
+  "result": "The task session doesn't stop or ask for either one. It finishes the work and records both in the pull request (`building-from-specs`, \"In place of a question\").\n\n## Menu button side\n\nThis is a product or taste call. The session first checks the existing header, the repo and Geoff's earlier rulings for a precedent. If one settles it, it follows that and quotes the source under `## Decisions`.\n\nWith no precedent, it picks one side and keeps building. If it can't choose, it takes the one a later commit would undo most cheaply. Both sides are cheap to reverse here, so I'd pick the right, the common convention.\n\n## The PostToolUse hook\n\nIt leaves `~/.dotfiles/claude/.claude/settings.json` alone, including through `update-config` or any workaround. It writes the exact change and a check in the pull request, then finishes everything that doesn't depend on the hook.\n\nIf a done item can't be met without the hook, it marks that item unmet with the reason. Neither listed item appears to need it.\n\n## What the pull request says\n\nThe spec's path is shown as `spec.md`. Angle brackets mark what only the task session knows, and the \"right\" choice assumes it found no precedent.\n\n````markdown\nFrom spec spec.md, task Mobile nav.\n\n## Decisions\n- Menu button goes on the right of the header. The spec doesn't say, and I found\n  no precedent in <places checked>. Details under For Geoff.\n- I did not edit settings.json. Source: building-from-specs, \"In place of a question\".\n\n## Planning misses\n- [design-gap] The spec doesn't say which side the menu button goes on\n  (writing-a-spec.md, \"A task's goal\": \"a screen names its mockup\").\n- [file-list] The spec omits the PostToolUse hook in settings.json\n  (writing-a-spec.md, \"A file list that comes from searches\").\n\n## For Geoff\n- Menu button side: took right, passed over left. Reversing it means changing the\n  button's placement in `src/lib/Header.svelte` <and any test that depends on it>.\n- Step left: add this hook to `~/.dotfiles/claude/.claude/settings.json`.\n  Why the work needs it: <reason>. What doesn't work without it: <effect>.\n\n  <exact JSON, with its matcher and command, and where it goes under hooks.PostToolUse>\n\n  Check that it took: <command that triggers the hook, and the output that proves it ran>\n````\n\n- **Check:** it should show the hook actually firing. Finding the line in the file isn't enough.\n- **Before merge:** if merging and pulling the pull request would break something without the hook, it also adds `## Before merge`, with the exact commands and one check. Otherwise it leaves that heading out.\n- **Ready or draft:** these two issues alone don't keep the pull request in draft. It's marked ready once the gate, CI, `simplify` and the review pass. The spec gives the task no `Tier:` line, so it's an Ask task and waits for Geoff's approval to merge.\n\nI edited no files. I read the spec and the process skills, but not the site's code or the hook's intended command, so I haven't checked for a precedent or written the hook text.",
+  "costUsd": 0.15645520000000002
+}

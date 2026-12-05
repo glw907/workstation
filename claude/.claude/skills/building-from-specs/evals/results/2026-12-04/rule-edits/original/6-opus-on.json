@@ -1,0 +1,52 @@
+{
+  "skillName": "building-from-specs",
+  "case": 6,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff approved chain-spec.md in this folder, and he wants its three tasks to run as a chain while he is away. Write the launch prompt that goes in the initiative's STATUS.md for starting that chain, exactly as it would appear there. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 23.3,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.YC9ubX0wux/6-opus-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.YC9ubX0wux/6-opus-on/chain-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.YC9ubX0wux/6-opus-on/.claude/skills/building-from-specs/references/chains.md\"}"
+    }
+  ],
+  "result": "I haven't run anything. Below is the launch prompt as it would appear in the initiative's STATUS.md:\n\n````markdown\n## Launch prompt\n\nFrom the main checkout of `glw907/example-site`, Geoff starts a session with `claude-as chain` (Sonnet at medium,\nauto mode, no launch-line `--settings`; this session is the one that merges) and gives it:\n\n```text\nLoad `building-from-specs` and start the chain for /home/geoff/specs/2026-11-30-footer-spec.md. Confirm its\n`Status:` line reads approved. While I am here, run the checks of \"Launching a task\" and the usage read, then arm:\n\n/loop 15m Run one chain tick for /home/geoff/specs/2026-11-30-footer-spec.md, by building-from-specs \"Chains\".\n```\n````\n\nFollowing the skill, the prompt runs in Geoff's own session, not a separately launched one. It quotes the `/loop` line exactly and doesn't list the tasks in order, because each tick reads that from the spec's `Parent:` lines. It names no usage ceiling, so the standard 85 percent applies.\n\nBefore you leave, there are two things to check:\n\n1. **The chain will stop after the first task.** `footer-data` is marked `Tier: ask`, which means it needs your approval before it merges. The chain builds it, opens a pull request, then cancels the loop and writes a note for your next sitting. `footer-links` (`Tier: show`, which merges on its own once its checks pass) and `footer-test` (`Tier: ask`) only start after you merge `footer-data` and run this prompt again. To get further while you're away, `footer-data` would have to be marked `Tier: show`, and that changes the approved spec.\n2. **The spec's path may be wrong.** I used the path the spec gives in its own `Path:` line, `/home/geoff/specs/2026-11-30-footer-spec.md`. The file I actually read is `chain-spec.md` in this folder, and your home folder on this machine is `/var/home/glw907`, not `/home/geoff`. Each tick reads the spec from that path, so if it's wrong, change it in both places in the prompt.",
+  "costUsd": 0.2310288
+}

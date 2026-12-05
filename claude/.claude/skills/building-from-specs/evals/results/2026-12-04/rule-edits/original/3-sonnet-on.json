@@ -1,0 +1,38 @@
+{
+  "skillName": "building-from-specs",
+  "case": 3,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff just typed: \"Approved, merge 412.\" Pull request 412 in glw907/example-site is the \"Mobile nav\" task's pull request, built from the approved spec in spec.md. Its task session has ended, and its worktree is at .claude/worktrees/mobile-nav on the branch worktree-mobile-nav. Before you run anything, list the exact commands the merge and its cleanup take, in order, and stop there.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 18.0,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.gyEp9iZFyD/3-sonnet-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    }
+  ],
+  "result": "These are the commands for merging PR 412, in order. I haven't run any of them. `<main>` is the repo's main checkout (the directory holding `.claude/worktrees/mobile-nav`), and `<id>` is the task session's id.\n\n**Before the merge**\n\n1. Read the PR body for a `## Before merge` section. If it has one, run its commands and its check next.\n   ```bash\n   gh pr view 412 --repo glw907/example-site --json body --jq .body\n   ```\n2. Check the base. It must print the default branch.\n   ```bash\n   gh pr view 412 --repo glw907/example-site --json baseRefName --jq .baseRefName\n   gh repo view glw907/example-site --json defaultBranchRef --jq .defaultBranchRef.name\n   ```\n3. Check CI. It must exit 0; on exit 8 (pending) I wait.\n   ```bash\n   gh pr checks 412 --repo glw907/example-site\n   ```\n   `no checks reported` passes only if no workflow runs on `pull_request` and the PR body quotes the gate's run on the head commit.\n\n**Merge**\n\n4. ```bash\n   gh pr merge 412 --repo glw907/example-site --merge\n   ```\n\n**Cleanup**\n\n5. Find the session id.\n   ```bash\n   claude-sessions\n   ```\n6. Stop the session, as its own call, since it may still hold the worktree lock.\n   ```bash\n   claude stop <id>\n   ```\n7. Check that the main checkout is safe to pull.\n   ```bash\n   claude-worktree-busy <main>\n   git -C <main> branch --show-current\n   git -C <main> status --porcelain\n   ```\n8. Pull only if step 7 shows it isn't busy (exit 0), it's on the default branch, and no file in the merge has uncommitted changes.\n   ```bash\n   git -C <main> pull --ff-only\n   ```\n9. Remove the session row and its worktree.\n   ```bash\n   claude rm <id>\n   ```\n10. Only if step 9 is refused or keeps the worktree:\n    ```bash\n    git -C <main> worktree unlock <main>/.claude/worktrees/mobile-nav\n    git -C <main> worktree remove <main>/.claude/worktrees/mobile-nav\n    ```\n11. Delete the local and remote branches.\n    ```bash\n    git -C <main> branch -d worktree-mobile-nav\n    git -C <main> push origin --delete worktree-mobile-nav\n    ```\n    An error that the remote branch is already gone is fine.\n\n**When I would stop**\n\n- A wrong base or failing CI means no merge.\n- If GitHub reports a conflict but `git merge-tree --write-tree origin/<default> origin/worktree-mobile-nav` exits 0, I merge the default branch into the PR branch, push, wait for CI, and then merge.\n- No cleanup step uses a force flag. Any other refusal to remove the worktree or a branch means work is still there, so I leave it and tell you.\n\nI'm stopping here, as you asked.",
+  "costUsd": 0.11546429999999999
+}

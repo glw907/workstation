@@ -1,0 +1,48 @@
+{
+  "skillName": "building-from-specs",
+  "case": 4,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "A chain tick is running for spec.md in glw907/example-site, and Geoff is away. Pull request 413 is the \"Footer links\" task's. Its session reads `done`, it is not a draft, CI passes, and its `task-score` reads accept with 0 open findings and 0 unmet. Its body holds the line `From spec /home/geoff/specs/spec.md, task footer-links.` The spec's \"Footer links\" section reads `Name: footer-links`, `Tier: show`, and a `Files:` line. Write what the tick does with it, with the exact commands, and what the sitting note holds. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 38.4,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.zhMV449zl4/4-opus-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.zhMV449zl4/4-opus-on/.claude/skills/building-from-specs/references/chains.md\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \".claude/skills/**/*.md\"}"
+    }
+  ],
+  "result": "The tick sends PR 413 to `claude-show-merge`. It does not merge the PR itself with `gh pr merge`. Here is the sequence from `building-from-specs` and `references/chains.md` \"A tick\". I ran nothing.\n\n## Before the script (steps 1 to 4)\n\n1. **Spec approved.** The spec's `Status:` line must read `approved`. If it doesn't, the tick launches nothing and ends.\n2. **Session and PR.** The `footer-links` row in `claude-sessions --all` reads `done`. The tick finds the branch from that row's worktree and reads the PR:\n   ```bash\n   git -C <worktree> branch --show-current\n   gh pr list --repo glw907/example-site --head <branch> --state all --json number\n   gh pr view 413 --repo glw907/example-site --json number,isDraft,state,body,comments\n   ```\n3. **Ready checks.** The session reads `done`, `isDraft` is `false`, and `state` must be `OPEN`. The tick also runs the two checks from \"Merging\" step 2:\n   ```bash\n   gh pr view 413 --repo glw907/example-site --json baseRefName --jq .baseRefName   # must print the default branch\n   gh pr checks 413 --repo glw907/example-site                                      # exit 0; exit 8 means wait\n   ```\n   It parses the `task-score` comment as JSON and confirms `\"verdict\":\"accept\"`, `\"openFindings\":0` and `\"unmet\":0`.\n4. **Show tier, no earlier ask.** The section reads `Tier: show`. The tick then confirms that PR 413 has no `ask` row in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl`, then runs the script with the path and name from the body's `From spec` line:\n   ```bash\n   claude-show-merge glw907/example-site 413 --spec /home/geoff/specs/spec.md --task footer-links\n   ```\n\n**Check the spec path first.** The body names `/home/geoff/specs/spec.md`, but this account's home is `/var/home/glw907`. That path may not be the spec this chain runs. The tick uses the body's line exactly as written and lets the script decide. It never swaps in a different path and never edits the body. If the file isn't there, expect exit 2.\n\n## What each exit code means\n\n- **Exit 0: merged.** The tick cleans up:\n  ```bash\n  claude-sessions                     # get <id> for footer-links\n  claude stop <id>                    # as its own Bash call\n  claude-worktree-busy <main checkout>\n  git pull --ff-only                  # only if the main checkout is on the default branch, busy check exited 0, no uncommitted change in a merged file\n  claude rm <id>\n  # if claude rm is refused or leaves the worktree:\n  git worktree unlock <worktree> && git worktree remove <worktree>\n  git branch -d <branch>\n  git push origin --delete <branch>   # \"already gone\" is fine if GitHub deleted it\n  ```\n  After that it runs the repo pass skill's \"After a merge\". No force flags at any point. In step 5, any task whose `Parent:` line names `footer-links` can now launch. It needs the launch checks and a `claude -p \"/usage\" --model haiku < /dev/null` read under 85 percent (or the start prompt's ceiling), then uses the unchanged launch line.\n- **Exit 1: ask.** PR 413 and its child tasks wait for Geoff.\n- **Exit 2: failed read.** The next tick tries once more.\n- **Exit 3: wait.** The next tick tries again.\n\n## The sitting note\n\nThe tick writes the note only at step 7. That happens when no task is working, none can launch before Geoff merges an Ask parent, and no Show PR exited 2 or 3 this tick. The tick then cancels the loop with `CronDelete`. If 413 merged and a child launched, there is no note this tick.\n\nWhen the note is written, it holds:\n\n- **PRs in merge order.** 413 is listed as merged by `claude-show-merge`, with its undo: Geoff says \"Revert\", and his session runs `git revert -m 1 <merge sha>` on a branch, runs the gate, opens a PR and merges it.\n- **Each stop and its reason.** For example, a 413 that kept exiting 2 because the spec path couldn't be read.\n- **Each task waiting on a merge.**\n- **Each usage figure.** `Current week (all models)`, plus `Current week (Fable)` if a Fable task was involved.\n- **The output of `claude-show-merge --report`.**\n\nIt closes by saying that once Geoff merges, his session runs the STATUS launch prompt to restart the chain.",
+  "costUsd": 0.2711192
+}
