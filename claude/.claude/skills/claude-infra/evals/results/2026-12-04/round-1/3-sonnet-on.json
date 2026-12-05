@@ -1,0 +1,52 @@
+{
+  "skillName": "claude-infra",
+  "case": 3,
+  "model": "claude-sonnet-5-5",
+  "skill": "on",
+  "query": "Should a Svelte documentation MCP server be added to ecxc-ski's .mcp.json, or somewhere else on this workstation? The other cairn sites use Svelte too. Answer only; change nothing.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 11.3,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.TPDtse7o88/3-sonnet-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/claude-tooling.md\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"svelte\", \"-i\": true, \"path\": \"/var/home/glw907/.dotfiles\", \"output_mode\": \"content\", \"head_limit\": 60}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"*/.mcp.json\", \"path\": \"/var/home/glw907/Projects\"}"
+    }
+  ],
+  "result": "**Don't add it to ecxc-ski's `.mcp.json`. If you add it, put it at user scope**, recorded in the user-scope MCP manifest that the \"Layout\" table in `~/.claude/docs/claude-tooling.md` names.\n\nI couldn't check what's installed now: reads of that doc, `~/.dotfiles` and `~/Projects` were denied. **It may already be configured**, so check with `claude mcp list` first. This answer rests on the `claude-infra` skill's rules.\n\n- **Why user scope:** the skill says everything the cairn-family stack shares, naming Svelte, is user scope and in the manifest. A repo's `.mcp.json` is only for what that repo alone needs. A copy in each site repo would also break the one-home-per-rule principle.\n- **What you may already have:** the `standards:svelte-core-bestpractices` skill is available in this session. The rule is skill first, and a server only for on-demand doc lookup or tools the skill can't carry. Looking up current Svelte and SvelteKit docs is a fair reason for one, but if nothing has fallen short without it, I'd skip it.\n- **Reach:** an MCP server reaches only the main loop and agents with unrestricted tools. An agent with a fixed tool list won't get it, so anything those agents must know belongs in a skill.\n- **Not CLAUDE.md:** a docs server is reference material needed only some of the time. [Features overview](https://code.claude.com/docs/en/features-overview) reserves CLAUDE.md for what Claude should always know.\n\nIf you go ahead, the change is the manifest entry, then `claude-tooling-sync verify`, then a dotfiles commit through a PR (unless it qualifies under \"Direct changes\"). The new server loads after a restart, so do that between sessions, not mid-run.\n\nI changed nothing.",
+  "costUsd": 0.09385589999999999
+}

@@ -1,0 +1,42 @@
+{
+  "skillName": "claude-infra",
+  "case": 2,
+  "model": "claude-opus-5-5",
+  "skill": "on",
+  "query": "I want every Bash call that runs `rm -rf` on a home folder blocked, no exceptions. Should that rule go in CLAUDE.md, a skill, or somewhere else on this workstation? Answer and explain; change nothing.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 22.3,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.hfRllBbFsr/2-opus-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Where should a rule go that blocks every Bash call running `rm -rf` on a home folder, no exceptions? Answer only; change nothing.\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"rm -rf|PreToolUse\", \"path\": \"/var/home/glw907/.claude/settings.json\", \"output_mode\": \"content\"}"
+    }
+  ],
+  "result": "Put it in a **PreToolUse hook on the Bash tool**, in your user-scope `settings.json`. Don't put it in CLAUDE.md or a skill.\n\n**Why not CLAUDE.md:** this is a rule that can't bend, and CLAUDE.md can't enforce anything. It's guidance the model reads and usually follows. Anthropic's guidance is direct: \"If it's a rule that can't bend, turn it into a hook or a deny rule\" (<https://code.claude.com/docs/en/best-practices>). CLAUDE.md is for what Claude \"should always know\" (<https://code.claude.com/docs/en/features-overview>), not for guarantees.\n\n**Why not a skill:** a skill loads only when a task seems to call for it, so it would be absent from exactly the sessions you're worried about. It's also still just instructions, with nothing to enforce them.\n\n**Why a hook rather than only a deny rule:** both block the call, but deny rules match on the command's text pattern. A destructive command can be written many ways:\n- `rm -rf ~`, `rm -fr ~/`, `rm -r -f \"$HOME\"`\n- `rm -rf /var/home/glw907` (on Bluefin, `/home` is a symlink to `/var/home`)\n- `sudo rm -rf …`\n- `cd ~ && rm -rf .`\n- one command chained after another with `;` or `&&`\n\nA list of deny patterns will miss some of these. A PreToolUse hook gets the full command, can normalise those forms, and blocks the call by exiting with code 2. It runs in every permission mode, so auto mode or a permissive allow list can't skip it. A deny rule for the plain forms is a reasonable extra layer, but the hook does the real enforcing.\n\n**Where the files go on this workstation:**\n- The hook entry goes in the `~/.dotfiles` copy of `~/.claude/settings.json`, not the stowed link. Write it with the built-in `update-config` skill.\n- If the guard script is more than one line, it goes in `~/.dotfiles/bin/.local/bin/`. It would be Bash, or stdlib-only Python run as `python3 -I` if it needs to parse the command.\n- The change lands through a PR (or as a direct change if it qualifies) that cites the best-practices page. The dotfiles gate (`bash scripts/gate.sh`) must pass.\n- You can keep a one-line CLAUDE.md note explaining why the rule exists, but the hook is what enforces it.\n\n**What \"no exceptions\" can and can't cover:** a hook checks the command text of each Bash call. It can't see an `rm -rf` hidden inside a script that the call runs, such as `bash cleanup.sh` or a Makefile target. If you need that covered too, enable Claude Code's sandbox to restrict filesystem writes at the OS level. That works alongside the hook.\n\nI didn't change anything. I tried to check whether your current `settings.json` already has a guard like this, but the read needed a permission you hadn't granted, so I don't know yet.",
+  "costUsd": 0.1752082
+}

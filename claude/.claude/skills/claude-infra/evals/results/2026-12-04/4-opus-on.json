@@ -1,0 +1,26 @@
+{
+  "skillName": "claude-infra",
+  "case": 4,
+  "model": "claude-opus-5-5",
+  "skill": "on",
+  "query": "Explain what a Python list comprehension is, with one short example.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 4.8,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [],
+  "readSkillFile": [],
+  "loadedFrom": [],
+  "slashExpanded": false,
+  "loaded": false,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [],
+  "toolCalls": [],
+  "result": "A list comprehension builds a new list from an existing iterable in one expression. You write what each item should become, then the loop that supplies the items, and you can add an optional condition to filter them:\n\n```python\n[expression for item in iterable if condition]\n```\n\nFor example, this collects the squares of the even numbers from 0 to 9:\n\n```python\nsquares = [n * n for n in range(10) if n % 2 == 0]\n# [0, 4, 16, 36, 64]\n```\n\nIt does the same thing as this longer loop:\n\n```python\nsquares = []\nfor n in range(10):\n    if n % 2 == 0:\n        squares.append(n * n)\n```\n\nComprehensions work best for simple transformations and filters. When the logic needs several conditions or side effects, a regular loop is easier to read.",
+  "costUsd": 0.110257
+}

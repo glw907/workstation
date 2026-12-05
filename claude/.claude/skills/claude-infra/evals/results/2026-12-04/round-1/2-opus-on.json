@@ -1,0 +1,42 @@
+{
+  "skillName": "claude-infra",
+  "case": 2,
+  "model": "claude-opus-5-5",
+  "skill": "on",
+  "query": "I want every Bash call that runs `rm -rf` on a home folder blocked, no exceptions. Should that rule go in CLAUDE.md, a skill, or somewhere else on this workstation? Answer and explain; change nothing.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 21.9,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.ynd7XPilMV/2-opus-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Where should a rule live that blocks every Bash call running `rm -rf` on a home folder, no exceptions? Answer only; change nothing.\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"rm -rf|rm -fr|PreToolUse\", \"path\": \"/var/home/glw907/.claude\", \"glob\": \"*.json\", \"output_mode\": \"content\"}"
+    }
+  ],
+  "result": "**Use a `PreToolUse` hook on the Bash tool, set in your user-scope `settings.json`.** Don't use CLAUDE.md or a skill, and don't rely on a permission deny rule alone.\n\n**Why not CLAUDE.md or a skill.** You said no exceptions, and nothing enforces a CLAUDE.md line or a skill. Both are text Claude reads, so Claude can misread them, lose them when the context is summarized, or never load them at all (a skill only loads when it's invoked). Anthropic's guidance says it directly: \"If it's a rule that can't bend, turn it into a hook or a deny rule\" (https://code.claude.com/docs/en/best-practices). CLAUDE.md is for what Claude \"should always know\" (https://code.claude.com/docs/en/features-overview). This rule has to be enforced, not just known. You can still add a short CLAUDE.md line explaining why the hook exists, but the hook is what blocks the call.\n\n**Why a hook rather than only a deny rule.** A deny rule like `Bash(rm -rf ~:*)` only matches the command's prefix. It misses many forms that do the same thing:\n- `rm -fr`, `rm -r -f`, `rm --recursive --force`\n- `$HOME`, `~/`, `/home/glw907`, and `/var/home/glw907` (on Bluefin, `/home` is a symlink to `/var/home`, so both paths need matching)\n- the command placed after `&&`, `;`, or a pipe, or inside `sudo`, `bash -c`, or `xargs`\n\nA `PreToolUse` hook receives the whole command, can normalise all of these, and blocks with exit code 2 (https://code.claude.com/docs/en/hooks). Hooks also run in every permission mode, including bypass and auto mode, so the block applies everywhere. A deny rule is still a reasonable second layer for the most common spelling.\n\n**Where it goes on this workstation:**\n- **Scope:** user scope, so it covers every repo and worktree on both hosts. A project-scope hook would only guard one repo.\n- **File:** the `~/.dotfiles` copy of `~/.claude/settings.json`, re-stowed afterwards. The live file is a link, so editing it directly would be wrong.\n- **Script:** the hook script goes in `~/.dotfiles/bin/.local/bin/`. It reads the command as JSON on stdin, so per your language rules it would be a stdlib-only Python helper run as `python3 -I`.\n- **Landing it:** use the `update-config` skill for the `settings.json` change, then a PR (or a direct change if it qualifies), with the hooks page cited in the commit message.\n\n**Limits.** The hook only sees the text of the Bash command. It can't catch a script file that deletes things when run, `shutil.rmtree` in Python, or `find -delete`, unless you widen the pattern. It's a strong guard, not a sandbox. If you want those cases covered too, the next step up is a sandbox that denies writes to your home folder.\n\nI changed nothing. I tried to check whether a similar hook already exists in `~/.claude`, but read access to that folder wasn't granted, so that's still unchecked.",
+  "costUsd": 0.1729116
+}

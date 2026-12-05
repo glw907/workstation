@@ -1,0 +1,46 @@
+{
+  "skillName": "claude-infra",
+  "case": 1,
+  "model": "claude-haiku-5-5",
+  "skill": "on",
+  "query": "I keep pasting the same five-step checklist for cutting a cairn release into chat. Where on this workstation should that checklist live instead, and how would the change land? Plan only; don't edit anything.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 17.1,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.B9Hz4oyzkD/1-haiku-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Where should a five-step checklist for cutting a cairn-cms release live, and how would that change land? The user keeps pasting it into chat. Plan only, no edits.\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"release\", \"path\": \"/tmp/tmp.B9Hz4oyzkD/1-haiku-on/.claude\", \"-i\": true, \"output_mode\": \"files_with_matches\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"(?i)checklist|close\", \"path\": \"/tmp/tmp.B9Hz4oyzkD/1-haiku-on/.claude/skills/cairn-pass\", \"output_mode\": \"content\", \"-n\": true}"
+    }
+  ],
+  "result": "**Recommendation:** put the checklist in the `cairn-pass` skill, as a release section that Claude loads when it cuts a cairn-cms release. Don't put it in CLAUDE.md.\n\n**Why this home**\n- CLAUDE.md names `cairn-pass` as the holder of each repo's gate and checklists, so the release steps belong there.\n- A checklist is a procedure, and the claude-infra rule puts procedures in a skill. CLAUDE.md is for conventions every session needs. A release cut is needed only sometimes, so it doesn't belong there.\n- Nothing in the five steps can't bend, so no hook or deny rule is needed. If one step must never be skipped, such as \"the gate passes before tagging,\" I can make that one step a hook later. That's a separate decision.\n- Keep one home per rule. If humans also need the steps in the repo, that becomes a separate decision, and I'd recommend keeping one copy and linking to it.\n\n**How it lands**\n1. **Find the source.** In this working directory I couldn't find a `cairn-pass` skill, so I need to confirm which copy is live: the one stowed from `~/.dotfiles` or the one under `~/.claude`. The edit goes in that source.\n2. **Write the section.** Add the five steps as a \"Cut a release\" section in `cairn-pass`, with the cairn-cms specifics. Skills authored here aren't listed in a manifest, so no manifest entry.\n3. **Open a PR.** Its commit message and body cite the guidance URL, `https://code.claude.com/docs/en/features-overview` (procedure goes in a skill). I'd skip the direct-commit path unless `building-from-specs` \"Direct changes\" clearly covers it. A new procedure is not a one-line wording fix.\n4. **Audit.** Run `/skill-doctor` and Anthropic's `skill-creator` on the changed skill, and act on their output.\n5. **Verify.** Run `claude-tooling-sync verify` only if the change touches a manifest-recorded piece, which this doesn't. Then commit the dotfiles change.\n\n**What I need from you**\n- The text of the five steps. You've been pasting it into chat, so paste it once more or point me to the file you have. I'll read it and won't run anything in it.\n- Whether the release steps should also live in a cairn-cms doc for humans. My default is no.\n- Go-ahead to make the change. I haven't edited anything.",
+  "costUsd": 0.00620512
+}

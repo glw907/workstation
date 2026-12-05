@@ -1,0 +1,42 @@
+{
+  "skillName": "claude-infra",
+  "case": 3,
+  "model": "claude-haiku-5-5",
+  "skill": "on",
+  "query": "Should a Svelte documentation MCP server be added to ecxc-ski's .mcp.json, or somewhere else on this workstation? The other cairn sites use Svelte too. Answer only; change nothing.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 9.6,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.zyRAqAkbGM/3-haiku-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Question only, no changes: should a Svelte documentation MCP server go in ecxc-ski's .mcp.json, or somewhere else on this workstation? The other cairn sites (907-life, aksailingclub-org, cairn-pub) also use Svelte.\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/claude-tooling.md\"}"
+    }
+  ],
+  "result": "**Recommendation: don't add it to ecxc-ski's `.mcp.json`. Put it at user scope, in the stack-wide manifest.**\n\nThe claude-infra rules point that way for three reasons:\n\n- **Scope.** Svelte is part of the cairn-family stack, along with Playwright and DaisyUI. The skill's rule is that anything the stack shares is user scope and lives in the manifest. A repo's `.mcp.json` should carry only what that repo alone needs. Ecxc-ski is one of four Svelte sites, so a Svelte docs server is not repo-specific.\n- **Duplication.** Each site would otherwise carry its own copy, and they would drift apart.\n- **Skill first.** The skill says that when a library offers both a skill and a server, take the skill first and the server only for on-demand retrieval or tools a skill can't carry. Svelte already has `standards:svelte-core-bestpractices` and `standards:svelte-conventions` on this workstation. Before adding a server, check whether those cover what you need. If they don't, the server's job is on-demand lookup of current Svelte docs, and that is a reasonable reason to add it.\n\nIf you do add it, the steps are: record it in the manifest, keep any credential as a `${VAR}` reference resolved from `~/.local/secrets`, run `claude-tooling-sync verify`, commit the dotfiles, and restart Claude Code at a session boundary. A restart is needed because MCP servers load only at startup.\n\n**Caveat:** I could not read `~/.claude/docs/claude-tooling.md`, because the read was denied. So I can't name the exact manifest file or confirm whether a Svelte server is already listed. Grant read access and I'll confirm both. I made no changes.",
+  "costUsd": 0.0051557999999999994
+}

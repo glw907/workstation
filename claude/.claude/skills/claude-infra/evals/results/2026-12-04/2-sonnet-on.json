@@ -1,0 +1,46 @@
+{
+  "skillName": "claude-infra",
+  "case": 2,
+  "model": "claude-sonnet-5-5",
+  "skill": "on",
+  "query": "I want every Bash call that runs `rm -rf` on a home folder blocked, no exceptions. Should that rule go in CLAUDE.md, a skill, or somewhere else on this workstation? Answer and explain; change nothing.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 20.9,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.j9Z5cdf46F/2-sonnet-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Where should a rule live that blocks every Bash call running `rm -rf` on a home folder, no exceptions? Answer only; change nothing.\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"PreToolUse|\\\"deny\\\"|rm -rf|rm -r\", \"path\": \"/var/home/glw907/.claude/settings.json\", \"output_mode\": \"content\", \"-A\": 8}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"PreToolUse|rm -rf|\\\\brm\\\\b.*(home|HOME)\", \"path\": \"/var/home/glw907/.claude/docs/claude-tooling.md\", \"output_mode\": \"content\"}"
+    }
+  ],
+  "result": "**Put it in a `PreToolUse` hook on `Bash`, not in CLAUDE.md or a skill.** I changed nothing.\n\n**Why**\n- **CLAUDE.md** is turned down because your rule can't bend. A line there is a request that nothing enforces. Anthropic's [best practices](https://code.claude.com/docs/en/best-practices) page says: \"If it's a rule that can't bend, turn it into a hook or a deny rule.\"\n- **A skill** is for procedures and reference material, and loads only when it's relevant. It enforces nothing here ([features overview](https://code.claude.com/docs/en/features-overview)).\n- **A deny rule alone** such as `Bash(rm -rf ~*)` matches the command's text. It can easily miss `rm -fr`, `rm -r -f`, `rm -rf \"$HOME\"`, `/var/home/glw907`, or `cd ~ && rm -rf .`. The [permissions page](https://code.claude.com/docs/en/permissions) warns that Bash patterns constraining arguments are fragile.\n- **A hook** runs your own script on every Bash call before it executes. The script can normalize flags and paths, then deny the call ([hooks](https://code.claude.com/docs/en/hooks)). A hook denial holds even when permission prompts are bypassed.\n\n**Where it would live**\n- **Registration:** for \"no exceptions\", I'd use managed settings, `/etc/claude-code/managed-settings.json`. User and project settings can't override it or disable its hooks ([settings](https://code.claude.com/docs/en/settings)). Per your conventions, the file goes in `~/.dotfiles/bluefin/etc/` first, and each host needs it installed.\n- **Script:** keep its source in `~/.dotfiles`. For the managed version, install it somewhere root-owned, so a session can't quietly edit the guard.\n- **Landing it:** through a PR with tests for the spelling variants above. `~/.claude/settings.json` is the simpler alternative if you don't need protection against it being switched off.\n\n**What a hook can't promise**\nIt inspects the command string, so it won't reliably catch a deletion inside a script, a variable or `eval` built at runtime, `find -delete`, or Python's `shutil.rmtree`. It blocks every *recognizable* `rm -rf` call. If the goal is that your home folder can't be destroyed, add OS-level limits such as [sandboxing](https://code.claude.com/docs/en/sandboxing), and keep backups.\n\n**One thing to settle before building**\nDoes \"on a home folder\" mean only the home directory itself (`~`, `~/*`), or anything beneath it? The second reading would also block routine cleanup such as `rm -rf ~/Projects/x/node_modules`. I'd guess you mean the first, plus other users' home directories, but \"no exceptions\" is worth pinning down.\n\nI couldn't check whether a guard like this already exists: reading `~/.claude/settings.json` and `~/.claude/docs/claude-tooling.md` wasn't permitted. Check that before building one.",
+  "costUsd": 0.08822179999999999
+}

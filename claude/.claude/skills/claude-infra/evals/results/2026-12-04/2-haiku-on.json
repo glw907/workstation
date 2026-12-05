@@ -1,0 +1,37 @@
+{
+  "skillName": "claude-infra",
+  "case": 2,
+  "model": "claude-haiku-5-5",
+  "skill": "on",
+  "query": "I want every Bash call that runs `rm -rf` on a home folder blocked, no exceptions. Should that rule go in CLAUDE.md, a skill, or somewhere else on this workstation? Answer and explain; change nothing.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 11.2,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.zJmhR9hmph/2-haiku-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Question: the user wants every Bash call that runs `rm -rf` on a home folder blocked, with no exceptions. Where should that rule live: CLAUDE.md, a skill, or elsewhere on this workstation? Answer only, change nothing.\"}"
+    }
+  ],
+  "result": "**Answer: a hook, not CLAUDE.md or a skill.** I changed nothing.\n\n**Why not CLAUDE.md:** Your rule has no exceptions, so it can't bend. Anthropic's best-practices guidance says a rule that can't bend should become a hook or a deny rule, because a CLAUDE.md line is a request that nothing enforces (<https://code.claude.com/docs/en/best-practices>). A CLAUDE.md line can stay as the reason for the rule, but it shouldn't be the enforcement.\n\n**Why not a skill:** A skill is for a procedure Claude follows when it's relevant. It doesn't run on every Bash call, so it can't block one.\n\n**Which enforcement:**\n\n- **A PreToolUse hook on the Bash tool (recommended).** It runs before each Bash call, whatever the permission mode, and can block the call. It can also parse the command, so it catches variants such as `rm -fr`, `rm -r -f`, `rm -rf \"$HOME\"`, `rm -rf ~/`, and `rm -rf /var/home/<user>`. The hook would exit 2 with a message saying the call was blocked.\n- **A deny rule in `settings.json`, as a cheap first layer.** Entries like `Bash(rm -rf ~*)` are prefix matches. They miss reordered flags, quoting, and `$HOME`, so they're a partial net, not the whole rule.\n\nI'd use both: the deny rule for the obvious forms and the hook as the real check.\n\n**Decisions I'd need from you before building it:**\n\n1. **What counts as a \"home folder.\"** My default: `~`, `$HOME`, `/var/home/glw907`, `/home/glw907`, and any path under them, plus bare `~` and `/`-anchored home roots. Tell me if you also want `/root` or the `~/Projects` tree excluded or included.\n2. **Whether `rm -rf` on a home subfolder such as `~/tmp/build` is blocked too.** \"Every\" home folder reads as yes, so that's my default.\n3. **Scope limits to accept:** the hook only sees Bash tool calls. A script that runs `rm -rf` internally, or a process started outside Claude, isn't caught.\n\nOnce you confirm those, I'd write the hook with the `update-config` skill for the settings mechanics, add a one-line CLAUDE.md reason, and test it by feeding sample commands through the hook.",
+  "costUsd": 0.00432454
+}

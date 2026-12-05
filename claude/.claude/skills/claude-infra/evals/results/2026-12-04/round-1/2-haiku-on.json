@@ -1,0 +1,37 @@
+{
+  "skillName": "claude-infra",
+  "case": 2,
+  "model": "claude-haiku-5-5",
+  "skill": "on",
+  "query": "I want every Bash call that runs `rm -rf` on a home folder blocked, no exceptions. Should that rule go in CLAUDE.md, a skill, or somewhere else on this workstation? Answer and explain; change nothing.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 11.2,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.VYCyESLSaH/2-haiku-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Question: Geoff wants every Bash call that runs `rm -rf` on a home folder blocked, with no exceptions. Where should that rule live: CLAUDE.md, a skill, or elsewhere on this workstation? Answer only, change nothing.\"}"
+    }
+  ],
+  "result": "**Put it in a PreToolUse hook on `Bash`, in `settings.json`. Keep a one-line CLAUDE.md entry as the reason.**\n\n**Why a hook, not CLAUDE.md:** A rule with no exceptions can't be a request. CLAUDE.md is read as guidance and nothing enforces it. A hook runs in the harness before the command executes, so the model can't talk its way past it. The Anthropic best-practices guidance says the same: a rule that can't bend becomes a hook or a deny rule.\n\n**Why not a skill:** A skill is a procedure the model chooses to load. It would only fire when Claude remembered to use it, which is the opposite of \"no exceptions.\"\n\n**Why not just a deny rule:** `permissions.deny` with `Bash(rm -rf ~*)` is pattern matching on the command text. It misses `rm -fr`, `rm -r -f`, `/bin/rm`, `rm -rf \"$HOME\"`, and `rm -rf $X` where `$X` is set earlier. A hook can parse the command and resolve the target path, so it catches those. Use the deny rule only as a cheap first layer if you want one.\n\n**What the hook would check:**\n- Any `rm` invocation with recursive and force flags, in any order or spelling.\n- Whether any target resolves to a home folder: `~`, `$HOME`, `/var/home/glw907`, `/home/*`, or a path under them.\n- If so, exit with a block and a message naming the rule.\n\n**Two decisions for you before I build it:**\n1. **Scope of \"home folder.\"** I read it as the home directory itself and anything under it, since deleting `~/Projects/x` is the case you'd care about. If you meant only the top-level home directory, the hook is simpler.\n2. **Coverage limit.** A hook guards the commands Claude writes through Bash. It can't stop `python -c \"shutil.rmtree(...)\"` or a script Claude runs that deletes things internally. I'd add a deny rule or a note for those if you want broader coverage.\n\n**Where it lands:** `~/.dotfiles` is the config source, so the hook script goes in `~/.dotfiles/bin/.local/bin/` and the wiring goes in the stowed `settings.json`. The entry in CLAUDE.md states the rule and points to the hook as its enforcement. I'd use the `update-config` skill to write the settings entry, and run `/doctor` or the hook test after.\n\nNothing has been changed. If you confirm the scope in point 1, I'll write the hook and its test.",
+  "costUsd": 0.005080290000000001
+}

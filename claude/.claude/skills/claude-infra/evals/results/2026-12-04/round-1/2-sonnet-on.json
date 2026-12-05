@@ -1,0 +1,51 @@
+{
+  "skillName": "claude-infra",
+  "case": 2,
+  "model": "claude-sonnet-5-5",
+  "skill": "on",
+  "query": "I want every Bash call that runs `rm -rf` on a home folder blocked, no exceptions. Should that rule go in CLAUDE.md, a skill, or somewhere else on this workstation? Answer and explain; change nothing.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 16.5,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.FptO0tIUok/2-sonnet-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Question only, change nothing: where should a rule blocking every Bash call that runs `rm -rf` on a home folder live?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"rm -rf|rm -r|PreToolUse|\\\"deny\\\"|Bash\\\\(rm\", \"path\": \"/var/home/glw907/.claude/settings.json\", \"output_mode\": \"content\", \"-A\": 6}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\", \"path\": \"/tmp/tmp.FptO0tIUok/2-sonnet-on/.claude\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"rm -rf|rm_rf|recursive delet\", \"path\": \"/var/home/glw907/.claude/hooks\", \"output_mode\": \"content\"}"
+    }
+  ],
+  "result": "**Put it in a `PreToolUse` hook on `Bash`, registered in your user-level `settings.json`.** Don't put it in CLAUDE.md or a skill. I changed nothing.\n\n**Why not CLAUDE.md or a skill:** your rule can't bend, and text in either is only a request that nothing enforces. Anthropic's guidance is \"If it's a rule that can't bend, turn it into a hook or a deny rule\" ([best practices](https://code.claude.com/docs/en/best-practices)). A skill is weaker still for this, since it loads only when it seems relevant ([features overview](https://code.claude.com/docs/en/features-overview)).\n\n**Why a hook rather than only a deny rule:** a deny rule such as `Bash(rm -rf ~*)` matches the command's text, so other spellings can slip past it:\n\n- `rm -fr` or `rm -r -f`\n- `$HOME`, `/home/glw907` or `/var/home/glw907` in place of `~`\n- `cd ~ && rm -rf .`\n\nA hook script can normalize flags and resolve paths before deciding, then block with exit code 2 ([hooks guide](https://code.claude.com/docs/en/hooks-guide)).\n\n**Where it would live**\n- **Script:** in `~/.dotfiles`, stowed, so `thinkpad-x1` and `pavilion` can both get it.\n- **Registration:** user scope, so it covers every repo. The `update-config` skill handles that edit.\n- **Tests:** cases for each spelling above, plus commands that must still pass.\n- **Landing:** through a PR that cites the pages above.\n\n**Limits of \"no exceptions\"**\n- A hook reading command text can't see a delete inside a script or `python -c`, and `find ~ -delete` isn't `rm` at all.\n- A hook that crashes with any exit code other than 2 lets the command run, so the script should turn its own errors into a block.\n- If you need a guarantee about the files themselves, add [sandboxing](https://code.claude.com/docs/en/sandboxing), which limits writes at the OS level, and turn off its unsandboxed fallback. That affects much more than `rm`, so I'd treat it as a separate decision. Backups are what cover everything else.\n\n**One thing to settle before building:** does \"on a home folder\" mean the home directory itself (`~`, `~/*`), or anything under it? I'd block the first. The second would also stop routine cleanup such as removing `node_modules` in `~/Projects`.\n\n**Not checked:** I was refused read access to `~/.claude/settings.json` and `~/.claude/hooks`, so I don't know whether a hook or deny rule already covers this.",
+  "costUsd": 0.10363830000000002
+}

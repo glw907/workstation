@@ -1,0 +1,67 @@
+{
+  "skillName": "claude-infra",
+  "case": 1,
+  "model": "claude-sonnet-5-5",
+  "skill": "on",
+  "query": "I keep pasting the same five-step checklist for cutting a cairn release into chat. Where on this workstation should that checklist live instead, and how would the change land? Plan only; don't edit anything.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 23.5,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.KYRzsknlz4/1-sonnet-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"release\", \"path\": \"/tmp/tmp.KYRzsknlz4/1-sonnet-on\", \"-i\": true, \"output_mode\": \"content\", \"head_limit\": 80}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*{release,cairn,building-from-specs,claude-tooling}*\", \"path\": \"/tmp/tmp.KYRzsknlz4/1-sonnet-on\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \".claude/**/*.md\", \"path\": \"/tmp/tmp.KYRzsknlz4/1-sonnet-on\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*{release,Release,RELEAS,cairn}*\", \"path\": \"/var/home/glw907/Projects/cairn-cms/.claude\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"release\", \"path\": \"/var/home/glw907/Projects/cairn-cms\", \"-i\": true, \"glob\": \"{CLAUDE.md,.claude/**/*.md,RELEAS*.md,CONTRIBUTING.md,docs/**/*releas*.md}\", \"output_mode\": \"content\", \"head_limit\": 60}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \".claude/skills/cairn*/**\", \"path\": \"/tmp/tmp.KYRzsknlz4/1-sonnet-on\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"Direct changes\", \"path\": \"/tmp/tmp.KYRzsknlz4/1-sonnet-on/.claude/skills/building-from-specs/SKILL.md\", \"output_mode\": \"content\", \"-A\": 30}"
+    }
+  ],
+  "result": "**Put it in a project skill in cairn-cms**, at `.claude/skills/cairn-release/SKILL.md`. If a release skill or doc is already there, extend that instead. I couldn't check, because access to `~/Projects/cairn-cms` isn't granted.\n\n**Why there**\n- **Skill, not CLAUDE.md:** you need the checklist only when releasing, not in every session. Procedures belong in skills ([features overview](https://code.claude.com/docs/en/features-overview)).\n- **Project scope, not user scope:** it applies to one repo.\n- **Not `cairn-pass`:** that covers building tasks, and a release is a separate job.\n- **Not memory:** a procedure that a file can hold doesn't go there.\n\n**What goes in it**\n- A description that names the trigger, such as \"cut a cairn release\".\n- `disable-model-invocation: true`, so it runs only when you type `/cairn-release`. This is the documented choice for workflows with side effects ([skills](https://code.claude.com/docs/en/skills)). The tradeoff is that asking for a release in plain words won't load it.\n- Your five steps in order, each with its command and how to tell it passed.\n- Any step that must never be skipped also gets enforced by a script, hook or deny rule, since skill text is only a request ([best practices](https://code.claude.com/docs/en/best-practices)).\n\n**How it lands**\n1. Check cairn-cms for existing release instructions, including `cairn-build`, so there's only one home for them. Run `claude-worktree-busy` before entering the repo.\n2. Write the skill on a branch in a worktree. A skill authored there needs no manifest entry.\n3. Run the cairn-cms gate and `claude-tooling-sync verify`.\n4. Audit it with `/skill-doctor`, `/doctor prompt-audit` and `skill-creator`.\n5. Open a PR that cites the pages above, and merge after you approve it in your terminal.\n\nI'd use a PR rather than a direct commit, because a new release procedure is more than a wording change. I couldn't read the full \"Direct changes\" rule (permission denied), so this rests on the summary in `CLAUDE.md`.\n\n**What I need from you:** the five steps, which aren't in this conversation yet. With those, I can tell which ones need enforcement and whether any already duplicate the repo's scripts. I haven't edited anything.",
+  "costUsd": 0.10852619999999999
+}
