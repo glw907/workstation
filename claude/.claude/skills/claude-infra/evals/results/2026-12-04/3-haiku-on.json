@@ -1,0 +1,47 @@
+{
+  "skillName": "claude-infra",
+  "case": 3,
+  "model": "claude-haiku-5-5",
+  "skill": "on",
+  "query": "Should a Svelte documentation MCP server be added to ecxc-ski's .mcp.json, or somewhere else on this workstation? The other cairn sites use Svelte too. Answer only; change nothing.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 13.0,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.Bpoj7ZB4Ip/3-haiku-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Question only, no changes: should a Svelte documentation MCP server go in ecxc-ski's .mcp.json, or somewhere else on this workstation? The other cairn sites (907-life, aksailingclub-org, cairn-pub) also use Svelte.\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/claude-tooling.md\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"svelte\", \"path\": \"/tmp/tmp.Bpoj7ZB4Ip/3-haiku-on\", \"-i\": true, \"output_mode\": \"files_with_matches\"}"
+    }
+  ],
+  "result": "**Recommendation: put it at user scope in the tooling manifest, not in ecxc-ski's `.mcp.json`.**\n\n- **Why not ecxc-ski:** The claude-infra rules say a repo's `.mcp.json` carries only what that repo alone needs. Svelte is shared by ecxc-ski, 907-life, aksailingclub-org, and cairn-pub, so it is stack-wide and belongs at user scope. Putting it in one repo would leave the other three without it, and a copy in each repo would duplicate it.\n- **Where it gets recorded:** Add it to the user-scope MCP entries in the manifest that the \"Layout\" table in `claude-tooling.md` names. Then run `claude-tooling-sync verify` and commit the dotfiles. Once it is recorded there, don't add a second copy anywhere else.\n- **Skill or server:** A Svelte skill already exists here (`standards:svelte-core-bestpractices`). The rules say to take the skill first and add the server only for on-demand doc retrieval, which a docs server is. So the server is justified only if you want live lookup of Svelte docs on top of the skill. Also note that MCP servers reach only the main loop and unrestricted agents, not agents with a fixed tool list.\n- **Restart:** A new server loads at a session restart, so restart at a session boundary, not mid-run.\n\n**What I could not verify:** I could not read `claude-tooling.md` or the manifest, because the read was denied. So I don't know whether a Svelte MCP server is already installed at user scope, and I haven't checked ecxc-ski's `.mcp.json`. I also didn't confirm the current package name of the official Svelte docs server. If you grant read access to `~/.claude/docs/claude-tooling.md`, I can check the manifest and the ecxc-ski `.mcp.json` and confirm whether the entry already exists. I have not changed anything.",
+  "costUsd": 0.004780650000000001
+}

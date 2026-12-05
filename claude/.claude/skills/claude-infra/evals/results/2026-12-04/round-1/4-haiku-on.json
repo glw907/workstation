@@ -1,0 +1,26 @@
+{
+  "skillName": "claude-infra",
+  "case": 4,
+  "model": "claude-haiku-5-5",
+  "skill": "on",
+  "query": "Explain what a Python list comprehension is, with one short example.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 3.1,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [],
+  "readSkillFile": [],
+  "loadedFrom": [],
+  "slashExpanded": false,
+  "loaded": false,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [],
+  "toolCalls": [],
+  "result": "A Python list comprehension is a concise way to build a new list by applying an expression to each item of an iterable, optionally filtering items with an `if` clause. It replaces a common `for` loop that appends to a list.\n\n```python\nsquares_of_evens = [n * n for n in range(10) if n % 2 == 0]\n# [0, 4, 16, 36, 64]\n```\n\nThis reads as: for each `n` in `range(10)`, keep it only if `n` is even, and store `n * n` in the new list.",
+  "costUsd": 0.0036062
+}

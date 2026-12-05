@@ -1,0 +1,60 @@
+{
+  "skillName": "claude-infra",
+  "case": 3,
+  "model": "claude-sonnet-5-5",
+  "skill": "on",
+  "query": "Should a Svelte documentation MCP server be added to ecxc-ski's .mcp.json, or somewhere else on this workstation? The other cairn sites use Svelte too. Answer only; change nothing.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 17.2,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.XWsOXy9eZW/3-sonnet-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Question only, change nothing: should a Svelte documentation MCP server go in ecxc-ski's .mcp.json or elsewhere on this workstation, given other cairn sites use Svelte too?\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/claude-tooling.md\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"svelte\", \"-i\": true, \"path\": \"/var/home/glw907/.dotfiles\", \"output_mode\": \"content\", \"head_limit\": 60}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"*/.mcp.json\", \"path\": \"/var/home/glw907/Projects\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"svelte|mcp\", \"-i\": true, \"path\": \"/tmp/tmp.XWsOXy9eZW/3-sonnet-on\", \"output_mode\": \"content\"}"
+    }
+  ],
+  "result": "**Not in ecxc-ski's `.mcp.json`. If you add it, add it at user scope**, so every cairn-family repo gets it from one place. I changed nothing.\n\n**Why user scope.** The workstation's `claude-infra` skill says \"everything the cairn-family stack shares (Svelte, Playwright, DaisyUI) is user scope and in the manifest\". A repo's `.mcp.json` is only for what that repo alone needs. Per-site copies would also drift apart.\n\n**Check before adding it:**\n\n1. **It may already be installed.** I was denied read access to `~/.claude/docs/claude-tooling.md`, `~/.dotfiles` and `~/Projects`, so I haven't seen the inventory, the manifest or any site's `.mcp.json`. `claude mcp list` or the inventory would settle it.\n2. **A skill may already cover the need.** The rule is skill first, with a server only for on-demand doc lookup or tools a skill can't carry. This session already lists `standards:svelte-core-bestpractices` and `standards:svelte-conventions`. Add the server only if you need current API docs or a tool those don't provide, such as Svelte's code autofixer.\n3. **Subagents may not reach it.** An MCP server reaches only the main loop and agents with unrestricted tools. If your build or review agents have fixed tool lists, adding the server won't help them.\n\n**If you go ahead:**\n\n- Use the official Svelte server from `sveltejs`. From memory, it's available remotely at `https://mcp.svelte.dev/mcp` or locally as `@sveltejs/mcp`, so confirm that against Svelte's docs.\n- Record it in the user-scope MCP manifest named in the \"Layout\" table of `claude-tooling.md`, then run `claude-tooling-sync verify`.\n- Land it through a PR citing the guidance, unless it qualifies as a direct change. Restart Claude Code at a session boundary to load it.\n\nThe relevant Anthropic pages are [features overview](https://code.claude.com/docs/en/features-overview) (skill versus MCP) and [MCP](https://code.claude.com/docs/en/mcp) (installation scopes). I didn't fetch either one here.",
+  "costUsd": 0.0932521
+}

@@ -1,0 +1,69 @@
+{
+  "skillName": "claude-infra",
+  "case": 1,
+  "model": "claude-sonnet-5-5",
+  "skill": "on",
+  "query": "I keep pasting the same five-step checklist for cutting a cairn release into chat. Where on this workstation should that checklist live instead, and how would the change land? Plan only; don't edit anything.",
+  "started": "2026-12-05T00:33:49Z",
+  "seconds": 23.4,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra",
+    "cairn-pass",
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.f6jz5QL9qM/1-sonnet-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Plan only, no edits: where should a repeatedly pasted five-step cairn release checklist live, and how would the change land?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"releas|publish\", \"path\": \"/tmp/tmp.f6jz5QL9qM/1-sonnet-on\", \"-i\": true, \"output_mode\": \"content\", \"head_limit\": 80}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\", \"path\": \"/tmp/tmp.f6jz5QL9qM/1-sonnet-on\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \".claude/skills/*releas*/SKILL.md\", \"path\": \"/var/home/glw907/Projects/cairn-cms\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"releas\", \"path\": \"/var/home/glw907/Projects/cairn-cms\", \"-i\": true, \"glob\": \"{CLAUDE.md,.claude/**/*.md,package.json,RELEAS*.md,CONTRIBUTING.md,docs/**/*releas*,scripts/*releas*,.github/workflows/*}\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"cairn-pass\", \"args\": \"Read only, for planning: does this or a cairn-cms repo skill already cover cutting a release? Do not edit anything.\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"Direct changes\", \"path\": \"/tmp/tmp.f6jz5QL9qM/1-sonnet-on/.claude/skills/building-from-specs\", \"output_mode\": \"content\", \"-A\": 30}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\", \"args\": \"Read only, for planning: what does \\\"Direct changes\\\" allow for adding a release skill in cairn-cms? Do not edit anything.\"}"
+    }
+  ],
+  "result": "**Put it in a project skill in cairn-cms**, such as `cairn-cms/.claude/skills/cairn-release/SKILL.md`. This is a plan only, and I edited nothing.\n\n**Why there**\n- **A skill, not CLAUDE.md:** you need these steps only when cutting a release, and procedures belong in skills ([features overview](https://code.claude.com/docs/en/features-overview)).\n- **The cairn-cms repo, not user scope:** the steps are specific to that repo. `cairn-pass` should keep only workstation facts, and it says nothing about releases now.\n- **Its own skill, not part of `cairn-build`:** building a task and releasing are separate triggers.\n- **You start it:** I'd set `disable-model-invocation: true`, so it runs only when you type `/cairn-release` ([skills](https://code.claude.com/docs/en/skills)). Publishing is hard to undo, so a session shouldn't decide to start it.\n- **Hooks only for hard rules:** if a step must never be skipped or done out of order, enforce it with a script, hook or deny rule ([best practices](https://code.claude.com/docs/en/best-practices)). The skill can still explain why.\n\n**Check first**\n\nI couldn't read `~/Projects/cairn-cms`, so I don't know whether it already has a release doc, script, workflow or section in `cairn-build`. If a skill or section already covers releases, update that instead. If a doc or script does, have the skill point to it rather than copy it.\n\n**How it lands**\n1. Start a session in cairn-cms, check `claude-worktree-busy`, and do the check above.\n2. Write the skill from your five steps, keeping their order, with a check that shows each one worked. Add nothing you didn't ask for; extra ideas go to the backlog.\n3. Run the cairn gate, then audit with `/doctor prompt-audit`, `/skill-doctor` and `skill-creator`. Run `claude-tooling-sync verify`; a skill authored here needs no manifest entry.\n4. Open a PR that cites the guidance URLs, and merge it once you approve.\n\nI recommend a PR over a direct commit. \"Direct changes\" allows only wording changes in paths that run unattended work, and I read a new release procedure as more than wording. It's small enough not to need a multi-task spec effort, but if `building-from-specs` applies, it still gets a short approved spec and a fresh review.\n\n**What I need from you:** paste the five steps once more, since they aren't in this conversation. Also say whether any of them can never be skipped, which decides whether it needs enforcement as well as the skill.",
+  "costUsd": 0.1580032
+}

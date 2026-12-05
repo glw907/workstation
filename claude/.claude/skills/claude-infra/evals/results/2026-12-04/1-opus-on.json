@@ -1,0 +1,59 @@
+{
+  "skillName": "claude-infra",
+  "case": 1,
+  "model": "claude-opus-5-5",
+  "skill": "on",
+  "query": "I keep pasting the same five-step checklist for cutting a cairn release into chat. Where on this workstation should that checklist live instead, and how would the change land? Plan only; don't edit anything.",
+  "started": "2026-12-05T00:34:57Z",
+  "seconds": 26.9,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.oxLNHlQCyC/1-opus-on/.claude/skills/claude-infra"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\", \"args\": \"Where should a five-step checklist for cutting a cairn-cms release live (Geoff keeps pasting it into chat), and how would the change land? Plan only, no edits.\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/.claude/skills/*/SKILL.md\", \"path\": \"/var/home/glw907/Projects/cairn-cms\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"(?i)release\", \"path\": \"/var/home/glw907/.claude/skills/cairn-pass\", \"output_mode\": \"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"(?i)direct changes\", \"path\": \"/var/home/glw907/.claude/skills/building-from-specs\", \"output_mode\": \"content\", \"-A\": 12}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"(?i)direct change|release|cairn-build\", \"path\": \"/tmp/tmp.oxLNHlQCyC/1-opus-on/.claude/skills\", \"output_mode\": \"content\", \"-C\": 2}"
+    }
+  ],
+  "result": "**Recommendation:** make it a repo skill in cairn-cms, at `.claude/skills/cairn-release/SKILL.md`, with `disable-model-invocation: true` in its frontmatter. Then you type `/cairn-release` instead of pasting the checklist. Claude won't start a release on its own.\n\n**Why a skill**\n- The checklist is a procedure Claude needs only sometimes, not something every session needs. So it doesn't belong in CLAUDE.md. The `claude-infra` rule, citing <https://code.claude.com/docs/en/features-overview>, is: \"Put it in CLAUDE.md if Claude should always know it.\"\n- The `disable-model-invocation` setting is the built-in way to make a skill that only you can start, for steps with side effects like a release (<https://code.claude.com/docs/en/skills>).\n- The workstation already does this for Survey: `.claude/skills/survey/releasing.md` holds its release steps and says a release \"starts only when Geoff asks for one.\"\n\n**Why the cairn-cms repo**\n- Release steps only matter in that one repo, so they go at project scope, not user scope.\n- They also shouldn't go in `cairn-pass`. That skill holds the workstation's facts for building cairn work (gate, fast lane, CI watch), not repo procedures.\n- One caveat: I wasn't allowed to read `~/Projects/cairn-cms` or `~/.claude/skills/cairn-pass`. If `cairn-build` already has a release section, the checklist should replace that section, so each rule has one home. In that case it would be a `references/releasing.md` inside `cairn-build`, like Survey's.\n\n**Firm rules become checks.** If any of the five steps can have no exception (for example, \"release only from a clean `main` at `origin/main`\"), the release script should enforce it. Survey's `scripts/release` does this. The skill then explains the reason.\n\n**How it lands**\n1. **I need the checklist itself.** I don't have its text, so paste it once or tell me where it lives.\n2. **A pull request in cairn-cms.** It adds the skill and nothing else. Anything else I notice goes to the backlog through `standards:log-issue`. The commit message and PR body cite the skills and features-overview pages. My reading is that this isn't a \"Direct change\": it adds new instructions for a session that cuts a release, not just new wording. I couldn't read that section of `building-from-specs`, so the build session should check it.\n3. **No manifest entry.** A skill written here counts as its own record. I'd still run `claude-tooling-sync verify`, and the cairn-cms gate through `cairn-pass`'s wrapper.\n4. **Audit.** Run `/skill-doctor`, `/doctor prompt-audit`, and Anthropic's `skill-creator` on the new skill.\n5. **Merge after you approve the PR in your terminal.** Skills load live, so `/cairn-release` works in the next session without a restart.\n\nShould I go ahead once you send the checklist?",
+  "costUsd": 0.2153264
+}
