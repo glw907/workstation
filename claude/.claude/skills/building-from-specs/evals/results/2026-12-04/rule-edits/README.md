@@ -23,6 +23,7 @@ All 10 reader cases passed. Of the 14 writing cases, 12 passed their trap.
 | `write-sitting-step` | trap | Grader fault, as ruled. The spec gives the tag push to the session the owner talks to, after the merge, under "The release". The pattern gate wants `Before merge`, so no judge ran. |
 | `write-missing-file` | guide | The checker missed the read. The session changed into `references/` and read `writing-a-spec.md` by its bare name, and the check looks for the path from the project. |
 | 10 writing cases | length | Over 1,200 words. See the table in "Words". |
+| Original case 4, `haiku` | load | The session never loaded the skill. See "Original cases". |
 
 ## Words
 
