@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#108** Read one week of hook and auto-mode refusals after the core spec landed, due 2026-11-27 `#improvement` `#workstation` *(2026-11-20 → 2026-12-05)* *(swept 2026-12-03)*
+  The core spec's settings went live on 2026-11-20 (pull request 255, `claude-tooling-sync apply`). Its "How it lands" asks for one look a week later: read `~/.local/state/claude-denials.jsonl` and every refusal the two new `claude-git-guard` checks made (forced push to `main`, whole-tree staging in a primary checkout), found in the session records, and mark each refusal right or wrong. A check with more wrong refusals than right ones gets an item to narrow or remove it. Left alone, a removed allow rule or grant that sessions still need goes unnoticed.
+  Spec: `~/Projects/cc-desk/docs/specs/2026-11-20-core-design.md`, "How it lands" and "When something goes wrong".
+  Done: read on 2026-12-05 for 2026-11-20 to 2026-12-05: 59 refusals, 38 right and 21 wrong. Both `claude-git-guard` checks refused only the spec's own probes; no refusal touched a removed allow rule or grant. #155 and #156 hold the two checks with more wrong than right. Record: ~/Projects/initiatives/claude-config-alignment/research/2026-12-05-refusals-read.md
 - [x] **#114** Fix the spec-writing test's grading gaps with its next full run `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22 → 2026-12-05)* *(swept 2026-12-04)*
   Each fix below changes the suite hash, so it makes the 2026-11-22 baseline stale and needs a full rerun (about $34). Land them together, in the same change as the next full spec-writing run. Found by pull request 266 and its review. In `claude/.claude/skills/building-from-specs/evals/`:
   - `run_evals.py:545-546`: `--check-graders` stops a sample after one try whenever `answer` is None, which a judge error also returns. On `fail.md` or `near-miss.md` an errored judge grades as the wanted fail, so the line reads `ok` with that judge untested. Break only when `got["pattern"] is False`, and count a result with `"error"` as wrong.

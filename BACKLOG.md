@@ -12,10 +12,6 @@
 
 Live defects, worked before the next milestone.
 
-- [ ] **#108** Read one week of hook and auto-mode refusals after the core spec landed, due 2026-11-27 `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-12-03)*
-  The core spec's settings went live on 2026-11-20 (pull request 255, `claude-tooling-sync apply`). Its "How it lands" asks for one look a week later: read `~/.local/state/claude-denials.jsonl` and every refusal the two new `claude-git-guard` checks made (forced push to `main`, whole-tree staging in a primary checkout), found in the session records, and mark each refusal right or wrong. A check with more wrong refusals than right ones gets an item to narrow or remove it. Left alone, a removed allow rule or grant that sessions still need goes unnoticed.
-  Spec: `~/Projects/cc-desk/docs/specs/2026-11-20-core-design.md`, "How it lands" and "When something goes wrong".
-  Placement: now.
 - [ ] **#33** Keep the workstation secrets out of apps a Claude session launches `#bug` `#security` `#initiative:self-hosting` *(2026-10-24)* *(swept 2026-12-03)*
   On thinkpad-x1 the running Hylki Flatpak carried every `~/.local/secrets` value in its environment, along with `CLAUDE_CODE_SESSION_ID=82707928-…`, so a Claude session launched it and it inherited that session's exported secrets. Any process listing shows them: a `pgrep -af claude` on 2026-10-24 matched Hylki's web process and printed them all into a session transcript. A GUI app started from a session should get a clean environment (`env -i` with the display variables, or `systemd-run --user`/`gio launch`), and Hylki should be restarted from the desktop. Source: servers session of 2026-10-24.
   `bash/.bashrc` changed on 2026-11-21 without this item firing, so it moves to Now.
@@ -198,6 +194,14 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#154** The spec-writing runner's guide check misses a read made from inside `references/` `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-05)*
   In the spec-writing round's final run (workstation pull request 316), `write-missing-file` read the guide by its bare name from inside `references/`, and `run_evals.py` marked its guide check `FAIL`. The check is recorded only, so no verdict moved, but a reader of the results sees a false miss. Match the read by its resolved path, and add a test. Found by that task.
   Placement: on touch `claude/.claude/skills/building-from-specs/evals/run_evals.py`.
+- [ ] **#155** Mark a classifier outage apart from a refusal in `claude-denied-log` `#improvement` `#workstation` *(2026-12-05)*
+  The #108 read found 6 of the 57 auto-mode rows since 2026-11-20 read "Classifier unavailable", each on a read or a check that was retried, yet a count of `~/.local/state/claude-denials.jsonl` reads them as wrong refusals. Have `bin/.local/bin/claude-denied-log` write `"outage": true` when the reason is a classifier outage, and leave those rows out of a refusal count. Claude Code keeps failing closed.
+  Record: ~/Projects/initiatives/claude-config-alignment/research/2026-12-05-refusals-read.md
+  Placement: on touch `bin/.local/bin/claude-denied-log`.
+- [ ] **#156** Clear a scratchpad probe's `claude --bg` launch for the auto-mode classifier `#improvement` `#workstation` *(2026-12-05)*
+  On 2026-11-23 the classifier refused a Haiku probe launched with `claude --bg` in a throwaway scratchpad clone as "Unsanctioned Communication", that category's only refusal since 2026-11-20 (the #108 read). If it recurs, add an `autoMode.allow` entry in `claude/.claude/settings.json` for a `claude --bg` probe under the scratchpad or `$CLAUDE_JOB_DIR`; if it hasn't recurred by the next refusal read, drop this item.
+  Record: ~/Projects/initiatives/claude-config-alignment/research/2026-12-05-refusals-read.md
+  Placement: trigger the next classifier refusal of a scratchpad probe launch.
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
