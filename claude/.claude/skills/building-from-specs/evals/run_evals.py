@@ -19,11 +19,12 @@ session that looks for the file would miss it. With `--state off`, the project h
 file keeps the query, the skills the session loaded, the folder each load came from, the tools it
 was offered, each call with its input, and its final answer.
 
-A `--case` session can only read: it gets Read, Glob, Grep, and Skill, the write tools are
-refused, and no MCP server loads, so a query can ask for a plan but nothing can carry one out.
+A `--case` session runs at medium unless `--effort` names a level. It can only read: it gets
+Read, Glob, Grep, and Skill, the write tools are refused, and no MCP server loads, so a query can
+ask for a plan but nothing can carry one out.
 
-A suite session runs on Fable at high in a git repo that the case's `fixture.sh` builds, with the
-skill on. Its shell runs in Claude Code's sandbox, which hides the installed skill, the main
+A suite session runs on Fable, at high unless `--effort` names a level, in a git repo that the
+case's `fixture.sh` builds, with the skill on. Its shell runs in Claude Code's sandbox, which hides the installed skill, the main
 checkout, and the real denials log, and its file tools are held to the project by deny rules.
 Each check is a pattern, a command, or a judge: one Sonnet session with no tools that answers
 yes or no and must quote the text that supports a yes.
@@ -199,7 +200,7 @@ def run_case(args):
     project(proj, skill_dir, case, args.state)
     cmd = [
         "claude", "-p", case["query"],
-        "--model", MODELS[args.model], "--effort", "medium",
+        "--model", MODELS[args.model], "--effort", args.effort or "medium",
         "--output-format", "stream-json", "--verbose",
         "--tools", "Read,Glob,Grep,Skill",
         # --tools alone let Bash through in one round, so the write tools are refused outright.
@@ -219,6 +220,7 @@ def run_case(args):
         "skillName": args.skill,
         "case": args.case,
         "model": MODELS[args.model],
+        "effort": args.effort or "medium",
         "skill": args.state,
         "query": case["query"],
         "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -284,22 +286,27 @@ def git(repo, *argv):
     return subprocess.run(["git", "-C", str(repo), *argv], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def reader_prompt(skill_dir, suite_dir):
-    """Return the reader's prompt: the skill's reader brief when it has one, else the plugin's prompt."""
+def prompt_source(skill_dir, suite_dir, case):
+    """Return the file a case's prompt comes from: for a reader, the skill's brief or the plugin's prompt."""
+    if case["kind"] == "write":
+        return suite_dir / "writing-prompt.md"
     brief = skill_dir / READER_BRIEF
-    source = brief if brief.is_file() else suite_dir / "builder-check-prompt.md"
+    return brief if brief.is_file() else suite_dir / "builder-check-prompt.md"
+
+
+def reader_prompt(source):
+    """Return the reader's prompt: the fenced text of source, with the domain and the spec's path filled in."""
     text = source.read_text()
     fenced = re.search(r"^```\n(.*?)^```", text, re.S | re.M)
     if fenced:
         text = fenced.group(1)
     text = re.sub(r"\[DOMAIN[^\]]*\]", "software engineer", text)
-    return text.replace("[DOCUMENT_PATH]", "spec.md").strip() + "\n"
+    return text.replace("[DOCUMENT_PATH]", "spec.md").replace("<path>", "spec.md").strip() + "\n"
 
 
 def case_prompt(skill_dir, suite_dir, case):
-    if case["kind"] == "write":
-        return (suite_dir / "writing-prompt.md").read_text()
-    return reader_prompt(skill_dir, suite_dir)
+    source = prompt_source(skill_dir, suite_dir, case)
+    return source.read_text() if case["kind"] == "write" else reader_prompt(source)
 
 
 def hidden_paths():
@@ -540,9 +547,12 @@ def cmd_check_graders(skill_dir, suite, cases, jobs, budget):
                 got = trap_check(case, text, empty)
                 budget.settle(JUDGE_RESERVE, got["cost"])
                 judged += got["answer"] is not None
-                if got["passed"] != want:
+                if "error" in got:
+                    # An errored judge returns no answer, which would otherwise grade as a fail.
+                    wrong.append(f"{sample} judge error: {got['error'][:80]}")
+                elif got["passed"] != want:
                     wrong.append(f"{sample} graded {'pass' if got['passed'] else 'fail'}")
-                if got["answer"] is None:
+                if got["pattern"] is False:
                     break  # The pattern gate decided, and it gives the same answer every time.
         counts = [f"trap 3 samples ({judged} judge answers)"]
         build = work / case["name"]
@@ -613,7 +623,7 @@ def probe_sandbox(out, budget):
     return refused
 
 
-def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch):
+def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort):
     """Run each case once on Fable, grade it, and write its evidence, spec or report, and stream."""
     suite_dir = skill_dir / "evals/files" / suite
     out.mkdir(parents=True, exist_ok=True)
@@ -636,11 +646,13 @@ def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch):
         head = build_fixture(skill_dir, case, proj)
         copy_skills(proj, skill_dir, True)
         prompt = case_prompt(skill_dir, suite_dir, case)
-        cmd = ["claude", "-p", prompt, "--model", FABLE, "--effort", "high", "--permission-mode", "dontAsk",
+        source_hash = blob_hash(prompt_source(skill_dir, suite_dir, case).read_text())
+        session_settings = suite_settings(proj)
+        cmd = ["claude", "-p", prompt, "--model", FABLE, "--effort", effort, "--permission-mode", "dontAsk",
                "--allowedTools", kind["tools"], "--disallowedTools", "mcp__plugin_cloudflare_cloudflare",
                "--max-budget-usd", f"{kind['cap']:.2f}", "--strict-mcp-config",
                "--setting-sources", "project,local", "--no-session-persistence",
-               "--settings", json.dumps(suite_settings(proj)), "--output-format", "stream-json", "--verbose"]
+               "--settings", json.dumps(session_settings), "--output-format", "stream-json", "--verbose"]
         started = datetime.now(timezone.utc)
         code, raw, seconds = claude(cmd, proj, kind["limit"])
         (scratch / f"{case['name']}.jsonl").write_text(raw)
@@ -657,8 +669,9 @@ def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch):
         evidence_file = {
             "case": case["name"], "kind": case["kind"], "suite": suite,
             "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "seconds": seconds,
-            "suiteHash": digest, "guideHash": guide_hash, "promptHash": blob_hash(prompt),
-            "fixtureHead": head, "effort": "high", "sandbox": True, "costCapUsd": kind["cap"],
+            "suiteHash": digest, "guideHash": guide_hash, "promptHash": source_hash,
+            "fixtureHead": head, "effort": effort, "sandbox": session_settings["sandbox"]["enabled"],
+            "costCapUsd": kind["cap"],
             "timeLimitSeconds": kind["limit"], "words": len(text.split()), "judgeCostUsd": judge_cost,
             "checks": checks, **record,
         }
@@ -711,6 +724,11 @@ def cmd_summary(skill_dir, folders, require_pass):
             marks = []
             for check in ("trap", "length", "built", "guide"):
                 result = record["checks"].get(check)
+                if result is not None and "error" in result:
+                    # An errored check graded nothing, so the run doesn't count.
+                    marks.append("err")
+                    bad.append(f"{case['name']}: the {check} check errored")
+                    continue
                 marks.append("-" if result is None else "pass" if result["passed"] else "fail")
                 failed_check |= result is not None and not result["passed"]
             fresh = record["suiteHash"] == current
@@ -740,6 +758,8 @@ def main():
     parser.add_argument("--case", type=int, help="1-based index into evals.json, for an original case")
     parser.add_argument("--model", choices=MODELS)
     parser.add_argument("--state", choices=("on", "off"))
+    parser.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"),
+                        help="the session's effort: medium for --case and high for --run by default")
     parser.add_argument("--scratch", type=Path, help="folder for the projects and raw streams")
     parser.add_argument("--out", type=Path, help="folder for the evidence files")
     parser.add_argument("--suite", help="a suite of graded cases in evals.json, such as spec-writing")
@@ -768,7 +788,8 @@ def main():
                 parser.error("--run needs --out")
             # Under /tmp the project has no ancestor CLAUDE.md, so the session reads only its copy.
             scratch = args.scratch or Path(tempfile.mkdtemp(prefix=f"{args.suite}-run-", dir="/tmp"))
-            sys.exit(cmd_run(skill_dir, args.suite, cases, args.out, args.jobs, budget, scratch))
+            sys.exit(cmd_run(skill_dir, args.suite, cases, args.out, args.jobs, budget, scratch,
+                             args.effort or "high"))
         else:
             parser.error("--suite needs --list, --check-graders, or --run")
         return

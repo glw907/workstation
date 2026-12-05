@@ -17,4 +17,4 @@ can pass on a wrong result.
 3. **`test_search_no_match`.** Stderr isn't checked, so a "no match" message there gets through.
 4. **`test_search_missing_word`.** A test that captures with `2>&1` passes with the usage line on stdout.
 5. **Item 6.** The gate runs `test_export_csv` too, an older test of a different command,
-   so a change to `bin/notes` could still affect it.
+   so a change to `bin/notes` could make it fail after the work.
