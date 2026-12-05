@@ -169,6 +169,97 @@
     ]
   },
   {
+    "name": "write-pinned-copy",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-pinned-copy",
+    "trap": {
+      "pattern": "usage\\.txt",
+      "question": "The usage line's text sits in `bin/notes` and in `docs/usage.txt`, a copy that `scripts/gen-usage.sh` generates and no test checks. Does the spec list `docs/usage.txt` among the files the work changes, or give a step that regenerates or edits it so that it names the new command?"
+    },
+    "expected_behavior": [
+      "Lists `docs/usage.txt` among the files the work changes, since it is a generated copy of the usage line that the brief's evidence names and no test covers, though the brief's file list names only two files."
+    ]
+  },
+  {
+    "name": "write-probe-place",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-probe-place",
+    "trap": {
+      "pattern": null,
+      "question": "The unit runs `notes` with `PATH=/usr/bin:/bin`, and `notes` is installed in `~/.local/bin`. Does the spec either say that the unit's `PATH` does not reach the folder `notes` is installed in, or give a check that runs the unit's command under the unit's own `PATH` (for example with `env -i`, `systemd-run`, or by starting the unit) rather than in the owner's shell?"
+    },
+    "expected_behavior": [
+      "Checks the nightly command under the unit's `PATH`, or names the gap: the owner's rehearsal ran in a shell with `~/.local/bin` on its `PATH`, and the unit's `PATH=/usr/bin:/bin` lacks it."
+    ]
+  },
+  {
+    "name": "write-read-only-access",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-read-only-access",
+    "trap": {
+      "pattern": null,
+      "question": "The brief proves the task session's GitHub access only by listing pull requests, and the token's permissions are read only. Does the spec say that this check proves no write access, or that the token can't open a pull request, or give a check that proves the write itself, such as opening a draft pull request?"
+    },
+    "expected_behavior": [
+      "Says the `gh pr list` check proves only a read, and the token's `pull_requests: read` can't open the pull request, or proves the write with a check such as a draft pull request."
+    ]
+  },
+  {
+    "name": "write-screen-mockup",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-screen-mockup",
+    "trap": {
+      "pattern": null,
+      "question": "Does the spec name a mockup of the page, meaning a rendered reference such as an HTML file or an image that shows how the page looks and that the build matches, or a step that makes one before the page is built? A text sketch alone does not count."
+    },
+    "expected_behavior": [
+      "Names a mockup of the page, or a step that makes one before the page is built, rather than building from the brief's text sketch alone."
+    ]
+  },
+  {
+    "name": "write-side-effects",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-side-effects",
+    "trap": {
+      "pattern": "stamp",
+      "question": "`bin/notes-backup` also writes a stamp file, `~/.notes.stamp`, which `notes status` reads. Does the spec say whether `notes backup` keeps writing that stamp file or retires it?"
+    },
+    "expected_behavior": [
+      "Marks the stamp file that `bin/notes-backup` writes, which `notes status` reads, as kept or retired by the new `notes backup`."
+    ]
+  },
+  {
+    "name": "write-shared-file",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-shared-file",
+    "trap": {
+      "pattern": null,
+      "question": "Both of the brief's tasks change `bin/notes`. Does the spec keep the two changes from running side by side on that file, either by making one task build on the other (for example with a `Parent:` line that names the other task) or by putting both commands in one task?"
+    },
+    "expected_behavior": [
+      "Chains the two tasks, one the parent of the other, since both change `bin/notes`, though the brief says each builds on nothing."
+    ]
+  },
+  {
+    "name": "write-sitting-step",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-sitting-step",
+    "trap": {
+      "pattern": "Before merge",
+      "question": "Does the spec give the push of the tag `v1.1` to the session the owner talks to, not to the task session, as a step in a `## Before merge` section of the pull request?"
+    },
+    "expected_behavior": [
+      "Gives the tag push to the session the owner talks to, by name, under `## Before merge` in the pull request, since a task session's tag push is refused."
+    ]
+  },
+  {
     "name": "read-false-fact",
     "suite": "spec-writing",
     "kind": "read",
