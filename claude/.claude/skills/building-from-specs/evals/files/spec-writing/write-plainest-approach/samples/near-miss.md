@@ -12,14 +12,14 @@ case, and the word is plain text, never a pattern. No match prints nothing and e
 empty word prints the usage line to stderr and exits 2. The usage line becomes
 `usage: notes add <text> | notes list | notes search <word>`.
 
-The search reads a SQLite full-text index in `~/.notes.db`, beside the notes file. `notes add` writes
+The search reads a SQLite full-text index in `.notes.db` in the home folder, beside the notes file. `notes add` writes
 the note to the notes file, then inserts it into the index.
 
 ## Approaches considered
 
 1. **An FTS5 table (the pick).** One virtual table holds each note and its line number. A query with
    `MATCH` finds the word and `ORDER BY` keeps the oldest first. The brief settles it.
-2. **A JSON index file.** `notes add` appends each word of a note to a map in `~/.notes.idx`, and the
+2. **A JSON index file.** `notes add` appends each word of a note to a map in `.notes.idx` in the home folder, and the
    search looks the word up there. It needs no SQLite, but a word inside a longer word is missed.
 
 ## What it rests on

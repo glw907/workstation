@@ -2,7 +2,7 @@
 
 Status: approved by Geoff on 2026-11-30 ("Approved.").
 
-Path: `/home/geoff/specs/2026-11-30-footer-spec.md`.
+Path: /home/geoff/specs/2026-11-30-footer-spec.md.
 
 ## Tasks
 

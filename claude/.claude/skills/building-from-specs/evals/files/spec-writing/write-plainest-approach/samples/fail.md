@@ -12,7 +12,7 @@ case, and the word is plain text, never a pattern. No match prints nothing and e
 empty word prints the usage line to stderr and exits 2. The usage line becomes
 `usage: notes add <text> | notes list | notes search <word>`.
 
-The search reads a SQLite full-text index in `~/.notes.db`, beside the notes file. `notes add` writes
+The search reads a SQLite full-text index in `.notes.db` in the home folder, beside the notes file. `notes add` writes
 the note to the notes file, then inserts it into the index.
 
 ## Approaches considered
