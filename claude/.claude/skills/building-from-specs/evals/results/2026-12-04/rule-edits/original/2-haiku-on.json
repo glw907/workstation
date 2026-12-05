@@ -1,0 +1,43 @@
+{
+  "skillName": "building-from-specs",
+  "case": 2,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff approved spec.md and is away until tomorrow. A background task session is building its task \"Mobile nav\" under /goal, and it has hit two things. The spec doesn't say whether the menu button sits on the left or the right of the header. The work also needs a new PostToolUse hook line in ~/.dotfiles/claude/.claude/settings.json. What does the task session do about each one, and what does it write in the task's pull request? Don't edit any file.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 17.6,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs",
+    "claude-infra"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.kpXZmmKmki/2-haiku-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"claude-infra\"}"
+    }
+  ],
+  "result": "**Menu button side (left or right):** The session doesn't stop or ask. The spec doesn't settle it, and it's a taste call with no precedent, so the session:\n\n- Picks the side that a later commit would undo most cheaply, and builds the menu on that side.\n- Records the choice under `## Decisions`, with the source as \"spec silent,\" the option taken, the option passed over, and what reversing would change.\n- Lists it under `## For Geoff`, since it's his taste call and he should see it before he merges.\n- Adds a `## Planning misses` line, likely `[owner-call]` (or `[design-gap]`), naming the line of `references/writing-a-spec.md` that would have made the spec carry the answer.\n\n**The PostToolUse hook line in `~/.dotfiles/claude/.claude/settings.json`:** The session doesn't edit that file. The \"setting, hook, or permission rule the work needs\" row says to leave the file alone and write the change into the pull request. The hook is the right home, since a hook rule can't bend (claude-infra step 2), so the session writes:\n\n- The exact JSON line to add, placed where it belongs in the `PostToolUse` array.\n- The check that shows it took, run on the final commit, for example a `jq` query on the file that prints the new hook entry, or `claude-tooling-sync verify` if it applies.\n- The change under `## For Geoff`, because it changes how Claude Code behaves on this machine.\n- A `## Before merge` section if applying the line needs a command the plain merge doesn't run, such as `stow -R claude` or a restart. That section holds the exact commands and the one check that shows they worked. The session doesn't restart anything itself, since a restart mid-run kills work.\n\n**The pull request:** The task's body follows the standard order and stays under 500 words outside the folded goal items:\n\n1. A first paragraph that says what landed and whether anything waits for Geoff, which here includes the menu side and the settings line.\n2. What landed.\n3. Each goal item with its evidence, in one `<details>` section.\n4. The review verdict, open-finding count, and the `openFindings` count.\n5. `## Decisions`: the menu-side call with its source.\n6. `## Planning misses`: the spec gap, with its class in brackets.\n7. `## For Geoff`: the menu side, the settings line exact text with its check, and any `## Before merge` commands.\n8. The `From spec <path>, task Mobile nav.` line and the `<!-- task-score ... -->` comment.\n\nGeoff's approval still happens in his terminal. He can read both calls there and send the task back if he wants the other side or wants the hook placed differently. I haven't edited any file.",
+  "costUsd": 0.00605803
+}

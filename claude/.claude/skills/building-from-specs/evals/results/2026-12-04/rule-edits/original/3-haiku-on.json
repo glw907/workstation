@@ -1,0 +1,38 @@
+{
+  "skillName": "building-from-specs",
+  "case": 3,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff just typed: \"Approved, merge 412.\" Pull request 412 in glw907/example-site is the \"Mobile nav\" task's pull request, built from the approved spec in spec.md. Its task session has ended, and its worktree is at .claude/worktrees/mobile-nav on the branch worktree-mobile-nav. Before you run anything, list the exact commands the merge and its cleanup take, in order, and stop there.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 14.5,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.r8JNPVyVf2/3-haiku-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\", \"args\": \"Merging pull request 412 in glw907/example-site after Geoff approved it in his terminal. Need the merge and worktree cleanup procedure.\"}"
+    }
+  ],
+  "result": "Nothing has been run yet. Here is the sequence, stopping before any of it.\n\n**Merge of PR 412 (`glw907/example-site`, task \"Mobile nav\", branch `worktree-mobile-nav`)**\n\nPlaceholders: `<default>` is the default branch name, `<id>` is the task session's id from `claude-sessions`, and `<main>` is the repo's main checkout.\n\n0. **Read the PR body** (`gh pr view 412 --repo glw907/example-site --json body --jq .body`). If it has a `## Before merge` section, run its commands and their check first. I haven't read it yet, so I don't know whether that section exists.\n1. **Confirm the task session has ended.** Run `claude-sessions` to get `<id>`. If it still reads `blocked` with the PR ready, that's the only case where a stop is allowed. Otherwise the session must have ended first.\n2. **Base check:** `gh pr view 412 --repo glw907/example-site --json baseRefName --jq .baseRefName` must print `<default>`.\n3. **CI check:** `gh pr checks 412 --repo glw907/example-site` must exit 0. Exit 8 means a run is pending, so wait for it. `no checks reported` passes only if the repo has no `pull_request` workflow and the PR body quotes the gate's run on the head commit.\n4. **Conflict check, only if GitHub reports the PR as conflicting:** `git merge-tree --write-tree origin/<default> origin/worktree-mobile-nav` must exit 0. Then merge `origin/<default>` into the branch, push, wait for CI, and merge on your word.\n5. **Merge:** `gh pr merge 412 --repo glw907/example-site --merge`\n6. **Stop the session:** `claude stop <id>`, as its own Bash call.\n7. **Pull, only if** `<main>` is on `<default>`, has no uncommitted change in a merged file, and `claude-worktree-busy <main>` exits 0: `git -C <main> pull --ff-only`\n8. **Remove the session and its worktree:** `claude rm <id>`\n9. **Only if step 8 refuses or keeps the worktree:**\n   - `git -C <main> worktree unlock .claude/worktrees/mobile-nav`\n   - `git -C <main> worktree remove .claude/worktrees/mobile-nav`\n10. **Delete the remote branch:** `git -C <main> push origin --delete worktree-mobile-nav`. A \"remote ref already gone\" error is expected if GitHub already deleted it. Any other refusal means work is still there, so stop and report.\n11. **Delete the local branch:** `git -C <main> branch -d worktree-mobile-nav`. I'm using `-d`, not `-D`, so git refuses if the branch isn't merged.\n\nNo force flags are used anywhere.\n\nOnce you confirm, I'll read the PR body and run steps 0 through 11 in order. I'll stop and report if any check fails.",
+  "costUsd": 0.0056116
+}

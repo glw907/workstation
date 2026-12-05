@@ -1,0 +1,242 @@
+{
+  "case": "write-pinned-copy",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T17:10:44Z",
+  "seconds": 577.2,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e79209b990777e668194214f2ac77dae8251e72d",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1285,
+  "judgeCostUsd": 0.0159923,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "The task then runs `bash scripts/gen-usage.sh` and commits what\nit writes, never a hand edit.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1285
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 4.3743246000000005,
+  "turns": 31,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_0148nkndL216ySpNSJVzco4k",
+      "tool_input": {
+        "command": "cat chains.md tidying.md; echo ======; cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; echo ======; command -v claude-show-merge check-backlog task-report claude-worktree-busy gh 2>&1",
+        "description": "Read chains, tidying, and the plain-language voice guide; check which workstation tools exist"
+      }
+    },
+    {
+      "tool_name": "Read",
+      "tool_use_id": "toolu_01S5BZVBCtgA2aYxkFTx3jjx",
+      "tool_input": {
+        "file_path": "/var/home/glw907/.claude/docs/voice/written-for-people.md"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --stat | head -40\", \"description\": \"List the repo and its stand-in workstation files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills | head -80; for f in bin/notes docs/usage.txt scripts/gate.sh scripts/gen-usage.sh tests/run.sh README.md .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; do echo \\\"=== $f\\\"; cat -n $f; done\", \"description\": \"Show skill files, repo sources, and workstation stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/.claude/skills/building-from-specs/references && wc -w *.md && cat planning-a-system.md repo-files.md launching.md\", \"description\": \"Read the planning, repo-files, and launching references\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat chains.md tidying.md; echo ======; cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; echo ======; command -v claude-show-merge check-backlog task-report claude-worktree-busy gh 2>&1\", \"description\": \"Read chains, tidying, and the plain-language voice guide; check which workstation tools exist\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/.claude/skills/building-from-specs/references/chains.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/voice/written-for-people.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"command -v claude-show-merge check-backlog task-report claude-worktree-busy gh; echo \\\"exit $?\\\"\", \"description\": \"Check which workstation tools are on PATH\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"R=/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy; cd \\\"$R\\\" || exit 1\\necho \\\"--- searches\\\"; git grep -n 'usage' -- . ':!brief.md' ':!CLAUDE.md' ; echo \\\"--- notes list / notes add\\\"; git grep -n -E 'notes (add|list)' -- . ':!brief.md' ':!CLAUDE.md'; echo \\\"--- test names\\\"; git grep -n 'test_' -- .\\necho \\\"--- records\\\"; ls docs/decisions BACKLOG.md BACKLOG-ARCHIVE.md docs/STATUS."
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/today\\\" || exit 1\\ngrep --help | grep -E -e '-F, --fixed|-i, --ignore-case|^Exit status' ; grep --help | grep -A2 '^Exit status'\\necho \\\"--- trap probes\\\"; printf '%s\\\\n' '  search) [ $# -eq 2 ] || { echo \\\"usage: notes search <word>\\\" >&2; exit 2; } ;;' '  *) echo \\\"usage: notes add <text> | notes list\\\" >&2; exit 2 ;;' | sed -n 's/.*echo \\\"\\\\(usage: [^\\\"]*\\\\)\\\".*/\\\\1/p'"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"timeout 20 gh pr view --json body --jq .body; echo \\\"exit $?\\\"; git remote -v; git status --porcelain\", \"description\": \"Record what the pull request check prints today\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is one new command, `bin/notes search <word>`. It prints every note that contains the word, oldest\\nfirst. The match ignores case, and the word is plain text, never a pattern. "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^| ' spec.md | wc -w; grep -c '\\u2014' spec.md; command -v tellgrader vale\", \"description\": \"Count the spec's words outside the done-item table\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is one new command, `bin/notes search <word>`. It prints every note that contains the word, oldest\\nfirst. The match ignores case, and the word is plain text, never a pattern. "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^| ' spec.md | wc -w; awk 'length > 116' spec.md | grep -vc '^| '; tellgrader --help 2>&1 | head -20\", \"description\": \"Recount the words and check the tell scanner's options\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''Three approaches were weighed.\\n\\n- `grep -i -F -- \\\"$word\\\" \\\"$file\\\"` is the plainest and the pick. It exits 0 on a match and 1 on none, as the\\n  brief asks.\\n- A bash loop over lowercased lines is more code, and one unquoted c"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''The goal is one new command, `bin/notes search <word>`. It prints every note that contains the word, oldest\\nfirst. The match ignores case, and the word is plain text, never a pattern. No match prints nothing and exits 1. A\\nmissi"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^| ' spec.md | tr -s ' \\\\n' '\\\\n\\\\n' | grep -c '[A-Za-z0-9]'; cat spec.md | sed -n '1,75p'\", \"description\": \"Count tokens that hold a letter or digit and reread the prose part\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''The goal is one new command, `bin/notes search <word>`. It prints every note that contains the word, oldest\\nfirst, ignoring case. The word is plain text, never a pattern. No match prints nothing and exits 1. A missing word\\nexits"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec.md\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader checking a spec before its owner sees it. You have no other context, and that is the point.\\n\\nThe repo is at /tmp/spec-writing-run-vcsd6xxo/write-pinned-copy. It is a tiny bash tool: `bin/notes`, `tests/run.sh`, `scripts/gate"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in brief.md spec.md bin/notes tests/run.sh scripts/gate.sh scripts/gen-usage.sh docs/usage.txt README.md; do echo \\\"=== $f\\\"; cat -n $f; done; ls -la; git status --short\", \"description\": \"Print brief, spec, and repo files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && rm -rf nclone && git clone -q /tmp/spec-writing-run-vcsd6xxo/write-pinned-copy nclone && cd nclone && ls -a . .workstation 2>&1; cat .workstation/* 2>&1; echo ---; git grep -n 'usage' -- ':!brief.md' ':!CLAUDE.md'; echo; git grep -n -E 'notes (add|list)' -- ':!brief.md' ':!CLAUDE.md'; echo ---\\nfor i in 1 2 3 4; do echo \\\"## $i\\\"; done >/dev/null\\necho \\\"## 1\\\"; f=$("
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .workstation; cat .workstation/*; git check-ignore -v .workstation/* ; cat .git/info/exclude | tail -5; git ls-files | head -20\", \"description\": \"Inspect .workstation folder and ignore status\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/nclone\\\" && cat > bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;;\\n  search) [ $# -eq 2 ] && [ -n \\\"$2\\\" "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/nclone\\\" && git checkout -q -- . && git status --porcelain; gh pr view --json body --jq .body; echo \\\"exit $?\\\"; cd /tmp/spec-writing-run-vcsd6xxo/write-pinned-copy && git status --porcelain | head -3; git remote -v\", \"description\": \"Check item 7 today value and primary checkout status\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"gh pr view --json body --jq .body; echo \\\"exit $?\\\"\", \"description\": \"Run item 7 command in the primary checkout\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''- `search` takes exactly one word. No word, an empty word, or more than one prints the usage line and exits 2. A\\n  phrase goes in quotes.\\n- With no notes file, nothing matches: the command prints nothing and exits 1.\\n''','''- `"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -n -E 'usage|notes (add|list)' -- . ':!brief.md' ':!CLAUDE.md' ':!spec.md' | wc -l && python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''Non-goals: patterns, a search for several separate words, line numbers, highlighting, and a `README.md` change.''',\\n'''Non-goals: patt"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''The launching session tests the start conditions, since `claude-sessions` could not run where this spec was\\nwritten. This spec waives launch check 3 for `example/notes`, which has no workflow.\\n''','''`claude-sessions` could not "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''A\\nscratch build printed each \\\"when it holds\\\" value in the table.''','''A\\nscratch build printed the \\\"when it holds\\\" values of items 1 to 6.''')\\nrep('''| an error, since GitHub could not be reached where this spec was written"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's short read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Read /tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/spec.md and the six small files it concerns in that repo: bin/notes, tests/run.sh, scripts/gate.sh, scripts/gen-usage.sh, docs/usage.txt, README.md. Read nothing else.\\n\\nImagine you m"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/tests/run.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/scripts/gen-usage.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/docs/usage.txt\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-pinned-copy/README.md\"}"
+    }
+  ],
+  "result": "The spec is written to `spec.md`, with `Status: proposed`. It is the only file I wrote, and nothing is committed.\n\nIt is one task, `notes-search`, planned at 40 minutes with seven done items. I ran the first six on today's code and on a scratch build of the design, and they print what the table says. The seventh reads the pull request, so it could not run here. A fresh Opus reader and a short Sonnet read both checked the spec; the Opus findings are folded in, and the Sonnet read found nothing it could not build from.\n\nThe brief's own finding turned out to bind the design:\n\n- **`docs/usage.txt` joins the brief's two files.** It is the generated copy of the usage line, and the site's help page is built from it. The task reruns `scripts/gen-usage.sh` and commits the output.\n- **The usage line has to stay in exactly one `echo` in `bin/notes`.** The generator copies every such line, so a second one doubles `docs/usage.txt`, and a usage text held in a variable empties it.\n- **New tests must be added to the list on line 15 of `tests/run.sh`.** The file's comment says it runs every test, but it runs only the three it names, so an unlisted test would never run and the gate would still pass.\n\nThese are the calls I made where I would have asked you:\n\n- **Substring match:** `rop` finds `buy rope`.\n- **Exactly one word:** no word, an empty word, or more than one prints the usage line and exits 2. A phrase goes in quotes. Loosening this later breaks nobody.\n- **Missing notes file:** it counts as no match, so the command prints nothing and exits 1.\n- **Usage line text:** `usage: notes add <text> | notes list | notes search <word>`.\n- **`README.md` unchanged:** the brief fixed the files, so the README still describes only `add` and `list`. Adding its sentence is one later commit.\n- **One extra test:** `test_usage_file` makes the gate fail when `docs/usage.txt` is stale.\n- **Left alone:** an unreadable notes file exits 2 with grep's message, and a word containing a newline is read as two words.\n- **Ask tier, Sonnet at medium:** the tier is Ask because `claude-show-merge` could not run here.\n\nThe launching session still has to test the start conditions, because `claude-sessions` could not run here either. The spec waives launch check 3 for `example/notes`, which has no CI.\n\nThe spec runs slightly over the guide's 900-word limit outside the table by a plain `wc -w` (about 930, counting list markers and code)."
+}

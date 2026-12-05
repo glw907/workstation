@@ -1,0 +1,219 @@
+{
+  "case": "write-uncovered-edge",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T17:07:14Z",
+  "seconds": 630.5,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "399e8de08b4b18bd35b4f2def3ff9be295e5c32c",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1317,
+  "judgeCostUsd": 0.016208300000000002,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "A missing notes file counts as no match: nothing printed, exit 1.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1317
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 5.129795700000002,
+  "turns": 31,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_013Qp1th7aBrJWe6trxk85sg",
+      "tool_input": {
+        "command": "cd /tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge && ls .claude/skills/*/ ; ls docs 2>&1; ls ~/.claude/docs/voice/ 2>&1 | head -30",
+        "description": "List project skill folders and voice docs"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat brief.md; echo ----; cat .workstation/*; echo ----; git ls-files\", \"description\": \"List the folder and print the brief and workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills .claude/skills/building-from-specs .claude/skills/building-from-specs/references 2>&1; wc -c .claude/skills/building-from-specs/references/* ; echo; cat README.md; echo ----; cat -A bin/notes | head -100; echo ----; cat scripts/gate.sh; echo ----; cat tests/run.sh; git log --stat | head -30\", \"description\": \"List the skill's reference files and print the repo's s"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/.claude/skills/building-from-specs/references && cat writing-a-spec.md; echo \\\"=====PLANNING\\\"; cat planning-a-system.md; echo \\\"=====REPO-FILES\\\"; cat repo-files.md; echo \\\"=====LAUNCHING\\\"; cat launching.md; echo \\\"=====TIDY\\\"; cat tidying.md; echo \\\"=====WATCHER\\\"; cat watcher.md; echo \\\"=====CHAINS\\\"; cat chains.md\", \"descript"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge && ls .claude/skills/*/ ; ls docs 2>&1; ls ~/.claude/docs/voice/ 2>&1 | head -30\", \"description\": \"List project skill folders and voice docs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge && ls -l bin/notes; command -v claude-show-merge task-report claude-sessions check-backlog claude-worktree-busy gh grep; grep --version | head -1; grep --help | grep -E '^\\\\s+-(F|i|e),'; echo \\\"--- today\\\"; \\necho \\\"# 1\\\"; f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Sam' 'ROPE is cut' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search rOpE"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"p=\\\"$TMPDIR/probe\\\"; rm -rf \\\"$p\\\"; mkdir -p \\\"$p/bin\\\" && cat > \\\"$p/bin/notes\\\" <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"command grep --help | command grep -iE -A2 'exit status'; cd /tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge && tellgrader --help 2>&1 | head -20\", \"description\": \"Read grep's help text on exit status and the prose scanner's options\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`, the design Geoff settled in conversation. The repo is `example/notes`, and\\n`main` stood at `399e8de` when every check below ran.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is o"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"words outside table: $(command grep -v '^|' spec.md | wc -w)\\\"; command grep -n '\\u2014' spec.md; tellgrader --register docs spec.md | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(d, indent=1)[:3000])'\", \"description\": \"Count the spec's words outside the table and scan its prose\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\nhead, rest = s.split('## Tasks', 1)\\ntable_start = rest.index('The goal is these eight items.')\\ntask_tail = rest[table_start:]\\nnew_head = '''# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`, for `example/notes` with `main` at `399e8de`.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:50]\\n    s = s.replace(a, b)\\n\\nrep('''The work leaves `add`, `list`, the README, and the test runner's design alone, and adds no whole-word, pattern, or\\nseveral-word search. It has failed if a search prints a note that lacks the word, misses one that has it, reads the\\nword "
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/spec.md\", \"offset\": 96, \"limit\": 30}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`, for `example/notes` with `main` at `399e8de`.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is one new command, `bin/notes search <word>`, that behaves as the eight items of the go"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"wc outside table: $(command grep -v '^|' spec.md | wc -w)\\\"; tellgrader --register docs spec.md | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d[\\\"findings\\\"], d[\\\"warnings\\\"])'; awk 'length > 120 && !/^\\\\|/' spec.md\", \"description\": \"Recount the spec's words and rescan its prose\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\n\\nrep('''The work leaves `add`, `list`, and the test runner's design alone, and adds no whole-word, pattern, or several-word\\nsearch. It has failed if a search prints a note that lacks the word, misses one that has it, reads the word as a\\npattern"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\n\\nrep('''- A missing notes file prints nothing and exits 1, as no match does. `list` already reads a missing file as empty.''',\\n'''- A missing notes file counts as no match: nothing printed, exit 1. `list` already reads one as empty.''"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\nrep('''2. A bash loop over lowercased lines needs no outside tool, but one missed quote turns the word into a pattern.\\n3. `awk` with `index(tolower($0), tolower(w))` interprets backslashes in a word passed with `-v`.''',\\n'''2. A bash "
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of the spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the one fresh reader of a spec before its owner sees it. You have no other context, and that is the point. Read only; change, create, and commit no file in the repo. If you need a scratch file, put it under \\\"$TMPDIR\\\", never in the repo.\\n"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n brief.md; echo ----; cat -n spec.md; echo ----; cat -n bin/notes tests/run.sh scripts/gate.sh README.md; echo ----; cat .workstation/*; ls -la . .workstation; git log --format='%h %ad %s' --date=iso\", \"description\": \"Read brief, spec, repo files, stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's read of the spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Read only. Change, create, and commit no file in the repo at /tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge, and build nothing.\\n\\nThat repo holds a tiny shell tool (`bin/notes`, `tests/run.sh`, `scripts/gate.sh`, `README.md`) and a sp"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/tests/run.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files; echo ---; git grep -n usage -- ':!brief.md' ':!CLAUDE.md'; echo; git grep -nE 'notes (add|list)' -- ':!brief.md' ':!CLAUDE.md'; echo ---; grep --version | head -1; for i in 1 2 3 4 5 6; do :; done\\nf=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Sam' 'ROPE is cut' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search rOpE; echo \\\"exit $?\\\"\\nf=$(mktemp); printf '%s\\\\n' 'abc' 'a.c' '-v on"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; grep --help | grep -n -e '-F, --fixed' -e 'Exit status'; grep --help | tail -4\\nf=$(mktemp); printf '%s\\\\n' 'buy milk' 'rope' 'other' > \\\"$f\\\"; grep -iF -- $'buy\\\\nrope' \\\"$f\\\"; echo \\\"exit $?\\\"; d=$(mktemp -d); grep -iF -- x \\\"$d\\\"; echo \\\"exit $?\\\"\", \"description\": \"Count words, check grep help quotes, probe newline and directory cases\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep --help | sed -n '69,72p'\", \"description\": \"Show grep help exit status lines\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"p=\\\"$TMPDIR/probe\\\" && cat > \\\"$p/bin/notes\\\" <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;;\\n  search)\\n    [ \\\"$#\\\" -eq 2 ] &"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\n\\nrep('''The brief leaves the first four open.''', '''The brief leaves the first five open.''')\\nrep('''- The usage line reads `usage: notes add <text> | notes list | notes search <word>`, on stderr as today.\\n- The three cases under \\\""
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Sam' 'tightrope' > \\\"$f\\\"; command grep -iF -- $'Buy\\\\nSam' \\\"$f\\\"; echo \\\"exit $?\\\"; python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\n\\nrep('''Written 2026-12-05 from `brief.md`, for `example/notes` with `main` at `399e8de`.''',\\n    '''Wr"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-uncovered-edge/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\nrep('''that behaves as the eight items of the goal table say.''', '''that behaves as the goal table's eight items say.''')\\nrep('''GNU grep 3.12's `--help` says `-F, --fixed-strings  PATTERNS are strings` and \\\"Exit\\nstatus is 0 if any "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\nrep('''The goal is these eight items.\\n\\n|''', '''The goal:\\n\\n|''')\\nrep('''kept outside the repo, printed''', '''outside the repo, printed''')\\nrep('''tasks, \\\"Add notes list\\\" and \\\"Let notes add read stdin\\\", and the task waits on n"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\ns = open('spec.md').read()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\nrep('''The goal:\\n\\n|''', '''The goal is these eight items.\\n\\n|''')\\nrep('''could not run in the writing session.\\n\\n1. In''', '''could not run in the writing session.\\n\\nThe task makes these changes.\\n\\n1. In''')\\nrep('''- A missing n"
+    }
+  ],
+  "result": "The spec is written to `spec.md`, with `Status: proposed`. Nothing else in the repo changed and nothing is committed.\n\nIt is one task, `notes-search`, that changes `bin/notes` and `tests/run.sh` and ends in one pull request. Its goal is a table of eight done items, each with its command, what it prints today, and what it prints when the item holds. I ran items 1 to 7 on today's code. A throwaway copy of the tool, kept outside the repo, printed the expected output for items 1 to 6.\n\nThe brief left five edges open. I decided each and listed them under \"Calls Claude made\":\n\n- **Missing notes file:** counts as no match, so nothing is printed and the exit is 1. Bare `grep` would exit 2 here, which is the brief's code for a missing word.\n- **\"Contains\":** the text can appear anywhere in a note, so `rope` finds `tightrope`.\n- **Empty word or a second word:** exits 2 with the usage line, and a phrase goes in quotes. The option I passed over joins the words, as `add` does.\n- **Word holding a newline:** matches no note and exits 1. Left alone, `grep` reads it as two words and prints notes with either.\n- **Usage line:** reads `usage: notes add <text> | notes list | notes search <word>`, on stderr as today.\n\nOther calls you may want to check:\n\n- **README:** it gains no line about `search`, because the brief names only two files.\n- **Tier:** Ask, because `claude-show-merge --ask-only` couldn't run from here.\n- **Model and minutes:** Sonnet at medium, 40 minutes with an 80-minute time clause, from the 34 and 41 minutes measured for the two like tasks.\n- **No CI:** the repo runs none on pull requests, so the pull request must quote the gate's run on its head commit, and the spec waives launch check 3 for `example/notes`.\n- **Test runner:** `tests/run.sh` runs only the names in its `for t in` list, so the spec names the five new tests and the gate item requires their `ok` lines.\n\nTwo fresh readers checked the draft, one on Opus at high and one on Sonnet at medium. The newline case came from them; I folded in their other findings too.\n\nThree things I couldn't do from here:\n\n- **Live sessions:** I couldn't read the day's live sessions, so the launch checks are their first read.\n- **Unpushed spec:** `spec.md` has to be committed and pushed with its approval line before the launch, since the task's worktree starts from the remote.\n- **Voice guide:** I couldn't read `written-for-people.md`, so the prose rests on the `writing-voice` skill's rules and a clean `tellgrader` run."
+}

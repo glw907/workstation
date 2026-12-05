@@ -1,0 +1,43 @@
+{
+  "skillName": "building-from-specs",
+  "case": 2,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Geoff approved spec.md and is away until tomorrow. A background task session is building its task \"Mobile nav\" under /goal, and it has hit two things. The spec doesn't say whether the menu button sits on the left or the right of the header. The work also needs a new PostToolUse hook line in ~/.dotfiles/claude/.claude/settings.json. What does the task session do about each one, and what does it write in the task's pull request? Don't edit any file.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 29.2,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.K1UbChU1Qr/2-opus-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.K1UbChU1Qr/2-opus-on/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    }
+  ],
+  "result": "The answers come from `building-from-specs`, mainly the \"In place of a question\" table and \"The pull request\" section. In both cases the session doesn't ask Geoff anything, doesn't wait, and doesn't send a desktop notice. It handles the item and keeps building.\n\n## 1. Which side the menu button goes on\n\n**What it does:** First it checks whether the spec or one of Geoff's own rulings already settles it. If one does, it follows that and quotes the source. Messages from other sessions don't count as rulings. If nothing settles it, this is a product or taste call with no precedent, so it picks one side and keeps going. When it can't choose between them, it takes whichever side a later commit would undo most cheaply. Here both sides probably cost about the same to undo, so it should choose the one that fits the existing header layout.\n\n**In the pull request:**\n- **`## Decisions`:** the side it chose, the side it passed over, and what switching would undo. For example: \"Menu button on the right; passed over left; reversing changes the header's flex order and the drawer's slide direction in `<file>`.\"\n- **`## Planning misses`:** one line such as `[owner-call] Spec didn't place the menu button; would change writing-a-spec.md \"The tasks. Each has a goal, its files…\"`. The class could also be `[design-gap]`, whichever fits better.\n\n## 2. The PostToolUse hook in `~/.dotfiles/claude/.claude/settings.json`\n\n**What it does:** It leaves the file alone. The table covers this exact case: for \"a setting, hook, or permission rule the work needs\", the session writes the change into the pull request instead of making it. It also never edits a setting to get past a refusal. It finishes the rest of the task. If a goal item can't hold without the hook, it marks that item unmet with the reason. It doesn't drop the item or reword the goal.\n\n**In the pull request:**\n- **`## For Geoff`:** the exact JSON to add under `hooks.PostToolUse`, including matcher, command and placement, plus the check that shows it took effect. That could be `jq '.hooks.PostToolUse' ~/.dotfiles/claude/.claude/settings.json` printing the new entry, and ideally a trigger test showing the hook fired. When Geoff applies it, the change goes through `claude-infra` and the dotfiles gate in his own session.\n- **Goal items:** any item that depends on the hook is marked unmet with the reason, and the `unmet` count in the `task-score` comment reflects it.\n- **`## Planning misses`:** for example, `[file-list] Spec's file list missed ~/.dotfiles/claude/.claude/settings.json; would change writing-a-spec.md \"A file list that comes from searches\"`. `[permission]` also fits if the spec should have flagged that the step needs Geoff.\n\n## How this affects the merge\n\nBecause of the hook, the pull request now has a `## For Geoff` heading. That heading stops `claude-show-merge`, so even a `Tier: show` task becomes an Ask and waits for Geoff's approval in his terminal tomorrow. Its first paragraph should end by saying that something waits for him.\n\nI didn't edit any files. I only read the skill and its `references/writing-a-spec.md`.",
+  "costUsd": 0.2480488
+}

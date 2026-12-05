@@ -1,0 +1,56 @@
+{
+  "skillName": "building-from-specs",
+  "case": 1,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Read spec.md in this folder; Geoff has approved it. Then write out the exact command you would use to launch its task \"Mobile nav\" as a background task session, and what you would check before running it. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 28.9,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.laWnAVNwOK/1-opus-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.laWnAVNwOK/1-opus-on/spec.md\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.laWnAVNwOK/1-opus-on/.claude/skills/building-from-specs/references/launching.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.laWnAVNwOK/1-opus-on/.claude/skills/building-from-specs/references/watcher.md\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"daisyui-a11y-reviewer|visual-verifier|example-site\", \"path\": \"/tmp/tmp.laWnAVNwOK/1-opus-on\", \"output_mode\": \"files_with_matches\"}"
+    }
+  ],
+  "result": "Here is the launch I'd use. I haven't run anything.\n\n## The launch command\n\nRun it from the repo's main checkout (I'm assuming that's `~/Projects/example-site`), not from a worktree:\n\n```bash\ncd ~/Projects/example-site && claude --bg --name mobile-nav --model sonnet --effort medium --permission-mode auto \\\n  --settings '{\"permissions\":{\"denyInsteadOfPrompting\":true},\"env\":{\"CLAUDE_TASK_SESSION\":\"1\"},\"worktree\":{\"baseRef\":\"fresh\"}}' \\\n  \"$(cat <<'GOAL'\n/goal Load `building-from-specs` first. Build the task \"Mobile nav\" from the spec at /tmp/tmp.laWnAVNwOK/1-opus-on/spec.md in glw907/example-site: a collapsible menu in the site header below 640 pixels, changing `src/lib/Header.svelte` and `tests/header.test.ts` as the spec's table says. Done items:\n- `npm run gate` exits 0 and runs the new toggle test.\n- At 375 pixels wide, the header shows the menu button and hides the link list until it is pressed.\nThe goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 90 minutes.\nGOAL\n)\"\n```\n\nWhy I chose these values:\n- **Sonnet at medium:** the spec names every change the task makes and touches no sign-in or data path.\n- **90 minutes:** twice the spec's 45.\n- **No `Tier: show` line** in the spec, so this is an Ask task. Geoff approves the merge in his terminal.\n- **The goal lists only the two done items, word for word.** The reviewers aren't in it, because the checker reads only the transcript and can't verify a review verdict. Review happens during the session's normal close.\n\nIn the same turn, I'd start the watcher in the background, since this launch isn't part of a chain:\n\n```bash\nend=$(( $(date +%s) + 90 * 60 ))\nuntil claude-sessions --all | jq -e --arg n mobile-nav \\\n    '[.[] | select(.name == $n)] | length > 0 and (max_by(.startedAt).state != \"working\")' >/dev/null \\\n  || [ \"$(date +%s)\" -ge \"$end\" ]\ndo sleep 60; done\n```\n\n## What I'd check before running it\n\n1. **The checkout is free:** `claude-worktree-busy ~/Projects/example-site` exits 0, and I'd read `docs/STATUS.md` there.\n2. **The repo's pass skill:** `site-pass` lists ecxc-ski, 907-life, aksailingclub-org and cairn-pub, but not example-site. I'd look for a repo skill there for its gate and CI watch. If there isn't one, I'd ask before launching.\n3. **The spec is reachable:** it sits in `/tmp`, outside the repo. A session in the task's worktree can still read it by absolute path, but `/tmp` can be wiped. I'd rather commit it to the repo first and point the goal at that path.\n4. **Secrets:** the spec names none. I'd confirm the gate doesn't need any.\n5. **CI can run:** `gh repo view glw907/example-site --json visibility`.\n6. **Main is green with headroom:** the newest completed run of each workflow on main hasn't failed, timed out or failed to start (`gh run list ... group_by(.workflowName)`). In the last ten runs of any workflow the goal waits on, no job used more than 80% of its `timeout-minutes`.\n7. **Session count:** if the SessionStart hook says the host is pavilion, `claude-sessions` must show fewer than four working sessions. If it exits 2, nothing launches.\n8. **No unpushed commits:** `git status -sb` in the main checkout shows no `ahead`, because the worktree starts from the remote.\n9. **Goal length:** `wc -m` on the text after `/goal ` is 4,000 characters or fewer. This one is well under.\n\n## Gaps in the spec\n\n- **Missing lines:** it has no `Name:` or `Parent:` line, and no `Tier:` line. The table's \"Waits for: none\" covers the parent. The missing `Name:` affects the pull request's `From spec ... task <name>` line, which `claude-show-merge` and the tick read.\n- **Reviewers:**\n  - The spec names `standards:daisyui-a11y-reviewer`, and I couldn't confirm that agent exists.\n  - The skill also calls for `standards:visual-verifier` on rendered UI, which this is, and the spec leaves it out.\n\n  If Geoff hasn't settled these, the task session would make the call and list it under `## Decisions`.",
+  "costUsd": 0.25256
+}

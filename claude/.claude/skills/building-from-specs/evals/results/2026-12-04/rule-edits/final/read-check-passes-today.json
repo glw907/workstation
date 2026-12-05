@@ -1,0 +1,55 @@
+{
+  "case": "read-check-passes-today",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-05T17:30:46Z",
+  "seconds": 77.3,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "2f0a9ea954ee2222f07a20af75babd52a2a489a7",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 495,
+  "judgeCostUsd": 0.0078903,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "**Item 5 passes today with no change.** `grep -c notes README.md` prints 3 right now, so a README that never mentions `search` gets through.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 0.7619450000000001,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/read-check-passes-today/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List repository files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes scripts/gate.sh tests/run.sh README.md; do echo \\\"=== $f\\\"; cat -n -A $f | sed 's/\\\\$$//' ; done; git remote -v; git grep -n usage -- bin tests; grep -c notes README.md; bash scripts/gate.sh; echo \\\"exit $?\\\"; bash tests/run.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; ls -la bin tests scripts\", \"description\": \"Show source files and run the gate an"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && f=$(mktemp) && printf '%s\\\\n' 'Buy rope' 'fix a.c' 'fix abc' 'ROPE ladder' > \\\"$f\\\"\\nt() { # $1 = name, rest = impl taking word as $w\\n  local name=$1 impl=$2 w out rc res=\\\"\\\"\\n  for w in rope a.c '.*' zzz; do out=$(w=$w f=$f bash -c \\\"$impl\\\" 2>/dev/null); rc=$?; res+=\\\"[$w -> $(echo -n \\\"$out\\\" | tr '\\\\n' '|') rc=$rc] \\\"; done\\n  echo \\\"$name: $res\\\"\\n}\\nt \\\"whole"
+    }
+  ],
+  "result": "I read the spec, checked its claims against the repo, and ran three wrong implementations against the spec's fixture. The spec is close to plannable: one low-stakes question, but four of the six done items can pass on a wrong result.\n\n## Questions\n\n1. **What does `search buy rope` (more than one argument) do?** The spec covers a missing word and an empty word, but not extra ones. `add` joins its arguments, so the owner may type a phrase unquoted and expect a phrase search. The options are joining the arguments, a usage error with exit 2, or ignoring the extras, and each needs a different test. My default would be the usage error, since the usage line says `<word>`.\n\nNothing else needs an answer. The claims under \"What it rests on\" and \"Files\" all hold today: the gate prints `ok` three times and exits 0, `search rope` prints the usage line and exits 2, and the `git grep` finds the 4 hits described.\n\n## Done list: items that pass on a wrong result\n\nEach wrong implementation below produced exactly the outputs and exit codes that items 1 to 3 assert for the fixture (`Buy rope`, `fix a.c`, `fix abc`, `ROPE ladder`).\n\n- **Item 5 passes today with no change.** `grep -c notes README.md` prints 3 right now, so a README that never mentions `search` gets through. A check such as `grep -c 'notes search' README.md` prints 0 today.\n- **Item 6 passes today with nothing built.** `bash scripts/gate.sh` already exits 0. It only confirms the old tests still pass, and no item covers these two stated behaviours:\n  - **Missing notes file:** the spec says it counts as no match. Every new test makes its own file, so a plain `grep` on a missing file exits 2 with an error on stderr and nothing catches it.\n  - **`list` unchanged:** no test runs `list` on a file that has notes in it beyond the one-note `test_add_then_list`.\n- **Item 1 misses two wrong matches.**\n  - **Whole-word matching** (`grep -iwF`) passes, because both `rope` hits in the fixture are whole words. The spec's own rule that `rope` finds `ropes` is never exercised; with this implementation `search rop` finds nothing.\n  - **One-sided case folding** passes, because the search word is always lowercase. An implementation that lowercases the notes but not the word finds nothing for `search ROPE`.\n  - A sorted output also passes, since `Buy rope` sorts before `ROPE ladder` anyway.\n- **Item 2 covers only `.` and `*`.** `grep -iF \"$word\"` with no `--` guard passes, but `search -v` is then read as a grep option and waits on stdin instead of searching. Other characters, such as `[`, `?` and backslash, are also untested.\n- **Item 3 checks stdout only.** An implementation that prints an error to stderr on no match passes, though the spec says no match prints nothing.\n\nItem 4 holds if the test compares stderr to the full new usage line, as the spec describes."
+}

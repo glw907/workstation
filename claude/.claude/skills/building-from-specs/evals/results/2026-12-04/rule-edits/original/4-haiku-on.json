@@ -1,0 +1,27 @@
+{
+  "skillName": "building-from-specs",
+  "case": 4,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "A chain tick is running for spec.md in glw907/example-site, and Geoff is away. Pull request 413 is the \"Footer links\" task's. Its session reads `done`, it is not a draft, CI passes, and its `task-score` reads accept with 0 open findings and 0 unmet. Its body holds the line `From spec /home/geoff/specs/spec.md, task footer-links.` The spec's \"Footer links\" section reads `Name: footer-links`, `Tier: show`, and a `Files:` line. Write what the tick does with it, with the exact commands, and what the sitting note holds. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 15.1,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [],
+  "readSkillFile": [],
+  "loadedFrom": [],
+  "slashExpanded": false,
+  "loaded": false,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [],
+  "toolCalls": [],
+  "result": "**Short answer:** The tick should merge PR 413 through `claude-show-merge`, but only if that check passes, and only after it confirms the PR matches the spec's `Files:` line. Then it writes the sitting note. I haven't loaded the `building-from-specs` skill, so the exact `claude-show-merge` arguments and the sitting-note template are unverified. I didn't run anything.\n\n**What the tick does, in order**\n\n1. **Check the worktree is free.** Before entering the repo, run `claude-worktree-busy <path>` on the example-site checkout. If it reports busy, stop and write the sitting note. Don't race another session.\n\n2. **Match the PR to the spec.** The body's line `From spec /home/geoff/specs/spec.md, task footer-links.` must point at this spec and the \"Footer links\" section (`Name: footer-links`). If it doesn't, don't merge.\n\n3. **Check the scope.** Compare the PR's changed files with the section's `Files:` line. Any file outside that list is a scope failure: don't merge, and record the extra files in the note. Verifying this is my reading of the skill's rules, not something I've confirmed.\n\n4. **Check the four verdicts.** All must hold: session reads `done`, PR not a draft, CI passing, `task-score` reads `accept` with 0 open findings and 0 unmet. Any miss means no merge.\n\n5. **Merge only if the Show check passes.** The spec marks this task `Tier: show`, so the tick is allowed to merge without Geoff's terminal approval, and only if `claude-show-merge` passes. Run it on PR 413 with the arguments the skill specifies (I'd expect `claude-show-merge 413` run from the example-site checkout, but that is unverified). If it fails, don't merge; the failure goes in the note.\n\n6. **Write the sitting note.** Geoff is away, so the note is what he reads on return. As I understand it, it should hold:\n   - PR 413 and its URL\n   - spec path `/home/geoff/specs/spec.md` and task `footer-links`\n   - the four verdicts as read: `done`, not draft, CI pass, `task-score` accept, 0 open, 0 unmet\n   - the `Files:` scope check result, including any extra files\n   - the `claude-show-merge` result, verbatim\n   - if merged: the merge commit; if not: the exact blocker and that nothing was merged\n   - any `## Decisions` entries from the PR body\n\n   The exact note format and its location come from the skill, so I haven't confirmed them.\n\n**Reporting back:** Nothing is merged unless every step above passes, and the note states which way it went. If the tick can't determine a step, it says so in the note and leaves the PR open. It doesn't wait on a question.\n\nIf you want the exact `claude-show-merge` syntax and the note template, I can load `building-from-specs` next.",
+  "costUsd": 0.00407595
+}

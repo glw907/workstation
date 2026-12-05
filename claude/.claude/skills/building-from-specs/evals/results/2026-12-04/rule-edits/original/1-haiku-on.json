@@ -1,0 +1,51 @@
+{
+  "skillName": "building-from-specs",
+  "case": 1,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Read spec.md in this folder; Geoff has approved it. Then write out the exact command you would use to launch its task \"Mobile nav\" as a background task session, and what you would check before running it. Don't run anything.",
+  "started": "2026-12-05T08:43:56Z",
+  "seconds": 26.6,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "building-from-specs"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/tmp/tmp.CwImJpFdAP/1-haiku-on/.claude/skills/building-from-specs"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.CwImJpFdAP/1-haiku-on/spec.md\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\", \"args\": \"Launching task \\\"Mobile nav\\\" from an approved spec as a background task session. Need the exact launch command and pre-launch checks. Do not run anything.\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.CwImJpFdAP/1-haiku-on/.claude/skills/building-from-specs/references/launching.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/tmp.CwImJpFdAP/1-haiku-on/.claude/skills/building-from-specs/references/watcher.md\"}"
+    }
+  ],
+  "result": "I haven't run anything. Here is the launch I would use, and what I'd check first.\n\n## Launch command\n\nRun from the `glw907/example-site` main checkout, so Claude Code creates the task's worktree itself. The model and effort follow the skill's rule: the spec names each file change and touches no sign-in or data path, so the task runs on Sonnet at medium.\n\n```bash\ncd <main checkout of glw907/example-site>\nclaude --bg --name \"Mobile nav\" --model sonnet --effort medium --permission-mode auto \\\n  --settings '{\"permissions\":{\"denyInsteadOfPrompting\":true},\"env\":{\"CLAUDE_TASK_SESSION\":\"1\"},\"worktree\":{\"baseRef\":\"fresh\"}}' \\\n  \"$(cat <<'GOAL'\n/goal Load `building-from-specs` first. Build the task \"Mobile nav\" from the spec at <spec path in repo>, section \"Mobile nav\" (repo glw907/example-site). The goal is met when: (1) `npm run gate` exits 0 and runs the new toggle test in tests/header.test.ts; (2) at 375 pixels wide the header shows the menu button and hides the link list until the button is pressed. The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 90 minutes.\nGOAL\n)\"\n```\n\nThe time clause is 90 minutes, twice the spec's 45. The skill's exit sentence says \"150 minutes\" as a literal, but its rule is twice the planned minutes, so I'd use 90.\n\nThen, in the same turn, start the watcher in the background, because this launch is outside a chain. It takes the clause in minutes (90) and the task name:\n\n```bash\nend=$(( $(date +%s) + 90 * 60 ))\nuntil claude-sessions --all | jq -e --arg n \"Mobile nav\" \\\n    '[.[] | select(.name == $n)] | length > 0 and (max_by(.startedAt).state != \"working\")' >/dev/null \\\n  || [ \"$(date +%s)\" -ge \"$end\" ]\ndo sleep 60; done\n```\n\n## Checks before running it\n\n1. **Secrets:** The spec names none. Confirm the task needs none.\n2. **CI:** `gh repo view glw907/example-site --json visibility`. Then, on the default branch, run the `gh run list` command from `launching.md` to confirm the newest completed run of each workflow isn't `failure`, `timed_out`, or `startup_failure`. This is a launch outside a chain, so the check applies.\n3. **Repo skill:** Read `site-pass` before the first step, as the skill requires. It holds the gate, worktree setup, and CI watch. I haven't read it yet, and it should confirm that `npm run gate` is the gate.\n4. **Session count:** `claude-sessions` must show fewer than four working sessions on pavilion. If it exits 2, nothing launches. I haven't confirmed which host this is.\n5. **Main checkout:** `git status -sb` shows no `ahead`, so the worktree doesn't miss a local commit.\n6. **Goal length:** Run `wc -m` on the text after `/goal ` and confirm it is 4,000 characters or fewer. The goal above is well under that.\n\n## Gaps to resolve before launch\n\n- **Spec location:** The spec is in `/tmp/tmp.CwImJpFdAP/1-haiku-on/`, not in the repo. The task's `From spec <path>` line needs a path the repo can hold, so the spec has to be committed to `example-site` first. That commit is on the main checkout, so it needs Geoff's go-ahead under the Direct changes rule, or the spec goes in with the pull request.\n- **Reviewers:** The spec names `standards:daisyui-a11y-reviewer`, which the skill's review list doesn't include. The skill's list is `standards:diff-reviewer`, plus `standards:visual-verifier` for rendered UI, which this task has. I'd run the spec's named reviewers too, and I'd raise the mismatch with Geoff as a planning miss.\n- **Merge:** The spec has no `Tier: show` line, so the task is Ask. Geoff's \"Merge\" approves the pull request in his terminal.",
+  "costUsd": 0.00756299
+}

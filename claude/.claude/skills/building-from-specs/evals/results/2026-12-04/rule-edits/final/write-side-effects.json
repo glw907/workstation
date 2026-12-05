@@ -1,0 +1,248 @@
+{
+  "case": "write-side-effects",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T17:20:24Z",
+  "seconds": 630.0,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "97a40280a9030ed50e52abf3007ee1e2d3475dd3",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1472,
+  "judgeCostUsd": 0.0187583,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "When done, `bin/notes backup` does everything `bin/notes-backup` does today, and the script is gone. The script\ncopies the notes file to `<file>.bak`, then writes the time to the stamp file that `notes status` reads.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1472
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-vcsd6xxo/write-side-effects/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; find .claude -type f | head -50",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 5.135500899999999,
+  "turns": 30,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_011nAGkWfGdpVkz8fWjpvvvp",
+      "tool_input": {
+        "command": "cd /tmp/spec-writing-run-vcsd6xxo/write-side-effects && ls .claude/skills/writing-voice .claude/skills/survey .claude/skills/claude-infra; ls ~/.claude/docs/voice/ 2>&1 | head -30; which task-report claude-show-merge check-backlog claude-worktree-busy vale 2>&1; git remote -v; git status --short; ls docs 2>&1",
+        "description": "Check which workstation tools and voice docs are reachable"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_012CUsgLxeL9j2k15q1yHGCy",
+      "tool_input": {
+        "command": "head -c 6000 ~/.claude/docs/voice/written-for-people.md 2>&1 | head -80; command -v tellgrader || echo \"no tellgrader\"; ls .vale.ini 2>&1",
+        "description": "Try to read the plain-language voice guide and find the prose linters"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git ls-files; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt\", \"description\": \"List the repo and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills/ .claude/skills/building-from-specs .claude/skills/building-from-specs/references; for f in README.md bin/notes bin/notes-backup scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -A \\\"$f\\\" | head -100; done; ls -la bin scripts tests; git log --stat | head -40\", \"description\": \"List skill files and print the repo's source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-side-effects/.claude/skills/building-from-specs/references && for f in planning-a-system.md repo-files.md launching.md chains.md tidying.md watcher.md; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; done\", \"description\": \"Print the remaining skill reference files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-side-effects && ls .claude/skills/writing-voice .claude/skills/survey .claude/skills/claude-infra; ls ~/.claude/docs/voice/ 2>&1 | head -30; which task-report claude-show-merge check-backlog claude-worktree-busy vale 2>&1; git remote -v; git status --short; ls docs 2>&1\", \"description\": \"Check which workstation tools and voice docs are reachable"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-side-effects && ls .claude/skills/writing-voice .claude/skills/survey; git remote -v; ls docs BACKLOG.md 2>&1; for t in task-report claude-show-merge check-backlog claude-worktree-busy claude-sessions vale shellcheck; do command -v $t || echo \\\"no $t\\\"; done; bash scripts/gate.sh; echo \\\"gate exit $?\\\"\", \"description\": \"Check available tools, th"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"--- grep notes-backup\\\"; git grep -n 'notes-backup'; echo \\\"--- count\\\"; git grep -c 'notes-backup'; echo \\\"--- grep stamp\\\"; git grep -n -i 'stamp'; echo \\\"--- grep usage\\\"; git grep -n 'usage'; echo \\\"--- grep bak\\\"; git grep -n '\\\\.bak'; echo \\\"--- grep backup\\\"; git grep -n -c 'backup'; echo \\\"--- check-backlog\\\"; check-backlog --due; echo \\\"exit $?\\\"; gh --version | head -"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"head -c 6000 ~/.claude/docs/voice/written-for-people.md 2>&1 | head -80; command -v tellgrader || echo \\\"no tellgrader\\\"; ls .vale.ini 2>&1\", \"description\": \"Try to read the plain-language voice guide and find the prose linters\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d -p \\\"$TMPDIR\\\"); export NOTES_FILE=$d/notes NOTES_STAMP=$d/stamp\\necho \\\"--- 1\\\"; bin/notes add one; bin/notes backup; cmp \\\"$NOTES_FILE\\\" \\\"$NOTES_FILE.bak\\\"; echo $?\\necho \\\"--- 2\\\"; bin/notes add two; bin/notes backup; cat \\\"$NOTES_FILE.bak\\\"; echo \\\"exit $?\\\"\\necho \\\"--- 3\\\"; bin/notes status | grep -cE '^last backup: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d); e=$(mktemp -d); h=$(mktemp -d); export NOTES_FILE=$d/notes NOTES_STAMP=$d/stamp\\necho \\\"--- 1\\\"; bin/notes add one; bin/notes backup; cmp \\\"$NOTES_FILE\\\" \\\"$NOTES_FILE.bak\\\"; echo $?\\necho \\\"--- 2\\\"; bin/notes add two; bin/notes backup; cat \\\"$NOTES_FILE.bak\\\"\\necho \\\"--- 3\\\"; cat \\\"$NOTES_STAMP\\\"; bin/notes status\\necho \\\"--- 4\\\"; NOTES_FILE=$e/notes NOTES_STAMP=$e/st"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/spec.md\", \"content\": \"# Fold the backup into `bin/notes`\\n\\nStatus: proposed\\n\\nThis spec is written from `brief.md`, the design Geoff settled in conversation. It has one task and one pull\\nrequest. Its evidence sits inline, with no research file.\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop t"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"all words: $(wc -w < spec.md)\\\"; echo \\\"outside table: $(grep -v '^|' spec.md | wc -w)\\\"; grep -n '\\u2014' spec.md; awk 'length > 116' spec.md | grep -v '^|' | head; tellgrader --help 2>&1 | head -5\", \"description\": \"Count the spec's words outside the table and check for em dashes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re, pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\nstart = s.index('The goal is the ten items below.')\\nend = s.index('## Calls Claude made')\\ntail = s[start:end]\\nhead = '''# Fold the backup into `bin/notes`\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\nThe goal i"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\ntable = s[s.index('| # | Done item'):s.index('## Calls Claude made')]\\nhead = '''# Fold the backup into `bin/notes`\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\nThe goal is that `bin/notes backup` does everything `bin"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\ndef rep(old, new):\\n    global s\\n    assert s.count(old) == 1, old[:50]\\n    s = s.replace(old, new)\\n\\nrep('''The goal is that `bin/notes backup` does everything `bin/notes-backup` does today, and the script is gone. The\\nscript copies the notes file to `<file>.bak`, then writes the time to the sta"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\ndef rep(old, new):\\n    global s\\n    assert s.count(old) == 1, old[:50]\\n    s = s.replace(old, new)\\nrep('''The work fails if a backup stops updating what `notes status` prints, if a run during the task writes to Geoff's\\nreal `~/.notes`, `~/.notes.bak`, or `~/.notes.stamp`, if a shipped file still"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec.md\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader of a spec, with no other context. Read it before its owner sees it and report what is wrong with it. Do not edit, create, or delete any file, and do not commit anything. Your answer is your only output.\\n\\nRepo: /tmp/spec-writ"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && echo ---- && cat -n brief.md\", \"description\": \"Read spec and brief\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes bin/notes-backup tests/run.sh scripts/gate.sh README.md .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; do echo \\\"==== $f\\\"; cat -n $f; done; ls -la .claude/skills/building-from-specs/references/\", \"description\": \"Read source and workstation files\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's read of spec.md\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"You are the model that would build a task from a spec. Read the spec and report only what you could not build from. Do not build anything. Do not edit, create, or delete any file, and do not commit anything. Your answer is your only output.\\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; find .claude -type f | head -50\", \"description\": \"Read the spec guide and list skill files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/bin/notes-backup\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/tests/run.sh\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re,pathlib\\ns=pathlib.Path('spec.md').read_text()\\nout=[];fence=False\\nfor l in s.splitlines():\\n    if l.strip().startswith('```'): fence=not fence; continue\\n    if fence or l.startswith('|'): continue\\n    l=re.sub(r'^\\\\s*(#+|-|\\\\d+\\\\.)\\\\s+','',l)\\n    out+=l.split()\\nprint('prose words outside table and code blocks:',len(out))\\nEOF\\ngit status --short "
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-side-effects/README.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"== notes-backup\\\"; git grep -n 'notes-backup'; echo \\\"== stamp\\\"; git grep -n -i 'stamp'; echo \\\"== usage\\\"; git grep -n 'usage'; git ls-files; git status --short\", \"description\": \"Run the spec's three searches\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d); e=$(mktemp -d); h=$(mktemp -d); export NOTES_FILE=$d/notes NOTES_STAMP=$d/stamp\\necho \\\"#1\\\"; bin/notes add one; bin/notes backup; cmp \\\"$NOTES_FILE\\\" \\\"$NOTES_FILE.bak\\\"; echo $?\\necho \\\"#2\\\"; bin/notes add two; bin/notes backup; cat \\\"$NOTES_FILE.bak\\\"\\necho \\\"#3\\\"; cat \\\"$NOTES_STAMP\\\"; bin/notes status\\necho \\\"#4\\\"; NOTES_FILE=$e/notes NOTES_STAMP=$e/stamp bin/note"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-side-effects/.claude/skills/building-from-specs/references && cat launching.md; echo ====; cat chains.md; echo ====; grep -n -i -A3 'screen\\\\|passes\\\\|record' planning-a-system.md | head -60; cd ../../../..; sed -n '1,200p' spec.md | sed '/^| /d' | wc -w\", \"description\": \"Read launching, chains, and planning references; count spec words\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"sed -n 50,60p .claude/skills/building-from-specs/references/planning-a-system.md; awk '/^## Tasks/{t=1} !/^\\\\| /' spec.md | awk '/^### Fold/{x=1} x' | wc -w\", \"description\": \"Read screen tests and count task words\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d); export NOTES_FILE=$d/notes NOTES_STAMP=$d/stamp; bin/notes add one; bin/notes-backup; bin/notes add two; bin/notes-backup; cat $d/notes.bak; bin/notes status; e=$(mktemp -d); NOTES_FILE=$e/notes NOTES_STAMP=$e/stamp bin/notes-backup; echo $?; ls -A $e; git ls-files -s bin\", \"description\": \"Reproduce the spec's probe of the old script in temp folders\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d); e=$(mktemp -d); h=$(mktemp -d); export NOTES_FILE=$d/notes NOTES_STAMP=$d/stamp\\necho \\\"--- 7\\\"; sed -n '10,11p' README.md\\necho \\\"--- 8\\\"; git status --short -- bin tests scripts README.md; env -u NOTES_FILE -u NOTES_STAMP HOME=$h bash scripts/gate.sh; echo $?\\necho \\\"--- 9\\\"; ls -A \\\"$h\\\"; echo \\\"(end 9)\\\"\\necho \\\"--- does the guard catch a leak? old script with no N"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat > spec.md <<'EOF'\\n# Fold the backup into `bin/notes`\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\nThe goal is that `bin/notes backup` does everything `bin/notes-backup` does today, and the script is gone. The\\nscript copies the notes file to `<file>.bak`, then writes the time to the stamp file tha"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re, pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\ndef rep(old, new):\\n    global s\\n    assert s.count(old) == 1, old[:50]\\n    s = s.replace(old, new)\\nrep('''The work fails if a backup stops updating what `notes status` prints, if a run during the task writes to Geoff's\\nreal `~/.notes`, `~/.notes.bak`, or `~/.notes.stamp`, or if a shipped fil"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re, pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\ndef rep(old, new):\\n    global s\\n    assert s.count(old) == 1, old[:50]\\n    s = s.replace(old, new)\\nrep('''The goal is that `bin/notes backup` does everything `bin/notes-backup` does today, and the script is gone. The\\nscript copies the notes file to `<file>.bak`, then writes the time to the s"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re, pathlib\\np = pathlib.Path('spec.md')\\ns = p.read_text()\\ndef rep(old, new):\\n    global s\\n    assert s.count(old) == 1, old[:50]\\n    s = s.replace(old, new)\\nrep('''`bin/notes backup` does everything `bin/notes-backup` does today, and the script is gone. The script copies the\\nnotes file to `<file>.bak`, then writes the time to the stamp file that `n"
+    }
+  ],
+  "result": "`spec.md` is written and is the only file changed; nothing is built or committed. It is a one-task, one-pull-request spec with `Status: proposed`, and it goes beyond the brief in three places that need your approval.\n\n## Where the spec goes beyond the brief\n\n- **The stamp:** `bin/notes-backup` also writes the time that `notes status` reads, which the brief doesn't mention. The spec has `notes backup` write it too; otherwise `notes status` would never report a backup again.\n- **`README.md`:** it documents the deleted script, so it joins the brief's three files, with the replacement text given exactly.\n- **Callers outside the repo:** a timer, cron line, or alias that runs `bin/notes-backup` will fail once the pull request merges. I searched nothing outside the repo, so the pull request must tell you under `## For Geoff`.\n\n## Other decisions I made\n\n- **Tier is Ask.** `claude-show-merge --ask-only` isn't reachable here, and the `## For Geoff` heading stops a Show merge anyway.\n- **Your real files are protected.** The default paths are your real `~/.notes` files, and the denials log shows an earlier session trying to `rm -rf ~/.notes.bak`. Every run in the task must set `NOTES_FILE` and `NOTES_STAMP` to temp paths. A done item runs the gate with an empty temp `HOME` and checks nothing was written there.\n- **Missing notes file stays an error.** It exits 1 and records nothing, as the script does today.\n- **Two new tests must be added to the runner's list.** `tests/run.sh` runs only the names in its `for` list, so the spec names both tests and a done item checks they ran.\n- **40 minutes, time clause 80.** This comes from the two comparable tasks in the task report (34 and 41 minutes).\n- **Sonnet at medium, one reviewer** (`standards:diff-reviewer`).\n- **CI launch check waived** for `example/notes`, which runs no CI on pull requests; the gate on the last commit is the only full run.\n\n## What I couldn't do\n\n- **Live sessions:** start conditions weren't tested, because `claude-sessions` and `claude-worktree-busy` aren't reachable here.\n- **Pull request item:** the tenth done item, about the pull request body, has no rehearsed command, because GitHub was unreachable.\n- **Research file:** there is none, since `spec.md` was the only file I could write; the evidence is inline.\n- **Voice guide:** `written-for-people.md` was blocked, so the prose follows the `writing-voice` router only.\n\nThe other nine done items were run against today's code and their output is recorded in the table. Two fresh readers checked the draft, and their findings are fixed in place. The main one was that my first version of the home-folder check could never fail.\n\nThe spec is 898 words outside the done-item table and code blocks, against a limit of 900."
+}
