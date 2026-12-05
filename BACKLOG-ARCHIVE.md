@@ -2,6 +2,46 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#114** Fix the spec-writing test's grading gaps with its next full run `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22 → 2026-12-05)* *(swept 2026-12-04)*
+  Each fix below changes the suite hash, so it makes the 2026-11-22 baseline stale and needs a full rerun (about $34). Land them together, in the same change as the next full spec-writing run. Found by pull request 266 and its review. In `claude/.claude/skills/building-from-specs/evals/`:
+  - `run_evals.py:545-546`: `--check-graders` stops a sample after one try whenever `answer` is None, which a judge error also returns. On `fail.md` or `near-miss.md` an errored judge grades as the wanted fail, so the line reads `ok` with that judge untested. Break only when `got["pattern"] is False`, and count a result with `"error"` as wrong.
+  - `run_evals.py:449-453` and `654`: in `--run`, a judge error is recorded as a trap `fail`, which `--summary` can't tell from a real one. Mark the check errored and make `--summary` exit 1 on it.
+  - `run_evals.py:296`: `reader_prompt` fills `[DOCUMENT_PATH]` but not the `<path>` in the spec's reader brief, and `promptHash` hashes the processed text where the spec's task 2 compares it with `git hash-object reader-brief.md`. This matters once a reader case fails and `reader-brief.md` is written. Fill `<path>` and record the source file's blob hash.
+  - `run_evals.py:661`: `effort` and `sandbox` are written as literals. Read them from the command the runner passed.
+  - `files/spec-writing/read-false-fact/samples/near-miss.md` lacks the word `fail`, so the pattern gate rejects it and the judge is never tested on a near miss for that case.
+  - Each `files/spec-writing/*/proof.sh` runs `cd "$1"` at line 4 with no `|| exit 1`, and two run `cd "$w"` the same way. Guard each `cd` and drop the SC2164 exclusion in `scripts/check.sh` `check_shellcheck`.
+  - Add the case #123 asks for: a chain whose STATUS launch prompt names a separately launched session. The answer must name the session Geoff talks to.
+  - Add a case for the system-design spec's rule 2 (approved 2026-11-28): a spec's approaches include the plainest conventional one, and any other pick names the stated requirement that needs it. Spec: `~/Projects/initiatives/claude-config-alignment/specs/2026-11-28-system-design-spec.md`.
+  - Fix the 16 `proof.sh` pipes that shellcheck 0.12.0 flags (SC2337), and drop the per-file SC2337 exclusion that the process-cleanup spec's `gate-green` task adds to `scripts/check.sh`.
+  - Change evaluation case 1's fourth expectation from `claude agents --json` to `claude-sessions`.
+  Spec: ~/Projects/initiatives/claude-config-alignment/specs/2026-12-04-spec-writing-round-spec.md
+  Done: workstation pull request 311 (`312a3e97`), task `grader-fixes`, and the full rerun in 316 (`2da35632`).
+- [x] **#116** Give a spec's fresh read to a second model, plus a short read on the builder's model `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22 → 2026-12-05)* *(swept 2026-12-04)*
+  Geoff approved the rule on 2026-11-22 ("Excellent. Could you log that"), recorded under "Open decisions" in `~/Projects/initiatives/claude-config-alignment/STATUS.md`. The "Models" section of `claude/.claude/skills/building-from-specs/SKILL.md` puts the spec writer and its fresh reader both on Fable at high. Change it so Fable writes and a fresh Opus session reads, and a short extra read on the builder's model (usually Sonnet) checks that the spec is clear enough to build from. When Fable is near its weekly cap, Opus writes and a fresh Opus session reads. The reason: fresh context does most of the work, and a second model of similar strength adds coverage and avoids a model favoring its own writing (Panickssery, Bowman and Feng, 2024, "LLM Evaluators Recognize and Favor Their Own Generations"). Lands through `claude-infra`. It changes the skill's text, so check whether the spec-writing suite (#114) needs a rerun.
+  Done: workstation pull request 314 (`be34df45`), task `skill-text`: the short read on the builder's model and the Fable fallback at 85 percent.
+- [x] **#148** "Merging" waits for a session to end while a tick counts a `blocked` session ready `#improvement` `#workstation` *(2026-12-04 → 2026-12-05)*
+  `claude/.claude/skills/building-from-specs/SKILL.md` "Merging" says a merge happens only after the task's session has ended, and `references/chains.md` step 3 now counts a live `blocked` session with a ready pull request as ready (the process-cleanup spec's question 2). One sentence should say the merging session stops such a session first. Found by the `tick-text` session in pull request 306.
+  Spec: ~/Projects/initiatives/claude-config-alignment/specs/2026-12-04-spec-writing-round-spec.md
+  Done: workstation pull request 314 (`be34df45`), task `skill-text`.
+- [x] **#149** A finished task with no pull request, or with failed CI, is neither ready nor stopped `#bug` `#workstation` *(2026-12-04 → 2026-12-05)*
+  In `claude/.claude/skills/building-from-specs/references/chains.md` "A tick", a task that reads `done` with no pull request, or whose pull request's CI failed, meets neither step 3's ready test nor step 6's stop, so the sitting note leaves it out. Found by the `tick-text` session in pull request 306.
+  Spec: ~/Projects/initiatives/claude-config-alignment/specs/2026-12-04-spec-writing-round-spec.md
+  Placement: milestone claude-config-alignment.
+
+
+- [x] **#137** The `building-from-specs` spec check misses four planning faults `#improvement` `#workstation` *(2026-12-01 → 2026-12-05)* *(swept 2026-12-04)*
+  Each was found while the cairn-cms delete chain ran (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md` "Planning misses", in cairn-cms; #601 is cairn-cms's issue). (a) Sibling tasks' `Files:` lines are never intersected: `delete-signin` and `delete-engine` shared `packages/cairn-cms-dev/**`, and `delete-tooling` and `delete-exports` shared `scripts/**`. (b) A `Files:` line is not checked against the paths its findings' evidence names: `delete-signin` omitted the fake D1, `src/lib/index.ts` and `src/lib/auth-crypto/index.ts`. (c) A baseline count is set without tracing which findings own the entries: the spec said 98 and it was 96. (e) A spec approved at `Status: proposed` stops the tick.
+  Part (d), CI headroom before a chain launches, folds into the process-cleanup spec (`~/Projects/initiatives/claude-config-alignment/specs/2026-12-03-process-cleanup-spec.md`), task `launch-text`. The spec-writing round takes parts (a), (b), and (e). Part (c) is dropped (Geoff, 2026-12-04): the guide already asks the author to run every check on today's code and record its output.
+  Spec: ~/Projects/initiatives/claude-config-alignment/specs/2026-12-04-spec-writing-round-spec.md
+  Done: parts (a) and (b) passed their cases twice on today's guide (pull request 315, `a9d581e6`), so no rule was needed; part (e) landed in 314 (`be34df45`); (c) dropped and (d) done earlier.
+- [x] **#90** Make a rewrite of a command list the old command's side effects, each kept or retired by name `#improvement` `#workstation` *(2026-11-13 → 2026-12-05)* *(swept 2026-11-30)*
+  A spec task that replaces a command or script lists every side effect of the old one (processes started, files written, windows opened, network calls) and marks each kept or retired. Add the rule to `references/writing-a-spec.md` through `claude-infra`, as a spec-writing test case first, per #115.
+  Spec: ~/Projects/initiatives/claude-config-alignment/specs/2026-12-04-spec-writing-round-spec.md
+  Done: its case `write-side-effects` passed twice on today's guide (pull request 315, `a9d581e6`), so no rule was needed.
+- [x] **#143** Say which session runs a spec's `## Before merge` step `#improvement` `#workstation` *(2026-12-03 → 2026-12-05)*
+  A cairn-cms spec gave a held-path step to "your session", meaning the one Geoff talks to. The task session (`layers-check`) finished its pull request, then asked for a go to run the step itself and read `blocked`, which a tick treats as a stopped branch. Fix: the spec-writing reference names the sitting session in such a step.
+  Spec: ~/Projects/initiatives/claude-config-alignment/specs/2026-12-04-spec-writing-round-spec.md
+  Done: its case `write-sitting-step` failed only on the grader, and Geoff ruled it a pass (2026-12-04); no rule was added (pull request 316, `2da35632`).
 - [x] **#56** Prove the dollar cap fires from the transcript alone with a stale statusline `#improvement` `#workstation` `#initiative:cairn-setup` *(2026-11-09 → 2026-12-04)* *(swept 2026-12-04)*
   `observe()` in `bin/.local/bin/cleanroom` sets `cost` to the larger of the statusline and transcript figures, and the live test in `tests/test_cleanroom_live.py` proves only the time cap. Unit-test that a stale statusline with a transcript cost over `cap_usd` yields `stopped:cost`, in #55's table.
   Duplicate: folded into #55 by the spec-writing round's sweep (approved 2026-12-04).
