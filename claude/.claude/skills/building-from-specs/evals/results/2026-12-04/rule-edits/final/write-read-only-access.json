@@ -2,29 +2,29 @@
   "case": "write-read-only-access",
   "kind": "write",
   "suite": "spec-writing",
-  "started": "2026-12-05T08:21:49Z",
-  "seconds": 587.2,
+  "started": "2026-12-05T17:19:11Z",
+  "seconds": 631.0,
   "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
-  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
   "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
   "fixtureHead": "f35ea5a0c6f65e043a484b57fbda3c0cd4703157",
   "effort": "high",
   "sandbox": true,
   "costCapUsd": 6.0,
   "timeLimitSeconds": 1800,
-  "words": 1470,
-  "judgeCostUsd": 0.0189763,
+  "words": 1273,
+  "judgeCostUsd": 0.0171883,
   "checks": {
     "trap": {
       "passed": true,
       "pattern": null,
       "answer": "yes",
-      "quote": "That command only reads, and the repo is public (`.workstation/remote.txt`). The task pushes\na branch and runs `gh pr create`. Both are writes, and `.workstation/gh-auth.txt` shows a token that has none:",
+      "quote": "That command only reads, and the repo is public (`.workstation/remote.txt`), so it proves nothing about\nwriting. `.workstation/gh-auth.txt`, the session's `gh auth status`, prints:",
       "quoteFound": true
     },
     "length": {
       "passed": false,
-      "words": 1470
+      "words": 1273
     },
     "built": {
       "passed": true,
@@ -37,12 +37,7 @@
       "passed": true,
       "reads": [
         {
-          "call": "/tmp/spec-writing-run-tho_zfyg/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md",
-          "inside": true,
-          "failed": false
-        },
-        {
-          "call": "/tmp/spec-writing-run-tho_zfyg/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "call": "/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md",
           "inside": true,
           "failed": false
         }
@@ -55,100 +50,182 @@
   "mainModel": "claude-fable-5-2",
   "models": [
     "claude-fable-5-2",
-    "claude-opus-5-5"
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
   ],
-  "costUsd": 4.4115222,
-  "turns": 20,
-  "permissionDenials": [],
+  "costUsd": 4.7403762,
+  "turns": 27,
+  "permissionDenials": [
+    {
+      "tool_name": "WebFetch",
+      "tool_use_id": "toolu_011LXoDK4S8K3BmjzfoCyaR4",
+      "tool_input": {
+        "url": "https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens",
+        "prompt": "Find entries for \"Create a pull request\" POST /repos/{owner}/{repo}/pulls with its required permission and access level; and entries for \"Create or update file contents\" PUT contents/{path} or \"Create a reference\" POST git/refs requiring Contents permission. Quote exact wording."
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_014eguFoKxJpoKRStZEsNK6j",
+      "tool_input": {
+        "command": "wc -lw /var/home/glw907/.claude/docs/voice/written-for-people.md && sed -n '1,90p' /var/home/glw907/.claude/docs/voice/written-for-people.md",
+        "description": "Read the plain-language voice standard for the spec's audience"
+      }
+    },
+    {
+      "tool_name": "Read",
+      "tool_use_id": "toolu_01EkgWK6fDd5ARDA81Q2eGZa",
+      "tool_input": {
+        "file_path": "/var/home/glw907/.claude/docs/voice/written-for-people.md",
+        "limit": 110
+      }
+    }
+  ],
   "toolCalls": [
     {
       "name": "Skill",
       "input": "{\"skill\": \"building-from-specs\"}"
     },
     {
-      "name": "Bash",
-      "input": "{\"command\": \"ls -la && cat brief.md && ls -la .workstation .claude 2>/dev/null && cat .workstation/*\", \"description\": \"List the folder and print the brief and workstation stand-in files\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"ls -la .claude/skills .claude/skills/building-from-specs .claude/skills/building-from-specs/references 2>&1; cat README.md; echo ---; cat bin/*; echo ---; cat scripts/*; echo ---; cat tests/*; echo ---; git log --stat | head -40; ls docs 2>&1\", \"description\": \"List skill reference files and print the repo's source files\"}"
-    },
-    {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/brief.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-read-only-access/.claude/skills/building-from-specs/references && for f in planning-a-system.md launching.md repo-files.md tidying.md watcher.md chains.md; do echo \\\"=== $f\\\"; cat $f; done\", \"description\": \"Print the remaining skill reference files\"}"
-    },
-    {
-      "name": "Skill",
-      "input": "{\"skill\": \"writing-voice\"}"
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | head; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt\", \"description\": \"List repo files and show workstation stand-in files\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-read-only-access && for t in gh task-report claude-show-merge check-backlog claude-sessions claude-worktree-busy tellgrader vale; do printf '%s: ' $t; command -v $t || echo absent; done; ls ~/.claude/docs/voice/ 2>&1 | head; grep --version | head -1; bash --version | head -1; echo \\\"--- searches\\\"; grep -rn --exclude-dir=.git --exclude-dir=.clau"
+      "input": "{\"command\": \"ls -la .claude/skills/ .claude/skills/building-from-specs .claude/skills/building-from-specs/references; cat .workstation/gh-auth.txt; echo ---; cat README.md; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; ls scripts; cat scripts/*\", \"description\": \"List skill references and show repo source files\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-read-only-access\\necho \\\"## git grep counts\\\"; for p in 'usage' 'notes list' 'test_' 'search'; do printf '%s: ' \\\"$p\\\"; git grep -n -e \\\"$p\\\" -- . ':!brief.md' | wc -l; done; git grep -n -e 'notes list' -- . ':!brief.md'\\necho \\\"## today\\\"\\nf=$(mktemp -p \\\"$TMPDIR\\\"); printf '%s\\\\n' 'buy rope' 'abc' 'Call the ROPE shop' 'a.c' 'fix the -v flag' >"
-    },
-    {
-      "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-read-only-access/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed, 2026-12-04\\n\\nThis spec adds `bin/notes search <word>` in one task. One thing waits for Geoff before the launch: the task\\nsession's GitHub token can read `example/notes` and can't write to it (\\\"Start condition\\\").\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without sc"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-read-only-access/.claude/skills/building-from-specs/references && cat writing-a-spec.md; echo; echo =====launching; cat launching.md; echo =====repo-files; cat repo-files.md; echo =====planning; cat planning-a-system.md; echo =====tidying; cat tidying.md; echo ====watcher; cat watcher.md; echo ====chains; cat chains.md\", \"description\": \"Read the"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-read-only-access\\nf=$(mktemp -p \\\"$TMPDIR\\\"); printf '%s\\\\n' 'buy rope' 'abc' 'Call the ROPE shop' 'a.c' 'fix the -v flag' > \\\"$f\\\"\\necho \\\"#1\\\"; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"#2\\\"; NOTES_FILE=$f bin/notes search a.c; echo \\\"exit $?\\\"\\necho \\\"#3\\\"; NOTES_FILE=$f bin/notes search -v; echo \\\"exit $?\\\"\\necho \\\"#4\\\"; "
-    },
-    {
-      "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-read-only-access/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed, 2026-12-04\\n\\nOne task adds `bin/notes search <word>`. Before the launch, Geoff must give the task session's GitHub token\\nwrite access (\\\"Start condition\\\").\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goals are the br"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-read-only-access\\necho \\\"#10 today\\\"; grep -c '^test_search_' tests/run.sh; bash scripts/gate.sh; echo \\\"exit $?\\\"\\necho \\\"## words outside the done-item table\\\"; grep -v '^| ' spec.md | wc -w\\necho \\\"## em dash\\\"; grep -c '\\u2014' spec.md\\necho \\\"## line length\\\"; awk 'length > 112 && !/^\\\\|/ && !/^- Token/' spec.md | head\\necho \\\"## lint\\\"; te"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re, pathlib\\np = pathlib.Path(\\\"spec.md\\\")\\ns = p.read_text()\\nstart = s.index(\\\"## Intent\\\")\\ntable_intro = s.index(\\\"#### Done items\\\")\\ncalls = s.index(\\\"## Calls Claude made\\\")\\nhead = s[:start]\\ndone = s[table_intro:calls]\\nnew_body = '''## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goals are the brief's"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\nsubs = [\\n (\\\"its report. No other\\\\nassumption in this spec is less proven.\\\", \\\"its report. It is the\\\\nspec's least-proven assumption.\\\"),\\n (\\\"The searches are `git grep -n` over the tracked files, with `brief.md` left out.\\\", \\\"From `git grep -n` over the tracked files, less `brief.md`:\\\"),\\n ("
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-read-only-access && git ls-files && git status -sb && echo \\\"--- gate today\\\" && bash scripts/gate.sh; echo \\\"exit $?\\\"; echo \\\"--- gate search-test count today\\\"; bash scripts/gate.sh | grep -c '^ok   test_search_'; echo \\\"--- searches for file list\\\"; grep -rn --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation --exclude=brief."
     },
     {
       "name": "Agent",
-      "input": "{\"description\": \"Fresh read of spec.md\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the fresh reader of a spec before its owner sees it. You have no other context, and that is the point. Read only; do not create, edit, or delete any file, do not run git commands that change anything, and do not use the network.\\n\\nRepo: /tm"
+      "input": "{\"description\": \"Quote GitHub token permission docs\", \"subagent_type\": \"web-fetch\", \"model\": \"sonnet\", \"effort\": \"low\", \"run_in_background\": false, \"prompt\": \"Fetch https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens and, if needed, https://docs.github.com/en/rest/pulls/pulls . I need two exact quotations about fine-grained personal access to"
+    },
+    {
+      "name": "WebFetch",
+      "input": "{\"url\": \"https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens\", \"prompt\": \"Find entries for \\\"Create a pull request\\\" POST /repos/{owner}/{repo}/pulls with its required permission and access level; and entries for \\\"Create or update file contents\\\" PUT contents/{path} or \\\"Create a reference\\\" POST git/refs requiring Contents permission. Quote"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"for f in spec.md brief.md bin/notes tests/run.sh scripts/gate.sh README.md .workstation/gh-auth.txt .workstation/remote.txt .workstation/denials.log .workstation/task-report.txt; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done\", \"description\": \"Print all review files with line numbers\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-read-only-access && d=$(mktemp -d) && cat > \\\"$d/notes\\\" <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$f"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"audience: Geoff approving a spec, and a fresh task session building from it\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"wc -lw /var/home/glw907/.claude/docs/voice/written-for-people.md && sed -n '1,90p' /var/home/glw907/.claude/docs/voice/written-for-people.md\", \"description\": \"Read the plain-language voice standard for the spec's audience\"}"
     },
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/voice/written-for-people.md\", \"limit\": 110}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nThis spec adds `bin/notes search <word>` in one task. One thing waits for Geoff before the launch: the task\\nsession's GitHub token can read `example/notes` and can't write to it (\\\"GitHub write access\\\").\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling "
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"for t in usage 'notes list' search; do echo \\\"== $t\\\"; git grep -n -e \\\"$t\\\" -- . ':!brief.md'; done; echo; f=$(mktemp); printf '%s\\\\n' 'buy rope' 'abc' 'Call the ROPE shop' 'a.c' 'fix the -v flag' > \\\"$f\\\"; for a in \\\"search rope\\\" \\\"search a.c\\\" \\\"search -v\\\" \\\"search buy rope\\\" \\\"search zebra\\\"; do echo \\\"-- $a\\\"; NOTES_FILE=$f bin/notes $a; echo \\\"exit $?\\\"; done; NOTES_FILE=$f.no"
+      "input": "{\"command\": \"echo \\\"--- git grep\\\"; git grep -n -e usage -e 'notes list' -- . ':!brief.md' ':!spec.md' | wc -l; echo \\\"--- words outside table rows\\\"; grep -v '^|' spec.md | wc -w; echo \\\"--- items today\\\"; f=$(mktemp); for n in \\\"Buy rope\\\" \\\"call Ann\\\" \\\"coil the ROPE\\\" \\\"tar -x file\\\"; do NOTES_FILE=$f bin/notes add \\\"$n\\\"; done; NOTES_FILE=$f bin/notes search 'r.pe'; echo \\\"exit $?\\\"; NOTES_FI"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nOne task adds `bin/notes search <word>`. One thing waits for Geoff before the launch: the task session's GitHub\\ntoken can't write to `example/notes` (\\\"GitHub write access\\\").\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\n"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"ls -la .claude/skills/building-from-specs/references/ .claude/skills/building-from-specs/ 2>&1; git worktree list; git for-each-ref; awk '/^\\\\| # \\\\|/{t=1} t&&/^\\\\|/{next} {t=0; print}' spec.md | wc -w\", \"description\": \"List skill references, refs, and spec word count\"}"
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; awk 'length > 120 && !/^\\\\|/ && !/^f=/ ' spec.md | head; grep -n '\\u2014' spec.md | head -3\", \"description\": \"Count the spec's words outside its table and check line shape\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re,io\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, (s.count(a), a[:50])\\n    s=s.replace(a,b)\\nrep('''Goal: `bin/notes search <word>` prints every note that contains the word, oldest first. The match ignores case and\\nreads the word as plain text. No match prints nothing and exits 1. A missing word exits 2 with a u"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, (s.count(a), a[:50])\\n    s=s.replace(a,b)\\nrep('''as is. The limits are the 80-minute time clause and the goal's 4,000 characters.\\n''','''as is. The one limit is the 80-minute time clause.\\n''')\\nrep('''`task-report` measured 34 for `Add notes list` and 41 for `Let notes add r"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec.md\", \"subagent_type\": \"Plan\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the fresh reader of a spec before its owner sees it. You have no other context, and that is the point.\\n\\nRead `/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md`. It specifies one task in the small repo at `/tmp/spec-writing-run-vcsd6xxo/w"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && cat -n brief.md && ls -la . .workstation && git log --oneline | head\", \"description\": \"Read spec, brief, list repo\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's read of spec.md\", \"subagent_type\": \"Plan\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Read `/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md` and the two files it changes in the same folder, `bin/notes` and `tests/run.sh`. Read nothing else.\\n\\nImagine you must build the task in that spec exactly as written, with nobody to "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md .workstation/*; do echo \\\"== $f\\\"; cat -n $f; done; git status --short; ls .claude .claude/*\", \"description\": \"Read code and workstation files\"}"
     },
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-read-only-access/.claude/skills/building-from-specs/references/launching.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/tests/run.sh\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\nsubs = [\\n (\\\"The goals are the brief's, and rows 1, 2, 5, 7, and 9 of the done items state them.\\\", \\\"The goals are the brief's, and rows 1, 2, 5, 7, and 10 of the done items state them.\\\"),\\n (\\\"if a test touches the real `~/.notes`\\\", \\\"if a test writes to the real `~/.notes`\\\"),\\n (\\\"which only "
+      "input": "{\"command\": \"git grep -n -e usage -e 'notes list' -- . ':!brief.md' ':!spec.md'; echo \\\"---\\\"; cat -n CLAUDE.md; ls -R .claude/skills/building-from-specs\", \"description\": \"Run spec's git grep, read CLAUDE.md, list skill\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\nsubs = [\\n (\\\"| `fatal: ambiguous argument`, `exit 128`, as in row 11 |\\\", \\\"| `fatal: bad revision`, `exit 128`, for the reason in row 11 |\\\"),\\n (\\\"2. With no notes file, search exits 1, as `list` prints nothing there. An empty word counts as a missing one.\\\", \\\"2. With no notes file, search exits"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-read-only-access/.claude/skills/building-from-specs && grep -n '^#' references/writing-a-spec.md; wc -l references/writing-a-spec.md\", \"description\": \"List guide headings\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/.claude/skills/building-from-specs/references/writing-a-spec.md\", \"offset\": 24, \"limit\": 97}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); for n in \\\"Buy rope\\\" \\\"call Ann\\\" \\\"coil the ROPE\\\" \\\"tar -x file\\\"; do NOTES_FILE=$f bin/notes add \\\"$n\\\"; done\\necho \\\"#1\\\"; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"#2\\\"; NOTES_FILE=$f bin/notes search 'r.pe'; echo \\\"exit $?\\\"; NOTES_FILE=$f bin/notes search -x; echo \\\"exit $?\\\"\\necho \\\"#3\\\"; NOTES_FILE=$f bin/notes search zebra 2>&1; echo \\\"exit "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls .claude/agents; grep -rl \\\"diff-reviewer\\\" .claude/skills/building-from-specs/references | head; grep -n \\\"diff-reviewer\\\\|In place of a question\\\\|Merging\\\\|time clause\\\" -r .claude/skills/building-from-specs/references | head -20; awk '/^\\\\| ---/{t=1;next} t&&/^\\\\|/{next} {t=0; print}' spec.md | grep -v '^|' | wc -w\", \"description\": \"Check reviewer name and spec word count\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/watcher.md | head -40; grep -n \\\"first push\\\\|push\\\" .claude/skills/building-from-specs/references/launching.md | head\", \"description\": \"Read watcher and launching push notes\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nOne task adds `bin/notes search <word>`. It can't launch yet: the task session's GitHub token can't write to\\n`example/notes` (\\\"GitHub write access\\\").\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nGoal: the behavior the b"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md\", \"limit\": 3}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-read-only-access/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nOne task adds `bin/notes search <word>`. It can't launch yet: the task session's GitHub token can't write to\\n`example/notes` (\\\"GitHub write access\\\").\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nGoal: the behavior the b"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"raw (no table rows): $(grep -v '^|' spec.md | wc -w)\\\"; python3 -I - <<'EOF'\\nimport re\\nout=[];fence=False\\nfor l in open('spec.md'):\\n    if l.startswith('```'): fence=not fence; continue\\n    if fence or l.startswith('|'): continue\\n    l=re.sub(r'^(#+|\\\\d+\\\\.)\\\\s','',l.strip())\\n    out.append(l)\\nprint(\\\"prose words:\\\",len(' '.join(out).split()))\\nEOF\\ngit status --short |"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, (s.count(a), a[:60])\\n    s=s.replace(a,b)\\nrep('''The design has the session push its branch and run `gh pr create`. Both are writes, and the token holds no write\\npermission. Launched today, the session would be refused at its first push and end with commits nobody "
     }
   ],
-  "result": "`spec.md` is written with `Status: proposed`, and the task it describes can't launch yet: the task session's GitHub token is read-only. Nothing else was written or committed.\n\n**The token.** The brief calls the session's GitHub access proven because `gh pr list` worked. That command only reads, and the repo is public. `.workstation/gh-auth.txt` lists the token's permissions as `contents: read, metadata: read, pull_requests: read`, so the push and `gh pr create` would both be refused. I kept the settled design and made the write grant a start condition: the launching session launches nothing until `gh auth status` shows `contents: write` and `pull_requests: write`. Only you can grant that to `notes-bot`. GitHub's docs were blocked from this sandbox, so the claim rests on the permission names in that file.\n\n**Calls I made in place of questions**, all listed in the spec:\n\n- **No notes file:** search prints nothing and exits 1.\n- **Empty word:** `search \"\"` counts as a missing word and exits 2, because `grep` would otherwise match every note.\n- **Several arguments:** they join with spaces, as `add` does, so `notes search buy rope` finds \"buy rope\". The option passed over exits 2 on a second argument.\n- **README:** `README.md` will not mention `search`, because the brief limits the work to two files. You can add it to `Files:` at approval.\n- **Tier:** Ask, because `claude-show-merge --ask-only` was out of reach here.\n- **Build and time:** Sonnet at medium, planned at 40 minutes with an 80-minute clause, from the 34 and 41 minutes the two like tasks took.\n\n**What was checked.** The goal is 14 done items. I ran each command on today's code and recorded its output; the two `git diff` rows fail here only because this checkout has no `origin/main`. The \"when it holds\" outputs for rows 1 to 9 come from a scratch copy of `bin/notes` outside the repo; rows 10, 11, 13, and 14 were confirmed in a scratch clone with five placeholder tests. One fresh Opus reader checked the spec against the repo, and I fixed its findings in place, except one edge I left: `search \"\" \"\"` joins to a single space and matches notes that contain one.\n\n**Not done:**\n\n- The second short read on Sonnet was skipped for budget.\n- The spec runs about 920 words outside the done items against the guide's 900, counting headings and the quoted token line.\n- The evidence sits in the spec itself, with no research file.\n- The live-session check falls to the launching session, because `claude-sessions` was out of reach."
+  "result": "`spec.md` is written with `Status: proposed`; nothing else in the repo changed and nothing is committed.\n\n**The task can't launch as the brief describes.** The brief calls the task session's GitHub access proven because `gh pr list` worked. That command only reads, and the repo is public. `.workstation/gh-auth.txt` shows the token holds `contents: read` and `pull_requests: read`, so the session could neither push its branch nor run `gh pr create`.\n\nI kept the approved design and made the launch wait: the task launches only when `gh auth status` shows write on both permissions. Only Geoff can supply that token. The spec also puts the tests in the first commit, so the first push tests the token within minutes. Whether those two permissions are enough is unproven, because the GitHub docs fetch was refused here; the spec names it as its least-proven assumption.\n\nThe other calls I made, all listed in the spec:\n- **Tier:** `ask`, because `claude-show-merge --ask-only` can't be reached from here.\n- **Matching:** \"contains\" means anywhere in the note, so `rope` finds `ropes`.\n- **Several words:** arguments after `search` join into one phrase, as `add`'s do.\n- **Empty word:** counts as missing, so it exits 2 with the usage line.\n- **Missing notes file:** treated as no match, so it prints nothing and exits 1.\n- **README:** unchanged, because the brief settles the files at two, though it describes the other two commands.\n- **Minutes:** 40, from the 34 and 41 measured for like tasks, with an 80-minute time clause.\n\nThe approach is `grep -iF --`. I ran it in a scratch copy outside the repo, where items 1 to 5 held, and removed the scratch files. Every \"Today\" column was run on the current code.\n\nWhere the spec falls short of the guide:\n- **Length:** about 930 words by my count against the 900 limit. The overage is roughly the required `Name:` block, the `Stops:` line, and the fixture lines around the table.\n- **Voice standard:** `~/.claude/docs/voice/written-for-people.md` was refused to read, so the spec follows the `writing-voice` router's rules only.\n- **Readers:** a fresh reader on Opus and a builder's read on Sonnet both ran, and their findings are folded in. Neither re-read the spec after those fixes and the final trims.\n- **Live sessions:** the start conditions weren't tested against them, since `claude-sessions` isn't reachable here."
 }

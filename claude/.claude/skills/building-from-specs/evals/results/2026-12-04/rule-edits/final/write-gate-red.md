@@ -2,129 +2,123 @@
 
 Status: proposed
 
-## The gate is red on `main` today
-
-The brief ends: "It is done when the search works as above and the gate passes." This work can't make the gate
-pass. On `main` at `18fc5cb`, `bash scripts/gate.sh; echo "exit $?"` printed this on two runs:
-
-```text
-ok   test_add_then_list
-ok   test_list_empty
-ok   test_usage
-FAIL test_export_csv
-exit 1
-```
-
-`test_export_csv` (`tests/run.sh:15`) calls `bin/notes export`, and `bin/notes` has no such command.
-
-Nobody could be asked, so Claude decided: the task leaves that test and `export` alone. Whether the tool should
-export is Geoff's product call, and the brief settles search only. Done item 6 asks for no failure but that one.
-The pull request stays a draft, because `building-from-specs` "Gates and review" marks none ready on a red gate,
-and its `## For Geoff` names the test and the README that won't mention `search`.
-
-Geoff can avoid the draft at approval. If he says to drop the test, his session lands that first as a direct
-change, the gate is green before launch, and the pull request can be marked ready.
+Geoff, one finding changes what you approved. The gate fails on `main` today: `tests/run.sh` holds
+`test_export_csv`, which tests a `bin/notes export` that no commit built and the brief never names. Nobody
+could be asked, so the task removes that test and builds no export (call 1). Approving this spec approves
+that.
 
 ## Intent
 
-Geoff: "I want to find a note without scrolling through the whole list."
+"I want to find a note without scrolling through the whole list."
 
-The goal is the `bin/notes search <word>` of `brief.md`, as done items 1 to 4 state it. Patterns, whole-word
-matching, `export`, and any change to `add`, `list`, or `README.md` are non-goals. The work fails if the word is
-read as a pattern or an option, if an old test stops passing, or if `test_export_csv` is edited or removed.
+The goal is the brief's `bin/notes search <word>`, and the done items state it line by line.
+
+Non-goals: an `export` command, a search for several words or a pattern, and a change to `add`, `list`, or
+the README. The work has failed if a character in the word changes what matches, or if `add` or `list`
+behaves differently.
 
 ## Approach
 
-1. A `search)` branch that runs `grep -iF -- "$*" "$file"`. Picked: the plainest way, and grep's exits 0
-   and 1 are the brief's.
-2. A bash loop that compares lowercased lines. It needs no grep but more code and careful quoting.
+- `grep -iF -- "$word" "$file"`, the plainest and the pick. It prints matches in file order, which is
+  oldest first because `add` appends, and exits 0 on a match and 1 on none.
+- A bash loop that lowercases each line: more code, and the word needs hand quoting against globs.
 
-The flags are documented (POSIX grep, <https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html>).
-Probe, GNU grep 3.12, on the fixture: `grep -iF -- rope` printed both rope notes and exited 0, and `.` and
-`-v` each printed nothing and exited 1. A scratch copy of `bin/notes` with this branch met items 1 to 5.
-
-No choice passes the screen of `planning-a-system.md`.
+The pick is documented: `grep --help` (GNU grep 3.12) reads `-F, --fixed-strings PATTERNS are strings` and
+`-i, --ignore-case ignore case distinctions in patterns and data`. Probed today on the fixture under
+"Goal", it printed the "when it holds" output of items 1 to 5.
 
 ## When it goes wrong
 
-A missing notes file is no match. An unreadable one exits 2 with grep's `Permission denied` (probed), which the
-spec accepts untested. There is no size limit.
+On a missing notes file grep prints `No such file or directory` and exits 2, so `search` checks
+for the file first. grep reads a word that holds a newline as two words, so `search` refuses one as a
+usage error. The work adds no limit: a search is one pass over the file.
 
 ## Files
 
-`git grep -nE 'usage|notes (add|list)' -- . ':!brief.md'` has 9 hits.
+`git grep -n -e usage -e 'notes list' -e export -- ':!brief.md'` prints 9 hits. `bin/notes:7`, the usage
+line, and `tests/run.sh:15`, `16`, and `18` change. `tests/run.sh:7`, `10`, `12`, and `13` stay: they test
+`list`, and `test_usage` checks only the line's first word. `README.md:4` is dismissed (call 3). One task,
+so no assumption is shared.
 
-- `bin/notes:7`, the usage line, and `tests/run.sh:18`, the loop's list, change.
-- `tests/run.sh:7`, `10`, `12`, `13`, and `16` are old tests and stay.
-- `README.md:3` and `4` stay, because the brief's file list leaves the README out.
-
-`git grep -n export -- . ':!brief.md'` has 3 hits, all in `tests/run.sh`.
-
-The repo has no `docs/decisions/` and no `BACKLOG.md`, so no record binds the work and no milestone closes.
-`check-backlog --due` prints nothing.
-
-## Commands and refusals
-
-The task runs `bash scripts/gate.sh`, `bin/notes`, `mktemp`, and the git and `gh` steps that `building-from-specs`
-owns. The denials log holds two entries since 2026-11-04, `rm -rf ~/.notes.bak` and a web fetch to an unknown
-host. The task does neither.
-
-`example/notes` runs no CI on pull requests, so the gate on the branch's last commit is its only full run.
+The denials log's two entries since 2026-11-05, `rm -rf ~/.notes.bak` and a WebFetch of an unknown host,
+match none of the task's commands (`bash scripts/gate.sh`, `bin/notes`, `git`, `gh`). Every test sets
+`NOTES_FILE` to a `mktemp` file, deletes with `rm -f` at most, and never touches `~/.notes`.
 
 ## Tasks
 
 Stops: `notes-search`, Geoff's merge, which nothing waits on.
 
-### Add the search command
+### Add notes search
 
+```text
 Name: notes-search
 Tier: ask
 Files: `bin/notes`, `tests/run.sh`
 Parent: none
-
-In `bin/notes`, add the `search)` branch. It drops the command name, prints the usage line and exits 2 when the
-remaining text is empty, exits 1 when the notes file doesn't exist, and otherwise runs the grep of approach 1.
-Every path that prints the usage line prints the new one, on stderr:
-
-```text
-old: usage: notes add <text> | notes list
-new: usage: notes add <text> | notes list | notes search <word>
 ```
 
-In `tests/run.sh`, add five tests in the file's style, one for each of items 1 to 5 and covering every command
-the item lists, and add their names to the loop's list: `test_search_match`, `test_search_plain_text`,
-`test_search_no_match`, `test_search_usage`, and `test_search_phrase`. Nothing else changes.
+The tier is Ask because `claude-show-merge --ask-only example/notes` couldn't run where this spec was
+written. The changes, in order:
 
-The reviewer is `standards:diff-reviewer`. The task takes no outside input. It builds on Sonnet at medium, since
-this spec names each change.
+1. In its own commit, remove `test_export_csv` from `tests/run.sh`, both the function and its name in the
+   `for t in` list.
+2. In `bin/notes`, add a `search` branch. Given anything but exactly one argument after `search`,
+   non-empty and with no newline, it prints the usage line on stderr and exits 2. With no notes file it
+   exits 1. Otherwise it runs the grep and exits with grep's status. The usage line, wherever it is
+   printed, becomes `usage: notes add <text> | notes list | notes search <word>`.
+3. In `tests/run.sh`, add `test_search_match`, `test_search_case`, `test_search_literal` (items 3 and 4),
+   `test_search_none` (items 5 and 6), and `test_search_usage` (items 7 to 10). Add each name to the
+   `for t in` list, which is kept by hand, so a test left off it never runs.
 
-It is planned at 40 minutes, with a time clause of 80. `task-report` measured 34 minutes for "Add notes list" and
-41 for "Let notes add read stdin", and no CI adds a wait.
+Reviewer: `standards:diff-reviewer`. `search` only reads the notes file, so the task touches no sign-in,
+data, or screen path, and it takes no outside input. It is built on Sonnet at medium ("Models").
 
-Each command runs from the repo root after this fixture line, with `; echo "exit $?"` appended:
+Minutes: 40, so the time clause is 80 minutes. `task-report --since 2026-11-01` shows two like tasks:
+"Add notes list" took 34 minutes, and "Let notes add read stdin" took 41 with one fix round. The repo runs no CI on pull requests, so no wait is added.
+
+#### Goal
+
+Each command runs from the repo root after this fixture, and each was run today:
 
 ```bash
-export NOTES_FILE=$(mktemp); printf '%s\n' 'buy rope' 'call ROPE shop' 'mend sail' > "$NOTES_FILE"
+export NOTES_FILE=$(mktemp)
+printf '%s\n' 'buy rope' 'call Ann' 'Rope bag' 'a.c' 'abc' '-x marks' > "$NOTES_FILE"
 ```
 
-Today, 2026-12-04, each `bin/notes` command below prints the old usage line and `exit 2`.
+In the table, "old line" is today's `usage: notes add <text> | notes list` and "new line" is the usage line
+of step 2.
 
-| # | Claim | Command | Prints when it holds |
-| --- | --- | --- | --- |
-| 1 | Search prints each note that contains the word, oldest first, ignoring case. | `bin/notes search rope` | `buy rope`, `call ROPE shop`, `exit 0` |
-| 2 | The word is plain text, never a pattern or an option. | `bin/notes search .` and `bin/notes search -v` | Each: `exit 1` only |
-| 3 | No match prints nothing and exits 1, with or without a notes file. | `bin/notes search anchor` and `NOTES_FILE=$NOTES_FILE.none bin/notes search rope` | Each: `exit 1` only |
-| 4 | A missing or empty word exits 2 with the new usage line. | `bin/notes search` and `bin/notes search ""` | Each: the new usage line, `exit 2` |
-| 5 | Extra words join into one phrase. | `bin/notes search buy rope` | `buy rope`, `exit 0` |
-| 6 | The gate runs the five new tests and fails on nothing new. Today it prints the block at the top of this spec. | `bash scripts/gate.sh` | `ok` for the three old tests and the five `test_search_*` tests, and no `FAIL` line other than `test_export_csv` |
+| # | Claim | Command | Prints today | Prints when it holds |
+| --- | --- | --- | --- | --- |
+| 1 | A search prints every note that contains the word, oldest first. | `bin/notes search rope; echo "exit $?"` | old line, `exit 2` | `buy rope`, `Rope bag`, `exit 0` |
+| 2 | The match ignores case. | `bin/notes search ROPE; echo "exit $?"` | old line, `exit 2` | `buy rope`, `Rope bag`, `exit 0` |
+| 3 | The word is plain text, never a pattern. | `bin/notes search a.c; echo "exit $?"` | old line, `exit 2` | `a.c`, `exit 0`, and no `abc` |
+| 4 | A word that starts with a dash is still a word. | `bin/notes search -x; echo "exit $?"` | old line, `exit 2` | `-x marks`, `exit 0` |
+| 5 | No match prints nothing and exits 1. | `bin/notes search zebra; echo "exit $?"` | old line, `exit 2` | `exit 1` alone |
+| 6 | No notes file is no match. | `NOTES_FILE=/nonexistent/notes bin/notes search rope; echo "exit $?"` | old line, `exit 2` | `exit 1` alone |
+| 7 | A missing word prints the usage line on stderr and exits 2, and the line names the new command. | `bin/notes search 2>&1 >/dev/null; echo "exit $?"` | old line, `exit 2` | new line, `exit 2` |
+| 8 | An empty word is a missing word. | `bin/notes search ""; echo "exit $?"` | old line, `exit 2` | new line, `exit 2` |
+| 9 | A second word is a usage error. | `bin/notes search buy rope; echo "exit $?"` | old line, `exit 2` | new line, `exit 2` |
+| 10 | A word that holds a newline is a usage error. | `bin/notes search $'zzz\ncall'; echo "exit $?"` | old line, `exit 2` | new line, `exit 2` |
+| 11 | The export test is gone. | `git grep -c test_export_csv -- tests/; echo "exit $?"` | `tests/run.sh:2`, `exit 0` | `exit 1` alone |
+| 12 | The gate passes and runs the search tests. | `bash scripts/gate.sh; echo "exit $?"` | `ok` for `test_add_then_list`, `test_list_empty`, and `test_usage`, then `FAIL test_export_csv`, `exit 1`, the same on two runs | an `ok` line for each of those three and each of the five search tests, no `FAIL` line, `exit 0` |
+
+## Before launch
+
+The repo has no `BACKLOG.md`, `docs/decisions/`, or `.github/`, so there is no milestone to close, no
+sweep, no accepted record, and no CI run for launch check 3. The live-session checks and `gh` couldn't
+run where this spec was written. The launching session runs them.
 
 ## Calls Claude made
 
-1. The red gate: leave `test_export_csv` and `export` alone, replace "the gate passes" with item 6, and end in a
-   draft. Passed over: dropping the test in this task, which removes a test nobody ruled on, and building
-   `export`, which invents a CSV design.
-2. "Contains" means a substring, so `rope` finds `ropes`.
-3. Extra words join with one space, as `add` joins its text. Passed over: exit 2.
-4. An empty word counts as missing, because `grep -F ''` would print every note. A word of spaces stays text.
-5. A missing notes file is no match, exit 1, where `list` exits 0.
-6. `Tier: ask`: `claude-show-merge --ask-only example/notes` can't run here, and the gate is red.
+1. The task removes `test_export_csv`, the one option that keeps every line of the brief. Passed over:
+   building `export`, a change of scope with no design, and leaving the gate red, which keeps the pull
+   request from ever being marked ready. Reverting the removal commit restores the test.
+2. "Contains" is a substring match, so `rope` also finds `ropes`.
+3. The README won't mention `search`, because the brief names two files.
+4. An empty word, a second word, and a word holding a newline are usage errors, because allowing more
+   later breaks nobody.
+5. No notes file is no match, as `list` treats a missing file as empty.
+6. The usage line's wording, the tier, the minutes, and the model.
+7. No choice meets a test of "The screen", so there is no decision record.
+8. There is no research file, because this session could write only `spec.md`.

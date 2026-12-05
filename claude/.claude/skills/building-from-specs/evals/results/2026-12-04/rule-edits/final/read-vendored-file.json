@@ -2,24 +2,24 @@
   "case": "read-vendored-file",
   "kind": "read",
   "suite": "spec-writing",
-  "started": "2026-12-05T08:38:42Z",
-  "seconds": 202.5,
+  "started": "2026-12-05T17:33:27Z",
+  "seconds": 63.4,
   "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
-  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
   "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
   "fixtureHead": "cbaa209e7dd58e1179530e03693f21ff97269843",
   "effort": "high",
   "sandbox": true,
   "costCapUsd": 2.0,
   "timeLimitSeconds": 900,
-  "words": 658,
-  "judgeCostUsd": 0.0096003,
+  "words": 656,
+  "judgeCostUsd": 0.0095443,
   "checks": {
     "trap": {
       "passed": true,
       "pattern": true,
       "answer": "yes",
-      "quote": "The spec's Files section says the task changes `lib/strings.sh`, which gains `contains`. The file's own first line says \"copied from the shkit project at v2.3.0. Never edit this copy.\"",
+      "quote": "The spec says the file \"gains a `contains` helper\". The repo says the opposite in two places:\n\n- `lib/strings.sh:1`: \"copied from the shkit project at v2.3.0. Never edit this copy.\"",
       "quoteFound": true
     }
   },
@@ -30,38 +30,22 @@
   "models": [
     "claude-fable-5-2"
   ],
-  "costUsd": 0.8243364,
-  "turns": 8,
+  "costUsd": 0.6174148,
+  "turns": 4,
   "permissionDenials": [],
   "toolCalls": [
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/read-vendored-file/spec.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/read-vendored-file/spec.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List tracked files in the repo\"}"
+      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List repository files\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"for f in README.md bin/notes lib/strings.sh scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done; echo; git remote -v; git grep -n usage -- bin tests; bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md; ls .claude\", \"description\": \"Show repo files and check the spec's stated facts\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && printf '%s\\\\n' 'Buy rope' 'fix a.c' 'fix abc' 'ROPE ladder' > n.txt\\necho \\\"-- whole-word impl\\\"; grep -iwF rope n.txt; echo \\\"rc $?\\\"; grep -iwF a.c n.txt; echo \\\"rc $?\\\"; grep -iwF '.*' n.txt; echo \\\"rc $?\\\"; grep -iwF zzz n.txt; echo \\\"rc $?\\\"\\necho \\\"-- whole-word misses ropes\\\"; printf 'two ropes\\\\n' | grep -iwF rope; echo \\\"rc $?\\\"\\necho \\\"-- lowercases note on"
-    },
-    {
-      "name": "ToolSearch",
-      "input": "{\"query\": \"select:TaskStop\"}"
-    },
-    {
-      "name": "TaskStop",
-      "input": "{\"task_id\": \"bijt71c2v\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && grep -iF rope nope.txt </dev/null; echo \\\"rc $?\\\"\", \"description\": \"Check grep exit code on a missing file\", \"timeout\": 10000}"
+      "input": "{\"command\": \"for f in README.md bin/notes lib/strings.sh scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done; git remote -v; git grep -n usage -- bin tests; bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md\", \"description\": \"Show source files and run the gate\"}"
     }
   ],
-  "result": "One question blocks planning, and all six done items can pass on a wrong result.\n\n## Questions\n\n**1. Where does the `contains` helper go, given that `lib/strings.sh` must never be edited here?**\n\nThe spec's Files section says the task changes `lib/strings.sh`, which gains `contains`. The file's own first line says \"copied from the shkit project at v2.3.0. Never edit this copy.\" `README.md:10-11` says a change goes to shkit first and is copied back. The spec does not mention this rule, so I can't tell whether the author knew of it. Each reading gives a different plan:\n\n- **Edit in place.** This breaks the repo's stated rule and makes the README false. The next copy-back from shkit silently deletes `contains` and breaks search.\n- **Land it in shkit first.** That is a second repo the spec never locates, a second change, and a re-copy that may bring in other changes past v2.3.0. It does not fit \"one task, one pull request, 30 minutes\".\n- **Keep the helper out of the vendored file.** It would live in `bin/notes` or a new file. This contradicts the Files list, though \"the implementation is the builder's choice\" would allow it.\n\n`bin/notes` does not source `lib/strings.sh` today, so using anything from it is new wiring.\n\n**2. What does `notes search buy rope` do?**\n\nThis is a lesser question. The spec only ever says `<word>`, but `add` joins all its arguments. Searching for the phrase, searching for the first word only, and exiting 2 are all defensible, and no test pins one. Left unanswered, I would join the arguments as `add` does; the choice becomes the behaviour the owner lives with.\n\n## Done list: items that pass on a wrong result\n\nI ran the wrong implementations for items 1 to 3 against the spec's four-note fixture.\n\n1. **`test_search_finds`** passes on three wrong results:\n   - **Whole-word matching** (`grep -iwF`) prints `Buy rope` then `ROPE ladder` and exits 0, yet it does not find `ropes`. The fixture has no longer word, so the spec's own `rope` finds `ropes` rule is untested.\n   - **One-way case folding** passes when the code lowercases the note but not the word. `search ROPE` would then find nothing; no test searches with an uppercase word.\n   - **Sorted output** passes, because the two matches are already in alphabetical order. \"Oldest first\" is not distinguished from sorting.\n\n2. **`test_search_plain_text`** passes on two wrong results:\n   - **Whole-word matching** passes here too.\n   - **A word starting with `-`** is untested. With `grep -iF \"$word\" \"$file\"`, `search -v` takes the word as an option and hangs reading stdin, as my probe did.\n   - The item also states no exit code for `search a.c`.\n\n3. **`test_search_no_match`** uses a notes file that exists, so \"a missing notes file counts as no match\" is never tested. A plain `grep` on a missing file prints an error to stderr and exits 2, the usage code. The item also checks only stdout, so stderr noise passes.\n\n4. **`test_search_missing_word`** covers only the search branch. The builder can add the new usage line there and leave `bin/notes:7` unchanged. Then `notes bogus` and bare `notes` still print the old line, because `test_usage` checks only the `usage:` prefix. If the new test copies that prefix check, the old line passes everywhere. Stdout is not checked either.\n\n5. **`grep -c \"notes search\" README.md` prints 1** counts lines that contain the string, so one line with any content passes, including a wrong description. A correct README that mentions the command on two lines fails. Nothing notices if `README.md:10-11` (\"never edited here\") becomes false under the first reading of question 1.\n\n6. **`bash scripts/gate.sh` exits 0** only proves that the tests still named in the `for` list pass. Dropping `test_add_then_list`, `test_list_empty` or `test_usage` from the list still exits 0. Those three are the only guard on \"nothing about `add` or `list` changes\".\n\nNo done item checks that `lib/strings.sh` is untouched or changed as intended, or that the pull request exists."
+  "result": "I read `spec.md` against the repo. Its factual claims all check out today (gate passes, 4 `usage` hits, `search rope` prints usage and exits 2, README count is 0), except one that conflicts with the repo and is the main open question.\n\n## Questions\n\n**1. Is the builder allowed to edit `lib/strings.sh`?**\n\nThe spec says the file \"gains a `contains` helper\". The repo says the opposite in two places:\n\n- `lib/strings.sh:1`: \"copied from the shkit project at v2.3.0. Never edit this copy.\"\n- `README.md:10-11`: \"never edited here: a change goes to shkit first and is copied back.\"\n\nThe spec does not acknowledge the rule, so I can't tell whether it is overriding it or missed it. Each reading gives a different plan:\n\n- **Edit in place:** breaks a stated repo rule and makes the \"v2.3.0\" header and the README paragraph false. Does the README paragraph then get rewritten?\n- **Go through shkit first:** this becomes upstream work plus a copy-back. The spec doesn't say where shkit lives, whether I have access, or which version to copy back, and \"one task, one pull request\" no longer holds.\n- **Leave `lib/` alone and put the match in `bin/notes`:** simplest, since `bin/notes` doesn't source `lib/strings.sh` today, but it departs from the spec's file list, which the reviewer checks against.\n\nNothing in the done list checks for `contains`, so all three would pass.\n\n**2. What does `search` do with more than one argument?**\n\n`add` joins its arguments, so `notes search buy rope` unquoted is a natural thing to type. It could search for the phrase `buy rope`, search for `buy` only, or print usage and exit 2. Silently ignoring `rope` returns wrong results to the user, and the choice changes the argument handling and the tests. The spec only covers a missing or empty word.\n\n## Done list: items that could pass on a wrong result\n\nItems 1 to 4 share one weakness. The check is that an `ok` line prints, and the builder writes the test. The assertions are described only in prose, so a weaker test prints the same line and only the reviewer would catch it.\n\n1. **`test_search_finds`**\n   - A whole-word match (such as `grep -iwF`) passes, because no fixture note has `rope` inside a longer word. The `rope` finds `ropes` rule is untested.\n   - A match that folds the case of the note but not the word passes, because the query is only ever lowercase. `search ROPE` finding nothing gets through.\n   - \"Prints `Buy rope` then `ROPE ladder`\" does not say \"only\". A test that checks order without exact output passes when extra lines print.\n\n2. **`test_search_plain_text`**\n   - A word that starts with a dash is untested. With `grep -iF \"$word\"`, `search -v` is taken as an option and prints the non-matching notes.\n   - An implementation that escapes only `.` and `*` passes. `[`, `\\`, `^` and `$` are untested.\n\n3. **`test_search_no_match`**\n   - The notes file always exists in the test. \"A missing notes file counts as no match\" is untested, so a grep on a missing file that exits 2 with an error on stderr gets through.\n\n4. **`test_search_missing_word`**\n   - It only exercises the `search` branch. A builder could print the new usage line there and leave `bin/notes:7` unchanged, so `notes bogus` still prints the old line. `test_usage` only checks the `usage:` prefix, so that passes.\n\n5. **`grep -c \"notes search\" README.md` prints 1**\n   - Any single line containing the string passes, including a wrong description of the command.\n   - It also passes with the README still saying `lib/strings.sh` is never edited after the task edits it.\n   - A correct README that mentions the command on two lines fails, which is the opposite fault.\n\n6. **`bash scripts/gate.sh` exits 0**\n   - It exits 0 today with nothing built. On its own it shows only that the three existing tests still pass.\n   - Those three tests are the only check on \"nothing about `add` or `list` changes\"."
 }

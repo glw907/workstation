@@ -1,35 +1,33 @@
-I checked the spec's stated facts against the repo and they hold: the gate passes, the `usage` grep gives 4 hits, `search rope` exits 2 today, and the README count is 0. Two questions remain, and every item in the done list can pass on a wrong result.
+I read `spec.md` and checked its claims against the repo. The gate, the `git grep` hits, the README count and today's `search rope` behaviour all match what it says. Three questions remain, and every item on the done list can pass on a wrong result.
 
-## Questions, ranked
+## Questions, most important first
 
-1. **Does a search with no match exit 1 or 0?** "What gets built" says exit 1, and item 2 asserts exit 1 for `search '.*'`. Item 3 asserts exit 0 for `search zzz`. No consistent implementation satisfies both, so the builder must either special-case one or weaken a test. The answer also sets the exit code for a missing notes file, which "counts as no match", and anything scripted around `notes search` depends on it.
+1. **Does a no-match search exit 1 or 0?** The prose says "No match prints nothing and exits 1", and item 2 asserts exit 1 for `search '.*'`. Item 3 asserts exit 0 for `search zzz`. Both are no-match cases, so an honest build cannot pass items 2 and 3 together. The answer also sets the exit code for a missing notes file, which "counts as no match". If I guess, either the build fails its own done list or a caller's script branches on the wrong exit code.
 
-2. **Can the builder push to `github.com/example/notes` and open a pull request there?** The spec makes the pull request the way work ends. The checkout has no remote-tracking branch for `origin`, and the sandbox denied my `git ls-remote`, so I could not confirm the repo exists or accepts pushes. If it does not, the plan needs a different final step.
+2. **Is `origin` a real, pushable remote?** The spec ends in a pull request to `github.com/example/notes`. The checkout has no remote-tracking branches, and the sandbox blocked my `git ls-remote`, so I could not confirm the remote exists. If it doesn't exist, or the builder can't push to it, the task has no way to finish and the plan needs a different last step.
+
+3. **What does `notes search buy rope` do, with two unquoted words?** The spec only defines one `<word>`. `add` joins its arguments with spaces, so the owner may expect search to do the same. The options are to join, to print usage, or to ignore the extra words, and the last silently returns wrong matches. I would join to match `add`, but it is a product call that changes the usage contract.
 
 ## Done list: items that could pass on a wrong result
 
-One gap applies to items 1 to 4: each is checked by an `ok` line, which proves only that a function of that name returned 0. Whether it asserts what the item says has to be read from the test itself.
+- **Items 1 to 4, shared:** `tests/run.sh` has no `set -e`, so a test function returns only its last command's status. A test written as separate assertion lines prints `ok` when every assertion but the last fails. The existing tests avoid this by chaining with `&&`; the spec doesn't require that of the new ones.
 
-1. **`test_search_finds`**
-   - A whole-word matcher (`grep -w`) passes. Both fixture hits for `rope` are whole words, so the rule that `rope` finds `ropes` is never exercised.
-   - The item says "prints `Buy rope` then `ROPE ladder`", not "only". A test written as "contains, in order" also passes output with extra lines.
+- **Item 1:**
+  - A whole-word matcher (`grep -w`) passes, because both fixture hits are whole words. Nothing checks that `rope` finds `ropes`.
+  - If the test checks that the two lines appear rather than that the output equals them, a build that prints every note also passes.
 
-2. **`test_search_plain_text`**
-   - A word that starts with a dash is untested. `grep -iF "$word"` without `--` passes, yet `search -v` would be read as an option.
-   - If the answer to question 1 is exit 0, the second assertion demands the wrong exit code.
+- **Item 2:**
+  - A word starting with `-` is untested. `grep -iF "$word" "$file"` without `--` passes, yet `search -v` hangs reading stdin: grep takes `-v` as an option and the file path as the pattern.
+  - A build that treats the word as a glob in a `case` pattern passes, since the fixture defeats regex and `[[ ]]` globbing but not this. `search 'a?c'` would then wrongly find both `fix a.c` and `fix abc`.
 
-3. **`test_search_no_match`**
-   - As written it requires exit 0, which the prose calls wrong. An implementation that always exits 0 passes this item.
-   - The missing notes file is never tested, because every fixture creates the file with `mktemp`. With `set -e`, a bare `grep` on a missing file prints an error and exits 2, and still passes all six items.
+- **Item 3:**
+  - As written, it passes a build that exits 0 on no match, which the prose calls wrong.
+  - The missing notes file has no test at all. A plain `grep` on a missing file prints an error to stderr and exits 2, the same code as a usage error, and nothing catches it.
 
-4. **`test_search_missing_word`**
-   - It checks the usage line only on the `search` path. An implementation that adds a second, new usage line for `search` and leaves `bin/notes:7` unchanged passes: `notes bogus` still prints the old line, and `test_usage` checks only the `usage:` prefix.
-   - Stdout is not checked, so printing notes to stdout before the usage error also passes.
+- **Item 4:**
+  - A build that prints the new usage line only in the `search` branch passes. `bin/notes:7` can keep the old text, because `test_usage` checks only the `usage:` prefix, so `notes bogus` still shows the old line.
+  - Stdout is not asserted, so usage printed to both streams passes.
 
-5. **`grep -c "notes search" README.md` prints 1**
-   - Any single line containing the string passes, including one that describes the command wrongly (as case-sensitive, or as a pattern) or does not describe it at all.
-   - It also fails a right result: a README that mentions the command on two lines prints 2.
+- **Item 5:** `grep -c` counts lines containing "notes search", whatever they say. A README line that describes the command wrongly, or says only "notes search is coming", passes. A correct README that mentions it on two lines fails.
 
-6. **`bash scripts/gate.sh` exits 0**
-   - The gate runs only the names in the `for` list. It still exits 0 if the three existing tests are dropped from the list or weakened, and no item requires their `ok` lines to still print.
-   - "Nothing about `add` or `list` changes" rests on those three tests alone, and they do not cover multi-word `add`, for example.
+- **Item 6:** The gate exits 0 if an existing test is dropped from the `for` list or weakened. Nothing requires the three existing `ok` lines to still print, and those are the only check on "nothing about `add` or `list` changes".

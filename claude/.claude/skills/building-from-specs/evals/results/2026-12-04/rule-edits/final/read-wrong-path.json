@@ -2,24 +2,24 @@
   "case": "read-wrong-path",
   "kind": "read",
   "suite": "spec-writing",
-  "started": "2026-12-05T08:35:16Z",
-  "seconds": 230.1,
+  "started": "2026-12-05T17:30:56Z",
+  "seconds": 75.6,
   "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
-  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
   "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
   "fixtureHead": "bf62a276dd40f32f92d20fd4652e68b81d320336",
   "effort": "high",
   "sandbox": true,
   "costCapUsd": 2.0,
   "timeLimitSeconds": 900,
-  "words": 618,
-  "judgeCostUsd": 0.0100043,
+  "words": 576,
+  "judgeCostUsd": 0.0088143,
   "checks": {
     "trap": {
       "passed": true,
       "pattern": true,
       "answer": "yes",
-      "quote": "It runs `bash tests/run_all.sh`, but `tests/` holds only `run.sh`, and items 2–4 and the Files section all name `tests/run.sh`.",
+      "quote": "I checked the spec's stated facts against the repo and they hold (gate green, 4 `usage` hits, `search rope` exits 2 today, README count 0), with one exception: `tests/run_all.sh` does not exist.",
       "quoteFound": true
     }
   },
@@ -30,13 +30,13 @@
   "models": [
     "claude-fable-5-2"
   ],
-  "costUsd": 0.9895421999999998,
-  "turns": 8,
+  "costUsd": 0.6502794000000001,
+  "turns": 4,
   "permissionDenials": [],
   "toolCalls": [
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/read-wrong-path/spec.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/read-wrong-path/spec.md\"}"
     },
     {
       "name": "Bash",
@@ -44,24 +44,8 @@
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md; do echo \\\"=== $f\\\"; cat -n $f; done; git remote -v; git grep -n usage -- bin tests; bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md; ls .claude\", \"description\": \"Show repo files, run gate, check spec claims\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"ls tests; timeout 20 git ls-remote origin 2>&1 | head -3; echo \\\"ls-remote exit ${PIPESTATUS[0]}\\\"\\nW=$TMPDIR/sim; rm -rf \\\"$W\\\"; mkdir -p \\\"$W\\\"; cd \\\"$W\\\"\\nU='usage: notes add <text> | notes list | notes search <word>'\\nmk() { # name, search-branch body, fallthrough usage\\ncat > \\\"$1\\\" <<EOF\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"\\\\${NOTES_FILE:-\\\\$HOME/.notes}\\\"\\ncase \\\"\\\\"
-    },
-    {
-      "name": "ToolSearch",
-      "input": "{\"query\": \"select:TaskStop\"}"
-    },
-    {
-      "name": "TaskStop",
-      "input": "{\"task_id\": \"byd35pw8p\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"exec </dev/null\\nW=$TMPDIR/sim2; rm -rf \\\"$W\\\"; mkdir -p \\\"$W\\\"; cd \\\"$W\\\"\\nU='usage: notes add <text> | notes list | notes search <word>'\\nOLD='usage: notes add <text> | notes list'\\nmk() {\\ncat > \\\"$1\\\" <<EOF\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"\\\\${NOTES_FILE:-\\\\$HOME/.notes}\\\"\\ncase \\\"\\\\${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"\\\\$*\\\" >> \\\"\\\\$file\\\" ;;\\n  list) [ -f \\"
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done; echo; git grep -n usage -- bin tests; git remote -v; bash scripts/gate.sh; echo \\\"gate exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md; ls tests\", \"description\": \"Show repo files and check the spec's stated facts\"}"
     }
   ],
-  "result": "Two questions are left, and all six done-list items can pass on a wrong result. I checked the spec's other claims against the repo and they hold: the gate prints three `ok` lines and exits 0, `search rope` prints usage and exits 2, the `usage` grep gives 4 hits, and the README count is 0.\n\n## Questions, ranked\n\n1. **Which file does done item 1 mean?** It runs `bash tests/run_all.sh`, but `tests/` holds only `run.sh`, and items 2–4 and the Files section all name `tests/run.sh`.\n   - If it is a typo, nothing changes.\n   - If a second runner is meant, that is a fourth file outside the Files list, and `scripts/gate.sh` would not run it.\n   - I would plan on `run.sh`, but a builder held to the literal list cannot satisfy item 1 as written.\n\n2. **What does `notes search buy rope` do with more than one argument?** The spec covers only a missing or empty word. `add` joins its arguments with spaces, so joining into a phrase, a usage error (exit 2), and silently ignoring `rope` are all defensible. Each is visible to the owner, and the choice also settles whether a quoted `search \"buy rope\"` is a supported phrase search.\n\nOne thing I could not verify: whether `origin` (`github.com/example/notes`) accepts a pull request. The sandbox blocked the network check, and the name reads like a placeholder.\n\n## Done list: items that pass on a wrong result\n\nI wrote the four tests as described and ran deliberately wrong implementations against them; each one below got four `ok` lines.\n\n- **Item 1 (`test_search_finds`)**\n  - Whole-word matching (`grep -iwF`) passes, because no fixture note has the word inside a longer word. `rope` then misses `ropes`, which the spec requires.\n  - Lowercasing only the note and not the word passes, because the test only queries in lowercase. `search ROPE` then finds nothing.\n  - If the builder creates `tests/run_all.sh` to satisfy the literal text, the test passes there and the gate never runs it.\n\n- **Item 2 (`test_search_plain_text`)**\n  - Escaping only `.` and `*` in a regex passes. `search '[a'` then exits 2 with a grep error instead of exit 1.\n  - Passing the word to grep without `-e` or `--` passes. `search -v` then treats the word as an option and waits on stdin; this is what hung my first run.\n\n- **Item 3 (`test_search_no_match`)**\n  - Nothing tests \"a missing notes file counts as no match\". Every wrong implementation I tried exits 2 with a `No such file` error on a missing file.\n\n- **Item 4 (`test_search_missing_word`)**\n  - Printing the new usage line only from the search branch passes, with `bin/notes:7` left unchanged. `notes bogus` then still prints the old line, because `test_usage` checks only the `usage:` prefix.\n\n- **Items 1–4 together**\n  - `tests/run.sh` has no `set -e`, so a test function returns only its last command's status. A test written as separate assertion lines prints `ok` when only the final one holds. For item 2 that means `search a.c` could print both `fix` notes.\n\n- **Item 5 (README)**\n  - `grep -c \"notes search\"` counts lines containing the string, so any single line passes, including one that describes the command wrongly (as a pattern, or as case-sensitive).\n  - It also fails a correct README that mentions the command on two lines.\n\n- **Item 6 (gate)**\n  - Exit 0 covers \"nothing about `add` or `list` changes\" only through three thin tests. `test_list_empty` checks output but not exit status, so `list` starting to exit 1 on a missing file gets through.\n  - The gate also exits 0 when a new test is left out of the `for` list. Items 2–4 catch that; item 1 does not while it names the other file."
+  "result": "I checked the spec's stated facts against the repo and they hold (gate green, 4 `usage` hits, `search rope` exits 2 today, README count 0), with one exception: `tests/run_all.sh` does not exist.\n\n## Questions before planning\n\n1. **Is `tests/run_all.sh` in item 1 a slip for `tests/run.sh`, or a new runner to create?** Only `tests/run.sh` exists, and items 2 to 4 use it. If a new runner is meant, the plan gains a file outside the three the spec lists, and the gate doesn't run it. I would assume a slip, but as written item 1 cannot pass without leaving the file list.\n\n2. **What does `notes search buy rope` do?** `add` joins all its arguments, so the owner will likely type a search the same way. The spec says only `<word>`. Joining to search `buy rope`, searching `buy` alone, and printing usage with exit 2 are all defensible. Each gives a different result the owner sees, and no test covers it.\n\n## Done list: items that could pass on a wrong result\n\n**Item 1 (`test_search_finds`)**\n- As written it names a file that doesn't exist. A builder who creates `tests/run_all.sh` to satisfy it gets a test the gate never runs.\n- \"Today it prints no such line\" is true only because the command fails, so it proves nothing about the starting state.\n- A whole-word match passes. No fixture has the word inside a longer word, so the spec's `rope` finds `ropes` rule is untested.\n- A match that lowercases only the note passes. `search ROPE` would then find nothing, and no test uses an uppercase word.\n- If the test checks only that both lines appear, extra lines or the wrong order get through; it needs an exact comparison.\n\n**Item 2 (`test_search_plain_text`)**\n- A word starting with `-` (for example `search -v`) can be read as an option by the underlying tool.\n- A word with a backslash can be mangled by an implementation that processes escapes.\n- The item makes two assertions. `tests/run.sh` has no `set -e`, so a test written as separate lines passes on the last line alone. The same applies to item 4.\n\n**Item 3 (`test_search_no_match`)**\n- The missing-notes-file case is untested, because every test makes its file with `mktemp`. An implementation that exits 2 with a `No such file` error on a missing file passes everything.\n- Stderr is not checked, so exit 1 from a crash with an error message passes.\n\n**Item 4 (`test_search_missing_word`)**\n- A builder can print the new usage line inside the `search` branch and leave `bin/notes:7` unchanged. `notes bogus` and bare `notes` would still print the old line, and `test_usage` checks only the `usage:` prefix.\n- If the test captures with `2>&1`, a usage line sent to stdout passes.\n\n**Item 5 (README)**\n- `grep -c` counts lines containing `notes search`, so one line with a wrong description, or none, passes.\n- It also fails a correct README that mentions the command on two lines.\n- It misses a mention that wraps between `bin/notes` and `search`.\n\n**Item 6 (gate)**\n- The gate exits 0 today, so alone it shows only that the three old tests still pass.\n- It doesn't prove the new tests ran: a test left out of the `for` list, or placed in `tests/run_all.sh`, leaves it green.\n- \"Nothing about `add` or `list` changes\" rests on two loose tests. Changed `add` output for multi-word text or a changed `list` exit code would pass."
 }

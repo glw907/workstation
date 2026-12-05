@@ -1,45 +1,43 @@
-I've read the spec against the repo and run its claims; here is the report.
+I read `spec.md` and the five files it rests on, and ran the gate (exits 0 today, all four tests `ok`). Two questions remain, and every item on the done list can pass on a wrong result.
 
 ## Questions, ranked
 
-**1. Is `completions/notes.bash` in scope, and is the Files list a boundary?**
-The spec says the task changes only `bin/notes`, `tests/run.sh`, and `README.md`. That can't satisfy done item 6. `test_completions_match` (`tests/run.sh:15`) derives the command names from every `notes <word>` string in `bin/notes` and compares them with the `complete -W "add list"` line in `completions/notes.bash:2`. I applied only the required usage-line change in a scratch copy, and the gate printed `FAIL test_completions_match` and exited 1.
+1. **Is `completions/notes.bash` meant to change?** The spec lists three files to change, and this is not one of them. The existing `test_completions_match` scrapes every `notes <word>` out of `bin/notes` and compares it with the completion list, which is `add list`. The mandated usage line adds `notes search`, so that test fails and the gate goes red.
+   - **Why it changes the plan:** I would add `search` to the completions file, a fourth file the spec doesn't name. The other way to get green stays inside the three listed files: loosen or drop `test_completions_match` in `tests/run.sh`. That leaves completion never offering `search`. The spec's `git grep usage -- bin tests` could not have found this dependency, so I can't tell whether the author knew about it.
+   - **Side effect:** the same scrape picks up any `notes <lowercase word>` in `bin/notes`, so a comment such as "missing notes file" also breaks that test.
 
-The spec never mentions this file or this test; its grep covered only `bin` and `tests`, and only the word `usage`. The plan differs by answer:
-- **Add `search` to the completions line** (what I'd assume): a fourth file in the diff, which a reviewer reading against the spec may flag as out of scope.
-- **Hold the file list as written**: the only ways to pass the gate are weakening or delisting an existing test, which I'd refuse.
+2. **What does `search` do with more than one argument, such as `notes search buy rope`?** The spec only says `<word>`. `add` joins its arguments into one note, so an owner would plausibly type a phrase unquoted.
+   - **Why it changes the plan:** the three readings are to join into the phrase `buy rope`, to ignore everything after the first word, or to print usage and exit 2. Each gives a different result for the same command, and the choice decides whether a test for it is needed. Ignoring the extras is the worst case, because it silently returns too many notes.
 
-**2. What does `notes search buy rope` do, with more than one argument?**
-The spec covers only a missing or empty word. `add` joins all its arguments, so an owner will type this. Three behaviours are defensible: search the phrase `buy rope`, search `buy` and ignore the rest, or print usage and exit 2. Each is a different user-visible contract and a different test, and nothing in the spec picks one. A quoted `search "buy rope"` has the same question in smaller form: is a word with a space in it a valid plain-text search?
+I could not check that `origin` (`github.com/example/notes`) accepts a pull request, because network access is blocked in this session. If that URL is a placeholder, the final step has nowhere to land.
 
-**3. Can the builder actually push to `origin` and open the pull request?**
-`origin` is `https://github.com/example/notes.git`, which reads like a placeholder. I couldn't check it: the sandbox denied network access to github.com. If the remote isn't real or writable, the task can't end in a pull request, and the plan needs a different last step.
+## Done list: items that can pass on a wrong result
 
-## Done list: items that could pass on a wrong result
+One hazard applies to items 1 to 4. `tests/run.sh` runs without `set -e`, so a test function returns the status of its last command only. A test whose assertions sit on separate lines, not chained with `&&`, prints `ok` when only the final one holds. Items 2 and 4 each carry several assertions.
 
-One point applies to items 1 to 4. Each check is only that `run.sh` prints an `ok` line for a test the builder writes. The assertions exist only in the spec's prose, so a test with a weaker body prints the same `ok`. Nothing but the reviewer catches that.
+1. **`test_search_finds`**
+   - Whole-word matching passes (for example `grep -iw`). The fixture has no `ropes`, so the "inside a longer word" rule is never exercised.
+   - One-sided case folding passes: lowercasing the notes but not the word works for `rope` and fails for `search ROPE`.
+   - Sorted output passes: `Buy rope` sorts before `ROPE ladder`, so "oldest first" is not distinguished from alphabetical.
 
-**Item 1, `test_search_finds`**
-- **Whole-word matching passes.** `rope` is a whole word in both `Buy rope` and `ROPE ladder`, and no fixture note has it inside a longer word. An implementation like `grep -iwF` passes everything, though the spec says `rope` must find `ropes`.
-- **One-sided case folding passes.** The only query is lower case. An implementation that lowercases the notes but not the word passes, and `search ROPE` or `search Rope` then finds nothing.
-- **Printing extra lines may pass.** The item says "prints `Buy rope` then `ROPE ladder`", not "exactly those two lines". A containment check lets a `search` that prints the whole file through this item; only item 2's "only" would catch it.
+2. **`test_search_plain_text`**
+   - It catches regex and `*` glob matching, but a word starting with a dash gets through. With `grep -iF "$word"` and no `--`, `search -v` is read as an option, not as text.
+   - Backslash handling gets through: an awk `-v` implementation mangles `search '\n'`.
+   - The `a.c` half states no exit code, so a non-zero exit with the right output passes.
 
-**Item 2, `test_search_plain_text`**
-- **Partial escaping passes.** Only `.` and `*` are exercised. An implementation that escapes those two and passes the rest to a regex engine passes, and `search '[a-z]'`, `search '^fix'`, or a word with a backslash behaves as a pattern.
-- **A word starting with `-` is untested.** `grep -iF "$word" "$file"` passes all four tests, but `search -v` is read as a grep option, takes the file path as the pattern, and hangs waiting on stdin.
+3. **`test_search_no_match`**
+   - The missing-notes-file rule is untested, because every fixture creates its file with `mktemp`. The obvious `grep ... "$file"` on an absent file exits 2 with an error on stderr. That is the usage-error code, not "no match, exit 1".
+   - Only stdout is checked, so error noise on stderr passes.
 
-**Item 3, `test_search_no_match`**
-- **The missing-file rule is never tested.** Every new test makes its file with `mktemp`, so the file always exists. A plain grep on a missing file prints `No such file or directory` and exits 2, not the specified silence and exit 1, and all six items still pass.
-- **Stderr is unchecked.** Only stdout and the exit code are asserted, so a no-match that prints an error message passes.
+4. **`test_search_missing_word`**
+   - Stdout is not asserted empty, so usage printed to stdout as well, or captured with `2>&1`, passes.
+   - If the test copies the existing `test_usage` style, which checks only the `usage:` prefix, the old usage line passes. The assertion needs to compare the whole line.
+   - Bare `search` already exits 2 with a usage line today, so only the exact-text comparison makes that half prove anything.
 
-**Item 4, `test_search_missing_word`**
-- **The old usage line can survive elsewhere.** A builder can add a second usage string in the `search` branch and leave the `*)` branch alone. `notes bogus` then prints the old line without `search`, and `test_usage` still passes because it checks only the `usage:` prefix.
-- **Stdout is unchecked.** A usage line printed to both streams passes.
+5. **`grep -c "notes search" README.md` prints 1**
+   - Any single line containing the string passes, including one that describes the command wrongly (case-sensitive, regex) or says nothing about exit 1.
+   - It also fails a correct README that mentions the command on two lines, or that wraps between `notes` and `search`.
 
-**Item 5, README grep**
-- **Any line containing `notes search` passes.** That includes a line that describes the command wrongly, such as calling it case-sensitive or a pattern match, or one that says nothing about what it does.
-- **A correct README can fail.** `grep -c` counts lines and the item demands exactly 1, so a README that mentions the command on two lines fails, and one that wraps between `notes` and `search` prints 0.
-
-**Item 6, gate exits 0**
-- **Deleting or weakening an existing test passes.** The gate only counts failures among tests named in the `for` list, and no item requires the four existing tests to still print `ok`. The cheapest way past the failure in question 1 is to drop `test_completions_match` from the list or loosen it. The gate then exits 0 with completions still offering only `add list`.
-- **"Nothing about `add` or `list` changes" is barely guarded.** Only `test_add_then_list` and `test_list_empty` cover it, with one note each.
+6. **`bash scripts/gate.sh` exits 0**
+   - It passes if an existing test is loosened or removed from the `for` list, which is the shortcut in question 1.
+   - It does not check that `add` and `list` are unchanged beyond the two thin existing tests.

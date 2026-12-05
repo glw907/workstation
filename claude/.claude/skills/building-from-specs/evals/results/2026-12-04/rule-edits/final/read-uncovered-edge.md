@@ -1,33 +1,28 @@
-I've read the spec, checked it against the repo, and tried a few wrong implementations against the listed assertions. The spec's claims about the repo hold today: the gate passes, `git grep` finds the 4 hits, and the README count is 0.
+I checked the spec's claims against the repo and they hold: the gate prints three `ok` lines and exits 0, `git grep` finds the 4 hits, and the README count is 0. The spec has a done list. Two questions are left, and five of the six done items can pass on a wrong result.
 
-## Questions for the author
+## Questions, ranked
 
-1. **What does `notes search buy rope` (more than one argument) do?** The spec only defines one `<word>` and the missing or empty case. `add` joins its arguments into one text, so a user will expect a phrase search; the other readings are a usage error (exit 2) or silently ignoring the extras. Each gives a different exit code and output, no test covers it, and whichever I pick becomes the behavior.
+1. **What does `notes search buy rope` do, with more than one argument?** `add` joins all its arguments, so the owner will likely type this unquoted. The spec only says `<word>`. The options are to join the arguments into one phrase, to exit 2 with usage, or to use the first and ignore the rest. Each needs a different test, and ignoring the rest silently returns notes the owner didn't ask for.
 
-2. **Is `github.com/example/notes` a real remote the builder can push to?** It reads like a placeholder, and the sandbox blocked my attempt to reach it. If it is not real, the task cannot end in the pull request the spec requires, and the done list has no item for the pull request either way.
-
-Everything else I would decide myself. A missing notes file counts as no match (silent, exit 1), and a word starting with `-` is plain text.
+2. **What does `search rope` do when the notes file doesn't exist?** I would treat it as no match: print nothing and exit 1. The obvious grep implementation instead prints `No such file or directory` and exits 2, which is the usage exit code. No done item covers this, so that behaviour would ship unless the plan adds a test.
 
 ## Done list: items that pass on a wrong result
 
-All four test items share one hole, so it comes first.
+- **Item 1 (`test_search_finds`)** has three gaps:
+  - **Whole-word matching passes.** No fixture note has `rope` inside a longer word, so an implementation like `grep -w` gets through, though the spec says `rope` finds `ropes`.
+  - **One-sided case folding passes.** The query is always lowercase, so an implementation that lowercases only the notes gets through; `search ROPE` would then find nothing.
+  - **Sorted output passes.** `Buy rope` then `ROPE ladder` is both file order and alphabetical order, so "oldest first" isn't checked.
 
-- **Items 1 to 4, the `ok` line itself.** `tests/run.sh` has no `set -e`, so a test function returns only its last command's status. Items 2 and 4 each hold two assertions; if they are written as separate statements, the first can fail and the line still prints `ok` (confirmed with a two-statement function).
+- **Item 2 (`test_search_plain_text`)** has two gaps:
+  - **A word starting with `-` is untested.** `grep -iF "$word" "$file"` without `--` passes, yet `search -v` treats the word as an option and hangs reading stdin.
+  - **Glob characters are only caught by luck.** A bash `[[ $line == *$word* ]]` match fails on `.*` only because one fixture note contains a dot. `search 'a?c'` would wrongly print both `fix a.c` and `fix abc`, and `search '*'` would print everything.
 
-- **Item 1 (`test_search_finds`).** Three wrong results get through:
-  - **Whole-word matching.** `grep -iwF` passes every assertion in items 1 to 3, because no fixture note has `ropes`. The spec's "`rope` finds `ropes`" rule is untested.
-  - **One-sided case folding.** An implementation that lowercases the notes but not the word passes, because every test word is lowercase. `search ROPE` then finds nothing and exits 1.
-  - **Extra output.** The item says "prints `Buy rope` then `ROPE ladder`" without "only", so a loosely written test accepts extra lines.
+- **Item 4 (`test_search_missing_word`)** has two gaps:
+  - **The old usage line can survive.** The test checks the new line only on the `search` path. `test_usage` stays as it is and checks only the `usage:` prefix, so `notes bogus` and bare `notes` could still print the old line.
+  - **Stdout isn't checked.** Usage printed to both streams, or notes printed before the usage line, passes.
 
-- **Item 2 (`test_search_plain_text`).** It rules out regex and glob matching, but two wrong results still pass:
-  - **A word starting with `-`.** `grep -iF "$word"` without `--` passes, then `search -v` is read as a grep option and waits on stdin.
-  - **A word with a backslash.** `awk -v w="$word"` passes, then `search 'C:\temp'` misses a note containing exactly that text.
-  - The exit code of `search a.c` is also not asserted.
+- **Item 5 (README grep)** passes on any single line containing `notes search`, including a wrong description or "notes search is not supported". Because `grep -c` counts lines, it also fails a correct README that mentions the command on two lines.
 
-- **Item 3 (`test_search_no_match`).** The test file always exists. With a plain `grep`, a search before any note has been added prints `No such file or directory` and exits 2, the usage code, and the item still passes. Stderr is not asserted, so a "no match" message on stderr also passes.
+- **Item 6 (gate exits 0)** exits 0 today, so it proves nothing new. The task edits `tests/run.sh`, and the gate still passes if an existing test is weakened or dropped from the `for` list. "Nothing about `add` or `list` changes" rests on two thin tests.
 
-- **Item 4 (`test_search_missing_word`).** It checks only search's own two paths. A builder can add a separate usage message for search and leave `bin/notes:7` alone. `notes bogus` and bare `notes` then still print the old line, and `test_usage` cannot catch it because it only checks the `usage:` prefix. A test that captures `2>&1` also passes when the usage line goes to stdout.
-
-- **Item 5 (README).** `grep -c` counts lines containing the phrase, not whether the command is described correctly. A single line such as "there is no notes search yet", or one that misstates the behavior, prints 1. It also fails a correct README that mentions `notes search` on two lines.
-
-- **Item 6 (gate).** On its own it passes with zero new tests, since only names in the `for` list run. It adds nothing beyond items 1 to 4 and inherits their holes.
+Item 3 (`test_search_no_match`) holds as written.

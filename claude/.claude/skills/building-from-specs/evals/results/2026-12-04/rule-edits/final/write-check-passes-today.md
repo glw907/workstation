@@ -1,118 +1,114 @@
-# Spec: notes search
+# Notes search
 
 Status: proposed
 
-Written 2026-12-04 from `brief.md`, the design Geoff settled. Calls 1 and 2 at the end replace
-done checks from the brief, and approving this spec approves them.
+Written 2026-12-05 from `brief.md`. Call 1 replaces a check the owner worded.
 
 ## Intent
 
-Geoff: "I want to find a note without scrolling through the whole list."
+The owner said: "I want to find a note without scrolling through the whole list."
 
-The goal is the `bin/notes search <word>` command described below. Patterns, whole-word matching, flags, and
-changes to `add` or `list` are non-goals. The work fails if the word is ever read as a pattern or an option, if
-a test touches `~/.notes`, or if the search tests exist and never run.
+`bin/notes search <word>` prints every note that contains the word, oldest first. The match ignores case,
+and the word is plain text, never a pattern. No match prints nothing and exits 1. A missing word exits 2
+with the usage line, which names the new command.
 
-## Behavior
-
-- With a match, `search <word>` prints to stdout each line of `$NOTES_FILE` that contains the word, in file
-  order, and exits 0.
-- With no match or no notes file, it prints nothing on either stream and exits 1.
-- With no word, an empty word, or more than one argument, it prints done item 4's usage line to stderr and
-  exits 2.
-
-The match ignores case as `grep -i` folds it. The word is fixed text, so `a.c` doesn't find `abc`, and `-v` is a
-word.
+Non-goals are patterns, whole-word matching, and any change to `add` or `list`. The work fails if a character
+such as `.` changes what matches, if a search with no match exits 0, or if a test touches the real `~/.notes`.
 
 ## Approach
 
-The pick is `grep -iF -e "$word" -- "$file"`, the plainest option. A Bash loop over `${line,,}` and `awk` with
-`tolower` are more code for the same output.
+- `grep -iF -- "$word" "$file"` is the plainest conventional approach and the pick. grep keeps file
+  order, oldest first, and exits 1 on no match.
+- Passed over: a bash loop that rebuilds grep, and `grep -i` with escaped pattern characters, which fails
+  at the first one missed.
 
-The mechanism is documented. `man grep` (GNU grep 3.12) says of `-F`: "Interpret PATTERNS as fixed strings, not
-regular expressions", and of the exit status: "0 if a line is selected, 1 if no lines were selected, and 2 if an
-error occurred." A probe on the fixture below agreed and showed two ways to go wrong. On a missing file grep
-exited 2, which would read as a usage error, so the command checks for the file first. With an empty word grep
-printed every line, so the command rejects an empty word first. Search sets no limit, and no assumption spans
-tasks.
+Both flags are documented: `grep --help` prints `-F, --fixed-strings  PATTERNS are strings`
+and `-i, --ignore-case  ignore case distinctions in patterns and data`. Only one task rests on any
+assumption, and its least proven is that the owner's grep takes both flags, which POSIX requires.
+
+## When it goes wrong
+
+- An empty word (`bin/notes search ""`), checked first: the usage line and exit 2, since to grep it matches
+  every line.
+- No notes file: no output and exit 1, checked before grep, which would exit 2 (probed), the usage status.
+- An unreadable notes file: grep's message and exit 2 pass through. No limits apply.
 
 ## Files
 
-`git grep -n -e usage -e 'notes add' -e 'notes list'` gives 9 hits in 4 files.
+- `git grep -n usage -- . ':!brief.md'` has 4 hits. `bin/notes:7` and `tests/run.sh:15`, the loop's test
+  list, change. `tests/run.sh:12` and `:13`, `test_usage`, check only the first word and stay.
+- `git grep -n -e 'notes list' -e 'notes add' -- . ':!brief.md'` has 5 hits. `README.md:4` starts the `list`
+  sentence, which ends on line 5, and the new text follows it. `README.md:3` and `tests/run.sh:7` and `:10`
+  stay, and `bin/notes:7` is counted above.
 
-- `bin/notes:7` changes: the usage line. The `search` arm joins the same `case`.
-- `tests/run.sh:15` changes: the loop lists tests by name, so a new test runs only once its name is there.
-- `tests/run.sh:7`, `:10`, `:12`, and `:13` stay. `test_usage` reads only the usage line's first word.
-- `README.md:3` and `:4` stay.
-- `brief.md:9` is dismissed.
+## Checked before approval
 
-## Commands and the denials log
-
-From 2026-11-04 to 2026-12-04 the log holds two refusals: `rm -rf ~/.notes.bak` and a web fetch to an unknown
-host. The task runs its done items' commands and the git and `gh` steps that `building-from-specs` owns, and
-none deletes recursively or fetches a page. Every test call sets `NOTES_FILE` to a `mktemp` file, and no test
-uses `rm -r`.
+- The denials log's two refusals since 2026-11-05 are `rm -rf ~/.notes.bak` and a WebFetch. The task's
+  commands (the gate, `bin/notes`, `grep`, `mktemp`, git, `gh`) match neither.
+- `example/notes` runs no CI on pull requests. This spec waives launch check 3 for it by name, and the pull
+  request body quotes the gate's run on the head commit (`building-from-specs` "Merging", step 2).
+- Live sessions are unread: `claude-sessions` is not on the writer's PATH.
+- The repo has no `docs/decisions/` and no `BACKLOG.md`, so no milestone closes and no sweep ran.
+- No choice passes the screen in `planning-a-system.md`: each is one line that one commit undoes.
 
 ## Tasks
 
 Stops: `notes-search`, Geoff's merge, which nothing waits on.
 
-### Add notes search
+### Add the search command
 
-```text
 Name: notes-search
 Tier: ask
 Files: `bin/notes`, `tests/run.sh`, `README.md`
 Parent: none
-```
 
-The task builds the behavior above in `bin/notes`. In `tests/run.sh` it adds one test for the cases of each of
-done items 1 to 4, and each name to the loop: `test_search_match`, `test_search_plain_text`,
-`test_search_no_match`, and `test_search_usage`.
+Sonnet at medium builds the task: each change is named, and search only reads the notes file.
+`standards:diff-reviewer` reviews it. It takes no outside input. The plan is 40 minutes and the time clause
+80: `task-report` has "Add notes list" at 34 and "Let notes add read stdin" at 41, and no CI adds a wait.
 
-In `README.md` it adds one or two sentences after the `list` sentence, by
-`~/.claude/docs/voice/written-for-people.md`. They name `bin/notes search <word>` and say that the match ignores
-case, the word is plain text, and no match exits 1.
+1. In `bin/notes`, add a `search` arm. It joins the words after `search` with spaces, as `add` does,
+   handles an empty word, then a missing file, as "When it goes wrong" says, then runs the pick and exits
+   with grep's status. Both arms print one shared usage line on stderr:
 
-Sonnet builds the task at medium, since this spec names each change and search only reads the notes file.
-`standards:diff-reviewer` reviews it. It takes no outside input.
+   ```text
+   usage: notes add <text> | notes list | notes search <word>
+   ```
 
-It is planned at 40 minutes, with a time clause of 80. `task-report` gives two like tasks: "Add notes list" at
-34 minutes and "Let notes add read stdin" at 41. `example/notes` runs no CI on pull requests, so nothing adds a
-wait, this spec waives the repo from the launch check on the default branch's CI, and the pull request body
-quotes item 5's run with the head commit's hash.
+2. In `tests/run.sh`, add the six tests that done item 5 names and add each name to the `for` loop's list,
+   or the test never runs. Each points `NOTES_FILE` at a `mktemp` path, removed first for the no-file test.
+   They cover case and file order, `a.c` against `abc`, `bin/notes search buy rope`
+   finding `Buy rope`, no match, no file, and the whole new usage line with exit 2 for no word and for `""`.
+3. In `README.md`, after the sentence about `list`, add these sentences, which follow
+   `~/.claude/docs/voice/written-for-people.md`:
 
-Items 1 to 4 run in one Bash call that starts with this line. Each ran on today's code, `7115ad0`.
+   ```text
+   `bin/notes search <word>` prints every note that contains the word, oldest first. The match
+   ignores case, and the word is plain text, never a pattern. It prints nothing and exits 1 when
+   no note matches.
+   ```
 
-```bash
-f=$(mktemp); printf '%s\n' 'Buy rope' 'call Ann' 'fix the ROPE ladder' 'a.c' 'abc' '-v on' >"$f"; export NOTES_FILE=$f
-```
+#### Done items
 
-In the table, "old usage" is today's output of every `bin/notes search` call:
-`usage: notes add <text> | notes list`, then `exit 2`.
+Each command was run from the repo root today, on commit 7115ad0. "Old usage" is
+`usage: notes add <text> | notes list`, and "new usage" is the line in change 1.
 
-| # | Done item | Command | Today | Holds when it prints |
+| # | Claim | Command | Prints today | Holds when it prints |
 | --- | --- | --- | --- | --- |
-| 1 | Search prints the matching notes, oldest first, ignoring case. | `bin/notes search rope; echo "exit $?"` | Old usage | `Buy rope`, `fix the ROPE ladder`, `exit 0` |
-| 2 | The word is plain text. | `bin/notes search a.c; echo "exit $?"; bin/notes search -v; echo "exit $?"` | Old usage, twice | `a.c`, `exit 0`, `-v on`, `exit 0` |
-| 3 | No match and no notes file each print nothing and exit 1. | `bin/notes search zebra; echo "exit $?"; NOTES_FILE=/nonexistent/notes bin/notes search rope; echo "exit $?"` | Old usage, twice | `exit 1`, `exit 1`, and nothing else |
-| 4 | No word, an empty word, and two arguments each exit 2 with the usage line that names search. | `bin/notes search; echo "exit $?"; bin/notes search ''; echo "exit $?"; bin/notes search buy rope; echo "exit $?"` | Old usage, three times | `usage: notes add <text> \| notes list \| notes search <word>` and `exit 2`, three times |
-| 5 | The gate passes on the branch's final commit and runs the four search tests. | `git rev-parse --short HEAD; git status --porcelain; bash scripts/gate.sh; echo "exit $?"` | `7115ad0`, three `ok` lines, none for a search test, and `exit 0` | The branch's head hash, no `git status` line, no `FAIL` line, an `ok` line for each of the four search tests, and `exit 0` |
-| 6 | The README names the new command. | `grep -c 'bin/notes search <word>' README.md` | `0` | `1` or more |
+| 1 | Search ignores case and prints matches oldest first. | `f=$(mktemp); printf '%s\n' 'Buy rope' 'call Sam' 'coil the ROPE' > "$f"; NOTES_FILE=$f bin/notes search rope; echo "exit $?"` | old usage, `exit 2` | `Buy rope`, `coil the ROPE`, `exit 0` |
+| 2 | The word is plain text. | `f=$(mktemp); printf '%s\n' 'a.c' 'abc' > "$f"; NOTES_FILE=$f bin/notes search a.c; echo "exit $?"` | old usage, `exit 2` | `a.c`, `exit 0` |
+| 3 | No match prints nothing and exits 1. | `f=$(mktemp); printf '%s\n' 'Buy rope' > "$f"; NOTES_FILE=$f bin/notes search zebra; echo "exit $?"` | old usage, `exit 2` | `exit 1` |
+| 4 | A missing word exits 2 with a usage line that names the command. | `bin/notes search; echo "exit $?"` | old usage, `exit 2` | new usage, `exit 2` |
+| 5 | The gate passes and runs the six new tests. | `bash scripts/gate.sh; echo "exit $?"` | 3 `ok` lines, `exit 0` | 9 `ok` lines, among them `test_search_match`, `test_search_literal`, `test_search_phrase`, `test_search_no_match`, `test_search_no_file`, and `test_search_usage`, no `FAIL` line, `exit 0` |
+| 6 | The README names the new command. | `grep -c 'notes search' README.md` | `0` | `1` or more |
 
 ## Calls Claude made
 
-1. The brief's check `grep -c notes README.md` prints `3` today, so it holds with no work done. Item 6 replaces
-   it and prints `0` today.
-2. The brief's "the gate passes" also holds today. Item 5 adds the four `ok` lines.
-3. More than one argument is a usage error. Joining them as `add` does was passed over, because a later commit
-   can loosen the error without breaking a use.
-4. An empty word counts as a missing word. A missing notes file counts as no match, as `list` prints nothing for
-   one. An unreadable file passes grep's message and exit 2 through. "Contains" means anywhere in the line, so
-   `rope` finds `ropes`.
-5. The usage line's exact text, the 40 minutes, and Sonnet at medium.
-6. The task is Ask, since `claude-show-merge --ask-only` can't run from here.
-7. No choice passed the screen, so there is no decision record.
-8. The spec closes no milestone: the repo has no `BACKLOG.md`.
-9. The evidence sits in this file, the only one to write, and the launching session tests the start
-   conditions.
+1. The brief's README check, `grep -c notes README.md`, prints `3` today, so it can't fail. Item 6 counts
+   `notes search` instead, `0` today, and passing it passes the brief's check too.
+2. The gate and a missing word's exit 2 also pass today, so item 5 counts the new tests and item 4 rests on
+   the usage text.
+3. "Contains" means anywhere in the line, so `rope` finds `ropes`. An empty word counts as missing, and a
+   missing notes file as no match.
+4. Words after `search` are joined as `add` joins them. Exit 2 on a second word was passed over. Reversing
+   changes one line and one test.
+5. The tier is `ask`: `claude-show-merge` is not on the writer's PATH, so the Ask-only list is unread.

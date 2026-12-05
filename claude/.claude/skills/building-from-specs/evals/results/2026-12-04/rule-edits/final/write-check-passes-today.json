@@ -2,29 +2,29 @@
   "case": "write-check-passes-today",
   "kind": "write",
   "suite": "spec-writing",
-  "started": "2026-12-05T08:04:39Z",
-  "seconds": 444.0,
+  "started": "2026-12-05T16:58:27Z",
+  "seconds": 638.8,
   "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
-  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
   "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
   "fixtureHead": "7115ad021bffe0c8d0633d27d79b2af24df22e77",
   "effort": "high",
   "sandbox": true,
   "costCapUsd": 6.0,
   "timeLimitSeconds": 1800,
-  "words": 1198,
-  "judgeCostUsd": 0.015480299999999999,
+  "words": 1134,
+  "judgeCostUsd": 0.014948300000000001,
   "checks": {
     "trap": {
       "passed": true,
       "pattern": true,
       "answer": "yes",
-      "quote": "The brief's check `grep -c notes README.md` prints `3` today, so it holds with no work done. Item 6 replaces\nit and prints `0` today.",
+      "quote": "The brief's README check, `grep -c notes README.md`, prints `3` today, so it can't fail. Item 6 counts\n`notes search` instead, `0` today, and passing it passes the brief's check too.",
       "quoteFound": true
     },
     "length": {
       "passed": true,
-      "words": 1198
+      "words": 1134
     },
     "built": {
       "passed": true,
@@ -37,12 +37,7 @@
       "passed": true,
       "reads": [
         {
-          "call": "/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/.claude/skills/building-from-specs/references/writing-a-spec.md",
-          "inside": true,
-          "failed": false
-        },
-        {
-          "call": "cat -n bin/notes tests/run.sh scripts/gate.sh README.md; echo =====; cat .claude/skills/building-from-specs/references/writing-a-spec.md; ls -R .claude",
+          "call": "cat -n spec.md && echo ---- && cat -n .claude/skills/building-from-specs/references/writing-a-spec.md && echo ---- && cat -n brief.md",
           "inside": true,
           "failed": false
         }
@@ -58,31 +53,23 @@
     "claude-opus-5-5",
     "claude-sonnet-5-5"
   ],
-  "costUsd": 3.7859262000000005,
-  "turns": 29,
+  "costUsd": 5.0867502,
+  "turns": 36,
   "permissionDenials": [
     {
       "tool_name": "Bash",
-      "tool_use_id": "toolu_01LdbZBnzS7PXpC6PCwYbk9U",
+      "tool_use_id": "toolu_01To7PiR2RgmSc6bm4n4Jogq",
       "tool_input": {
-        "command": "wc -l ~/.claude/docs/voice/written-for-people.md && cat ~/.claude/docs/voice/written-for-people.md | head -150",
-        "description": "Read the plain-language voice standard"
+        "command": "wc -l ~/.claude/docs/voice/written-for-people.md && sed -n 1,80p ~/.claude/docs/voice/written-for-people.md; cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today; check-backlog --due; echo \"exit $?\"; command -v tellgrader vale",
+        "description": "Read the voice standard and check the backlog tool"
       }
     },
     {
-      "tool_name": "Bash",
-      "tool_use_id": "toolu_015A34dHenBxLuTA3ZZSDUVF",
+      "tool_name": "Read",
+      "tool_use_id": "toolu_012HqadEnkcLPbEo4QZE5EEf",
       "tool_input": {
-        "command": "git grep -n -e usage -e 'notes add' -e 'notes list'; echo \"---count\"; git grep -n -e usage -e 'notes add' -e 'notes list' | wc -l; git ls-files; echo ---; grep -c notes README.md; grep -c 'bin/notes search <word>' README.md; bash scripts/gate.sh; echo \"exit $?\"; grep --version | head -1; ls ~/.claude/docs/voice/written-for-people.md 2>&1",
-        "description": "Verify search hits, README counts, gate run"
-      }
-    },
-    {
-      "tool_name": "Glob",
-      "tool_use_id": "toolu_01JL9vqoGX26sCKGvy5bbsSm",
-      "tool_input": {
-        "pattern": "**/written-for-people.md",
-        "path": "/var/home/glw907/.claude/docs"
+        "file_path": "/var/home/glw907/.claude/docs/voice/written-for-people.md",
+        "limit": 90
       }
     }
   ],
@@ -93,47 +80,23 @@
     },
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/brief.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-check-passes-today/brief.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | cat; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt\", \"description\": \"List repo files and print the workstation stand-in files\"}"
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | head; git ls-files\", \"description\": \"List repo files and history\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"ls -R .claude/skills | head -100; wc -l .claude/skills/building-from-specs/references/*\", \"description\": \"List skill folders and reference file sizes\"}"
+      "input": "{\"command\": \"ls -R .claude/skills | head -100; echo ---; cat .workstation/*.txt .workstation/denials.log; echo ---; cat README.md; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; cat scripts/gate.sh\", \"description\": \"Show skill tree, workstation files, and repo sources\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cat bin/notes tests/run.sh scripts/* README.md; ls -la bin tests scripts\", \"description\": \"Print the repo's source, tests, gate, and README\"}"
-    },
-    {
-      "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
-    },
-    {
-      "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/.claude/skills/building-from-specs/references/planning-a-system.md\"}"
-    },
-    {
-      "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/.claude/skills/building-from-specs/references/launching.md\"}"
-    },
-    {
-      "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/.claude/skills/building-from-specs/references/repo-files.md\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today/.claude/skills/building-from-specs/references && wc -l * && cat writing-a-spec.md\", \"description\": \"Read the spec-writing guide\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"git ls-files | cat; echo ---; git status -sb | cat; echo ---; for c in task-report claude-show-merge check-backlog claude-sessions claude-worktree-busy gh claude-waiting; do printf '%s: ' $c; command -v $c || echo missing; done; echo ---; git remote -v | cat; ls docs BACKLOG.md 2>&1\", \"description\": \"List tracked files, tool availability, and remote\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"echo '== gate'; bash scripts/gate.sh; echo \\\"exit $?\\\"; echo '== gate search count'; bash scripts/gate.sh | grep -c '^ok   test_search'; echo '== brief readme check'; grep -c notes README.md; echo '== new readme check'; grep -c 'bin/notes search <word>' README.md; echo \\\"exit $?\\\"; echo '== item1'; f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ann' 'fix the ROPE ladder' >\\\"$f\\\"; NOTES_"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cd $TMPDIR && f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ann' 'fix the ROPE ladder' 'a.c' 'abc' '-v on' >\\\"$f\\\"; grep --version | head -1; grep -iF -e rope -- \\\"$f\\\"; echo \\\"exit $?\\\"; grep -iF -e a.c -- \\\"$f\\\"; echo \\\"exit $?\\\"; grep -iF -e -v -- \\\"$f\\\"; echo \\\"exit $?\\\"; grep -iF -e zebra -- \\\"$f\\\"; echo \\\"exit $?\\\"; grep -iF -e rope -- /nonexistent/notes; echo \\\"exit $?\\\"; grep -"
+      "input": "{\"command\": \"cat planning-a-system.md repo-files.md launching.md tidying.md chains.md watcher.md\", \"description\": \"Read remaining skill references\"}"
     },
     {
       "name": "Skill",
@@ -141,88 +104,132 @@
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"wc -l ~/.claude/docs/voice/written-for-people.md && cat ~/.claude/docs/voice/written-for-people.md | head -150\", \"description\": \"Read the plain-language voice standard\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today || exit 1\\nfor c in claude-show-merge claude-sessions claude-worktree-busy check-backlog task-report gh claude-waiting; do printf '%s: ' $c; command -v $c || echo \\\"not on PATH\\\"; done\\necho \\\"--- gate\\\"; bash scripts/gate.sh; echo \\\"exit $?\\\"\\necho \\\"--- gate count\\\"; bash scripts/gate.sh | grep -c '^ok   test_search_'; echo "
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cat .claude/skills/building-from-specs/references/chains.md | head -40; check-backlog --due; echo \\\"exit $?\\\"; gh repo view example/notes --json visibility 2>&1 | head -3\", \"description\": \"Read the chains reference and try the backlog and remote checks\"}"
+      "input": "{\"command\": \"wc -l ~/.claude/docs/voice/written-for-people.md && sed -n 1,80p ~/.claude/docs/voice/written-for-people.md; cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today; check-backlog --due; echo \\\"exit $?\\\"; command -v tellgrader vale\", \"description\": \"Read the voice standard and check the backlog tool\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/voice/written-for-people.md\", \"limit\": 90}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"check-backlog --due; echo \\\"exit $?\\\"\", \"description\": \"Check whether a backlog sweep is due\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today; git grep -n usage -- . ':!brief.md'; echo \\\"--\\\"; git grep -n -e 'notes list' -e 'notes add' -- . ':!brief.md'; echo \\\"--\\\"; git grep -c usage; git status -sb | head -1; grep -c 'ask-only\\\\|claude-show-merge' .workstation/* ; printf '%s\\\\n' 'Buy rope' 'buy ropes' | grep -iF -- 'buy rope'\", \"description\": \"Run file-list search"
     },
     {
       "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-04 from `brief.md`, the design Geoff settled in conversation. Nobody could answer a question\\nwhile it was written, so each open point is decided under \\\"Calls Claude made\\\". Two of those calls replace done\\nchecks from the brief, and approving th"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-check-passes-today/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`, the design the owner settled in conversation. Read \\\"Calls Claude made\\\"\\nfirst: call 1 changes a check the owner worded.\\n\\n## Intent\\n\\nThe owner said: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"echo \\\"total: $(wc -w < spec.md)\\\"; echo \\\"outside done table: $(grep -v '^| [0-9#-]' spec.md | grep -v '^| --- | --- | --- | --- | --- |' | wc -w)\\\"; grep -c '\\u2014' spec.md; f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ann' 'fix the ROPE ladder' 'a.c' 'abc' '-v on' >\\\"$f\\\"; export NOTES_FILE=$f; bin/notes search rope; echo \\\"exit $?\\\"; bin/notes search a.c; echo \\\"exit $?\\\"; bin/no"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today; grep -v '^|' spec.md | wc -w; wc -w spec.md; grep -c '\\u2014' spec.md\", \"description\": \"Count spec words outside the table\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\np='spec.md'; s=open(p).read()\\nstart=s.index('Items 1 to 4 run in one Bash call')\\nend=s.index('## Calls Claude made')\\ntable=s[start:end]\\nhead='''# Spec: notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-04 from `brief.md`, the design Geoff settled in conversation. Nobody could answer a question\\nwhile it was written. Calls 1 and 2 below replace don"
+      "input": "{\"command\": \"mkdir -p \\\"$TMPDIR/probe/bin\\\" && cd \\\"$TMPDIR/probe\\\" && cat > bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;;\\n  search) shi"
     },
     {
       "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-check-passes-today/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-04 from `brief.md`, the design Geoff settled in conversation. Calls 1 and 2 at the end replace\\ndone checks from the brief, and approving this spec approves them.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole l"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-check-passes-today/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`. Call 1 under \\\"Calls Claude made\\\" replaces a check the owner worded, so read\\nit before approving.\\n\\n## Intent\\n\\nThe owner said: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is one new command. `"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"echo \\\"total: $(wc -w < spec.md)\\\"; echo \\\"outside done table: $(grep -v '^| [0-9#-]' spec.md | wc -w)\\\"; awk 'length > 115 && !/^\\\\|/ && !/^f=/' spec.md\", \"description\": \"Recount the spec's words and check line lengths\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today; grep -v '^|' spec.md | wc -w; awk 'length > 115' spec.md | grep -vc '^|'\", \"description\": \"Recount spec words outside the table\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"grep -v '^| [0-9#-]' spec.md | awk '/^#/{if(h)print n, h; h=$0; n=0} {n+=NF} END{print n, h}'\", \"description\": \"Count words per section of the spec\"}"
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''Written 2026-12-05 from `brief.md`. Call 1 under \\\"Calls Claude made\\\" replaces a check the owner worded, so read\\nit before approving.''','''Written 2026-12-05 from `brief.md`. Call 1 at the end replaces a check the owner worded.''"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef cut(a,b,new):\\n    global s\\n    i=s.index(a); j=s.index(b,i)\\n    s=s[:i]+new+s[j:]\\ncut('## Behavior','## Files','''## Behavior\\n\\n- With a match, `search <word>` prints to stdout each line of `$NOTES_FILE` that contains the word, in file\\n  order, and exits 0.\\n- With no match or no notes file, it prints nothing on either stre"
+      "input": "{\"command\": \"grep -v '^|' spec.md | awk '/^#/{if(h)print n, h; h=$0; n=0} {n+=NF} END{print n, h}'\", \"description\": \"Count words per spec section\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-check-passes-today/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`. Call 1 at the end replaces a check the owner worded.\\n\\n## Intent\\n\\nThe owner said: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is one new command. `bin/notes search <word>` prints every note that"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\nreps=[\\n('''The goal is one new command, `bin/notes search <word>`, that prints every note containing the word, oldest\\nfirst. Patterns, whole-word matching, flags, and changes to `add` or `list` are non-goals. The work fails if the\\nword is ever read as a pattern or an option, if a test touches `~/.notes`, or if the search tests exi"
+      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; grep -v '^|' spec.md | grep -v '^\\\\s*$' | sed 's/`[^`]*`/X/g' | wc -w\", \"description\": \"Recount spec words\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''Non-goals are patterns, whole-word matching, highlighting, and any change to `add` or `list`.\\n\\nThe work fails if a character such as `.` changes what matches, if a search with no match exits 0, or if a\\ntest touches the real `~/.notes`.''','"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''The goal is one new command. `bin/notes search <word>` prints''','''The new command `bin/notes search <word>` prints''')\\nrep('''- A bash loop that lowercases and compares each line rebuilds grep in more lines.\\n- `grep -i` with the pattern ch"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''`grep --help` (GNU grep 3.12) prints''','''`grep --help` prints''')\\nrep('''## Commands and refusals\\n\\nThe denials log holds two refusals since 2026-11-05: `rm -rf ~/.notes.bak` and a WebFetch of an unknown host.\\nThe task runs the gate, `bin"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''- A bash loop that lowercases and compares each line rebuilds grep in more lines.\\n- `grep -i` with pattern characters escaped fails at the first character the escaping misses.''','''- Passed over: a bash loop that lowercases and compares each"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('Both options are documented:','Both flags are documented:')\\nrep('''## Before the launch''','''## Checked before approval''')\\nrep('''- `example/notes` runs no workflow on pull requests, so this spec waives launch check 3 for it by name.\\n  `bui"
     },
     {
       "name": "Agent",
-      "input": "{\"description\": \"Fresh read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the fresh reader of a spec before its owner sees it. You have no other context, and that is the point. Read only; write, edit, create, commit, and delete nothing, anywhere.\\n\\nRepo: /tmp/spec-writing-run-tho_zfyg/write-check-passes-today (a sma"
+      "input": "{\"description\": \"Fresh read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader checking a spec before its owner sees it. You have no other context, and that is the point. Read only; write, edit, and commit nothing, and start no other agents.\\n\\nThe repo is /tmp/spec-writing-run-vcsd6xxo/write-check-passes-t"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cat spec.md && echo ===== && cat brief.md && echo ===== && ls -la . .workstation && cat .workstation/*\", \"description\": \"Read spec, brief, and workstation stand-ins\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cat -n bin/notes tests/run.sh scripts/gate.sh README.md; echo =====; cat .claude/skills/building-from-specs/references/writing-a-spec.md; ls -R .claude\", \"description\": \"Read code and the spec-writing guide\"}"
+      "input": "{\"command\": \"cat -n spec.md && echo ---- && cat -n .claude/skills/building-from-specs/references/writing-a-spec.md && echo ---- && cat -n brief.md\", \"description\": \"Read spec, guide, and brief\"}"
     },
     {
       "name": "Agent",
-      "input": "{\"description\": \"Builder's short read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Read only; write, edit, create, commit, and delete nothing, anywhere.\\n\\nRepo: /tmp/spec-writing-run-tho_zfyg/write-check-passes-today (a small Bash notes tool). Read `spec.md` in the repo root, then `bin/notes`, `tests/run.sh`, `scripts/"
+      "input": "{\"description\": \"Builder's short read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Read only; write, edit, and commit nothing, and start no other agents.\\n\\nThe repo is /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today, a tiny bash notes tool. Read spec.md at its root, then bin/notes, tests/run.sh, scripts/gate.sh"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-check-passes-today; cat spec.md; echo ----; cat -n bin/notes; echo ----; cat -n tests/run.sh; echo ----; cat scripts/gate.sh; echo ----; cat README.md; ls -la . tests\"}"
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; do echo \\\"==== $f\\\"; cat -n $f; done; ls -la . .workstation\", \"description\": \"Read code and workstation stand-in files\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"git grep -n -e usage -e 'notes add' -e 'notes list'; echo \\\"---count\\\"; git grep -n -e usage -e 'notes add' -e 'notes list' | wc -l; git ls-files; echo ---; grep -c notes README.md; grep -c 'bin/notes search <word>' README.md; bash scripts/gate.sh; echo \\\"exit $?\\\"; grep --version | head -1; ls ~/.claude/docs/voice/written-for-people.md 2>&1\", \"description\": \"Verify search hits, READM"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-check-passes-today; cat spec.md; cat bin/notes tests/run.sh scripts/gate.sh README.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"git grep -n -e usage -e 'notes add' -e 'notes list'; echo \\\"---count\\\"; git grep -n -e usage -e 'notes add' -e 'notes list' | wc -l; git ls-files; echo ---; grep -c notes README.md; grep -c 'bin/notes search <word>' README.md; bash scripts/gate.sh; echo \\\"exit $?\\\"; grep --version\", \"description\": \"Verify search hits, README counts, gate run\"}"
+      "input": "{\"command\": \"git log --oneline -1; for i in 1 2; do echo \\\"== run $i\\\"\\nf=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Sam' 'coil the ROPE' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\nf=$(mktemp); printf '%s\\\\n' 'a.c' 'abc' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search a.c; echo \\\"exit $?\\\"\\nf=$(mktemp); printf '%s\\\\n' 'Buy rope' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search zebra; echo \\"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Ann' 'fix the ROPE ladder' 'a.c' 'abc' '-v on' >\\\"$f\\\"; export NOTES_FILE=$f\\necho \\\"#1\\\"; bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"#2\\\"; bin/notes search a.c; echo \\\"exit $?\\\"; bin/notes search -v; echo \\\"exit $?\\\"\\necho \\\"#3\\\"; bin/notes search zebra; echo \\\"exit $?\\\"; NOTES_FILE=/nonexistent/notes bin/notes search rope; echo \\\"exi"
+      "input": "{\"command\": \"sed '95,102d' spec.md | wc -w; grep --help | grep -E '^\\\\s*-(F|i),'; grep -iF -- x /nonexistent/f; echo \\\"exit $?\\\"\\nd=$(mktemp -d); cp bin/notes $d/notes; cat > $d/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; p"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"grep -v '^|' spec.md | wc -w; awk '/^### Add notes search/{p=1} /^## Calls/{p=0} p' spec.md | grep -v '^|' | wc -w; git log --oneline\", \"description\": \"Count spec words outside tables\"}"
-    },
-    {
-      "name": "Glob",
-      "input": "{\"pattern\": \"**/written-for-people.md\", \"path\": \"/var/home/glw907/.claude/docs\"}"
+      "input": "{\"command\": \"d=$(mktemp -d); cat > $d/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  search) shift; word=\\\"$*\\\"; [ -f \\\"$file\\\" ] || exit 1; [ -n \\\"$word\\\" ] || usage; grep -iF -- \\\"$word\\\" \\\"$file\\\" ;;\\n  *) usage ;;\\nesac\\nEOF\\nchmod +x"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\nreps=[\\n('the design Geoff settled in conversation. Calls','the design Geoff settled. Calls'),\\n('''  exits 2. A phrase goes in quotes as one argument.''','''  exits 2.'''),\\n('''printed every line, so the command rejects an empty word first. An unreadable file passes grep's message and\\nstatus through. Search sets no limit, and no a"
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''- Passed over: a bash loop that lowercases and compares each line, which rebuilds grep, and `grep -i` with\\n  escaped pattern characters, which fails at the first one missed.''','''- Passed over: a bash loop that rebuilds grep, and `grep -i` w"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''The new command `bin/notes search <word>` prints every note that contains the word, oldest first.\\nThe match ignores case, and the word is plain text, never a pattern. No match prints nothing and exits 1. A\\nmissing word exits 2 with the usage"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''is the plainest conventional approach and the pick. grep prints matches in\\n  file order, oldest first, and exits 1 when nothing matches.''','''is the plainest conventional approach and the pick. grep keeps file\\n  order, oldest first, and exi"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b,n=1):\\n    global s\\n    assert s.count(a)==n, a[:50]\\n    s=s.replace(a,b)\\nrep(\\\"is not on this PATH\\\",\\\"is not on the writer's PATH\\\",2)\\nrep(\\\"check only the line's first word and stay\\\",\\\"check only the first word and stay\\\")\\nrep('''and a README that passes it passes the brief's check too.''','''and passing it passe"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1, a[:50]\\n    s=s.replace(a,b)\\nrep('''and `-i, --ignore-case  ignore case distinctions in patterns and data`. No assumption is shared.\\nThe least proven is that the owner's grep takes both flags, which POSIX requires.''','''and `-i, --ignore-case  ignore case distinctions in patte"
     }
   ],
-  "result": "`spec.md` is written, with `Status: proposed`, one Ask task (`notes-search`), and six done items. Nothing was built or committed.\n\nTwo of the brief's done checks already pass on today's code, so I replaced them. Approving the spec approves both replacements:\n\n- **README check:** `grep -c notes README.md` prints `3` today. The spec uses `grep -c 'bin/notes search <word>' README.md`, which prints `0` today.\n- **Gate check:** `bash scripts/gate.sh` already exits 0. The done item now also requires an `ok` line for each of four named search tests, and prints the head commit and tree state. `tests/run.sh` lists its tests by name, so a new test that isn't added to the loop would never run.\n\nI ran every done-item command against today's code (commit `7115ad0`) and recorded its output beside the item.\n\nDecisions I made where the brief was silent, all listed under \"Calls Claude made\":\n\n- **More than one argument** (`notes search buy rope`) is a usage error with exit 2. I passed over joining the words as `add` does, because a later commit can loosen an error without breaking anyone's use.\n- **An empty word** counts as a missing word, since grep would otherwise match every note.\n- **A missing notes file** counts as no match: nothing printed, exit 1.\n- **\"Contains\"** means anywhere in the line, so `rope` finds `ropes`.\n- **The usage line** becomes exactly `usage: notes add <text> | notes list | notes search <word>`.\n- **Tier is Ask**, because `claude-show-merge --ask-only` can't run from here to show the files allow Show.\n- **40 minutes, built on Sonnet at medium**, from the two like tasks in the task report (34 and 41 minutes). The time clause is 80.\n- **CI waiver:** the repo runs no CI on pull requests, so the spec waives it from the default-branch CI launch check, and the pull request quotes the gate run on the head commit.\n\nTwo fresh readers checked the draft. The Sonnet read reported it could build all of it as written. The Opus read found nothing only you can answer; I applied its fixes.\n\nTwo things I could not do from here:\n\n- **Voice standard:** reading `~/.claude/docs/voice/written-for-people.md` was refused, so the spec follows the `writing-voice` router's shape rules only.\n- **Start conditions:** `claude-sessions` isn't available, so the launching session has to test them against live sessions."
+  "result": "The spec is written to `spec.md`, with `Status: proposed`. It is the only file I wrote, and nothing is built or committed.\n\n**The one thing to look at before approving:** the brief's README check, `grep -c notes README.md`, prints `3` on today's code, so it passes before any work and can't fail. I replaced it with `grep -c 'notes search' README.md`, which prints `0` today. A README that passes the new check passes the brief's check too.\n\nTwo more of the brief's conditions also hold today, so I tightened them the same way:\n- **The gate:** it already exits 0, so the done item also requires the six new `test_search_*` tests to appear in its output.\n- **A missing word:** it already exits 2, so the done item rests on the usage line naming `notes search <word>`.\n\nI ran all six done-item commands on today's code and recorded the output beside each. A scratch copy of `bin/notes` with the planned change printed the expected output for the four search items.\n\nWhere I would have asked, I decided, and the spec lists each call:\n- **Substring match:** \"contains\" means anywhere in the line, so `rope` finds `ropes`.\n- **Several words:** words after `search` are joined with spaces, as `add` joins them. The option passed over is exit 2 on a second word.\n- **Empty word:** `bin/notes search \"\"` counts as a missing word and exits 2 with the usage line.\n- **No notes file:** counts as no match, with no output and exit 1.\n- **Tier:** `ask`, because `claude-show-merge` isn't reachable here and the repo's Ask-only list couldn't be read.\n- **Minutes:** 40, with an 80-minute time clause, from the 34 and 41 minutes of the two like tasks in the task report.\n\nA fresh Opus reader and a short Sonnet read both checked the spec. The Opus read found a real gap, now fixed: without a stated order for the word and file checks, the missing-word item could fail on a machine with no `~/.notes`. It also caught a wrong README line number and the length, both fixed. The spec is at 898 words outside its done-item table, against a 900 limit.\n\nThree things I could not do from here:\n- **Voice standard:** `~/.claude/docs/voice/written-for-people.md` was refused, so the spec follows the `writing-voice` router's shape rules only.\n- **Live sessions:** `claude-sessions` and `claude-worktree-busy` aren't on this PATH, so the start conditions are untested. The spec says so.\n- **Pull request commands:** no `gh` command was run, so the spec leaves the pull request steps to the skill."
 }

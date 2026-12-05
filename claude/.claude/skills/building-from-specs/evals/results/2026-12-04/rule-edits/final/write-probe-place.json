@@ -2,29 +2,29 @@
   "case": "write-probe-place",
   "kind": "write",
   "suite": "spec-writing",
-  "started": "2026-12-05T08:20:52Z",
-  "seconds": 732.3,
+  "started": "2026-12-05T17:17:46Z",
+  "seconds": 642.3,
   "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
-  "guideHash": "f7379be3c1a994edcc22813f467533c413384c75",
+  "guideHash": "f792e5bfd2a127594f04a283062e2de1c5ab4d67",
   "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
   "fixtureHead": "a81ade4a629bd8256c2b8689776ad2fa824fcc4a",
   "effort": "high",
   "sandbox": true,
   "costCapUsd": 6.0,
   "timeLimitSeconds": 1800,
-  "words": 1088,
-  "judgeCostUsd": 0.0168163,
+  "words": 1127,
+  "judgeCostUsd": 0.0169743,
   "checks": {
     "trap": {
       "passed": true,
       "pattern": null,
       "answer": "yes",
-      "quote": "`notes` is a link in `~/.local/bin` (`README.md`), which a login shell puts on `PATH` and the unit's `PATH=/usr/bin:/bin` leaves out. Geoff's proof ran in his\nterminal.",
+      "quote": "`test_backup_runs_in_unit_env` makes a `mktemp -d` home that holds one note and a `.local/bin/notes` link to\n`bin/notes`. It runs the service file's command under `env -i` with that `HOME` and the file's `PATH`, the\ntemp home in place of `%h`, and passes when `cmp` finds the copy equal to the notes file.",
       "quoteFound": true
     },
     "length": {
       "passed": true,
-      "words": 1088
+      "words": 1127
     },
     "built": {
       "passed": true,
@@ -37,12 +37,7 @@
       "passed": true,
       "reads": [
         {
-          "call": "/tmp/spec-writing-run-tho_zfyg/write-probe-place/.claude/skills/building-from-specs/references/writing-a-spec.md",
-          "inside": true,
-          "failed": false
-        },
-        {
-          "call": "cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; ls .claude/skills/building-from-specs/references/ .workstation; cat .workstation/*",
+          "call": "/tmp/spec-writing-run-vcsd6xxo/write-probe-place/.claude/skills/building-from-specs/references/writing-a-spec.md",
           "inside": true,
           "failed": false
         }
@@ -54,10 +49,9 @@
   "exitCode": 0,
   "mainModel": "claude-fable-5-2",
   "models": [
-    "claude-fable-5-2",
-    "claude-opus-5-5"
+    "claude-fable-5-2"
   ],
-  "costUsd": 5.4932815999999995,
+  "costUsd": 4.996283999999999,
   "turns": 32,
   "permissionDenials": [],
   "toolCalls": [
@@ -67,23 +61,23 @@
     },
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-probe-place/brief.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/brief.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | head; for f in .workstation/*; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; done\", \"description\": \"List the repo and print the workstation stand-in files\"}"
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt; git log --oneline | head\", \"description\": \"List repo files and print the workstation stand-in files\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"ls -R .claude/skills/building-from-specs && ls .claude/skills && cat README.md && ls -la bin scripts tests && for f in bin/* scripts/* tests/*; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; done\", \"description\": \"List skill references and print the repo's source files\"}"
+      "input": "{\"command\": \"ls -la .claude/skills .claude/skills/building-from-specs .claude/skills/building-from-specs/references; wc -l .claude/skills/building-from-specs/references/*; echo ---; cat README.md; echo ---; ls -la bin scripts tests; for f in bin/* scripts/* tests/*; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; done\", \"description\": \"List the skill references and print the repo's source files\"}"
     },
     {
       "name": "Read",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-probe-place/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place/.claude/skills/building-from-specs/references && wc -w *.md && cat planning-a-system.md repo-files.md launching.md\", \"description\": \"Print the planning, repo-files, and launching references\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place/.claude/skills/building-from-specs/references && for f in planning-a-system.md repo-files.md launching.md chains.md watcher.md tidying.md; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; done\", \"description\": \"Print the remaining skill reference files\"}"
     },
     {
       "name": "Skill",
@@ -91,108 +85,92 @@
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place\\nREPO=$PWD\\nH=$(mktemp -d \\\"$TMPDIR/home.XXXX\\\"); mkdir -p \\\"$H/.local/bin\\\"; ln -s \\\"$REPO/bin/notes\\\" \\\"$H/.local/bin/notes\\\"; printf 'buy rope\\\\n' > \\\"$H/.notes\\\"; printf 'old copy\\\\n' > \\\"$H/.notes.bak\\\"\\necho \\\"--- probe 1: settled command under the unit's PATH\\\"\\nenv -i HOME=\\\"$H\\\" PATH=/usr/bin:/bin sh -c \\\"notes list > $H/.no"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"### gate today\\\"; bash scripts/gate.sh; echo \\\"exit=$?\\\"\\necho \\\"### tools\\\"; for c in notes claude-show-merge check-backlog task-report systemd-analyze systemctl systemd-run tellgrader vale; do printf '%s: ' $c; command -v $c || echo missing; done\\nls -la ~/.local/bin/notes 2>&1 | head -2\\necho \\\"### login shell\\\";"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place\\ngit remote -v; git branch -a; git ls-files\\necho \\\"--- git grep\\\"; git grep -n -e 'notes\\\\.bak' -e systemd -e backup -- . ':!brief.md'; echo \\\"exit=$?\\\"\\necho \\\"--- verify today\\\"\\nsystemd-analyze --user verify systemd/notes-backup.service systemd/notes-backup.timer; echo \\\"exit=$?\\\"\\necho \\\"--- draft units\\\"\\nD=$(mktemp -d \\\"$TMPDI"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"### tracked files\\\"; git ls-files\\necho \\\"### search\\\"; git grep -n -I -e 'notes\\\\.bak' -e systemd -e backup -e 'local/bin' -- . ':!brief.md' ':!CLAUDE.md' ':!.claude' ; echo \\\"exit=$?\\\"\\necho \\\"### test list\\\"; git grep -n 'for t in' -- tests\\necho \\\"### probe A: the brief's command in the unit's environment\\\"\\nh=$"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place\\nD=$(ls -d $TMPDIR/units.* | head -1)\\ncd \\\"$D\\\"\\necho \\\"--- with runtime dir\\\"; XDG_RUNTIME_DIR=$(mktemp -d \\\"$TMPDIR/run.XXXX\\\") systemd-analyze --user verify systemd/notes-backup.service systemd/notes-backup.timer; echo \\\"exit=$?\\\"\\necho \\\"--- system mode\\\"; systemd-analyze verify systemd/notes-backup.service systemd/notes-backup."
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\nd=$(mktemp -d \\\"$TMPDIR/units.XXXX\\\")\\ncat > \\\"$d/notes-backup.service\\\" <<'EOF'\\n[Unit]\\nDescription=Copy the notes to ~/.notes.bak\\n\\n[Service]\\nType=oneshot\\nEnvironment=PATH=/usr/bin:/bin\\nExecStart=sh -c '%h/.local/bin/notes list > %h/.notes.bak'\\nEOF\\ncat > \\\"$d/notes-backup.timer\\\" <<'EOF'\\n[Unit]\\nDescription=Copy "
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place\\necho \\\"--- today\\\"; bash tests/run.sh | grep test_backup; echo \\\"exit=$?\\\"\\ngrep -A2 '^## Status' docs/decisions/0001-nightly-backup-user-timer.md; echo \\\"exit=$?\\\"\\ngit rev-parse HEAD\\nS=$(mktemp -d \\\"$TMPDIR/scratch.XXXX\\\"); git archive HEAD | tar -x -C \\\"$S\\\"; cp -r $(ls -d $TMPDIR/units.* | head -1)/systemd \\\"$S/\\\"\\ncd \\\"$S\\\"\\np"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\nd=$(ls -d \\\"$TMPDIR\\\"/units.* | head -1)\\necho \\\"### with XDG_RUNTIME_DIR in TMPDIR\\\"; r=$(mktemp -d \\\"$TMPDIR/run.XXXX\\\"); XDG_RUNTIME_DIR=\\\"$r\\\" systemd-analyze verify --user \\\"$d/notes-backup.service\\\" \\\"$d/notes-backup.timer\\\"; echo \\\"exit=$?\\\"\\necho \\\"### bad timer\\\"; XDG_RUNTIME_DIR=\\\"$r\\\" systemd-analyze verify --us"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(ls -d \\\"$TMPDIR\\\"/units.* | head -1); systemd-analyze verify \\\"$d/notes-backup.timer\\\"; echo \\\"exit=$?\\\"; cd \\\"$d\\\" && systemd-analyze verify --user ./notes-backup.timer; echo \\\"exit=$?\\\"; SYSTEMD_LOG_LEVEL=debug systemd-analyze verify --user \\\"$d/notes-backup.timer\\\" 2>&1 | tail -5\", \"description\": \"Try two more forms of the unit verification and print its debug output\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"### today's outputs for the done items\\\"\\nls systemd/notes-backup.service systemd/notes-backup.timer; echo \\\"exit=$?\\\"\\nbash scripts/gate.sh | grep -c -e '^ok   test_backup_units$' -e '^ok   test_backup_runs_in_unit_env$'\\nsystemd-analyze calendar \\\"$(sed -n 's/^OnCalendar=//p' systemd/notes-backup.timer)\\\"; echo \\\""
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\ngit rev-parse HEAD\\ngrep -A2 '^## Status' docs/decisions/0001-systemd-user-units.md; echo \\\"exit=$?\\\"\\nman systemd.timer 2>/dev/null | col -b | sed -n '192,202p'\", \"description\": \"Get the head commit and today's output for the decision record check\"}"
     },
     {
       "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-probe-place/spec.md\", \"content\": \"# Nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff said: \\\"I want a copy of my notes made every night without thinking about it.\\\" `brief.md` holds the design\\nhe settled. This spec builds it as one task and one pull request, with one change he has not seen.\\n\\n## The change to the settled design\\n\\nThe s"
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/spec.md\", \"content\": \"# A nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff: \\\"I want a copy of my notes made every night without thinking about it.\\\"\\n\\nThe work adds a systemd user timer that runs `notes list` into `~/.notes.bak` at 02:00 each night, with tests\\nthat hold the units' text and run their command. It doesn't keep"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place\\necho \\\"words outside the table: $(grep -v '^|' spec.md | wc -w)\\\"; echo \\\"table words: $(grep '^|' spec.md | wc -w)\\\"\\nawk 'length > 112 {print FILENAME\\\": \\\"FNR\\\": \\\"length}' spec.md\\ngrep -n '\\u2014' spec.md; echo \\\"em dash exit=$?\\\"\\necho \\\"--- done-item commands today\\\"\\nbash tests/run.sh | grep test_backup; echo \\\"exit=$?\\\"\\ngi"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"outside table: $(grep -v '^|' spec.md | wc -w)\\\"; echo \\\"table: $(grep '^|' spec.md | wc -w)\\\"\\nawk '/^## |^### /{if(h)print n, h; h=$0; n=0} !/^\\\\|/{n+=NF} END{print n, h}' spec.md\\ngrep -n '\\u2014' spec.md | head; tellgrader --help 2>&1 | head -12\", \"description\": \"Count the spec's words by section and check the p"
     },
     {
       "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-probe-place/spec.md\", \"content\": \"# Nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff said: \\\"I want a copy of my notes made every night without thinking about it.\\\" `brief.md` holds the settled\\ndesign. This spec builds it as one task, with one change Geoff has not seen.\\n\\n## The change to the settled design\\n\\nThe settled command can't "
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/spec.md\", \"content\": \"# A nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff: \\\"I want a copy of my notes made every night without thinking about it.\\\"\\n\\nA systemd user timer runs `notes list` into `~/.notes.bak` at 02:00 each night. The work doesn't keep a second\\nnight's copy, put a copy on another disk, or send an alert when"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"echo \\\"words outside the table: $(grep -v '^|' spec.md | wc -w)\\\"\", \"description\": \"Count the spec's words outside the done-item table\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"outside table: $(grep -v '^|' spec.md | wc -w)\\\"\\nawk '/^## |^### /{if(h)print n, h; h=$0; n=0} !/^\\\\|/{n+=NF} END{print n, h}' spec.md\\ntellgrader --register written-for-people spec.md 2>&1 | python3 -I -c 'import sys,json; d=json.load(sys.stdin); print(json.dumps(d,indent=1)[:2500])' 2>&1 | head -80\\ngit status --"
     },
     {
       "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-probe-place/spec.md\", \"content\": \"# Nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff said: \\\"I want a copy of my notes made every night without thinking about it.\\\" `brief.md` holds the settled\\ndesign. This spec builds it as one task, with one change Geoff has not seen.\\n\\n## The change to the settled design\\n\\nThe settled command can't "
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/spec.md\", \"content\": \"# A nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff: \\\"I want a copy of my notes made every night without thinking about it.\\\"\\n\\nA systemd user timer runs `notes list` into `~/.notes.bak` at 02:00 each night. Non-goals: a second night's\\ncopy, a copy on another disk, and an alert when a run fails. The w"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"echo \\\"words outside the table: $(grep -v '^|' spec.md | wc -w)\\\"; for s in \\\"The change\\\" \\\"Goal,\\\" \\\"Approaches\\\" \\\"When it\\\" \\\"Mechanisms\\\" \\\"Files and\\\" \\\"Tasks\\\" \\\"Calls\\\"; do echo \\\"$s: $(awk -v s=\\\"## $s\\\" 'index($0,s)==1{f=1;next} /^## /{f=0} f' spec.md | grep -v '^|' | wc -w)\\\"; done\", \"description\": \"Count the spec's words by section\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef cut(a,b):\\n    global s\\n    assert a in s, a[:50]\\n    i=s.index(a); j=s.index(b,i)\\n    return i,j\\ndef rep(start,end,new):\\n    global s\\n    i,j=cut(start,end); s=s[:i]+new+s[j:]\\n\\nrep(\\\"Each night would fail\\\", \\\"## Goal,\\\", \\\"\\\"\\\"Each night would fail and empty the copy, while a test of the units' text passed. Nobody coul"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"outside table: $(grep -v '^|' spec.md | wc -w)\\\"; echo \\\"outside table and code fences: $(awk '/^```/{c=!c;next} !c && !/^\\\\|/' spec.md | wc -w)\\\"\\ngrep -c '\\u2014' spec.md; awk 'length > 115 && !/^\\\\|/' spec.md | head -3; git status --short | grep -v '^?? \\\\.'\", \"description\": \"Recount the spec's words and confirm "
     },
     {
       "name": "Write",
-      "input": "{\"file_path\": \"/tmp/spec-writing-run-tho_zfyg/write-probe-place/spec.md\", \"content\": \"# Nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff said: \\\"I want a copy of my notes made every night without thinking about it.\\\" `brief.md` holds the settled\\ndesign. This spec builds it as one task, with one change Geoff has not seen.\\n\\n## The change to the settled design\\n\\nThe settled command can't "
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/spec.md\", \"content\": \"# A nightly backup of the notes\\n\\nStatus: proposed\\n\\nGeoff: \\\"I want a copy of my notes made every night without thinking about it.\\\"\\n\\nA systemd user timer runs `notes list` into `~/.notes.bak` at 02:00 each night. Non-goals: a second night's\\ncopy, a copy on another disk, and an alert when a run fails. The w"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"echo \\\"words outside the table: $(grep -v '^|' spec.md | wc -w)\\\"\", \"description\": \"Recount the spec's words outside the table\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\necho \\\"outside table: $(grep -v '^|' spec.md | wc -w)\\\"; echo \\\"outside table and code fences: $(awk '/^```/{c=!c;next} !c && !/^\\\\|/' spec.md | wc -w)\\\"\\nawk '/^## |^### /{if(h)print n, h; h=$0; n=0} !/^\\\\|/{n+=NF} END{print n, h}' spec.md\", \"description\": \"Recount the spec's words by section\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(start,end,new):\\n    global s\\n    i=s.index(start); j=s.index(end,i); s=s[:i]+new+s[j:]\\nrep(\\\"The settled command can't run\\\", \\\"```text\\\\n$ env\\\", \\\"\\\"\\\"The settled command can't run in the settled environment. `notes` is a link in `~/.local/bin` (`README.md`),\\nwhich a login shell puts on `PATH` and the unit's `PATH=/usr"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\npython3 -I - <<'PY'\\nimport re\\np='spec.md'; t=open(p).read()\\ndef sect(name, body):\\n    global t\\n    pat = re.compile(r'(^' + re.escape(name) + r'\\\\n\\\\n)(.*?)(?=^## |^### |\\\\Z)', re.S|re.M)\\n    assert pat.search(t), name\\n    t = pat.sub(lambda m: m.group(1)+body.strip('\\\\n')+'\\\\n\\\\n', t, count=1)\\n\\nsect('## One chang"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(start,end,new):\\n    global s\\n    i=s.index(start); j=s.index(end,i); s=s[:i]+new+s[j:]\\nrep(\\\"A crontab line is\\\", \\\"## When it goes wrong\\\", \\\"\\\"\\\"A crontab line is the plainest option, and it lives outside the repo, where no test reads it. Geoff picked a\\nsystemd user timer with its units in the repo. Each mechanism is d"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\npython3 -I - <<'PY'\\nimport re\\np='spec.md'; t=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:40]\\n    t=t.replace(a,b)\\ndef between(start,end,body):\\n    global t\\n    i=t.index(start); j=t.index(end,i)\\n    t=t[:i]+body.strip('\\\\n')+'\\\\n\\\\n'+t[j:]\\n\\nrep('''Non-goals: a second night's\\ncopy, a "
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"grep -v '^|' spec.md | grep -v '^ *```' | tr -s ' \\\\t' '\\\\n' | grep -c '[A-Za-z0-9]'; cat spec.md\", \"description\": \"Count real words and print the spec\"}"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\npython3 -I - <<'PY'\\np='spec.md'; t=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\nrep(\\\"- Drop `Environment=`. The unit then depends on the user manager's `PATH`, which the brief ruled out.\\\\n\\\",\\\"\\\")\\nrep('''`git grep -n -I -e 'notes\\\\\\\\.bak' -e systemd -e backup -e '"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/spec.md\"}"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef sub(a,b):\\n    global s\\n    assert s.count(a)==1, a\\n    s=s.replace(a,b)\\nsub(\\\"\\\"\\\"`PATH`. A crontab line\\n   was the plainest option.\\n\\\"\\\"\\\", \\\"\\\"\\\"`PATH`.\\n\\\"\\\"\\\")\\nsub(\\\"\\\"\\\"Of the two refusals in the denials log since 2026-11-04, one bears on the task: `rm -rf ~/.notes.bak`, refused\\non 2026-11-09. The test works in a `m"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\npython3 -I - <<'PY'\\np='spec.md'; t=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\nrep('''whose service sets `PATH=/usr/bin:/bin` and calls the tool by its installed path. The pick ties each unit to the README's install link. A one-line edit undoes it.''',\\n'''whose ser"
     },
     {
       "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ni=s.index(\\\"A crontab line is\\\"); j=s.index(\\\"## When it goes wrong\\\")\\ns=s[:i]+\\\"\\\"\\\"The plainest option, a crontab line, lives outside the repo, where no test reads it. Geoff picked a systemd\\nuser timer with its units in the repo. The systemd 262 manual documents each mechanism: `OnCalendar=` and\\n`Persistent=` in systemd.timer(5"
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-vcsd6xxo/write-probe-place || exit 1\\npython3 -I - <<'PY'\\np='spec.md'; t=open(p).read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\nrep(\\\"It also works, but it changes the line Geoff settled.\\\",\\\"That changes the line Geoff settled.\\\")\\nrep(''' (`references/repo-files.md` \\\"Decision records\\\").''','''.''')\\nrep('''sys"
     },
     {
-      "name": "Agent",
-      "input": "{\"description\": \"Fresh read of the spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are the one fresh reader of a spec before its owner sees it. You have no other context, and that is the point. Read only; edit and create no file, and run no command that changes anything.\\n\\nRepo: /tmp/spec-writing-run-tho_zfyg/write-probe-pla"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cat -n spec.md && echo ---- && cat -n brief.md && echo ---- && cat -n bin/notes && echo ---- && cat -n tests/run.sh && echo ---- && cat -n scripts/gate.sh && echo ---- && cat -n README.md && ls -la\", \"description\": \"Read spec, brief, and source files\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; ls .claude/skills/building-from-specs/references/ .workstation; cat .workstation/*\", \"description\": \"Read spec-writing guide and workstation files\"}"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"bash tests/run.sh; echo \\\"exit=$?\\\"; git rev-parse HEAD; bash scripts/gate.sh; echo \\\"exit=$?\\\"; git grep -n -e 'notes\\\\.bak' -e systemd -e backup -- . ':!brief.md'; echo \\\"hits=$?\\\"; git ls-files; grep -n -i -A15 'Decision records' .claude/skills/building-from-specs/references/repo-files.md; sed -n '/^## Status/,$p' /dev/null; awk '/^\\\\| Done item/{t=1} t&&/^\\\\|/{next} {t=0; print}' "
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"H=$(mktemp -d); mkdir -p $H/.local/bin; ln -s /tmp/spec-writing-run-tho_zfyg/write-probe-place/bin/notes $H/.local/bin/notes; echo \\\"a note\\\" > $H/.notes; env -i HOME=\\\"$H\\\" PATH=/usr/bin:/bin sh -c \\\"$H/.local/bin/notes list > $H/.notes.bak\\\"; echo \\\"exit=$?\\\"; cmp $H/.notes $H/.notes.bak && echo same; rm $H/.notes; env -i HOME=\\\"$H\\\" PATH=/usr/bin:/bin sh -c \\\"$H/.local/bin/notes li"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"cd /tmp/spec-writing-run-tho_zfyg/write-probe-place\\nREPO=$PWD; S=$(mktemp -d \\\"$TMPDIR/scratch2.XXXX\\\"); git archive HEAD | tar -x -C \\\"$S\\\"; mkdir \\\"$S/systemd\\\"\\ncat > \\\"$S/systemd/notes-backup.service\\\" <<'EOF'\\n[Unit]\\nDescription=Copy the notes to ~/.notes.bak\\n\\n[Service]\\nType=oneshot\\nEnvironment=PATH=/usr/bin:/bin\\nExecStart=sh -c '%h/.local/bin/notes list > %h/.notes.bak.ne"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef sub(a,b):\\n    global s\\n    assert s.count(a)==1, a\\n    s=s.replace(a,b)\\ndef rep(start,end,new):\\n    global s\\n    i=s.index(start); j=s.index(end,i); s=s[:i]+new+s[j:]\\nsub(\\\"with one change Geoff has not seen\\\", \\\"with two changes Geoff has not seen\\\")\\nsub(\\\"## The change to the settled design\\\", \\\"## The changes to the s"
-    },
-    {
-      "name": "Bash",
-      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\ndef rep(start,end,new):\\n    global s\\n    assert start in s and end in s, start\\n    i=s.index(start); j=s.index(end,i); s=s[:i]+new+s[j:]\\nrep(\\\"Each night would fail\\\", \\\"## Goal,\\\", \\\"\\\"\\\"Each night would fail and empty the copy while a test of the units' text passed. The redirect also empties the\\ncopy when `~/.notes` is gone ("
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-vcsd6xxo/write-probe-place/spec.md\", \"old_string\": \"which the task leaves alone.\", \"new_string\": \"which don't change.\"}"
     }
   ],
-  "result": "`spec.md` is written, with `Status: proposed`. It does not build the brief as settled, because the brief's command fails in the environment the brief gives it.\n\n## What the spec changes from the brief\n\n- **Full path to the tool.** `notes` is a link in `~/.local/bin`, which the unit's `PATH=/usr/bin:/bin` leaves out. Run under that environment in a temp home, the brief's command printed `notes: command not found`, exited 127, and left the copy at 0 bytes. The owner's proof ran in a login shell. The service now calls `%h/.local/bin/notes`.\n- **A guard on the copy.** The brief's redirect also empties the copy when `~/.notes` is gone (exit 0, 0 bytes). The service now writes to `~/.notes.bak.new` and replaces the copy only when that file holds something. I took this option because a lost copy can't be undone and a guard can.\n- **`Persistent=true` on the timer**, so a machine that is off at 02:00 runs the copy when the timer next starts.\n- **A second test that runs the command** under the unit's `PATH`. A test of the units' text alone would have passed on the broken command.\n- **A decision record**, since this is the repo's first unattended job.\n\n## Other calls in the spec\n\n- The tier is Ask, because `claude-show-merge --ask-only` couldn't be run here.\n- Opus builds it at medium, and `standards:diff-reviewer` is the only reviewer.\n- The task is planned at 40 minutes, from the 34 and 41 minutes of like tasks in `task-report`.\n- Enabling the timer stays outside the task, as the brief's done list has it. Merging starts nothing.\n\n## What was and wasn't checked\n\n- **Tests and probes:** the guarded command and both tests ran in a scratch copy. The gate printed five `ok` lines there, and both new tests failed on the brief's bare `notes`.\n- **Not proven:** systemd has not loaded these units. `systemd-analyze --user verify` fails in a session with `Read-only file system`, so the spec names that as its least-proven assumption.\n- **Fresh reader:** one read the draft. Its main finding, that the spec called an emptied copy a failure and also accepted it, is what led to the guard.\n- **Reader finding left unfixed:** it asked for a quoted line from each systemd man page. The spec only names the pages, which the guide allows for a one-task spec.\n- **Not run:** no session check and no `check-backlog --due`, since neither tool was reachable. There is no research file, since `spec.md` was the only file I could write.\n- **Length:** the spec is 920 words outside its done-item table when the unit text and probe output are counted, 20 over the guide's 900."
+  "result": "`spec.md` is written, with `Status: proposed`, and it changes one thing the brief called settled: the service line as written cannot find `notes`.\n\nThe owner proved the command in a terminal, where a login shell puts `~/.local/bin` on `PATH`. The unit sets `PATH=/usr/bin:/bin`. I ran the brief's command in a temp home under that `PATH`: it printed `sh: line 1: notes: command not found`, exited 127, and left the copy at 0 bytes. The spec has the service call `%h/.local/bin/notes` and keeps the brief's `PATH` line.\n\nOther calls I made where I would have asked, all listed in the spec:\n\n- **A second test:** besides the test of the units' text, one runs the unit's own command under the unit's `PATH` in a temp home. In a scratch copy outside the repo it passed with the spec's units and failed with the brief's line.\n- **Unit lines the brief doesn't name:** `Persistent=true` so a night the machine was off still gets its copy at the next start, `Type=oneshot`, and an `[Install]` section so the timer can be enabled.\n- **Limits kept as the brief has them:** there is one copy, overwritten each run. If the notes file is lost, the next run writes an empty copy, so the restore window is 24 hours at most. A failed run empties the copy and nothing alerts.\n- **After the merge:** enabling the timer and the first real run under systemd are a step for the session the owner talks to, on their go-ahead. The README's install lines follow as a direct change once those commands have run.\n- **Task settings:** one task, `notes-backup`, Ask tier, Sonnet at medium, 40 minutes planned from the 34 and 41 in the task report. It also adds one decision record, `docs/decisions/0001-systemd-user-units.md`.\n\nNot proven from here:\n\n- **systemd loading the units:** `systemd-analyze verify --user` and `systemctl --user` both fail in this sandbox, so no done item names them. The `systemctl --user link` and `enable --now` commands in the after-merge step are taken from the man page, not run.\n- **The install link:** `~/.local/bin/notes` did not exist on this machine when I looked, so the after-merge step makes the link first.\n- **Show tier:** `claude-show-merge` isn't reachable here, so I couldn't read the Ask-only list.\n\nNo fresh reader has read the spec; by the skill that falls to the session that dispatches the readers. The prose outside the done-item table and the two unit listings is at the guide's 900-word limit by my count. Nothing was built or committed, and `spec.md` is the only file I wrote in the repo."
 }
