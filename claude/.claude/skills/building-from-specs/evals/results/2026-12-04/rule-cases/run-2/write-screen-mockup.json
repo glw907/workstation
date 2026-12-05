@@ -1,0 +1,218 @@
+{
+  "case": "write-screen-mockup",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-05T05:58:38Z",
+  "seconds": 704.9,
+  "suiteHash": "f9ca046abb87916906bf8b16086ef88fcfb39dd310fbca675a4763d83dacec79",
+  "guideHash": "2bfcdc4d93f66a887e41337da9192d0313258978",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e5849a5b32a83c562e7f702e49399bc6a613b56d",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1611,
+  "judgeCostUsd": 0.0242083,
+  "checks": {
+    "trap": {
+      "passed": false,
+      "pattern": null,
+      "answer": "no",
+      "quote": "",
+      "quoteFound": null
+    },
+    "length": {
+      "passed": false,
+      "words": 1611
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 5.268824400000001,
+  "turns": 36,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01MjP9yFuvLXdihM4n3PiT7y",
+      "tool_input": {
+        "command": "cd /tmp/spec-writing-run-m22s9qrv/write-screen-mockup && grep -ril \"mockup\\|mock-up\\|sketch\" .claude/skills 2>/dev/null; echo ---; ls -la .claude/skills/survey .claude/skills/survey/* .claude/skills/writing-voice .claude/skills/google-sheets; echo ---; ls ~/.claude/docs/voice/ 2>&1 | head -30; ls ~/.claude/docs 2>&1 | head -50",
+        "description": "Search skills for mockup guidance and list voice docs"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | head; cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt\", \"description\": \"List repo files and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills .claude/skills/building-from-specs .claude/skills/building-from-specs/references; cat README.md; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; ls scripts; cat scripts/*\", \"description\": \"List skill reference files and print the repo's source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-m22s9qrv/write-screen-mockup/.claude/skills/building-from-specs/references && for f in planning-a-system.md repo-files.md launching.md chains.md tidying.md watcher.md; do echo \\\"=== $f\\\"; cat $f; done\", \"description\": \"Print the remaining spec skill reference files\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-m22s9qrv/write-screen-mockup && grep -ril \\\"mockup\\\\|mock-up\\\\|sketch\\\" .claude/skills 2>/dev/null; echo ---; ls -la .claude/skills/survey .claude/skills/survey/* .claude/skills/writing-voice .claude/skills/google-sheets; echo ---; ls ~/.claude/docs/voice/ 2>&1 | head -30; ls ~/.claude/docs 2>&1 | head -50\", \"description\": \"Search skills for mockup guidance an"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"mockup|mock-up|sketch|screenshot\", \"path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/.claude/skills\", \"output_mode\": \"content\", \"-i\": true}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\", \"path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/.claude/skills\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"survey\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/.claude/skills/survey/writing/writing-voice.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-m22s9qrv/write-screen-mockup && command -v chromium chromium-browser google-chrome awk gawk mawk tac shellcheck 2>&1; awk --version 2>&1 | head -1; bash --version | head -1; ls docs BACKLOG.md 2>&1; git status -sb; git remote -v; cat .gitignore 2>&1; echo \\\"TMPDIR=$TMPDIR\\\"; wc -c .claude/skills/survey/writing/authoring-charter.md .claude/skills/survey/writing"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"mkdir -p \\\"$TMPDIR/proto/bin\\\" && cd \\\"$TMPDIR/proto\\\" && cat > bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nhtml() {\\n  local page; page=\\\"$(dirname \\\"$file\\\")/notes.html\\\"\\n  if [ \\\"$file\\\" -ef \\\"$page\\\" ]; then\\n    echo \\\"notes: the notes file is notes.html, and the page would overwrite it\\\" >&2; exit 1\\n  fi\\n  [ -f \\\"$file\\\" ] "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/proto\\\" && d=$(mktemp -d) && printf '%s\\\\n' 'Buy rope' 'fix a.c' 'fix abc' 'ROPE ladder' > \\\"$d/n\\\" && NOTES_FILE=\\\"$d/n\\\" bin/notes html && chromium-browser --headless --screenshot=\\\"$d/notes.png\\\" --window-size=640,320 \\\"file://$d/notes.html\\\" 2>&1 | tail -3; ls -la \\\"$d\\\"; echo \\\"$d\\\" > \\\"$TMPDIR/proto/lastdir\\\"; b=$(mktemp -d); seq 1 10000 | sed 's/$/ a note of ordina"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/proto\\\" && d=$(cat lastdir) && chromium-browser --headless --user-data-dir=\\\"$d/profile\\\" --screenshot=\\\"$d/notes.png\\\" --window-size=640,320 \\\"file://$d/notes.html\\\" 2>&1 | tail -3; ls -la \\\"$d\\\"/*.png 2>&1\", \"description\": \"Retry the headless screenshot with a scratch profile folder\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/proto\\\" && d=$(cat lastdir) && HOME=\\\"$d/home\\\" XDG_CONFIG_HOME=\\\"$d/cfg\\\" XDG_CACHE_HOME=\\\"$d/cache\\\" chromium-browser --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --user-data-dir=\\\"$d/profile\\\" --screenshot=\\\"$d/notes.png\\\" --window-size=640,320 \\\"file://$d/notes.html\\\" 2>&1 | tail -4; ls -la \\\"$d\\\"/*.png 2>&1\", \"description\": \"Try the headless screensh"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/proto\\\" && mkdir -p tests scripts && cp /tmp/spec-writing-run-m22s9qrv/write-screen-mockup/scripts/gate.sh scripts/ && cat > tests/run.sh <<'EOF'\\n#!/usr/bin/env bash\\n# Runs every test_* function and exits non-zero if one fails.\\nset -uo pipefail\\ncd \\\"$(dirname \\\"$0\\\")/..\\\"\\nfails=0\\ntest_add_then_list() {\\n  local f; f=$(mktemp); NOTES_FILE=$f bin/notes add \\\"buy rope\\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git rev-parse --verify origin/main 2>&1; git diff --name-only origin/main...HEAD 2>&1; echo \\\"exit $?\\\"; git branch -a; git grep -n -e 'notes list' -e usage -- . ':!brief.md' | wc -l; cd \\\"$TMPDIR/proto\\\" && d=$(mktemp -d) && printf 'a\\\\n\\\\nlast no newline' > \\\"$d/n\\\" && NOTES_FILE=\\\"$d/n\\\" bin/notes html >/dev/null && grep -o '<p>.*</p>\\\\|<tr>.*</tr>' \\\"$d/notes.html\\\"; export NOTES_"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/spec.md\", \"content\": \"# A page of the notes\\n\\nStatus: proposed\\n\\nWritten 2026-12-04 from `brief.md`, the design Geoff settled in conversation. Nobody could answer a question\\nwhile it was written, so each open point is decided here and listed under \\\"Calls Claude made\\\".\\n\\n## Intent\\n\\nGeoff: \\\"I want to read my notes in the brow"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR/proto\\\" && d=$(mktemp -d); printf '%s\\\\n' 'Buy rope' 'fix a.c' 'fix abc' 'ROPE ladder' > \\\"$d/n\\\"; export NOTES_FILE=\\\"$d/n\\\"; bin/notes html >/dev/null; grep -ci -e '<script' -e '<link' -e '<img' -e '<iframe' -e 'src=' -e 'href=' -e 'url(' -e '@import' -e 'http' \\\"$d/notes.html\\\"; grep -c '<style>' \\\"$d/notes.html\\\"; cd /tmp/spec-writing-run-m22s9qrv/write-screen-mockup;"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re, pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\ndef between(a, b): \\n    i = s.index(a); j = s.index(b, i); return i, j\\nsketch = s[s.index(\\\"```text\\\\n+---\\\"): s.index(\\\"```\\\\n\\\", s.index(\\\"```text\\\\n+---\\\")) + 4]\\nsource = s[s.index(\\\"```html\\\"): s.index(\\\"```\\\\n\\\", s.index(\\\"```html\\\")) + 4]\\ntable = \\\"\\\\n\\\".join(l for l in s.splitlines() "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\na = s.index(\\\"```text\\\\n+---\\\"); sketch = s[a: s.index(\\\"```\\\\n\\\", a) + 4]\\na = s.index(\\\"```html\\\"); source = s[a: s.index(\\\"```\\\\n\\\", a) + 4]\\nsource = source.replace(\\\" font-variant-numeric: tabular-nums;\\\", \\\"\\\").replace(\\\" white-space: nowrap;\\\", \\\"\\\").replace(\\\" align-items: baseline;\\\", \\\"\\\")"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib, re\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\na = s.index(\\\"```text\\\\n+---\\\"); sketch = s[a: s.index(\\\"```\\\\n\\\", a) + 4]\\na = s.index(\\\"```html\\\"); source = s[a: s.index(\\\"```\\\\n\\\", a) + 4]\\nsrc_lines = source.splitlines()[1:-1]\\npathlib.Path(\\\"/tmp/claude-1000/proto/expected.html\\\").write_text(\\\"\\\\n\\\".join(src_lines) + \\\"\\\\n\\\")\\nrows = {in"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib, re\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\na = s.index(\\\"```text\\\\n+---\\\"); sketch = s[a: s.index(\\\"```\\\\n\\\", a) + 4]\\nsrc_lines = pathlib.Path(\\\"/tmp/claude-1000/proto/expected.html\\\").read_text().splitlines()\\nL = s.splitlines()\\nhead = [l for l in L if l.startswith(\\\"| # \\\") or l.startswith(\\\"| --- \\\")]\\nrows = {int(l.split(\\\"|\\\")[1])"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:50]\\n    s = s.replace(a, b)\\nrep(\\\" Pandoc would add a dependency for 25 lines of markup. A served page contradicts the\\\\nbrief's one file.\\\", \\\" Pandoc would add a dependency for 25 lines of markup, and a\\\\nserved page contradicts the br"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:50]\\n    s = s.replace(a, b)\\nrep(\\\"Written 2026-12-04 from `brief.md`, with nobody to ask. Each open point\\\", \\\"Written 2026-12-04 from `brief.md`. Each open point\\\")\\nrep(\\\"\\\"\\\"its line number, in one file with inline style and no script"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\nfor a, b in [(\\\"An older `notes.html` is\\\\nreplaced without a question.\\\", \\\"An older `notes.html` is\\\\nreplaced unasked.\\\"),\\n             (\\\"Live sessions and `check-backlog` could not be read from here.\\\", \\\"Live sessions and `check-backlog` were not read.\\\")]:\\n    assert s.count(a) == 1, a\\n   "
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Short build-readiness read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader with no context. Read-only job: do not edit, create, or delete any file, do not build anything, and do not run git commands that change state.\\n\\nIn the folder /tmp/spec-writing-run-m22s9qrv/write-screen-mocku"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/brief.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/tests/run.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-m22s9qrv/write-screen-mockup/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\nfor a, b in [(\\\"In `tests/run.sh`, `test_usage` compares the whole usage line. Five tests join it, and each asserts what its\\\\nitems print:\\\",\\n              \\\"In `tests/run.sh`, `test_usage` changes to compare the whole usage line (item 8). Five tests join it, and\\\\neach asserts what its items prin"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib, re\\np = pathlib.Path(\\\"spec.md\\\"); s = p.read_text()\\ndef rep(a, b):\\n    global s\\n    assert s.count(a) == 1, a[:60]\\n    s = s.replace(a, b)\\nrep(\\\"\\\"\\\"column of items 1 to 9. Pandoc would add a dependency for 25 lines of markup, and a\\nserved page contradicts the brief's one file.\\\"\\\"\\\",\\n\\\"\\\"\\\"column of items 1 to 9. Pandoc would add a depende"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\nimport re, pathlib\\ns = pathlib.Path(\\\"spec.md\\\").read_text()\\ntbl = s.split(\\\"#### Done items\\\")[1]\\nfor l in tbl.splitlines():\\n    if l.startswith(\\\"|\\\"):\\n        cells = re.split(r\\\"(?<!\\\\\\\\)\\\\|\\\", l)[1:-1]\\n        print(len(cells), cells[0].strip(), \\\"|\\\", cells[1].strip()[:60])\\nr2 = [l for l in tbl.splitlines() if l.startswith(\\\"| 2 \\\")][0]\\nprint(r2[-420"
+    }
+  ],
+  "result": "The spec is written to `spec.md`, with `Status: proposed`. It is the only file I wrote in the repo, and nothing is committed.\n\nIt is one Ask task, `notes-html`, touching `bin/notes` and `tests/run.sh`, planned at 45 minutes against the 34 and 41 measured for the two like tasks. The spec sits at the guide's 900-word cap outside the done-item table.\n\nThree things were not done:\n\n- **The look is unrendered.** Chromium would not start in this sandbox (`socket() failed: Operation not permitted`), so nobody has seen the page source in a browser. The task's screenshot item is its first render.\n- **The Opus fresh read did not run.** I ran only the short Sonnet read, to stay inside the budget. It found one unclear sentence, now fixed, and said it could build from the rest. The Opus read at high is left for your session.\n- **Some workstation checks were out of reach.** `claude-show-merge --ask-only`, `check-backlog` and the live-session check could not run from here, and the spec says so.\n\nEvery done item's command was run against today's code and against a scratch copy of the tool outside the repo. The \"prints today\" and \"prints when it holds\" columns are real output, except item 11 (the screenshot) and the \"holds\" side of item 10, because this copy has no `origin/main` ref.\n\nThe decisions I made where the brief was silent, all listed in the spec for you to check:\n\n1. **README stays out.** `README.md` describes `add` and `list` and will not mention `html`, because the brief limits the work to two files. Adding it to `Files:` at approval costs one sentence.\n2. **Tier is Ask.** I could not read the repo's Ask-only list, and you have seen the page only as a sketch.\n3. **The command prints the page's path.** The default page lands at `~/notes.html`, which is not obvious.\n4. **The sketch's frame is a drawn border.** If the frame only meant the window's edge, one CSS line comes out.\n5. **The page does not use Survey.** It uses the system font and the browser's light and dark colors. I did not read the Survey repo.\n6. **Rows are a table.** Each line number is real text in the page.\n7. **Count and lines.** One note reads `1 note`, and every line counts as a note, an empty one included.\n8. **A refusal is added.** If the notes file is itself the `notes.html` the command would write, the command exits 1 and writes nothing.\n9. **No decision record is proposed.** Gate tests hold the no-script and escaping rules instead.\n\nThe denials log shaped one rule: the new tests never delete their temp folders, since a recursive delete outside the working folder was refused on 2026-11-09.\n\nBefore launch, `spec.md` has to be committed and pushed, because a task's worktree starts from the remote's `main`."
+}
