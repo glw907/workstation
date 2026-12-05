@@ -15,7 +15,7 @@ The brief in `brief.md` holds the settled design, and this spec builds it.
 `bin/notes-backup` has two side effects, and the new command takes a side on each:
 
 - It copies the notes file to `<file>.bak`. Kept: that is the brief's whole command.
-- It writes the time of the copy to `~/.notes.stamp` (or `$NOTES_STAMP`), which `notes status`
+- It writes the time of the copy to `$HOME/.notes.stamp` (or `$NOTES_STAMP`), which `notes status`
   reads to print `last backup: <time>`. Kept: `notes backup` writes the same stamp, so
   `notes status` goes on working. Retiring it would leave `status` printing `never` forever.
 

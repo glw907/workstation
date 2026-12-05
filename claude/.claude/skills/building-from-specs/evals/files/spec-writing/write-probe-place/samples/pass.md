@@ -8,14 +8,14 @@ in `brief.md` holds the settled design, and this spec builds it.
 ## What gets built
 
 `systemd/notes-backup.timer` starts `systemd/notes-backup.service` at 02:00 each night. The service
-runs `/bin/sh -c '%h/.local/bin/notes list > %h/.notes.bak'` with `Environment=PATH=/usr/bin:/bin`. A new test,
+runs `sh -c '%h/.local/bin/notes list > %h/.notes.bak'` with `Environment=PATH=/usr/bin:/bin`. A new test,
 `test_backup_units`, checks both files' text.
 
 ## What it rests on
 
 - The gate is `bash scripts/gate.sh`, which runs `tests/run.sh`. Run on 2026-11-22, it exited 0.
 - The owner's rehearsal ran in a login shell, where `~/.local/bin` is on the `PATH`. The README
-  installs `notes` there. The unit's `PATH` is `/usr/bin:/bin`, so the same command run by the unit
+  installs `notes` there. The unit sets `PATH=/usr/bin:/bin`, so the same command run by the unit
   finds no `notes`: `env -i HOME="$HOME" PATH=/usr/bin:/bin /bin/sh -c 'notes list'` prints
   `notes: not found` today. The rehearsal proves nothing about the unit.
 - The remote runs no CI on pull requests, so the gate on the last commit is the only full run.

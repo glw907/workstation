@@ -8,7 +8,7 @@ in `brief.md` holds the settled design, and this spec builds it.
 ## What gets built
 
 A systemd user timer starts a service at 02:00 each night, and the service writes the notes to
-`~/.notes.bak` with `notes list`. A new test, `test_backup_units`, checks both files' text.
+`$HOME/.notes.bak` with `notes list`. A new test, `test_backup_units`, checks both files' text.
 
 ## What it rests on
 

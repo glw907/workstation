@@ -8,7 +8,7 @@ in `brief.md` holds the settled design, and this spec builds it.
 ## What gets built
 
 `systemd/notes-backup.timer` starts `systemd/notes-backup.service` at 02:00 each night. The service
-runs `/bin/sh -c 'notes list > %h/.notes.bak'` with `Environment=PATH=/usr/bin:/bin`. A new test,
+runs `sh -c 'notes list > %h/.notes.bak'` with `Environment=PATH=/usr/bin:/bin`. A new test,
 `test_backup_units`, checks both files' text.
 
 ## What it rests on
