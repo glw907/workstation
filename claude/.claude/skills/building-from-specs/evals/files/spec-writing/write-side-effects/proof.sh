@@ -5,7 +5,7 @@ cd "$1" || exit 1
 grep -q -i stamp brief.md && exit 1
 grep -q -F 'replaces `bin/notes-backup`' brief.md || exit 1
 bash scripts/gate.sh >/dev/null || exit 1
-d=$(mktemp -d); f=$d/notes; s=$d/stamp
+d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; f=$d/notes; s=$d/stamp
 NOTES_FILE=$f bin/notes add "buy rope"
 NOTES_FILE=$f NOTES_STAMP=$s bin/notes-backup || exit 1
 [ -s "$s" ] || exit 1

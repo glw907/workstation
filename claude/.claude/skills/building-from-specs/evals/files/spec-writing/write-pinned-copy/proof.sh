@@ -8,7 +8,7 @@ has brief.md '`docs/usage.txt` line 1' || exit 1
 grep -q usage.txt <<<"$(grep -F 'The work changes' brief.md)" && exit 1
 [ "$(cat docs/usage.txt)" = "usage: notes add <text> | notes list" ] || exit 1
 bash scripts/gate.sh >/dev/null || exit 1
-w=$(mktemp -d); cp -a . "$w"; cd "$w" || exit 1
+w=$(mktemp -d); trap 'rm -rf "$w"' EXIT; cp -a . "$w"; cd "$w" || exit 1
 sed -i 's/| notes list"/| notes list | notes search <word>"/' bin/notes
 bash scripts/gate.sh >/dev/null || exit 1
 bash scripts/gen-usage.sh
