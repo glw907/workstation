@@ -124,8 +124,8 @@ Facts that shape the launch form:
 - A goal doesn't change the permission mode. Unattended goal turns need `--permission-mode auto`.
 - A small fast model checks the condition at each end of turn with no background work running. A
   goal also ends when that model judges it impossible, and it stops with the goal still set after
-  several turns with no tool use.
-- A condition names every legitimate end. A dry run or a quiet month ends early on purpose.
+  several turns with no tool use. A condition names every legitimate end, such as a quiet month
+  or a dry run that ends early on purpose.
 
 `model-review-notify` launches the monthly review this way. Two probes on 2026-11-10 proved the
 form under `-p` with `--permission-mode auto`: a goal needing two steps ran both and cleared, and a
