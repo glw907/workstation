@@ -48,9 +48,10 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
 A rule reaches an agent only through its definition, its dispatch prompt, its runner, or a
 tool's output; a side doc reaches nobody. Land a rule the same session, strongest form first:
 hook or tool, then agent definition or skill, then a CLAUDE.md line for a convention every session
-needs (Geoff, 2026-09-27). Anything recorded routes by default: initiative state to STATUS or an initiative record; a repo fact to its docs; a workstation fact
-to `~/.claude/docs`. Memory holds only a preference or a ruling's why that no file can. Act on
-a tool's NOTE before the next dispatch.
+needs (Geoff, 2026-09-27). Anything recorded routes by default: initiative state to STATUS or an
+initiative record; a repo fact to its docs; a workstation fact to `~/.claude/docs`. Memory holds
+only a preference or a ruling's why that no file can. Act on a tool's NOTE before the next
+dispatch.
 
 ## Rules for tooling
 
