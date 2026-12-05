@@ -29,8 +29,8 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
    Claude needs it only sometimes. An answer that only advises on a home names the same pages.
 3. **Keep one home per rule. A skill or agent authored here is its own manifest, its
    directory.** It gets no entry in a manifest file. Only a vendored skill, a plugin, or a
-   user-scope MCP server does, in the file the "Layout" table in `claude-tooling.md` names. Run
-   `claude-tooling-sync verify` after.
+   user-scope MCP server does, in the file the "Layout" table in `claude-tooling.md` names.
+   Either way, run `claude-tooling-sync verify` after.
 4. **Trace scope to a stated need.** Every change, and every spec or dispatch for one, makes only
    the change asked for, at the scope intended. The sources are Anthropic's prompting best
    practices
