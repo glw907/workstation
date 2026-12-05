@@ -98,7 +98,7 @@ snapshot: a `dev` prerelease under a test dist-tag, with no GitHub release, rc t
 ## A task's goal
 
 A goal lists what Geoff would see or run when the task is done. Each item can fail, and each names the command
-or screenshot that shows it. Work a person reads names its voice standard.
+or screenshot that shows it. Work a person reads names its voice standard, and a screen names its mockup.
 
 Before approval, the author runs every check that can run on today's code and records the command and its output
 beside the item. A good check is stable between two runs and fails today for the reason the task fixes. Most
