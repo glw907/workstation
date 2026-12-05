@@ -267,6 +267,17 @@ def test_a_missing_clean_user_is_a_refusal_not_a_quiet_downgrade(room, tmp_path)
     assert ok.returncode == 0
 
 
+def test_cost_prices_fable_5_2_and_sonnet_5_5_at_their_own_rows(room, tmp_path):
+    usage = {"input_tokens": 10**6, "output_tokens": 10**6, "cache_read_input_tokens": 10**6}
+    totals = {}
+    for model in ("claude-fable-5-2", "claude-sonnet-5-5"):
+        transcript = tmp_path / f"{model}.jsonl"
+        message = {"id": "m1", "model": model, "usage": usage}
+        transcript.write_text(json.dumps({"message": message}) + "\n")
+        totals[model] = room("cost", str(transcript)).stdout.strip()
+    assert totals == {"claude-fable-5-2": "$48.2000", "claude-sonnet-5-5": "$12.1000"}
+
+
 def test_the_tool_names_no_product():
     assert subprocess.run(["grep", "-ci", "cairn", str(TOOL)], capture_output=True).stdout == b"0\n"
 

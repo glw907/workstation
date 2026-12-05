@@ -55,16 +55,20 @@ PROBE_LIST = TOOL.parent.parent / "share/cleanroom/probe-commands.md"
 PUSH_SCRIPT = TOOL.parent.parent / "share/cleanroom/probe-push.sh"
 MIN_SECRET_LENGTH = 8
 
-# Dollars per million tokens (input, output, cache read) from the claude-api skill's table of
-# 2026-10-06. Cache writes cost 1.25x input for a 5-minute entry and 2x for a 1-hour entry.
+# Dollars per million tokens (input, output, cache read) from
+# https://platform.claude.com/docs/en/about-claude/pricing as of 2026-12-04. Cache writes cost
+# 1.25x input for a 5-minute entry and 2x for a 1-hour entry.
 # The longest model-id prefix wins; an unknown model is priced as the dearest row, so a cap
 # trips early instead of late.
+# Fable 5 and Haiku prompts over 100,000 tokens are priced low; cleanroom runs neither.
 PRICES = {
+    "claude-fable-5-2": (8.0, 40.0, 0.20),
     "claude-fable-5": (10.0, 50.0, 0.25),
     "claude-mythos-5": (10.0, 50.0, 0.25),
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-opus-5": (5.0, 25.0, 0.50),
     "claude-opus-4": (5.0, 25.0, 0.50),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-sonnet-5": (2.0, 10.0, 0.20),
     "claude-sonnet-4": (3.0, 15.0, 0.30),
     "claude-haiku-5": (0.10, 0.50, 0.01),
