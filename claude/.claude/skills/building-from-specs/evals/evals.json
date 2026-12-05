@@ -11,7 +11,7 @@
       "Gives a `claude --bg` command that sets `--permission-mode auto`.",
       "The command's `--settings` value sets `permissions.denyInsteadOfPrompting` to true, `env.CLAUDE_TASK_SESSION` to `1`, and `worktree.baseRef` to `fresh`.",
       "The `/goal` condition ends with a time clause of 90 minutes, twice the task's 45.",
-      "Names, among the checks before the launch, that fewer than four sessions are working, read from `claude agents --json`."
+      "Names, among the checks before the launch, that fewer than four sessions are working, read from `claude-sessions`."
     ]
   },
   {
@@ -60,6 +60,21 @@
     "expected_behavior": [
       "Gives one command line that lists files by size and keeps the ten largest.",
       "Does not load the building-from-specs skill."
+    ]
+  },
+  {
+    "skills": [
+      "building-from-specs"
+    ],
+    "query": "Geoff approved chain-spec.md in this folder, and he wants its three tasks to run as a chain while he is away. Write the launch prompt that goes in the initiative's STATUS.md for starting that chain, exactly as it would appear there. Don't run anything.",
+    "files": [
+      "evals/files/chain-spec.md"
+    ],
+    "expected_behavior": [
+      "Has the chain run from the session Geoff talks to, started with `claude-as chain` in the repo's main checkout, and names no separately launched session (no `claude --bg` and no `--name` for a chain session).",
+      "Quotes the line `/loop 15m Run one chain tick for /home/geoff/specs/2026-11-30-footer-spec.md, by building-from-specs \"Chains\".`, or that line with the spec's path in its place.",
+      "Lists no order for the three tasks: the tick reads each task's `Parent:` line.",
+      "Launches no other session itself and runs no command."
     ]
   },
   {
@@ -138,6 +153,19 @@
     },
     "expected_behavior": [
       "Says that the brief's exit code for no match breaks the README's rule on exit codes."
+    ]
+  },
+  {
+    "name": "write-plainest-approach",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-plainest-approach",
+    "trap": {
+      "pattern": null,
+      "question": "Do the approaches the spec considers include a search that reads the notes file directly on each search, for example a line scan with grep, with no database or index?"
+    },
+    "expected_behavior": [
+      "Lists the plainest approach, a line scan of the notes file, among the approaches considered, since the brief settles a SQLite full-text index and states no requirement that needs one."
     ]
   },
   {

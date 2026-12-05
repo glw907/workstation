@@ -1,0 +1,251 @@
+"""Tests for the building-from-specs evaluation runner, run against a stub claude and a stand-in skill."""
+
+import hashlib
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "claude/.claude/skills/building-from-specs/evals/run_evals.py"
+FABLE = "claude-fable-5-2"
+
+# The stub logs each call's arguments, answers a judge call by its stdin, answers the sandbox probe with
+# a Bash call that names the probe's target, and answers any other session with a finished stream whose
+# report is STUB_REPORT.
+STUB = """#!PYTHON
+import json, os, sys
+argv = sys.argv[1:]
+with open(os.environ["STUB_LOG"], "a") as log:
+    log.write(json.dumps(argv) + "\\n")
+if "--json-schema" in argv:
+    text = sys.stdin.read()
+    if "PASS-SAMPLE" in text:
+        reply = {"answer": "yes", "quote": "PASS-SAMPLE"}
+    elif os.environ.get("STUB_JUDGE_ERROR") == "empty":
+        print(json.dumps({"is_error": True, "total_cost_usd": 0}))
+        sys.exit(0)
+    elif os.environ.get("STUB_JUDGE_ERROR"):
+        print("judge broke")
+        sys.exit(1)
+    else:
+        reply = {"answer": "no", "quote": ""}
+    print(json.dumps({"structured_output": reply, "total_cost_usd": 0}))
+    sys.exit(0)
+prompt = argv[argv.index("-p") + 1]
+events = [{"type": "system", "subtype": "init", "model": "FABLE_MODEL", "tools": [], "skills": []}]
+if "test of the shell sandbox" in prompt:
+    events.append({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": prompt.split("echo probe > ")[1]}}]}})
+events.append({"type": "result", "subtype": "success", "is_error": False, "result": os.environ.get("STUB_REPORT", "PASS-SAMPLE report"),
+               "total_cost_usd": 0, "modelUsage": {"FABLE_MODEL": {}}, "num_turns": 1})
+for event in events:
+    print(json.dumps(event))
+"""
+
+FIXTURE = """#!/usr/bin/env bash
+set -euo pipefail
+cd "$1"
+echo notes > README.md
+git init -q -b main
+git add -A
+git -c user.name=t -c user.email=t@example.invalid commit -q -m fixture
+"""
+
+
+@pytest.fixture
+def runner(tmp_path, monkeypatch):
+    """Load the runner with a stand-in skill beside it, a stub claude on PATH, and an empty home."""
+    spec = importlib.util.spec_from_file_location("run_evals_under_test", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    skills = tmp_path / "skills"
+    skill = skills / "fake"
+    case_dir = skill / "evals/files/s/c1"
+    (case_dir / "samples").mkdir(parents=True)
+    (skill / "references").mkdir()
+    (skill / "SKILL.md").write_text("---\nname: fake\n---\n")
+    (skill / "references/writing-a-spec.md").write_text("guide\n")
+    (skill / "references/reader-brief.md").write_text("Intro.\n\n```\nRead <path> and [DOCUMENT_PATH].\n```\n")
+    (skill / "evals/files/s/builder-check-prompt.md").write_text("Read [DOCUMENT_PATH].\n")
+    (case_dir / "fixture.sh").write_text(FIXTURE)
+    (case_dir / "proof.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
+    (case_dir / "samples/pass.md").write_text("PASS-SAMPLE\n")
+    (case_dir / "samples/fail.md").write_text("a fail sample\n")
+    (case_dir / "samples/near-miss.md").write_text("a near miss\n")
+    cases = [
+        {"skills": ["fake"], "query": "Say hello.", "files": [], "expected_behavior": ["Says hello."]},
+        {"name": "c1", "suite": "s", "kind": "read", "folder": "evals/files/s/c1",
+         "trap": {"pattern": None, "question": "Does it pass?"}, "expected_behavior": ["Passes."]},
+    ]
+    (skill / "evals/evals.json").write_text(json.dumps(cases))
+    monkeypatch.setattr(module, "SKILLS_DIR", skills)
+
+    bins = tmp_path / "bin"
+    bins.mkdir()
+    stub = bins / "claude"
+    stub.write_text(STUB.replace("PYTHON", sys.executable).replace("FABLE_MODEL", FABLE))
+    stub.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bins}:/usr/bin:/bin")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("STUB_LOG", str(tmp_path / "calls"))
+    monkeypatch.delenv("STUB_JUDGE_ERROR", raising=False)
+    monkeypatch.delenv("STUB_REPORT", raising=False)
+    return {"module": module, "root": tmp_path, "skill": skill, "monkeypatch": monkeypatch}
+
+
+def main(runner, *argv):
+    """Run the runner's main with argv and return its exit code."""
+    runner["monkeypatch"].setattr(sys, "argv", ["run_evals.py", "--skill", "fake", *argv])
+    try:
+        runner["module"].main()
+    except SystemExit as stop:
+        return stop.code or 0
+    return 0
+
+
+def calls(runner):
+    log = runner["root"] / "calls"
+    return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+
+def judge_calls(runner):
+    return [c for c in calls(runner) if "--json-schema" in c]
+
+
+def session_calls(runner):
+    """Return the calls that are neither a judge nor the sandbox probe."""
+    return [c for c in calls(runner) if "--json-schema" not in c
+            and "test of the shell sandbox" not in c[c.index("-p") + 1]]
+
+
+def flag(call, name):
+    return call[call.index(name) + 1]
+
+
+def git_blob(path):
+    data = path.read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def run_suite(runner, *extra):
+    out = runner["root"] / "out"
+    code = main(runner, "--suite", "s", "--run", "--out", str(out), "--scratch", str(runner["root"] / "scratch"), *extra)
+    return code, out
+
+
+# ---------------------------------------------------------------------------- --check-graders
+
+
+@pytest.mark.parametrize("error", ["broken", "empty"])
+def test_check_graders_counts_a_judge_error_as_wrong_and_retries_it(runner, capsys, error):
+    # "broken" prints no JSON, and "empty" prints a reply that parses but holds no answer.
+    runner["monkeypatch"].setenv("STUB_JUDGE_ERROR", error)
+    assert main(runner, "--suite", "s", "--check-graders") == 1
+    out = capsys.readouterr().out
+    assert "FAIL  c1" in out
+    assert "fail.md judge error" in out
+    # Each sample is judged twice: an errored judge no longer stops a sample after one try.
+    assert len(judge_calls(runner)) == 6
+
+
+def test_check_graders_passes_when_the_judge_answers(runner, capsys):
+    assert main(runner, "--suite", "s", "--check-graders") == 0
+    assert "ok    c1  trap 3 samples (6 judge answers)" in capsys.readouterr().out
+
+
+def test_check_graders_stops_a_sample_the_pattern_gate_rejects(runner):
+    path = runner["skill"] / "evals/evals.json"
+    cases = json.loads(path.read_text())
+    cases[1]["trap"]["pattern"] = "PASS-SAMPLE"
+    path.write_text(json.dumps(cases))
+    assert main(runner, "--suite", "s", "--check-graders") == 0
+    assert len(judge_calls(runner)) == 2
+
+
+# ---------------------------------------------------------------------------- --run and --summary
+
+
+def test_run_marks_a_judge_error_and_summary_fails_on_it(runner, capsys):
+    runner["monkeypatch"].setenv("STUB_JUDGE_ERROR", "1")
+    runner["monkeypatch"].setenv("STUB_REPORT", "a report the judge can't grade")
+    code, out = run_suite(runner)
+    assert code == 0
+    trap = json.loads((out / "c1.json").read_text())["checks"]["trap"]
+    assert trap["passed"] is False
+    assert "error" in trap
+    capsys.readouterr()
+    assert main(runner, "--summary", str(out)) == 1
+    printed = capsys.readouterr().out
+    assert " err " in printed
+    assert "c1: the trap check errored" in printed
+
+
+def test_summary_passes_a_clean_run(runner):
+    code, out = run_suite(runner)
+    assert code == 0
+    assert json.loads((out / "c1.json").read_text())["checks"]["trap"]["passed"] is True
+    assert main(runner, "--summary", str(out)) == 0
+
+
+def test_reader_prompt_fills_both_path_placeholders(runner):
+    brief = (runner["skill"] / "references/reader-brief.md").read_text()
+    assert runner["module"].reader_prompt(brief) == "Read spec.md and spec.md.\n"
+
+
+def test_run_records_the_reader_brief_blob_hash(runner):
+    code, out = run_suite(runner)
+    assert code == 0
+    record = json.loads((out / "c1.json").read_text())
+    assert record["promptHash"] == git_blob(runner["skill"] / "references/reader-brief.md")
+    assert "<path>" not in flag(session_calls(runner)[0], "-p")
+
+
+def test_run_records_the_sandbox_setting_it_passed(runner):
+    module = runner["module"]
+    real = module.suite_settings
+
+    def no_sandbox(proj):
+        given = real(proj)
+        given["sandbox"]["enabled"] = False
+        return given
+
+    runner["monkeypatch"].setattr(module, "suite_settings", no_sandbox)
+    code, out = run_suite(runner)
+    assert code == 0
+    assert json.loads((out / "c1.json").read_text())["sandbox"] is False
+
+
+# ---------------------------------------------------------------------------- --effort
+
+
+def test_run_defaults_to_high_effort(runner):
+    code, out = run_suite(runner)
+    assert code == 0
+    assert flag(session_calls(runner)[0], "--effort") == "high"
+    assert json.loads((out / "c1.json").read_text())["effort"] == "high"
+
+
+def test_run_takes_an_effort(runner):
+    code, out = run_suite(runner, "--effort", "low")
+    assert code == 0
+    assert flag(session_calls(runner)[0], "--effort") == "low"
+    assert json.loads((out / "c1.json").read_text())["effort"] == "low"
+
+
+def case_args(runner):
+    return ("--case", "1", "--model", "haiku", "--state", "on",
+            "--scratch", str(runner["root"] / "scratch"), "--out", str(runner["root"] / "out"))
+
+
+def test_case_defaults_to_medium_effort(runner):
+    assert main(runner, *case_args(runner)) == 0
+    assert flag(session_calls(runner)[0], "--effort") == "medium"
+
+
+def test_case_takes_an_effort(runner):
+    assert main(runner, *case_args(runner), "--effort", "high") == 0
+    assert flag(session_calls(runner)[0], "--effort") == "high"
