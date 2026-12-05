@@ -226,6 +226,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#150** `claude-awake-touch` names two hook events that `settings.json` doesn't register `#bug` `#workstation` *(2026-12-04)*
   `bin/.local/bin/claude-awake-touch` line 4 says the hook runs on `SubagentStart` and `SubagentStop`, but `claude/.claude/settings.json` registers it only on `PreToolUse` and `UserPromptSubmit`. Tool events in a subagent fire the main session's hooks, so the lease stays fresh, and only the comment is wrong. The spec-writing round fixes the same fact in `unattended-work-guards.md`; this file is Ask-only, so it waits. Found by that spec's scoped sweep.
   Placement: on touch `bin/.local/bin/claude-awake-touch`.
+- [ ] **#151** `claude-tooling.md` still limits CLAUDE.md to a fact that applies every turn `#bug` `#workstation` *(2026-12-04)*
+  `claude/.claude/docs/claude-tooling.md` lines 110 and 111 say to add a CLAUDE.md line "only for a fact that applies every turn". Workstation pull request 313 (`claude-md-home`) changed `claude-infra` step 2 so CLAUDE.md also carries the short always-do and never-do conventions every session needs, The lines sit in the steps for adding a user-scope MCP server, where an every-turn fact may still be the right test, so check them against the skill and reword only if they conflict. Found by that task's review.
+  Placement: on touch `claude/.claude/docs/claude-tooling.md`.
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
