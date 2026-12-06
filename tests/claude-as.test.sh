@@ -9,8 +9,10 @@ launcher=$PWD/bin/.local/bin/claude-as
 run() { PATH="$dir:$PATH" "$launcher" "$@" 2>/dev/null | paste -sd'|'; }
 
 want='--model|opus|--effort|high|--advisor|fable|/standards:brainstorming'
-[ "$(run brainstorm)" = "$want" ] || { echo "FAIL: brainstorm with no topic"; exit 1; }
-[ "$(run brainstorm mail filters)" = "$want mail filters" ] || { echo "FAIL: brainstorm topic"; exit 1; }
+# The prompt ends with the two-call advisor limit; no setting caps the calls (Geoff, 2026-12-06).
+limit='||Consult the advisor exactly twice: before you recommend an approach, and before you brief the spec writer. Make no other advisor call.'
+[ "$(run brainstorm)" = "$want$limit" ] || { echo "FAIL: brainstorm with no topic"; exit 1; }
+[ "$(run brainstorm mail filters)" = "$want mail filters$limit" ] || { echo "FAIL: brainstorm topic"; exit 1; }
 want='--model|sonnet|--effort|medium|--permission-mode|auto'
 [ "$(run chain)" = "$want" ] || { echo "FAIL: chain"; exit 1; }
 [ "$(run chain --name tick)" = "$want|--name|tick" ] || { echo "FAIL: chain passes arguments on"; exit 1; }

@@ -21,8 +21,11 @@ seat=${1:-}
 
 case "$seat" in
     brainstorm)
+        # No setting caps advisor calls; the prompt is the only lever
+        # (https://code.claude.com/docs/en/advisor). building-from-specs "Models" sets the two.
         prompt="/standards:brainstorming"
         [ $# -gt 0 ] && prompt+=" $*"
+        prompt+=$'\n\nConsult the advisor exactly twice: before you recommend an approach, and before you brief the spec writer. Make no other advisor call.'
         exec env -u ANTHROPIC_API_KEY claude --model opus --effort high --advisor fable "$prompt"
         ;;
     chain)

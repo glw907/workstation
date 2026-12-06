@@ -52,6 +52,9 @@ never `advisorModel` in `settings.json`: the key would attach an advisor to ever
 typed in a session saves that key as the default. A background session that fails a pairing
 check starts without the advisor and prints no error, so prove it from a fresh session:
 `claude -p "/advisor" --model sonnet --advisor fable < /dev/null` prints `Advisor: Fable 5.2`.
+No setting caps advisor calls, and each call rereads the whole transcript uncached, so the count is set
+in words: `claude-as brainstorm` appends a two-call limit to its prompt, matching `building-from-specs`
+"Models" (2026-12-06).
 
 `worktree.baseRef: "head"` in the tracked `settings.json` applies in every repo, so subagent and
 `--worktree` branches start from the local `HEAD`, not the remote default (code.claude.com/docs/en/
