@@ -33,15 +33,15 @@ source "$DOTFILES_DIR/scripts/secrets/local-line.sh"
 
 # wrangler reads CLOUDFLARE_API_TOKEN from its environment, and no shell exports it (bash/.bashrc
 # never loads the secrets), so each npx wrangler call below names the token itself.
-# local_cf_token prints the token from LOCAL_SECRETS. A subshell sources the file, so the %q
-# quoting decodes byte-exact and no other name leaves it.
-local_cf_token() {
+# local_secret_value NAME prints NAME's value from LOCAL_SECRETS. A subshell sources the file, so
+# the %q quoting decodes byte-exact and no other name leaves it.
+local_secret_value() {
     [[ -f "$LOCAL_SECRETS" ]] || return 0
     (
         set +eu
         # shellcheck source=/dev/null
         source "$LOCAL_SECRETS" >/dev/null 2>&1
-        printf '%s' "${CLOUDFLARE_API_TOKEN:-}"
+        printf '%s' "${!1:-}"
     )
 }
 
@@ -157,15 +157,13 @@ if [[ "$VERIFY" == true ]]; then
     echo ""
 
     # Check each worker, with the token from the local file: --verify never decrypts the store.
-    CF_TOKEN="$(local_cf_token)"
+    CF_TOKEN="$(local_secret_value CLOUDFLARE_API_TOKEN)"
     if [[ -z "$CF_TOKEN" ]]; then
         echo "CLOUDFLARE_API_TOKEN: not in $LOCAL_SECRETS, so no worker was checked" >&2
         FAILED=true
-        WORKERS=()
-    else
-        WORKERS=("${!WORKER_SECRETS[@]}")
     fi
-    for worker in "${WORKERS[@]}"; do
+    for worker in "${!WORKER_SECRETS[@]}"; do
+        [[ -n "$CF_TOKEN" ]] || break
         echo "Worker: $worker"
         EXPECTED_KEYS="${WORKER_SECRETS[$worker]}"
         ACTUAL_KEYS=$(CLOUDFLARE_API_TOKEN="$CF_TOKEN" npx wrangler secret list --name "$worker" 2>/dev/null \

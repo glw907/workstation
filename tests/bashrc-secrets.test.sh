@@ -15,10 +15,10 @@ shell() {
     bash --rcfile "${RCFILE:-bash/.bashrc}" -i -c "$1" 2>/dev/null
 }
 
-got=$(shell 'env | grep -c ^FIXTURE_')
+out=$(shell 'env | grep -c ^FIXTURE_; type -t claude')
+got=$(sed -n 1p <<< "$out")
+ran=$(sed -n 2p <<< "$out")
 [ "$got" = "0" ] || { echo "FAIL: loads no secret: the shell holds $got fixture names, want 0"; fail=1; }
-
-ran=$(shell 'type -t claude')
 [ "$ran" = "function" ] || { echo "FAIL: the rcfile didn't run (type -t claude printed '$ran')"; fail=1; }
 
 [ "$fail" = 0 ] && echo "bashrc-secrets: loads no secret: ok"
