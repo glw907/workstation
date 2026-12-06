@@ -49,10 +49,10 @@ STUB
 chmod +x "$root/bin/claude"
 export PATH="$root/bin:$PATH"
 # claude-sessions reads job files from a fixture folder and logs its corrections under the temp root, never the
-# real ones. job_state writes the state the stub row's job file reads.
+# real ones. job_state writes the state the stub row's job file reads, and its worktreePath when given one.
 export CLAUDE_SESSIONS_JOBS="$root/jobs" XDG_STATE_HOME="$root/state"
 mkdir -p "$root/jobs/aaaa1111"
-job_state() { printf '{"state": "%s"}\n' "$1" >"$root/jobs/aaaa1111/state.json"; }
+job_state() { printf '{"state": "%s"%s}\n' "$1" "${2:+, \"worktreePath\": \"$2\"}" >"$root/jobs/aaaa1111/state.json"; }
 job_state working
 
 # check <want rc> <label> <path> [message prefix]: free cases must also print nothing, busy cases must name the check.
@@ -184,6 +184,39 @@ check 0 "uncommitted file aged past 60 minutes" "$repo"
 
 mkdir "$root/plain"
 check 0 "plain directory outside git" "$root/plain"
+
+# nested_repo: a fresh repo $main with a linked worktree $W under it, ignored so the edit check stays quiet.
+nested_repo() {
+  main="$(mktemp -d -p "$root")"
+  W="$main/.claude/worktrees/task"
+  git -C "$main" init -q
+  git -C "$main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  git -C "$main" worktree add -q "$W"
+  echo '.claude/worktrees/' >>"$main/.git/info/exclude"
+}
+
+nested_repo
+job_state working "$W"
+STUB_CWD=/nowhere check 1 "worktree only" "$W" "busy: claude session aaaa1111 has its worktree"
+
+nested_repo
+job_state working "$W"
+STUB_CWD="$main" check 0 "nested worktree row" "$main"
+
+nested_repo
+job_state working "$W"
+STUB_CWD="$main" check 1 "nested worktree row, own path" "$W" "busy: claude session aaaa1111 has its worktree"
+
+nested_repo
+job_state working
+STUB_CWD="$W" check 0 "nested cwd row" "$main"
+
+nested_repo
+bash -c 'sleep 30; true' "$W/file.js" &
+sleeper=$!
+wait_cmd "$sleeper" "bash -c sleep 30" "nested worktree process"
+check 0 "nested worktree process" "$main"
+stop_fixture
 
 [ "$fail" = 0 ] && echo "OK: claude-worktree-busy"
 exit "$fail"
