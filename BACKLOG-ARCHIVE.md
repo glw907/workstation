@@ -2,6 +2,11 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#147** `claude-worktree-busy` misses a task session whose worktree is not its `cwd` `#bug` `#workstation` *(2026-12-04 → 2026-12-05)*
+  The session check in `bin/.local/bin/claude-worktree-busy` matches a row's `cwd` only. A launch-line session's row can hold the main checkout as its `cwd`, so the check misses that session's worktree unless one of its processes names the path. `claude-sessions` prints each row's `worktree`, so the fix is one more comparison. Found by the review of workstation pull request 305.
+  A second case, found merging pull requests 306 and 307: a task's worktree sits under `~/.dotfiles/.claude/worktrees/`, so a running task's `cwd` is under the main checkout and `claude-worktree-busy ~/.dotfiles` reads busy for as long as any task runs, which holds every pull during a chain. The session check should skip a row whose `worktree` is a linked worktree of the path's repo.
+  Done: workstation pull request 319 (`7dbf9085`), task `busy-worktree` of the process-bugs spec. Its first live use read `~/.dotfiles` free while two task sessions worked in their worktrees.
+
 - [x] **#108** Read one week of hook and auto-mode refusals after the core spec landed, due 2026-11-27 `#improvement` `#workstation` *(2026-11-20 → 2026-12-05)* *(swept 2026-12-03)*
   The core spec's settings went live on 2026-11-20 (pull request 255, `claude-tooling-sync apply`). Its "How it lands" asks for one look a week later: read `~/.local/state/claude-denials.jsonl` and every refusal the two new `claude-git-guard` checks made (forced push to `main`, whole-tree staging in a primary checkout), found in the session records, and mark each refusal right or wrong. A check with more wrong refusals than right ones gets an item to narrow or remove it. Left alone, a removed allow rule or grant that sessions still need goes unnoticed.
   Spec: `~/Projects/cc-desk/docs/specs/2026-11-20-core-design.md`, "How it lands" and "When something goes wrong".
