@@ -20,6 +20,10 @@ PATH="$dir:$PATH" "$launcher" >/dev/null 2>&1
 [ $? = 2 ] || { echo "FAIL: no seat exits 2"; exit 1; }
 [ -z "$(PATH="$dir:$PATH" "$launcher" spec 2>/dev/null)" ] || { echo "FAIL: usage went to stdout"; exit 1; }
 PATH="$dir:$PATH" "$launcher" spec 2>&1 | grep -q '^usage: claude-as' || { echo "FAIL: no usage on stderr"; exit 1; }
+for arg in -h --help help; do
+    PATH="$dir:$PATH" "$launcher" "$arg" 2>/dev/null | grep -q '^usage: claude-as' || { echo "FAIL: $arg prints no usage on stdout"; exit 1; }
+    PATH="$dir:$PATH" "$launcher" "$arg" >/dev/null 2>&1 || { echo "FAIL: $arg exits nonzero"; exit 1; }
+done
 # Each seat starts without the API key, so the session bills the claude.ai plan (Geoff, 2026-12-04).
 printf '#!/usr/bin/env bash\nprintf "%%s" "${ANTHROPIC_API_KEY-unset}"\n' >"$dir/claude"
 for seat in brainstorm chain; do

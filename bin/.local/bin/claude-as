@@ -10,7 +10,7 @@
 set -euo pipefail
 
 usage() {
-    cat >&2 <<'EOF'
+    cat <<'EOF'
 usage: claude-as brainstorm [topic...]     Opus at high with a Fable advisor, in the brainstorming skill
        claude-as chain [claude args...]    Sonnet at medium in auto mode
 EOF
@@ -28,8 +28,11 @@ case "$seat" in
     chain)
         exec env -u ANTHROPIC_API_KEY claude --model sonnet --effort medium --permission-mode auto "$@"
         ;;
-    *)
+    -h|--help|help)
         usage
+        ;;
+    *)
+        usage >&2
         exit 2
         ;;
 esac
