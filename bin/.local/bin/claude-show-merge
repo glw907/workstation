@@ -3,7 +3,7 @@
 
 The spec is ~/Projects/initiatives/claude-config-alignment/specs/2026-11-23-merge-tiers-design.md,
 "How the tiers work". `claude-show-merge <owner/repo> <number> --spec <path> --task <name>` runs
-all eleven checks, even after one fails, and prints one line for each: `pass <check>`,
+all twelve checks, even after one fails, and prints one line for each: `pass <check>`,
 `fail <check>: <reason>`, or `wait <check>: <reason>`. A read that failed prints as
 `fail <check>: read failed: <reason>`. When every check passes it runs
 `gh pr merge <n> --repo <r> --merge --match-head-commit <sha>` with the head sha the pull request
@@ -15,8 +15,10 @@ pull request becomes exit 1. Exit 3 means a check waits. When results differ, th
 sets the exit. A usage error exits 64, outside that table, so a caller never retries it as a read.
 
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
-$XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). `--report` prints each merged and
-ask row written since the last report, then stores its start time in claude-show-merge.reported.
+$XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
+hold the counted and exempt changed lines, or null when the files read failed or reached the API's
+most. `--report` prints each merged and ask row written since the last report, then stores its
+start time in claude-show-merge.reported.
 `--ask-only <owner/repo>` prints the repo's Ask-only globs, one per line, and exits 1 for a repo with
 no list. The script runs `gh` and `git` from PATH, and the `claude-sessions` beside it, which runs
 `claude`.
@@ -33,6 +35,7 @@ from pathlib import Path, PurePosixPath
 
 USAGE_EXIT = 64
 FILES_CAP = 3000
+SIZE_CAP = 400
 COMPARE_CAP = 300
 SESSIONS = Path(__file__).resolve().with_name("claude-sessions")
 
@@ -244,12 +247,13 @@ def append_row(row: dict) -> None:
 
 
 def task_section(text: str, task: str) -> dict:
-    """Read a spec's Status line and the task's Tier and Files lines.
+    """Read a spec's Status line and the task's Tier, Files, and Exempt lines.
 
     The section runs from the heading above the `Name: <task>` line to the next heading of the
     same or higher level. Lines inside a fenced block count for nothing, and a problem says so
-    when the task's Name, Tier, or Files line sits only there. The result holds `problems`, a list
-    that is empty when the section reads as one Show task.
+    when the task's Name, Tier, or Files line sits only there. An Exempt line is optional and
+    exempts nothing from a fence. The result holds `problems`, a list that is empty when the
+    section reads as one Show task.
     """
     lines = text.splitlines()
     live, quoted, fenced = [], [], False
@@ -264,7 +268,8 @@ def task_section(text: str, task: str) -> dict:
     headings = [(index, len(found.group(1))) for index, line in live
                 if (found := HEADING.match(line))]
     names = [index for index, line in live if line.strip() == f"Name: {task}"]
-    found = {"status": status, "tier": "", "files": "", "globs": [], "problems": []}
+    found = {"status": status, "tier": "", "files": "", "globs": [], "exempt": "",
+             "exempt_globs": [], "problems": []}
     if not status.startswith("Status: approved"):
         found["problems"].append(f"its Status line reads `{status or 'nothing'}`, not approved")
     if not names:
@@ -281,6 +286,7 @@ def task_section(text: str, task: str) -> dict:
     section = [line.strip() for index, line in live if start <= index < end]
     tiers = [line for line in section if line.startswith("Tier:")]
     files = [line for line in section if line.startswith("Files:")]
+    exempts = [line for line in section if line.startswith("Exempt:")]
     hidden = [line for index, line in quoted if start <= index < end]
     for label, kept in (("Tier", tiers), ("Files", files)):
         if not kept and any(line.startswith(f"{label}:") for line in hidden):
@@ -292,7 +298,13 @@ def task_section(text: str, task: str) -> dict:
     if len(files) != 1 or not BACKTICKED.findall(files[0]):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
                                  "and a Show task needs one with a backticked glob")
+    if exempts and (len(exempts) != 1 or not BACKTICKED.findall(exempts[0])):
+        found["problems"].append(f"the `Name: {task}` section holds {len(exempts)} Exempt lines, "
+                                 "and an Exempt line needs one with a backticked glob")
     found["tier"] = tiers[0] if len(tiers) == 1 else ""
+    if len(exempts) == 1:
+        found["exempt"] = exempts[0]
+        found["exempt_globs"] = BACKTICKED.findall(exempts[0])
     if len(files) == 1:
         found["files"] = files[0]
         found["globs"] = BACKTICKED.findall(files[0])
@@ -346,6 +358,30 @@ class Run:
         if isinstance(self._files, ReadError):
             raise self._files
         return self._files
+
+    def line_counts(self) -> tuple[int, int] | None:
+        """Return the counted and exempt changed lines, or None when the list reached FILES_CAP.
+
+        An entry is exempt when every path it names matches an `Exempt:` glob. A count that
+        isn't a non-negative int raises ReadError.
+        """
+        entries = self.files()
+        if len(entries) >= FILES_CAP:
+            return None
+        globs = self.section["exempt_globs"] if self.section else []
+        counted = exempt = 0
+        for entry in entries:
+            sizes = [entry.get(key) if isinstance(entry, dict) else None
+                     for key in ("additions", "deletions")]
+            if not all(type(size) is int and size >= 0 for size in sizes):
+                name = entry.get("filename") if isinstance(entry, dict) else entry
+                raise ReadError(f"the files entry for {name} has no usable additions and deletions")
+            paths = [entry[key] for key in ("filename", "previous_filename") if entry.get(key)]
+            if paths and all(matches(path, globs) for path in paths):
+                exempt += sum(sizes)
+            else:
+                counted += sum(sizes)
+        return counted, exempt
 
     def paths(self) -> list[str]:
         """Return every path the pull request touches, renamed-from paths included."""
@@ -401,7 +437,8 @@ class Run:
         differ = [label for label, same in (
             ("Status", then["status"].startswith("Status: approved")),
             ("Tier", then["tier"] == self.section["tier"]),
-            ("Files", then["files"] == self.section["files"])) if not same]
+            ("Files", then["files"] == self.section["files"]),
+            ("Exempt", then["exempt"] == self.section["exempt"])) if not same]
         if differ:
             return "fail", (f"the spec as committed at {sha[:12]}, before the pull request opened at "
                             f"{created}, differs in its {', '.join(differ)} line, and a change "
@@ -503,6 +540,17 @@ class Run:
             problems.append(f"Ask-only: {', '.join(reserved)}")
         return ("fail", "; ".join(problems)) if problems else ("pass", "")
 
+    def check_size(self):
+        counts = self.line_counts()
+        if counts is None:
+            return "fail", (f"the files list holds {len(self.files())} entries, the API's most, "
+                            "so its lines can't be counted")
+        counted, exempt = counts
+        if counted <= SIZE_CAP:
+            return "pass", ""
+        more = f", with {exempt} more exempt" if exempt else ""
+        return "fail", f"{counted} changed lines, over the cap of {SIZE_CAP}{more}"
+
     def check_current(self):
         pr, default = self.pr(), self.default_branch()
         compare = read_json(["gh", "api",
@@ -526,7 +574,7 @@ class Run:
         """Run every check in the spec's order and return (kind, check, reason) for each."""
         results = []
         for name in ("task-session", "repo", "earlier-result", "spec", "session", "pull-request",
-                     "ci", "review", "body", "files", "current"):
+                     "ci", "review", "body", "files", "size", "current"):
             try:
                 kind, reason = getattr(self, "check_" + name.replace("-", "_"))()
             except ReadError as error:
@@ -581,12 +629,18 @@ def merge(run: Run) -> int:
         code = 1
         print(f"ask: a second read failure for {run.repo}#{run.number} makes it an ask")
     result = {0: "merged", 1: "ask", 2: "retry"}[code]
+    try:
+        counts = run.line_counts()
+    except ReadError:
+        counts = None
     append_row({
         "time": now(), "repo": run.repo, "number": run.number, "spec": run.spec, "task": run.task,
         "result": result,
         "failed": [{"check": name, "reason": line(kind, name, reason).split(": ", 1)[1]}
                    for kind, name, reason in results if kind != "pass"],
         "mergeCommit": merged or None,
+        "lines": counts[0] if counts else None,
+        "exemptLines": counts[1] if counts else None,
     })
     if result == "merged":
         sha = merged or "<merge sha>"
@@ -617,8 +671,13 @@ def report() -> int:
         where = f"{row.get('repo')}#{row.get('number')}, task {row.get('task')}"
         if row.get("result") == "merged":
             sha = row.get("mergeCommit") or "<merge sha>"
+            lines, exempt = row.get("lines"), row.get("exemptLines")
+            size = ""
+            if type(lines) is int:
+                more = f", with {exempt} more exempt" if type(exempt) is int and exempt else ""
+                size = f" It changed {lines} lines{more}."
             print(f"Merged {where}, as {sha} with no word from Geoff. "
-                  f"Undo: git revert -m 1 {sha}")
+                  f"Undo: git revert -m 1 {sha}{size}")
         elif row.get("result") == "ask":
             reasons = "; ".join(f"{item.get('check')}: {item.get('reason')}"
                                 for item in row.get("failed") or [])

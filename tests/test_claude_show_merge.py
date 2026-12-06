@@ -25,7 +25,7 @@ HEAD = "a" * 40
 PARENT_HEAD = "b" * 40
 MERGE_COMMIT = "c" * 40
 CHECKS = ["task-session", "repo", "earlier-result", "spec", "session", "pull-request", "ci",
-          "review", "body", "files", "current"]
+          "review", "body", "files", "size", "current"]
 
 # The spec's table row for glw907/workstation, every glob and script path written out.
 WORKSTATION_ASK_ONLY = [
@@ -161,7 +161,8 @@ class Fixture:
                           "baseRefName": "main", "headRefOid": HEAD,
                           "createdAt": "2026-11-10T00:00:00Z", "body": self.body()}},
             "checks": {"exit": 0, "stdout": "gate\tpass\t1m\thttps://x\n"},
-            "files": [[{"filename": "show/a.txt", "status": "added"}]],
+            "files": [[{"filename": "show/a.txt", "status": "added", "additions": 3,
+                       "deletions": 1}]],
             "compare": {"files": [{"filename": "README.md"}]},
             "merge_commit": MERGE_COMMIT,
             "agents": [{"name": "demo", "state": "failed", "startedAt": 1},
@@ -514,14 +515,16 @@ def test_check_9_from_spec_line_names_the_given_task(fx):
 
 
 def test_check_10_files(fx):
-    fx.state["files"] = [[{"filename": "show/a.txt"}], [{"filename": "show/extra.md"}]]
+    fx.state["files"] = [[{"filename": "show/a.txt", "additions": 1, "deletions": 0}],
+                       [{"filename": "show/extra.md", "additions": 1, "deletions": 0}]]
     result = fx.run()
     assert result.returncode == 1
     assert "show/extra.md" in assert_only(result, "files")
 
 
 def test_check_10_renamed_from_an_ask_only_path(fx):
-    fx.state["files"] = [[{"filename": "show/a.txt", "previous_filename": "scripts/a.txt"}]]
+    fx.state["files"] = [[{"filename": "show/a.txt", "previous_filename": "scripts/a.txt", "additions": 1,
+                       "deletions": 0}]]
     result = fx.run()
     assert result.returncode == 1
     assert "scripts/a.txt" in assert_only(result, "files")
@@ -691,3 +694,127 @@ def test_a_token_folder_glob_matches_the_literal_route():
     path = PurePosixPath("src/routes/preview/[token]/+page.ts")
     assert path.full_match("**/preview/[[]token[]]/**")
     assert not PurePosixPath("src/routes/preview/t/+page.ts").full_match("**/preview/[[]token[]]/**")
+
+
+def with_exempt(fx, exempt: str, files: str = "`show/**`", date: str = "2026-11-01T00:00:01Z"):
+    """Commit the spec with a wider Files line and an Exempt line, before the pull request opens."""
+    old = "Files: `show/*.txt`\n"
+    assert old in fx.spec.read_text()
+    fx.commit_text(fx.spec.read_text().replace(old, f"Files: {files}\n{exempt}\n", 1), date)
+
+
+def entry(name: str, added: int, deleted: int = 0, **more) -> dict:
+    return {"filename": name, "additions": added, "deletions": deleted, **more}
+
+
+def test_size_400_counted_lines_pass(fx):
+    fx.state["files"] = [[entry("show/a.txt", 250, 150)]]
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert verdicts(result.stdout)["size"] == "pass size"
+    assert [(row["lines"], row["exemptLines"]) for row in fx.rows()] == [(400, 0)]
+
+
+def test_size_401_lines_fail_and_the_pull_request_is_an_ask(fx):
+    fx.state["files"] = [[entry("show/a.txt", 300, 101)]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert assert_only(result, "size") == "fail size: 401 changed lines, over the cap of 400"
+    assert [row["result"] for row in fx.rows()] == ["ask"]
+    assert not [call for call in fx.calls() if call[:2] == ["pr", "merge"]]
+
+
+def test_size_leaves_exempt_lines_out_of_the_count(fx):
+    with_exempt(fx, "Exempt: `show/gen/**`")
+    fx.state["files"] = [[entry("show/a.txt", 100)], [entry("show/gen/b.txt", 500, 40)]]
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert [(row["lines"], row["exemptLines"]) for row in fx.rows()] == [(100, 540)]
+
+
+def test_size_failure_names_the_exempt_lines_it_let_through(fx):
+    with_exempt(fx, "Exempt: `show/gen/**`")
+    fx.state["files"] = [[entry("show/a.txt", 401)], [entry("show/gen/b.txt", 20)]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert assert_only(result, "size") == (
+        "fail size: 401 changed lines, over the cap of 400, with 20 more exempt")
+
+
+def test_size_counts_a_file_moved_out_of_an_exempt_path(fx):
+    with_exempt(fx, "Exempt: `show/gen/**`", files="`show/**` `other/**`")
+    fx.state["files"] = [[entry("show/a.txt", 500, previous_filename="other/a.txt")]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert "500 changed lines" in assert_only(result, "size")
+
+
+@pytest.mark.parametrize("bad", [None, -1, True, "5"], ids=["missing", "negative", "bool", "text"])
+def test_size_count_that_is_not_a_non_negative_int_exits_2(fx, bad):
+    broken = entry("show/a.txt", 1)
+    if bad is None:
+        del broken["additions"]
+    else:
+        broken["additions"] = bad
+    fx.state["files"] = [[broken]]
+    result = fx.run()
+    assert result.returncode == 2, result.stdout
+    assert "read failed" in assert_only(result, "size")
+
+
+def test_size_files_list_at_3000_entries_fails_with_null_counts(fx):
+    fx.state["files"] = [[entry(f"show/{index}.txt", 0) for index in range(3000)]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert verdicts(result.stdout)["size"].startswith("fail size: the files list holds 3000")
+    row = fx.rows()[0]
+    assert (row["lines"], row["exemptLines"]) == (None, None)
+
+
+@pytest.mark.parametrize("exempt", ["Exempt: `show/a/**`\nExempt: `show/b/**`", "Exempt: none"],
+                         ids=["second-line", "no-glob"])
+def test_size_exempt_line_that_is_malformed_fails_spec(fx, exempt):
+    with_exempt(fx, exempt)
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Exempt lines" in assert_only(result, "spec")
+
+
+def test_size_exempt_line_in_a_code_fence_exempts_nothing(fx):
+    text = fx.spec.read_text().replace("Tier: ask\n```", "Tier: ask\nExempt: `show/**`\n```", 1)
+    assert "Exempt:" in text
+    fx.commit_text(text, "2026-11-01T00:00:01Z")
+    fx.state["files"] = [[entry("show/a.txt", 401)]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert assert_only(result, "size") == "fail size: 401 changed lines, over the cap of 400"
+
+
+def test_size_exempt_line_added_after_the_pull_request_opened_fails_spec(fx):
+    with_exempt(fx, "Exempt: `show/gen/**`", date="2026-11-15T00:00:00Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Exempt" in assert_only(result, "spec")
+
+
+def test_size_report_ends_a_merged_row_with_its_line_count(fx):
+    with_exempt(fx, "Exempt: `show/gen/**`")
+    fx.state["files"] = [[entry("show/a.txt", 7, 3)], [entry("show/gen/b.txt", 90)]]
+    assert fx.run().returncode == 0
+    line = fx.run("--report").stdout.strip()
+    assert line.endswith(f"Undo: git revert -m 1 {MERGE_COMMIT} It changed 10 lines, "
+                         "with 90 more exempt.")
+
+
+def test_size_report_names_lines_without_exempt_ones_plainly(fx):
+    assert fx.run().returncode == 0
+    assert fx.run("--report").stdout.strip().endswith(" It changed 4 lines.")
+
+
+def test_size_report_prints_a_row_with_null_lines_as_before(fx):
+    fx.state_dir.mkdir()
+    rows = [{"time": "2026-11-20T00:00:00+00:00", "repo": REPO, "number": 7, "task": "demo",
+             "result": "merged", "mergeCommit": MERGE_COMMIT, "lines": None, "exemptLines": None}]
+    (fx.state_dir / "claude-show-merge.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in rows))
+    assert fx.run("--report").stdout.strip().endswith(f"Undo: git revert -m 1 {MERGE_COMMIT}")
