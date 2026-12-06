@@ -108,10 +108,10 @@ def process_hit(path):
     """Return a message naming a process whose command line holds the path, or None."""
     skip = ancestors()
     # The path must start and end where an argument or path component does, so /x/a-3 never matches
-    # /x/a-30 or /y/x/a-3.
+    # /x/a-30 or /y/x/a-3. A match that goes on into a nested worktree's path is skipped.
     end = r"(?![\w.-])"
-    held = re.compile(r"(?<![^\0\s=:'\"])" + re.escape(path) + end)
-    nested = [re.compile(re.escape(tree) + end) for tree in nested_worktrees(path)]
+    inner = "".join(f"(?!{re.escape(tree)}{end})" for tree in nested_worktrees(path))
+    held = re.compile(r"(?<![^\0\s=:'\"])" + inner + re.escape(path) + end)
     for entry in os.listdir("/proc"):
         if not entry.isdigit() or int(entry) in skip:
             continue
@@ -120,8 +120,7 @@ def process_hit(path):
                 cmdline = f.read().decode(errors="replace")
         except OSError:
             continue
-        holds = any(not any(tree.match(cmdline, m.start()) for tree in nested) for m in held.finditer(cmdline))
-        if not holds or background_service(cmdline) or BUSY_CHECK.search(cmdline):
+        if not held.search(cmdline) or background_service(cmdline) or BUSY_CHECK.search(cmdline):
             continue
         sid = session_id(cmdline)
         if sid is not None and session_finished(sid):

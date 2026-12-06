@@ -12,10 +12,15 @@ assert_eq() {
   [ "$1" = "$2" ] || { echo "FAIL: $3: got '$1', want '$2'"; fail=1; }
 }
 
+# new_repo <dir>: a git repository with one empty commit.
+new_repo() {
+  git -C "$1" init -q
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+}
+
 repo="$root/refinement-3"
 mkdir -p "$repo" "$root/bin"
-git -C "$repo" init -q
-git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+new_repo "$repo"
 
 # Stub claude: one row shaped like a real `claude agents --json` row, ids and paths replaced. STUB_CWD sets its
 # cwd, STUB_STATE its state (default working), STUB_PID its pid, and STUB_NOPID drops the pid, as a dead background
@@ -189,8 +194,7 @@ check 0 "plain directory outside git" "$root/plain"
 nested_repo() {
   main="$(mktemp -d -p "$root")"
   W="$main/.claude/worktrees/task"
-  git -C "$main" init -q
-  git -C "$main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  new_repo "$main"
   git -C "$main" worktree add -q "$W"
   echo '.claude/worktrees/' >>"$main/.git/info/exclude"
 }
