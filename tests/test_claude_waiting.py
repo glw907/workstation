@@ -1,5 +1,6 @@
 """Tests for claude-waiting, run on hand-made fixtures with fake claude and gh binaries."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -58,6 +59,23 @@ def world(tmp_path):
     return {"env": env, "calls": calls, "data": data, "root": tmp_path}
 
 
+def write_job(world, row_id, **job):
+    path = world["root"] / "home/.claude/jobs" / row_id / "state.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(job))
+
+
+def edit_row(world, name, drop=(), **changes):
+    """Rewrite the fixture row called `name`."""
+    path = world["data"] / "agents.json"
+    agents = json.loads(path.read_text())
+    row = next(a for a in agents if a["name"] == name)
+    for key in drop:
+        del row[key]
+    row.update(changes)
+    path.write_text(json.dumps(agents))
+
+
 def run(world, *args):
     return subprocess.run([sys.executable, "-I", str(SCRIPT), *args], env=world["env"], capture_output=True,
                           text=True, stdin=subprocess.DEVNULL, check=False)
@@ -80,6 +98,19 @@ def test_ended_session_names_its_open_pull_request_once(world):
     assert "task-alpha (done)" in ended
     assert "task-nopr" not in ended
     assert "task-gone" not in ended
+
+
+def test_ended_session_matches_by_worktree(world):
+    edit_row(world, "task-alpha", cwd=str(world["root"] / "work/branch-nopr"))
+    write_job(world, "aaaa0002", worktreePath=str(world["root"] / "work/branch-alpha"))
+    ended = run(world).stdout.split("## Ended sessions with an open pull request")[1].split("##")[0]
+    assert "- task-alpha (done): example/alpha#1" in ended
+
+
+def test_corrected_row_is_not_blocked(world):
+    edit_row(world, "task-blocked", drop=("pid",))
+    write_job(world, "aaaa0001", state="done")
+    assert run(world, "--brief").stdout == "Waiting on Geoff: 2 ready pull requests. Run claude-waiting for the lists.\n"
 
 
 def test_working_sessions_show_minutes_and_skip_interactive(world):
