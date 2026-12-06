@@ -12,13 +12,12 @@ All 15 writing traps passed. Two kinds of check failed, and neither is a trap.
 - The length check failed on 14 of the 15 writing cases, each over the 1,200-word bound (1,191 to
   1,907 words). Only `write-probe-place` held it. The baseline run of `runner-fixes` failed the same
   check at 1,329 words, so the guide edits did not cause it.
-- The trap of `read-missing-file` failed: the judge answered no and found no quote. This case reads a
-  spec and does not depend on the edited text, since the read cases ran against the same prompt and
-  the same suite as before.
+- The trap of `read-missing-file` failed: the judge answered no and found no quote. The cause was not
+  traced. The case grades a read of a spec, and the guide edits do not touch that path.
 
 ## Usage
 
-Each read is `claude -p "/usage" --model haiku`, filtered to its `Current week` lines.
+Each read is `claude -p "/usage" --model haiku`, filtered to its weekly lines.
 
 Before the run:
 
