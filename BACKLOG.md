@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#163** Give pavilion's nightly cairn health sweep a `cairn` to run `#bug` `#workstation` *(2026-12-06)*
+  `cairn-tripwire.service` fails each night on pavilion with status 127, because `bin/.local/bin/cairn-tripwire:22` runs `$HOME/.local/bin/cairn`, which doesn't exist there; the last failure was 2026-12-06 00:05. Until it's fixed, no health sweep of Geoff's registry runs on that host. Install the `cairn` command where the script looks (or point the script at where it lives), and check thinkpad-x1 too. Found by the secrets-env round's spec writer.
+  Placement: now.
+
 - [ ] **#33** Keep the workstation secrets out of apps a Claude session launches `#bug` `#security` `#initiative:self-hosting` *(2026-10-24)* *(swept 2026-12-03)*
   On thinkpad-x1 the running Hylki Flatpak carried every `~/.local/secrets` value in its environment, along with `CLAUDE_CODE_SESSION_ID=82707928-…`, so a Claude session launched it and it inherited that session's exported secrets. Any process listing shows them: a `pgrep -af claude` on 2026-10-24 matched Hylki's web process and printed them all into a session transcript. A GUI app started from a session should get a clean environment (`env -i` with the display variables, or `systemd-run --user`/`gio launch`), and Hylki should be restarted from the desktop. Source: servers session of 2026-10-24.
   `bash/.bashrc` changed on 2026-11-21 without this item firing, so it moves to Now.
