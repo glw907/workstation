@@ -86,7 +86,7 @@ token. Use an API or CLI first.
   `~/Projects/household-it/scripts/tech-mail.sh`.
 - Full flows, exceptions, and store order: `~/.claude/docs/bluefin-admin/secrets.md`. Test accounts:
   `~/.claude/docs/test-accounts.md`.
-- The Bash tool doesn't load `~/.bashrc`: source `~/.local/secrets` in the same command before reading a secret.
+- No shell loads `~/.local/secrets`: a command that needs a token sources it first, as `source ~/.local/secrets && command`.
 - `wrangler secret put` always takes `--name <worker>`; without it the folder's `wrangler.toml` picks the Worker.
 
 ## Claude Code Agent Usage

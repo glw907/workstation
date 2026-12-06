@@ -19,7 +19,7 @@ secrets/values.age (encrypted, safe to commit)
     |
     v  scripts/secrets/sync.sh
     |
-    +---> ~/.local/secrets (local env vars, sourced by .bashrc)
+    +---> ~/.local/secrets (local env vars, sourced per command)
     +---> Cloudflare Workers (per-worker secrets via wrangler)
 ```
 
@@ -27,13 +27,13 @@ secrets/values.age (encrypted, safe to commit)
 - **claude-pass** is Claude's own route into Proton Pass (Geoff, 2026-10-20): the `pavilion-claude` or `thinkpad-claude` agent, editor on `Infrastructure`, `Projects`, `ASC`, `Test accounts`, and `Age key` (the credential-hygiene layout, 2026-11-03), creates and edits items there. Because it is editor on `Age key`, Claude can read or change that item too, per Geoff's ruling. It plays no part in the age-key path above
 - **values.age** is the encrypted bundle committed to this repo and holds all secret values
 - **sync.sh** decrypts with the age key from `ws-pass-key` (the host's Proton agent token; a host with no token fails and is told to run `ws-pass-key --store`) and pushes to targets
-- **~/.local/secrets** is chmod 600, gitignored, sourced by `.bashrc`
+- **~/.local/secrets** is chmod 600, gitignored, and loaded by no shell: a command or script that needs a value sources it
 - Decryption happens in `/dev/shm` (tmpfs); plaintext never touches disk
 
 **Sync-time** (occasional, needs the agent token): `sync.sh --local` after cloning or
-when secrets change. **Runtime** (day to day, no key needed): secrets are env
-vars already sourced by `.bashrc`; read `$FASTMAIL_API_TOKEN` etc. directly and
-never fetch what the environment already carries.
+when secrets change. **Runtime** (day to day, no key needed): no shell loads the
+file, so a command that needs a token sources it first, as
+`source ~/.local/secrets && command` (`~/.claude/docs/bluefin-admin/secrets.md`).
 
 **Sudo helper**: `claude-sudo-setup` asks Geoff for the sudo password in a
 hidden-entry dialog and caches it in tmpfs (`/dev/shm/claude-sudo-$UID`, umask 077); `claude-askpass`
@@ -78,7 +78,7 @@ sync.sh --dry-run     # Show what would happen, no changes
 sync.sh --verify      # Diff targets vs registry, exits non-zero on mismatch
 ```
 
-Local secrets land in `~/.local/secrets` (chmod 600, gitignored), sourced by `.bashrc`.
+Local secrets land in `~/.local/secrets` (chmod 600, gitignored), which no shell loads.
 
 ---
 

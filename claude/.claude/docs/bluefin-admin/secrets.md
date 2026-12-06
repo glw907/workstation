@@ -69,6 +69,14 @@ never-commit rules and a pointer here.
   [--hint …|--pass REF]`**, a desktop paste dialog (or a Proton Pass read through Geoff's own login) piped into the age
   store. Never paste-into-chat or hand-run commands. Wire the name first (manifest,
   registry `pending`, consumer config); flip the registry checkmark after the mint.
+- **Using a secret (Geoff, 2026-12-06): no shell loads `~/.local/secrets`**, so no
+  program inherits a value from Geoff's terminal or a Claude session. A command that needs a
+  token sources the file first, in the same Bash tool call:
+  `source ~/.local/secrets && command`. Each Bash tool call starts a fresh shell, so the values
+  leave with it. In a terminal, wrap the pair in a subshell,
+  `( source ~/.local/secrets && command )`, so the prompt doesn't keep them. A script sources
+  the file itself. An MCP server that needs a secret runs through a wrapper that sources the
+  file and execs the server, as `daisyui-blueprint-mcp` does.
 - **Check the stores before claiming a secret is missing**, in order: `npx wrangler
   secret list` (per worker), `~/.local/secrets`, the age registry
   (`~/.dotfiles/secrets/registry.md`), per-project stores (a repo's `secrets/` dir plus
