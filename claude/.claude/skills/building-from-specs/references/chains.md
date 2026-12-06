@@ -55,7 +55,7 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
 
 ## A parent sent back or rejected
 
-When Geoff sends a parent back, a fresh session launches on its branch with his words, and its children wait
+When Geoff sends a parent back, a fresh session launches on its branch with his words, by `launching.md` "A send-back launch", and its children wait
 until it merges. A parent he rejects never merges, and step 6 stops its branch.
 
 ## A restart, a dead session, or a pause
