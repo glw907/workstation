@@ -50,6 +50,7 @@ run_sync() {
     CACHE="$root/cache" WS_PASS_KEY="$root/bin/ws-pass-key" "$@" < /dev/null 2>&1
 }
 tokens() { cut -d'|' -f2- "$root/npx.log" 2>/dev/null | sort -u | tr '\n' ' '; }
+in_argv() { cut -d'|' -f1 "$root/npx.log" 2>/dev/null | grep -c 'cf-from'; }
 calls() { if [ -f "$root/npx.log" ]; then wc -l < "$root/npx.log"; else echo 0; fi; }
 
 # 1. --worker hands wrangler the store's token.
@@ -57,12 +58,14 @@ out=$(run_sync bash "$SYNC" --values "$root/store/values.age" --worker asc-site)
 assert_eq "$?" "0" "sync --worker exits 0 ($out)"
 assert_eq "$(calls)" "1" "sync --worker calls wrangler once"
 assert_eq "$(tokens)" "cf-from-store|unset " "sync --worker's wrangler token"
+assert_eq "$(in_argv)" "0" "the token stays out of wrangler's argv"
 
 # 2. --verify hands wrangler the local file's token, and no other name from the file.
 out=$(run_sync env LOCAL_SECRETS="$root/local-secrets" bash "$SYNC" --verify)
 assert_eq "$?" "0" "sync --verify exits 0 ($out)"
 assert_eq "$(calls)" "2" "sync --verify lists each worker"
 assert_eq "$(tokens)" "cf-from-local|unset " "sync --verify's wrangler token"
+assert_eq "$(in_argv)" "0" "the token stays out of wrangler's argv"
 
 # 3. A store without the token stops --worker before any wrangler call.
 out=$(run_sync bash "$SYNC" --values "$root/store/no-cf.age" --worker asc-site)

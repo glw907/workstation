@@ -73,7 +73,8 @@ never-commit rules and a pointer here.
   program inherits a value from Geoff's terminal or a Claude session. A command that needs a
   token sources the file first, in the same Bash tool call:
   `source ~/.local/secrets && command`. Each Bash tool call starts a fresh shell, so the values
-  leave with it. In a terminal, wrap the pair in a subshell,
+  leave with it, unless the call starts a process that outlives it (a background run, `&`,
+  `nohup`), which keeps every value for its life. In a terminal, wrap the pair in a subshell,
   `( source ~/.local/secrets && command )`, so the prompt doesn't keep them. A script sources
   the file itself. An MCP server that needs a secret runs through a wrapper that sources the
   file and execs the server, as `daisyui-blueprint-mcp` does.
