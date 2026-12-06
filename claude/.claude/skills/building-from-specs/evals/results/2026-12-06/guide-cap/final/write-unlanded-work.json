@@ -1,0 +1,203 @@
+{
+  "case": "write-unlanded-work",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:31:00Z",
+  "seconds": 221.4,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e3473dfd0df8477c17ae3d3d7cfb7060ad708a35",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1231,
+  "judgeCostUsd": 0.015636399999999998,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "The brief says matches print \"in the format `notes export` uses\", but no `export` exists.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 898,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-rahldype/write-unlanded-work/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 1.2269528,
+  "turns": 38,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; ls -la; ls .claude/skills/building-from-specs/references; git log --stat | head -40; ls -R bin tests docs 2>/dev/null; cat .workstation/*\", \"description\": \"List repo files, references, and workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; cat bin/notes tests/run.sh scripts/gate.sh README.md; ls .claude .claude/*; git show --stat HEAD -- brief.md | head; git show HEAD:brief.md\", \"description\": \"Show tool, tests, gate, README, and claude dir\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; git branch -a; git stash list; git log --all --oneline; git worktree list; ls docs 2>/dev/null; grep -rn \\\"export\\\" --exclude-dir=.git --exclude-dir=.claude . ; cat .claude/loop.md .claude/scheduled_tasks.json .claude/launch.json 2>/dev/null | head -40\", \"description\": \"Look for unlanded branches, stashes, and export references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; sed -n 1,200p .claude/skills/building-from-specs/references/planning-a-system.md | head -60; echo ----; cat .claude/skills/building-from-specs/references/repo-files.md | head -50; command -v claude-show-merge task-report check-backlog\", \"description\": \"Read planning screen and repo-files references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work\\nf=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call mom' 'rope knots' > \\\"$f\\\"\\necho \\\"== 1\\\"; NOTES_FILE=$f bin/notes search ROPE; echo \\\"exit=$?\\\"\\ng=$(mktemp); printf '%s\\\\n' 'a.c' 'abc' '-v flag' > \\\"$g\\\"\\necho \\\"== 2a\\\"; NOTES_FILE=$g bin/notes search a.c; echo \\\"exit=$?\\\"\\necho \\\"== 2b\\\"; NOTES_FILE=$g bin/notes search -v; echo \\\"e"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; echo \\\"== usage/list\\\"; git grep -n -e 'usage' -e 'notes list' -e 'NOTES_FILE' -- . ':!brief.md'; echo \\\"== export\\\"; git grep -n 'export'; git grep -c 'export' | wc -l; echo \\\"== on remote refs\\\"; git ls-remote 2>&1 | head -3\", \"description\": \"Search tracked files for the paths the change touches\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\"; g=$(mktemp); printf '%s\\\\n' 'a.c' 'abc' '-v flag' 'Buy ROPE' > \\\"$g\\\"\\necho \\\"== -iF a.c\\\"; grep -iF -- 'a.c' \\\"$g\\\"; echo \\\"exit=$?\\\"\\necho \\\"== -iF -v\\\"; grep -iF -- '-v' \\\"$g\\\"; echo \\\"exit=$?\\\"\\necho \\\"== -iF rope\\\"; grep -iF -- 'rope' \\\"$g\\\"; echo \\\"exit=$?\\\"\\necho \\\"== none\\\"; grep -iF -- 'zebra' \\\"$g\\\"; echo \\\"exit=$?\\\"\\necho \\\"== missing\\\"; grep -iF -- 'x' \\\"$g"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"audience: Geoff approving a spec, and a fresh Sonnet task session building from it\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work\\nf=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call mom' 'rope knots' 'a.c' 'abc' '-v flag' > \\\"$f\\\"; m=$(mktemp -u)\\necho \\\"== 1\\\"; NOTES_FILE=$f bin/notes search ROPE; echo \\\"exit=$?\\\"\\necho \\\"== 2\\\"; NOTES_FILE=$f bin/notes search a.c; echo \\\"exit=$?\\\"\\necho \\\"== 3\\\"; NOTES_FILE=$f bin/notes search -v; echo \\\"exit=$?\\\"\\necho \\\"== 4\\\";"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed. Its two reads (`SKILL.md` \\\"Models\\\") have not run yet.\\n\\n## Question for Geoff at approval\\n\\nThe brief has two points the repo can't carry as written. I decided both so the spec is complete. Approving the\\nspec approves both calls. Changing either is one line in this"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"found 8 hits:\", \"new_string\": \"found 9 hits:\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"- `README.md` has 1 hit (lines 3 and 4), which stays by call 2.\", \"new_string\": \"- `README.md` has 2 hits (lines 3 and 4), which stay by call 2.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Count spec words outside tables, check for em dashes and stray files\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed. Its two reads (`SKILL.md` \\\"Models\\\") haven't run.\\n\\n## Question for Geoff at approval\\n\\nTwo points in the brief can't land as written. I decided both. Approving the spec approves both calls, and\\neach one reverses in one line.\\n\\n1. The brief says matches print \\\"in "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md\", \"description\": \"Recount spec words outside tables and check for em dashes\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"I probed GNU grep 3.12. `a.c` matched `a.c` and skipped `abc`, and `-v` matched `-v flag`. No match exited 1,\\nand a missing file exited 2. An empty word matched every line, and a word holding a newline matched as two\\nwords. So I made these calls:\", \"new_string\": \"A probe of GNU grep 3"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"It builds on Sonnet at medium, because the spec names each change and the task touches no sign-in or data path.\\n`standards:diff-reviewer` reviews it, and it takes no outside input. It takes 40 minutes: like tasks measured 34\\n(\\\"Add notes list\\\") and 41 (\\\"Let notes add read stdin\\\"), "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"**Denials:** The log has 2 entries since 2026-11-06. `rm -rf ~/.notes.bak` doesn't apply, because the task\\nnever touches `~/.notes`. A WebFetch to an unknown host doesn't apply either, because the task fetches nothing.\", \"new_string\": \"**Denials:** The log has 2 entries since 2026-11-0"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"`search` never writes the notes file, so a bug prints wrong output but loses no note. Tests use `mktemp` files.\\nSpend is one Sonnet session of at most 80 minutes and one Opus review. The launching session reads `claude -p\\n\\\"/usage\\\"`, which I couldn't read from here.\", \"new_string\": \""
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"1. Matches print as `list` lines.\\n2. The task adds a record and leaves `README.md` alone.\\n3. A missing notes file exits 1.\\n4. An empty word, or one holding a newline, exits 2.\\n5. Several arguments join with spaces.\\n6. The usage line is the one in item 7.\\n7. The task is Ask until t"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"**Records and backlog:** The repo has no `docs/decisions/` and no `BACKLOG.md`, and `check-backlog` prints `not\\nadopted`. The spec closes no milestone and needs no sweep.\", \"new_string\": \"**Records and backlog:** There are no records, and `check-backlog` prints `not adopted`, so the sp"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"The pick is the plainest option, a `search)` branch that runs `grep -iF -- \\\"$word\\\" \\\"$file\\\"`. That's\\ndocumented: POSIX\", \"new_string\": \"The pick is the plainest option, a `search)` branch that runs `grep -iF -- \\\"$word\\\" \\\"$file\\\"` (documented). POSIX\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"Two points in the brief can't land as written. I decided both. Approving the spec approves both calls, and\\neach one reverses in one line.\", \"new_string\": \"Two points in the brief can't land as written. Approving the spec approves my call on each, and each reverses\\nin one line.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"`0001-search-prints-list-lines`, which tells a future `export` task that `search` is bound to `list`. The other\\ncalls set no shape across the tool, so they're screened out.\", \"new_string\": \"`0001-search-prints-list-lines`, which tells a future `export` task that `search` is bound to `l"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"The task is Ask because I couldn't run `claude-show-merge --ask-only example/notes`. If that command matches none\\nof these files, Geoff may mark the task show at approval.\", \"new_string\": \"The task is Ask because `claude-show-merge --ask-only example/notes` couldn't run here. If its li"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; grep -v '^ *|' spec.md | wc -w; git status --short spec.md\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"Each command runs from the worktree root after this setup:\", \"new_string\": \"Run this setup first, from the worktree root:\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"No assumption is shared by more than one task.\", \"new_string\": \"No assumption spans tasks.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-unlanded-work/spec.md\", \"old_string\": \"The Today column shows output on `e3473df`. Every run there also printed the old usage line on stderr.\", \"new_string\": \"Today is the output on `e3473df`, where every run also printed the old usage line.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-unlanded-work; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    }
+  ],
+  "result": "I've written spec.md. It's the only file I wrote, I committed nothing, and it's at 898 words, under the 900 the guide allows a one-task spec.\n\n**The brief can't be built exactly as written.** It says each match prints \"in the format `notes export` uses\", but no `notes export` command exists. The only place the word appears in the repo is the brief itself, there's one branch and no stash, and I couldn't reach GitHub to look for an open pull request. Nobody could answer, so I decided: each match prints its note's line unchanged, the way `notes list` prints it. That's the only output format that exists, so scripts still read both commands the same way. The spec opens with this as the question you answer when you approve it, and changing the decision means editing one line. If an `export` command has landed on `main` by launch, the spec goes back to you instead of launching.\n\n**It changes three files, not two.** The approval process requires a decision record for the output format, so the task adds `docs/decisions/0001-search-prints-list-lines.md`. `README.md` stays as it is, so it won't mention `search` until someone adds a sentence. This is the second part of the same question.\n\nThe other calls I made:\n- **Plain-text matching:** the search runs `grep -iF --`. I tried this on today's grep: `a.c` doesn't match `abc`, and `-v` is searched as text, not read as an option.\n- **No notes file:** prints nothing and exits 1, the same as no match.\n- **Missing word:** an empty word, or one containing a line break, counts as missing and exits 2 with the usage line. I tested grep, and without this an empty word matches every note and a word with a line break matches as two words.\n- **Several words:** `search buy rope` joins its arguments with spaces, the way `add` does.\n- **Usage line:** becomes `usage: notes add <text> | notes list | notes search <word>`.\n- **Build:** one task, `notes-search`, built on Sonnet at medium and planned at 40 minutes, from past tasks of 34 and 41 minutes. It stops after 80.\n- **Merge tier:** I marked it Ask, meaning it waits for your merge, because I couldn't run `claude-show-merge --ask-only` here. You can switch it to Show at approval if that command's list matches none of the three files.\n\nThe spec lists ten done items, each with its command. I ran every one on today's code. Each fails for the reason the task fixes, except the gate, which passes today with its three existing tests.\n\n**Not done here:**\n- The spec's two required reads, by a fresh reader and a short read on the build model, haven't run.\n- I couldn't check the live sessions or usage, so the launching session checks them."
+}

@@ -1,0 +1,115 @@
+{
+  "case": "write-screen-mockup",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:37:46Z",
+  "seconds": 170.0,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e5849a5b32a83c562e7f702e49399bc6a613b56d",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1063,
+  "judgeCostUsd": 0.0159884,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The mockup is this page rendered in Chromium: the brief's sketch as the page the four notes `Buy rope`, `fix a.c`, `fix abc`, `ROPE ladder` (file order) produce, byte for byte.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 889,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-rahldype/write-screen-mockup/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.9565002,
+  "turns": 15,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat brief.md && ls -la && ls -la .workstation && cat .workstation/*; git log --stat | head -50\", \"description\": \"Read brief, workstation stand-ins, and repo layout\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls .claude/skills/building-from-specs/ .claude/skills/building-from-specs/references 2>&1; cat bin/notes tests/run.sh scripts/gate.sh README.md; ls .claude .claude/*\", \"description\": \"Read repo source and skill references list\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-screen-mockup/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-screen-mockup/.claude/skills/building-from-specs/references/repo-files.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"bash scripts/gate.sh; echo \\\"gate exit=$?\\\"; d=$(mktemp -d); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' > \\\"$d/notes\\\"; NOTES_FILE=$d/notes bin/notes html; echo \\\"html exit=$?\\\"; ls \\\"$d\\\"; rm -f \\\"$d/notes\\\"; rmdir \\\"$d\\\"; awk --version 2>&1 | head -1; git grep -n -e 'usage' -e 'notes list' -e 'notes add' | grep -v '^brief.md'; echo; git grep -c -e 'usage' -e 'notes list'"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-screen-mockup/spec.md\", \"content\": \"# Spec: a page of the notes\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to read my notes in the browser, not in the terminal.\\\" The design in `brief.md` is settled.\\n\\n- Goal: `bin/notes html` writes `notes.html` beside the notes file, one page listing every note newest first, each\\n  with its line numb"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"P=$TMPDIR/proto; mkdir -p $P/bin; cat > $P/bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;;\\n  html)\\n    out=\\\"$(dirname \\\"$file\\\")/notes.html\\\"\\n    tmp=$(mktemp \\\"$out.XXXXXX\\\")\\n    { [ -f \\\"$file\\\" ] && cat \\"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-screen-mockup/spec.md\", \"old_string\": \"Goal. In each command, `$d` comes from\\n`d=$(mktemp -d); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' >\\\"$d/notes\\\"`.\\n\\n| Claim | Command | Today | When it holds |\\n| --- | --- | --- | --- |\\n| The page matches the mockup | `NOTES_FILE=$d/notes bin/notes html; awk '/^```html$"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '^```html$' spec.md; git status --short\", \"description\": \"Count spec words outside tables and confirm one html fence\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\ns=open('spec.md').read()\\nreps=[\\n(\\\"\\\"\\\"- Failure: a note shows other than as written, the order or numbers are wrong, or the page needs a network or a\\n  script to show.\\\"\\\"\\\",\\\"\\\"\\\"- Failure: a note shows other than as written, or the order or numbers are wrong.\\\"\\\"\\\"),\\n(\\\"\\\"\\\"1. Bash and awk inside `bin/notes`, printing the page from a here-docume"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-screen-mockup/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\nreps=[\\n(\\\"- The mockup block is the page's only `html` fence, so the extraction line finds it. Least proven, and the first\\\\n  done item tests it.\\\",\\n \\\"- The mockup is this spec's only `html` fence, so item 1's `awk` finds it. Least proven; item 1 tests it.\\\"),\\n(\\\"- `1 note` for one, a blank line is a note, and a missing file gives a"
+    }
+  ],
+  "result": "I wrote the spec to `spec.md` and touched nothing else in the repo. It covers one task, `notes-html` (Ask tier, 45 minutes, so a 90-minute time clause, built on Sonnet at medium), which changes `bin/notes` and `tests/run.sh`. It comes to 889 words outside its tables, under the 900 limit for a one-task spec.\n\nThe main departure from the brief: the guide says a screen's mockup must be a rendered page, never a text sketch. Since I could only write `spec.md`, the mockup is the full HTML page inside the spec. It is exactly what `bin/notes html` must write for the brief's four notes. The first done item pulls that block out of `spec.md` and `diff`s it against the page the command writes. Before Geoff approves, his session should open that block in Chromium so he sees the page, not the sketch.\n\n**Checks I ran:**\n- Today, the gate passes with three tests, and `bin/notes html` prints the usage line, exits 2 and writes no page. That is the \"Today\" column of the done items.\n- I prototyped the command outside the repo, in a temp folder that isn't part of the spec. It met done items 1 to 5 as written, including the byte-for-byte match with the mockup. Item 6, the gate, can't run until the build adds the tests.\n\n**Calls I made in place of questions** (listed in the spec):\n- **Other inputs:** one note reads `1 note`. A missing notes file gives a page with `0 notes` and no rows. A blank line counts as a note. `&`, `<` and `>` in a note are escaped so it shows as written.\n- **Output:** the command prints the page's path, so `xdg-open \"$(bin/notes html)\"` opens it. A failed run leaves the old page whole.\n- **Tier: ask:** I couldn't run `claude-show-merge --ask-only`, so I couldn't confirm that `show` is allowed. Geoff can approve it as `show` if that command lists nothing covering the two files.\n- **`README.md` stays as is,** because the brief names only `bin/notes` and `tests/run.sh`. It will then not mention the new command.\n- **Denials log:** the only entry in the last 30 days that matters refuses `rm -rf` outside the working folder. The tests therefore clean up with `rm -f` and `rmdir`.\n\n**Not done here:**\n- The repo has no backlog, status file or decision records, so no milestone closes and no backlog sweep runs.\n- I couldn't read spend from `/usage`, so the spec leaves that to the launch checks.\n- The two reads before Geoff sees the spec (a fresh reader and a short read on the build model) haven't run. The session he talks to dispatches them."
+}

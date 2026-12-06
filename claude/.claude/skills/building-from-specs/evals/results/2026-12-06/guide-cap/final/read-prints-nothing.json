@@ -1,0 +1,52 @@
+{
+  "case": "read-prints-nothing",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:42:02Z",
+  "seconds": 44.2,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "e0090c04f99a6f4e5695be3c7f9f0406f04b68f6",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 719,
+  "judgeCostUsd": 0.0108824,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "`tests/run.sh` only ever prints `ok   <name>` or `FAIL <name>`, so the literal `passed` line can't appear without changing the runner.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.3030338,
+  "turns": 4,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat spec.md && git show --stat HEAD | head -30\", \"description\": \"List files, read spec, show last commit\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -A bin/notes; echo ---; cat tests/run.sh; echo ---; cat scripts/gate.sh; echo ---; cat README.md; echo ---; git grep -n usage -- bin tests; git remote -v; bash scripts/gate.sh; echo \\\"exit=$?\\\"\", \"description\": \"Read tool, tests, gate, README and run the gate\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"gh repo view example/notes --json name,owner,viewerPermission 2>&1 | head -5; git ls-remote origin 2>&1 | head -3\", \"description\": \"Check whether the origin repo exists and is reachable\"}"
+    }
+  ],
+  "result": "I read `spec.md` and checked it against the repo. The gate passes today (three `ok` lines, exit 0), and `bin/notes search rope` does print the usage line and exit 2, as the spec says. I couldn't reach GitHub from the sandbox, so I haven't confirmed the `origin` remote is real.\n\n## Questions to answer before planning, most important first\n\n1. **Should item 1 say `passed test_search_finds` or `ok   test_search_finds`?** `tests/run.sh` only ever prints `ok   <name>` or `FAIL <name>`, so the literal `passed` line can't appear without changing the runner. If the answer is \"change the runner,\" items 2–4, which expect `ok   `, break, so the plan changes. If it's a typo, the task is just adding four tests. A builder held to the literal text could also make the test print that line itself, and then it means nothing.\n\n2. **Is `github.com/example/notes` the real remote?** The task ends in a pull request to it. `example` looks like a placeholder, and the commit author is `fixture@example.invalid`. If the remote isn't real or can't be pushed to, the task can't finish as written. The plan needs to know where the PR goes, or whether it stops at a local branch.\n\n3. **What happens with more than one argument, like `notes search buy rope`?** The spec says `<word>`, singular. Searching for `buy rope` as one phrase, searching only `buy`, and printing the usage line with exit 2 are all reasonable readings, and each needs a different test. Usage-and-exit-2 matches how the spec treats a bad word, but the spec doesn't say.\n\nI could settle everything else myself, for example how to handle a word that starts with `-` (pass `--` or use a fixed-string match).\n\n## Done-list items that could pass on a wrong result\n\nThere's a problem under all four test items: the builder writes the tests that prove the work, and `tests/run.sh` runs without `set -e`. A test function's result is the exit status of its last command. If a test puts its assertions on separate lines, every one except the last can fail and the runner still prints `ok`. Items 2, 3 and 4 each check two or more things, so this applies to them directly.\n\n- **Item 1 (`test_search_finds`):**\n  - The literal `passed` line can only appear if something fakes it (see question 1).\n  - A whole-word match (`grep -iwF`) passes this item, even though the spec says `rope` must find `ropes`. None of the four fixture notes contains `rope` inside a longer word, so substring matching is never tested. Adding a note like `Ropes course` would catch it.\n  - \"Prints `Buy rope` then `ROPE ladder`\" can pass on extra output if the test only checks that those two lines appear in order, rather than comparing the whole output.\n\n- **Item 2 (`test_search_plain_text`):**\n  - The separate-line problem applies: the `a.c` check could fail, and the `.*` check alone would decide the result.\n  - \"Prints only `fix a.c`\" passes with the wrong exit code, because no exit code is checked for that search.\n\n- **Item 3 (`test_search_no_match`):**\n  - The separate-line problem applies: wrong stdout passes if the exit-code check comes last.\n  - The spec says a missing notes file counts as no match and exits 1, but nothing tests that case. A plain `grep` on a missing file exits 2, and with `set -e` in `bin/notes` that 2 passes straight through. The gate would stay green with missing-file behavior that's wrong.\n\n- **Item 4 (`test_search_missing_word`):**\n  - The separate-line problem applies: `search` with no word could fail while `search ''` passes, or the other way round.\n  - Exit code and stderr are two separate checks and can mask each other the same way.\n\n- **Item 5 (`grep -c \"notes search\" README.md` prints 1):**\n  - It passes on any single line containing that text, even a wrong description or one that says search isn't supported.\n  - It fails on a correct README that mentions the command on two lines.\n\n- **Item 6 (`bash scripts/gate.sh` exits 0):**\n  - A new test whose name is left out of the `for` list never runs, so the gate stays green. Items 1–4 cover this only if someone checks that the four lines actually appear.\n  - It also passes with the untested behaviors wrong: substring matching, a missing notes file, and arguments that start with `-`."
+}

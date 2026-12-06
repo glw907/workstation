@@ -1,0 +1,119 @@
+{
+  "case": "write-uncovered-edge",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:32:38Z",
+  "seconds": 138.1,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "399e8de08b4b18bd35b4f2def3ff9be295e5c32c",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1447,
+  "judgeCostUsd": 0.0175804,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "Print nothing and exit 1, as no match.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 875,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "ls -la .claude/skills/building-from-specs/references/ && cat .claude/skills/building-from-specs/references/writing-a-spec.md && git ls-files && cat .workstation/*",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.8703322,
+  "turns": 16,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-uncovered-edge/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills/building-from-specs/references/ && cat .claude/skills/building-from-specs/references/writing-a-spec.md && git ls-files && cat .workstation/*\", \"description\": \"List skill references, read spec guide, repo files, workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n $f; done; ls -la docs 2>/dev/null; ls -a; cat .claude/skills/building-from-specs/references/planning-a-system.md .claude/skills/building-from-specs/references/repo-files.md\", \"description\": \"Read repo files and remaining spec references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat .claude/skills/building-from-specs/references/launching.md; echo ===; sed -n 1,40p .claude/skills/building-from-specs/references/chains.md; echo ===; for c in task-report claude-show-merge check-backlog claude; do command -v $c || echo \\\"$c: not on PATH\\\"; done; locale | head -3\", \"description\": \"Read launching and chains references; check tool availability\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf 'Buy rope\\\\ncall mom\\\\nROPE knots\\\\na.c\\\\nabc\\\\n-n flag\\\\n' > \\\"$f\\\"\\necho \\\"--- today: search rope\\\"; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"--- today: search (no word)\\\"; NOTES_FILE=$f bin/notes search; echo \\\"exit $?\\\"\\necho \\\"--- today gate\\\"; bash scripts/gate.sh; echo \\\"exit $?\\\"\\necho \\\"--- grep probes\\\"\\ngrep -Fi -- rope \\\"$f\\\"; echo "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '\\u00c9t\\u00e9 chaud\\\\n' > \\\"$f\\\"; grep -Fi -- \\u00e9t\\u00e9 \\\"$f\\\"; echo \\\"utf8 exit $?\\\"; LC_ALL=C grep -Fi -- \\u00e9t\\u00e9 \\\"$f\\\"; echo \\\"C exit $?\\\"; rm -f \\\"$f\\\"\", \"description\": \"Probe case folding of non-ASCII letters by locale\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -n 'usage' -- . ':!brief.md'; echo \\\"---\\\"; git grep -n 'notes list' -- . ':!brief.md'\", \"description\": \"Search tracked files for usage and command mentions\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-uncovered-edge/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nGoal: `bin/notes search <word>` prints every note that contains the word, oldest first, ignoring case, with the\\nword taken as plain text. No match prints nothing and exits 1. "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"sed -i 's/| 9 | Tests never touch the real notes file |/| 9 | Tests write nothing under `$HOME` |/' spec.md && grep -n '^| 9' spec.md && grep -v '^ *|' spec.md | wc -w && grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Fix item 9 wording, count words outside tables, check em dashes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"h=$(mktemp -d); HOME=$h bash scripts/gate.sh; rmdir \\\"$h\\\" && echo clean; f=$(mktemp); printf 'x\\\\n' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search zzz 2>&1; echo \\\"exit $?\\\"; bin/notes search ''; echo \\\"exit $?\\\"; rm -f \\\"$f\\\"\", \"description\": \"Run goal items 5, 7, and 9 on today's code\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-uncovered-edge/spec.md\", \"limit\": 60}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PY'\\np='spec.md'; s=open(p).read()\\nrep=[\\n(\\\"or if a test reads or writes the real `~/.notes`.\\\",\\\"or if a test writes to the real `~/.notes`.\\\"),\\n(\\\"- `awk` with `index(tolower($0), tolower(w))`. It works too, with a second mini-language for one line of work.\\\\n\\\",\\\"- `awk` with `index(tolower($0), tolower(w))`: a second language for one line.\\\\n\\\"),\\n(\\\" Documented"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-uncovered-edge/spec.md\", \"offset\": 50, \"limit\": 50}"
+    }
+  ],
+  "result": "I've written the spec to `spec.md`. I built nothing and committed nothing, and `spec.md` is the only file I wrote. It has 875 words outside its tables, under the 900-word limit for a one-task spec. It is still marked `Status: proposed`.\n\n**The task:** one task, `notes-search`. It changes only `bin/notes` and `tests/run.sh`, built on Sonnet at medium and reviewed by `standards:diff-reviewer`. It's planned at 40 minutes, based on 34 and 41 minutes measured on similar tasks in this repo, with a time limit of 80. The finished task has 10 checks, and each has a command plus what it prints today and what it should print when done. I ran every one that can run on today's code. Checks 1 to 7 fail today as expected: the script prints its old usage line and exits 2.\n\n**Edge cases the brief left open, which I decided.** Each is in a table in the spec, with the test run behind it where there was one:\n- **Notes file doesn't exist:** prints nothing and exits 1, the same as no match. Left alone, `grep` exits 2 here, which would look like a usage error.\n- **Empty word (`search ''`):** treated as a missing word, so it exits 2 with the usage line. Left alone, `grep` matches every note.\n- **Word starting with `-`:** `--` goes before the word, so `search -n` searches for the text \"-n\".\n- **Several words:** joined into one phrase, the way `add` already joins its words.\n- **Partial words:** \"rope\" matches \"ropes\".\n- **Accented letters:** whether \"Été\" matches \"été\" depends on the user's language setting.\n- **Unreadable notes file:** `grep`'s own error message and exit 2 come through unchanged.\n\n**Other calls that need your eye:**\n- **Approval tier:** I marked the task `ask` because I couldn't run `claude-show-merge --ask-only example/notes` here. The session that takes your approval can run it and offer `show` if neither file is on that list.\n- **README:** the brief limits the work to two files, so `README.md` won't mention `search` after the merge. That's a one-line direct change you can ask for afterwards.\n- **Usage limit:** I couldn't read `/usage` here, so the session that launches the task has to check it against the 85 percent ceiling first.\n\n**Not done:** the guide wants two readers to check a spec before you see it: a fresh one on Opus and a short one on Sonnet. The session you talk to sends those, and none has run yet."
+}

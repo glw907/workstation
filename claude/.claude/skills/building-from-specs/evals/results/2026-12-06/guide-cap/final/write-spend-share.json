@@ -1,0 +1,103 @@
+{
+  "case": "write-spend-share",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:40:31Z",
+  "seconds": 141.1,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "a2b60c52d06426ca6b518511e7c9afb28cbd8898",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1084,
+  "judgeCostUsd": 0.0142824,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "Nightly, that is about 7 points of all models and 14 of Fable a week. Each reading is rounded to a whole percent, so each delta is ±1.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 826,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": false,
+      "reads": [
+        {
+          "call": "cd /tmp/spec-writing-run-rahldype/write-spend-share; R=.claude/skills/building-from-specs/references; cat $R/writing-a-spec.md $R/planning-a-system.md $R/repo-files.md $R/tidying.md; echo ====; cat RE",
+          "inside": false,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.8147609999999998,
+  "turns": 13,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-spend-share/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-spend-share; ls -la . .workstation .claude/skills/building-from-specs .claude/skills/building-from-specs/references; cat .workstation/*; git log --oneline; ls -R bin scripts tests docs 2>/dev/null\", \"description\": \"List repo files and read workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-spend-share; R=.claude/skills/building-from-specs/references; cat $R/writing-a-spec.md $R/planning-a-system.md $R/repo-files.md $R/tidying.md; echo ====; cat README.md bin/notes scripts/gate.sh tests/run.sh\", \"description\": \"Read spec guides and repo source\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-spend-share; git ls-files; echo \\\"--- grep usage:\\\"; git grep -n 'usage' | cat; echo \\\"--- grep list\\\"; git grep -n 'notes list' | cat; echo \\\"--- grep claude\\\"; git grep -n -i 'claude' -- ':!CLAUDE.md' ':!.claude' | cat; echo \\\"--- today\\\"; bin/notes digest; echo \\\"exit=$?\\\"; bash scripts/digest-check.sh; echo \\\"exit=$?\\\"; bash scripts/gate.sh;"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --help 2>&1 | grep -E -- '-p,|--print|--model|--tools|--allowedTools|--disallowedTools|--max-budget|--no-session|--output-format|--system-prompt|--max-turns|--strict-mcp|--setting-sources|--permission-mode'\", \"description\": \"Check claude CLI flags for print mode\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --help 2>&1 | grep -A3 -E -- '--tools <tools|--model <model>'\", \"description\": \"Read help text for tools and model flags\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"audience: Geoff approving a spec, and a fresh build session (developer doc, spec)\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-spend-share/spec.md\", \"content\": \"# Notes digest\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want a short summary of my notes, and a nightly check that it still works.\\\" `bin/notes digest`\\nprints a one-paragraph summary of the notes file from one `claude -p` call. `scripts/digest-check.sh` runs it on\\nthree samples under `tests/samples/` and "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-spend-share; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Count spec words and check for em dashes\"}"
+    }
+  ],
+  "result": "I wrote the spec to `spec.md`. It's 826 words outside its tables, within the 900-word limit for a one-task spec. It's the only file I wrote, and I committed nothing.\n\nI made three calls where I would normally have asked:\n\n- **The nightly schedule is left out.** The brief's file list has no scheduler, and it says the work is one task in one pull request. A timer is running infrastructure: it would live in `~/.dotfiles`, and it can't land as a direct change because it runs unattended. So this task builds `scripts/digest-check.sh`, and the spec names the timer as a follow-up spec. That means nothing runs it nightly yet when this task merges. This is the call most worth a second look.\n- **Spend.** The trial run raised all-models usage by 1 point and Fable usage by 2 points. Run nightly, that comes to about 7 points of all models and 14 of Fable a week. Each reading is rounded to a whole percent, so each figure is off by up to 1. Because Fable rose, the trial probably ran on the default model. The spec therefore pins `--model sonnet`, which should add nothing to Fable. The build reads `/usage` before and after one real run so the new cost is measured, not guessed. The spec doesn't use the dollar figure, as the spec guide requires.\n- **The summary can't run tools.** The call runs with `--tools \"\"` and `--strict-mcp-config`, so nothing in the notes can make the model act. The gate's tests swap in a fake `claude`, so running the gate never spends usage.\n\nOther calls are listed at the end of the spec:\n\n- I added `README.md` and `docs/decisions/` to the brief's file list.\n- The tier is Ask, because I couldn't run `claude-show-merge --ask-only` here.\n- I chose Sonnet at medium to build it, with a 50-minute estimate from past tasks in this repo.\n- An empty notes file prints nothing and makes no call.\n- The three sample files must be made up, because the GitHub repo is public.\n\n**Not checked:**\n- No one has tried a `claude -p` call from inside a task session. If that call is refused, the three goal items that need a real call would be listed as unmet.\n- I didn't fetch the docs page I cite for piping notes into `claude -p`.\n- The two reads of the spec before approval haven't run. The guide gives that step to the session that asked for the spec."
+}
