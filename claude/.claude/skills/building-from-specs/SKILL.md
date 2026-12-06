@@ -164,8 +164,9 @@ anything waits for Geoff. After that come:
    (`[mechanism]`, `[file-list]`, `[permission]`, `[design-gap]`, `[stale-fact]`, `[owner-call]`, `[no-answer]`,
    `[conflict]`, `[estimate]`, or `[ambiguous]`) and naming the line of `references/writing-a-spec.md` it would
    change. Leave the heading out when there is none.
-6. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Leave the heading out when
-   nothing waits.
+6. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Whether to merge is never an
+   item here. A finding the spec bars from the backlog goes under `## Findings outside the task`, beside the
+   review findings that heading already holds. Leave the heading out when nothing waits.
 7. One HTML comment that `task-report` reads for the measured minutes:
    `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "reds": 0, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
