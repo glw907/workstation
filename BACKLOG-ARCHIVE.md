@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#145** `claude-waiting` reads session rows from `claude agents --json` `#bug` `#workstation` *(2026-12-04 → 2026-12-05)*
+  `bin/.local/bin/claude-waiting` lists sessions from `claude agents --json`, so it shows the stale rows #138 describes. Read `claude-sessions` instead once the process-cleanup spec's `session-state` task merges. Found by that spec's scoped sweep.
+  Done: workstation pull request 318 (`e282178b`), task `waiting-rows` of the process-bugs spec, which also matches an ended session to its pull request by `worktree`.
 - [x] **#147** `claude-worktree-busy` misses a task session whose worktree is not its `cwd` `#bug` `#workstation` *(2026-12-04 → 2026-12-05)*
   The session check in `bin/.local/bin/claude-worktree-busy` matches a row's `cwd` only. A launch-line session's row can hold the main checkout as its `cwd`, so the check misses that session's worktree unless one of its processes names the path. `claude-sessions` prints each row's `worktree`, so the fix is one more comparison. Found by the review of workstation pull request 305.
   A second case, found merging pull requests 306 and 307: a task's worktree sits under `~/.dotfiles/.claude/worktrees/`, so a running task's `cwd` is under the main checkout and `claude-worktree-busy ~/.dotfiles` reads busy for as long as any task runs, which holds every pull during a chain. The session check should skip a row whose `worktree` is a linked worktree of the path's repo.

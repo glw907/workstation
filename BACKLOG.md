@@ -168,9 +168,6 @@ Each item fires when a task changes the path it names, or when the event it name
   Do Not Disturb was off on thinkpad-x1 (`org.gnome.desktop.notifications show-banners` is true), against the calm desktop rule. `check-drift` already reconciles the key (`bluefin/gnome-settings.txt:16`), so find why it did not flag the drift there. Found in the sportsyou-notify design.
   On pavilion the leg reads `/usr/bin/gsettings` (`check-drift:450-464`) and works, while Homebrew's bare `gsettings` reads `true` there, so the thinkpad reading may have hit that trap. Also, `check-drift-notify:15` sends at normal urgency, which Do Not Disturb hides.
   Placement: trigger the next session on thinkpad-x1.
-- [ ] **#145** `claude-waiting` reads session rows from `claude agents --json` `#bug` `#workstation` *(2026-12-04)*
-  `bin/.local/bin/claude-waiting` lists sessions from `claude agents --json`, so it shows the stale rows #138 describes. Read `claude-sessions` instead once the process-cleanup spec's `session-state` task merges. Found by that spec's scoped sweep.
-  Placement: on touch `bin/.local/bin/claude-waiting`.
 - [ ] **#146** Close five low-severity gaps in the secrets scripts' checks `#bug` `#security` `#workstation` *(2026-12-04)*
   The security review of workstation pull request 304 found five gaps that predate it, each failing open on an error. In `scripts/secrets/secret-set.sh`: at line 132 a `grep` error empties `missing` and passes the drop check; at line 171 `!` reads a `grep` error as the name being absent; at line 172 the count ignores the decrypt's exit status, and only clause order covers it. In `scripts/secrets/sync.sh`: at line 147 a failed `wrangler secret list` aborts with no MISSING report; at line 161 `grep -qw` treats a Worker key as a regex.
   Placement: on touch `scripts/secrets/secret-set.sh`.
