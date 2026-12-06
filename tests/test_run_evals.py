@@ -55,12 +55,18 @@ git -c user.name=t -c user.email=t@example.invalid commit -q -m fixture
 """
 
 
+def load_runner(name):
+    """Load a fresh copy of the runner module under name."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @pytest.fixture
 def runner(tmp_path, monkeypatch):
     """Load the runner with a stand-in skill beside it, a stub claude on PATH, and an empty home."""
-    spec = importlib.util.spec_from_file_location("run_evals_under_test", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_runner("run_evals_under_test")
 
     skills = tmp_path / "skills"
     skill = skills / "fake"
@@ -257,10 +263,7 @@ def test_case_takes_an_effort(runner):
 @pytest.fixture(scope="module")
 def checks():
     """Load the runner once for its pure check functions."""
-    spec = importlib.util.spec_from_file_location("run_evals_checks", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_runner("run_evals_checks")
 
 
 TEXT = "First one. Middle. Second one."
