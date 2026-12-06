@@ -53,7 +53,6 @@ MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "c
           "fable": "claude-fable-5-2"}
 BASE_DIR = re.compile(r"Base directory for this skill: (\S+)")
 
-FABLE = MODELS["fable"]
 JUDGE = MODELS["sonnet"]
 GUIDE = "references/writing-a-spec.md"
 READER_BRIEF = "references/reader-brief.md"
@@ -781,7 +780,7 @@ def cmd_summary(skill_dir, folders, require_pass):
             if record["ended"] != "finished":
                 bad.append(f"{case['name']}: ended {record['ended']}")
             # A run from before the model field ran on Fable, the only model the runner took then.
-            asked = record.get("model", FABLE)
+            asked = record.get("model", MODELS["fable"])
             if record["mainModel"] != asked:
                 bad.append(f"{case['name']}: main model {record['mainModel']}, asked for {asked}")
             if not fresh:
