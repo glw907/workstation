@@ -222,5 +222,13 @@ wait_cmd "$sleeper" "bash -c sleep 30" "nested worktree process"
 check 0 "nested worktree process" "$main"
 stop_fixture
 
+# One match of the path outside a nested worktree is enough, wherever it falls in the line.
+nested_repo
+bash -c 'sleep 30; true' "$W/file.js" "$main" &
+sleeper=$!
+wait_cmd "$sleeper" "bash -c sleep 30" "process holds a nested path and the path"
+check 1 "process holds a nested path and the path" "$main" "busy: process"
+stop_fixture
+
 [ "$fail" = 0 ] && echo "OK: claude-worktree-busy"
 exit "$fail"
