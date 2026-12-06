@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "claude/.claude/skills/building-from-specs/evals/run_evals.py"
 FABLE = "claude-fable-5-2"
+OPUS = "claude-opus-5-5"
 
 # The stub logs each call's arguments, answers a judge call by its stdin, answers the sandbox probe with
 # a Bash call that names the probe's target, and answers any other session with a finished stream whose
@@ -35,12 +36,13 @@ if "--json-schema" in argv:
     print(json.dumps({"structured_output": reply, "total_cost_usd": 0}))
     sys.exit(0)
 prompt = argv[argv.index("-p") + 1]
-events = [{"type": "system", "subtype": "init", "model": "FABLE_MODEL", "tools": [], "skills": []}]
+model = os.environ.get("STUB_MODEL") or argv[argv.index("--model") + 1]
+events = [{"type": "system", "subtype": "init", "model": model, "tools": [], "skills": []}]
 if "test of the shell sandbox" in prompt:
     events.append({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": prompt.split("echo probe > ")[1]}}]}})
 events.append({"type": "result", "subtype": "success", "is_error": False, "result": os.environ.get("STUB_REPORT", "PASS-SAMPLE report"),
-               "total_cost_usd": 0, "modelUsage": {"FABLE_MODEL": {}}, "num_turns": 1})
+               "total_cost_usd": 0, "modelUsage": {model: {}}, "num_turns": 1})
 for event in events:
     print(json.dumps(event))
 """
@@ -93,13 +95,14 @@ def runner(tmp_path, monkeypatch):
     bins = tmp_path / "bin"
     bins.mkdir()
     stub = bins / "claude"
-    stub.write_text(STUB.replace("PYTHON", sys.executable).replace("FABLE_MODEL", FABLE))
+    stub.write_text(STUB.replace("PYTHON", sys.executable))
     stub.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bins}:/usr/bin:/bin")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("STUB_LOG", str(tmp_path / "calls"))
     monkeypatch.delenv("STUB_JUDGE_ERROR", raising=False)
     monkeypatch.delenv("STUB_REPORT", raising=False)
+    monkeypatch.delenv("STUB_MODEL", raising=False)
     return {"module": module, "root": tmp_path, "skill": skill, "monkeypatch": monkeypatch}
 
 
@@ -242,6 +245,47 @@ def test_run_takes_an_effort(runner):
     assert json.loads((out / "c1.json").read_text())["effort"] == "low"
 
 
+# ---------------------------------------------------------------------------- --model
+
+
+def test_run_defaults_to_opus_and_records_it(runner):
+    code, out = run_suite(runner)
+    assert code == 0
+    assert flag(session_calls(runner)[0], "--model") == OPUS
+    assert json.loads((out / "c1.json").read_text())["model"] == OPUS
+
+
+def test_run_takes_fable(runner):
+    code, out = run_suite(runner, "--model", "fable")
+    assert code == 0
+    assert flag(session_calls(runner)[0], "--model") == FABLE
+    assert main(runner, "--summary", str(out)) == 0
+
+
+def test_summary_fails_a_session_on_another_model_than_asked(runner, capsys):
+    runner["monkeypatch"].setenv("STUB_MODEL", FABLE)
+    code, out = run_suite(runner)
+    assert code == 0
+    capsys.readouterr()
+    assert main(runner, "--summary", str(out)) == 1
+    assert f"main model {FABLE}, asked for {OPUS}" in capsys.readouterr().out
+
+
+def test_summary_reads_a_file_without_the_model_field_as_fable(runner, capsys):
+    code, out = run_suite(runner)
+    assert code == 0
+    path = out / "c1.json"
+    record = json.loads(path.read_text())
+    del record["model"]
+    path.write_text(json.dumps(record))
+    capsys.readouterr()
+    assert main(runner, "--summary", str(out)) == 1
+    assert f"asked for {FABLE}" in capsys.readouterr().out
+    record["mainModel"] = FABLE
+    path.write_text(json.dumps(record))
+    assert main(runner, "--summary", str(out)) == 0
+
+
 def case_args(runner):
     return ("--case", "1", "--model", "haiku", "--state", "on",
             "--scratch", str(runner["root"] / "scratch"), "--out", str(runner["root"] / "out"))
@@ -283,6 +327,34 @@ def test_quote_misses_a_sentence_the_text_lacks(checks):
 
 def test_quote_still_splits_at_an_ellipsis(checks):
     assert checks.quote_found("First one... Second one.", TEXT)
+
+
+def spec_text(words, tasks, table_words=0):
+    """Return a spec with words outside its tables, tasks Name lines, and a table row of table_words."""
+    names = "".join(f"Name: t{i}\n" for i in range(tasks))
+    rest = words - 2 * tasks
+    row = f"| {' '.join(['x'] * table_words)} |\n" if table_words else ""
+    return names + " ".join(["w"] * rest) + "\n" + row
+
+
+def test_length_caps_one_task_at_900_words(checks):
+    assert checks.length_check(spec_text(900, 1))["passed"]
+    assert not checks.length_check(spec_text(901, 1))["passed"]
+
+
+def test_length_adds_300_words_a_task(checks):
+    result = checks.length_check(spec_text(1200, 2))
+    assert result["passed"] and result["tasks"] == 2 and result["cap"] == 1200
+    assert not checks.length_check(spec_text(1201, 2))["passed"]
+
+
+def test_length_skips_table_rows(checks):
+    result = checks.length_check(spec_text(900, 1, table_words=500))
+    assert result["passed"] and result["words"] == 900
+
+
+def test_length_counts_a_spec_without_a_name_line_as_one_task(checks):
+    assert checks.length_check("w " * 900)["cap"] == 900
 
 
 PROJ = Path("/p")

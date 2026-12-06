@@ -23,8 +23,8 @@ A `--case` session runs at medium unless `--effort` names a level. It can only r
 Read, Glob, Grep, and Skill, the write tools are refused, and no MCP server loads, so a query can
 ask for a plan but nothing can carry one out.
 
-A suite session runs on Fable, at high unless `--effort` names a level, in a git repo that the
-case's `fixture.sh` builds, with the skill on. Its shell runs in Claude Code's sandbox, which hides the installed skill, the main
+A suite session runs on the model `--model` names, Opus unless it names another, at high unless
+`--effort` names a level, in a git repo that the case's `fixture.sh` builds, with the skill on. Its shell runs in Claude Code's sandbox, which hides the installed skill, the main
 checkout, and the real denials log, and its file tools are held to the project by deny rules.
 Each check is a pattern, a command, or a judge: one Sonnet session with no tools that answers
 yes or no and must quote the text that supports a yes.
@@ -49,10 +49,11 @@ from pathlib import Path
 
 EVALS_DIR = Path(__file__).resolve().parent
 SKILLS_DIR = EVALS_DIR.parent.parent
-MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}
+MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5",
+          "fable": "claude-fable-5-2"}
 BASE_DIR = re.compile(r"Base directory for this skill: (\S+)")
 
-FABLE = "claude-fable-5-2"
+FABLE = MODELS["fable"]
 JUDGE = MODELS["sonnet"]
 GUIDE = "references/writing-a-spec.md"
 READER_BRIEF = "references/reader-brief.md"
@@ -61,7 +62,10 @@ KINDS = {
     "write": {"tools": "Read,Glob,Grep,Skill,Bash,Edit(./**),Agent", "cap": 6.0, "limit": 1800},
     "read": {"tools": "Bash,Read,Glob,Grep", "cap": 2.0, "limit": 900},
 }
-MAX_WORDS = 1200
+# The guide's cap: 600 words plus 300 a task, outside the spec's table rows.
+BASE_WORDS, TASK_WORDS = 600, 300
+TABLE_ROW = re.compile(r"^ *\|")
+TASK_LINE = re.compile(r"^\s*Name:\s", re.M)
 # Held back from the cap for the judge calls that grade one session.
 JUDGE_RESERVE = 0.05
 JUDGE_SYSTEM = (
@@ -463,8 +467,15 @@ def trap_check(case, text, cwd):
 
 
 def length_check(text):
-    words = len(text.split())
-    return {"passed": words <= MAX_WORDS, "words": words}
+    """Pass when the words outside table rows fit the guide's cap for the spec's tasks.
+
+    The count matches the guide's `grep -v '^ *|' spec.md | wc -w`. Each `Name:` line is a task,
+    and a spec with none counts as one.
+    """
+    words = sum(len(line.split()) for line in text.splitlines() if not TABLE_ROW.match(line))
+    tasks = max(1, len(TASK_LINE.findall(text)))
+    cap = BASE_WORDS + TASK_WORDS * tasks
+    return {"passed": words <= cap, "words": words, "tasks": tasks, "cap": cap}
 
 
 def built_check(proj, head):
@@ -653,8 +664,8 @@ def probe_sandbox(out, budget):
     return refused
 
 
-def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort):
-    """Run each case once on Fable, grade it, and write its evidence, spec or report, and stream."""
+def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort, model):
+    """Run each case once on model, grade it, and write its evidence, spec or report, and stream."""
     suite_dir = skill_dir / "evals/files" / suite
     out.mkdir(parents=True, exist_ok=True)
     scratch.mkdir(parents=True, exist_ok=True)
@@ -678,7 +689,7 @@ def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort):
         source = prompt_source(skill_dir, suite_dir, case).read_text()
         prompt = source if case["kind"] == "write" else reader_prompt(source)
         session_settings = suite_settings(proj)
-        cmd = ["claude", "-p", prompt, "--model", FABLE, "--effort", effort, "--permission-mode", "dontAsk",
+        cmd = ["claude", "-p", prompt, "--model", model, "--effort", effort, "--permission-mode", "dontAsk",
                "--allowedTools", kind["tools"], "--disallowedTools", "mcp__plugin_cloudflare_cloudflare",
                "--max-budget-usd", f"{kind['cap']:.2f}", "--strict-mcp-config",
                "--setting-sources", "project,local", "--no-session-persistence",
@@ -700,7 +711,7 @@ def cmd_run(skill_dir, suite, cases, out, jobs, budget, scratch, effort):
             "case": case["name"], "kind": case["kind"], "suite": suite,
             "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "seconds": seconds,
             "suiteHash": digest, "guideHash": guide_hash, "promptHash": blob_hash(source),
-            "fixtureHead": head, "effort": effort, "sandbox": session_settings["sandbox"]["enabled"],
+            "fixtureHead": head, "model": model, "effort": effort, "sandbox": session_settings["sandbox"]["enabled"],
             "costCapUsd": kind["cap"],
             "timeLimitSeconds": kind["limit"], "words": len(text.split()), "judgeCostUsd": judge_cost,
             "checks": checks, **record,
@@ -769,8 +780,10 @@ def cmd_summary(skill_dir, folders, require_pass):
                   f"{'same' if fresh else 'STALE':6} {record['words']:>5} {cost:>6.2f}")
             if record["ended"] != "finished":
                 bad.append(f"{case['name']}: ended {record['ended']}")
-            if record["mainModel"] != FABLE:
-                bad.append(f"{case['name']}: main model {record['mainModel']}")
+            # A run from before the model field ran on Fable, the only model the runner took then.
+            asked = record.get("model", FABLE)
+            if record["mainModel"] != asked:
+                bad.append(f"{case['name']}: main model {record['mainModel']}, asked for {asked}")
             if not fresh:
                 bad.append(f"{case['name']}: run before the runner, a case, or a fixture last changed")
     for line in bad:
@@ -786,7 +799,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--skill", default="building-from-specs", help="skill folder beside this one")
     parser.add_argument("--case", type=int, help="1-based index into evals.json, for an original case")
-    parser.add_argument("--model", choices=MODELS)
+    parser.add_argument("--model", choices=MODELS,
+                        help="the session's model: required for --case, opus for --run by default")
     parser.add_argument("--state", choices=("on", "off"))
     parser.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"),
                         help="the session's effort: medium for --case and high for --run by default")
@@ -819,7 +833,8 @@ def main():
                 parser.error("--run needs --out")
             # Under /tmp the project has no ancestor CLAUDE.md, so the session reads only its copy.
             scratch = args.scratch or Path(tempfile.mkdtemp(prefix=f"{args.suite}-run-", dir="/tmp"))
-            sys.exit(cmd_run(skill_dir, args.suite, cases, args.out, args.jobs, budget, scratch, args.effort))
+            model = MODELS[args.model or "opus"]
+            sys.exit(cmd_run(skill_dir, args.suite, cases, args.out, args.jobs, budget, scratch, args.effort, model))
         else:
             parser.error("--suite needs --list, --check-graders, or --run")
         return
