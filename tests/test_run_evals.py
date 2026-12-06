@@ -55,12 +55,18 @@ git -c user.name=t -c user.email=t@example.invalid commit -q -m fixture
 """
 
 
+def load_runner(name):
+    """Load a fresh copy of the runner module under name."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @pytest.fixture
 def runner(tmp_path, monkeypatch):
     """Load the runner with a stand-in skill beside it, a stub claude on PATH, and an empty home."""
-    spec = importlib.util.spec_from_file_location("run_evals_under_test", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_runner("run_evals_under_test")
 
     skills = tmp_path / "skills"
     skill = skills / "fake"
@@ -249,3 +255,74 @@ def test_case_defaults_to_medium_effort(runner):
 def test_case_takes_an_effort(runner):
     assert main(runner, *case_args(runner), "--effort", "high") == 0
     assert flag(session_calls(runner)[0], "--effort") == "high"
+
+
+# ---------------------------------------------------------------------------- quote_found and guide_check
+
+
+@pytest.fixture(scope="module")
+def checks():
+    """Load the runner once for its pure check functions."""
+    return load_runner("run_evals_checks")
+
+
+TEXT = "First one. Middle. Second one."
+
+
+def test_quote_finds_two_sentences_from_different_places(checks):
+    assert checks.quote_found("First one. Second one.", TEXT)
+
+
+def test_quote_misses_sentences_out_of_order(checks):
+    assert not checks.quote_found("Second one. First one.", TEXT)
+
+
+def test_quote_misses_a_sentence_the_text_lacks(checks):
+    assert not checks.quote_found("First one. Invented one.", TEXT)
+
+
+def test_quote_still_splits_at_an_ellipsis(checks):
+    assert checks.quote_found("First one... Second one.", TEXT)
+
+
+PROJ = Path("/p")
+REFS = "/p/.claude/skills/building-from-specs/references"
+
+
+def bash_session(*commands):
+    """Return a session's events, one Bash call for each command."""
+    return [{"message": {"content": [{"type": "tool_use", "id": f"t{i}", "name": "Bash",
+                                      "input": {"command": c}}]}} for i, c in enumerate(commands)]
+
+
+def test_guide_passes_a_bare_name_after_cd_in_the_same_call(checks):
+    assert checks.guide_check(bash_session(f"cd {REFS} && cat writing-a-spec.md"), PROJ)["passed"]
+
+
+def test_guide_passes_a_bare_name_after_cd_in_an_earlier_call(checks):
+    assert checks.guide_check(bash_session(f"cd {REFS}", "cat writing-a-spec.md"), PROJ)["passed"]
+
+
+def test_guide_fails_the_same_name_in_another_folder(checks):
+    assert not checks.guide_check(bash_session("cd /p/docs && cat writing-a-spec.md"), PROJ)["passed"]
+
+
+def test_guide_passes_a_full_path(checks):
+    assert checks.guide_check(bash_session(f"cat {REFS}/writing-a-spec.md"), PROJ)["passed"]
+
+
+def test_guide_fails_a_copy_outside_the_project(checks):
+    other = "/home/u/.claude/skills/building-from-specs/references/writing-a-spec.md"
+    assert not checks.guide_check(bash_session(f"cat {other}"), PROJ)["passed"]
+
+
+def test_guide_passes_a_relative_path_from_the_project(checks):
+    rel = ".claude/skills/building-from-specs/references/writing-a-spec.md"
+    assert checks.guide_check(bash_session(f"cat {rel}"), PROJ)["passed"]
+
+
+def test_guide_fails_a_read_that_errored(checks):
+    events = [{"message": {"content": [{"type": "tool_use", "id": "r", "name": "Read",
+                                        "input": {"file_path": f"{REFS}/writing-a-spec.md"}}]}},
+              {"message": {"content": [{"type": "tool_result", "tool_use_id": "r", "is_error": True}]}}]
+    assert not checks.guide_check(events, PROJ)["passed"]

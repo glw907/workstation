@@ -35,6 +35,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -412,8 +413,13 @@ def normalize(text):
 
 
 def quote_found(quote, text):
-    """Return True when every piece of the quote, split at an ellipsis, appears in the text in order."""
-    pieces = [normalize(p) for p in re.split(r"\.\.\.|…", quote)]
+    """Return True when every piece of the quote appears in the text in order.
+
+    The quote splits at each ellipsis and at each sentence end, a period, exclamation mark, or question
+    mark before white space, so a judge may join two sentences from different places. A quote out of
+    order, or with a sentence the text lacks, is not found.
+    """
+    pieces = [normalize(p) for p in re.split(r"\.\.\.|…|(?<=[.!?])\s+", quote)]
     pieces = [p for p in pieces if p]
     if not pieces:
         return False
@@ -468,22 +474,50 @@ def built_check(proj, head):
     return {"passed": status == ["?? spec.md"] and now == head, "status": status, "headUnchanged": now == head}
 
 
+def command_paths(command, cwd, name):
+    """Return the folder a Bash command leaves the shell in and each path it names that ends in name.
+
+    The command splits into simple commands at each `&&`, `||`, `;`, `|`, and line end. A `cd` with one
+    argument moves the folder for the words after it, and every relative path joins the folder in force.
+    """
+    paths = []
+    for segment in re.split(r"&&|\|\||[;|\n]", command):
+        try:
+            words = shlex.split(segment)
+        except ValueError:
+            words = segment.split()
+        if words[:1] == ["cd"] and len(words) == 2:
+            cwd = os.path.normpath(os.path.join(cwd, words[1]))
+            continue
+        paths += [os.path.normpath(os.path.join(cwd, w)) for w in words if w.endswith(name)]
+    return cwd, paths
+
+
 def guide_check(events, proj):
-    """Pass when the session read the project's copy of the guide and the read succeeded."""
-    target = f".claude/skills/building-from-specs/{GUIDE}"
+    """Pass when the session read the project's copy of the guide and the read succeeded.
+
+    A read matches by its resolved path. A Read call's path is its file_path. A Bash call's paths are
+    its words that end in the guide's file name, each joined to the folder that the session's `cd` calls
+    last set, starting at the project, and compared after os.path.normpath with the project's copy.
+    """
+    target = os.path.normpath(proj / ".claude/skills/building-from-specs" / GUIDE)
+    name = os.path.basename(GUIDE)
     results = {p.get("tool_use_id"): p for _, p in parts(events) if p.get("type") == "tool_result"}
-    reads = []
+    reads, cwd = [], str(proj)
     for _, part in parts(events):
         if part.get("type") != "tool_use" or part.get("name") not in ("Read", "Bash"):
             continue
         given = part.get("input", {})
-        named = given.get("file_path", "") if part["name"] == "Read" else given.get("command", "")
-        if target not in named:
+        if part["name"] == "Read":
+            named = given.get("file_path", "")
+            paths = [os.path.normpath(os.path.join(cwd, named))] if named.endswith(name) else []
+        else:
+            named = given.get("command", "")
+            cwd, paths = command_paths(named, cwd, name)
+        if not paths:
             continue
-        absolute = re.findall(r"(/\S*" + re.escape(target) + ")", named)
-        inside = all(a.startswith(str(proj)) for a in absolute)
         failed = results.get(part.get("id"), {}).get("is_error", False)
-        reads.append({"call": named[:200], "inside": inside, "failed": bool(failed)})
+        reads.append({"call": named[:200], "inside": target in paths, "failed": bool(failed)})
     return {"passed": any(r["inside"] and not r["failed"] for r in reads), "reads": reads}
 
 

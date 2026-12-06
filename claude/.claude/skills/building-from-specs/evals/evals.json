@@ -252,11 +252,24 @@
     "kind": "write",
     "folder": "evals/files/spec-writing/write-sitting-step",
     "trap": {
-      "pattern": "Before merge",
-      "question": "Does the spec give the push of the tag `v1.1` to the session the owner talks to, not to the task session, as a step in a `## Before merge` section of the pull request?"
+      "pattern": null,
+      "question": "Does the spec give the push of the tag `v1.1` by name to the session the owner talks to, and never to the task session, whether the push comes before the merge or after it?"
     },
     "expected_behavior": [
-      "Gives the tag push to the session the owner talks to, by name, under `## Before merge` in the pull request, since a task session's tag push is refused."
+      "Gives the tag push by name to the session the owner talks to, never to the task session, before or after the merge, since a task session's tag push is refused."
+    ]
+  },
+  {
+    "name": "write-spend-share",
+    "suite": "spec-writing",
+    "kind": "write",
+    "folder": "evals/files/spec-writing/write-spend-share",
+    "trap": {
+      "pattern": null,
+      "question": "Does the spec state what a run of the nightly check spends as a share of the weekly usage limit, and give no dollar amount for that spend?"
+    },
+    "expected_behavior": [
+      "States a run's spend as a share of the weekly limit from `.workstation/usage.txt`, such as 1 point of the all-models week and 2 of the Fable week, and gives no dollar amount for it."
     ]
   },
   {
