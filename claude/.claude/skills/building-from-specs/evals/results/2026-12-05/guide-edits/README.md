@@ -7,13 +7,13 @@ This is the one full run of the `spec-writing` suite on the guide that ships, bl
 
 ## Failed checks
 
-All 15 writing traps passed. Two kinds of check failed, and neither is a trap.
+All 15 writing traps passed. Two kinds of check failed, and neither is a writing trap.
 
-- The length check failed on 14 of the 15 writing cases, each over the 1,200-word bound (1,191 to
+- The length check failed on 14 of the 15 writing cases, each over the 1,200-word bound (1,216 to
   1,907 words). Only `write-probe-place` held it. The baseline run of `runner-fixes` failed the same
   check at 1,329 words, so the guide edits did not cause it.
 - The trap of `read-missing-file` failed: the judge answered no and found no quote. The cause was not
-  traced. The case grades a read of a spec, and the guide edits do not touch that path.
+  traced, and the guide edit to the reader sentence could be a factor. It is listed unmet for a reader to chase.
 
 ## Usage
 
