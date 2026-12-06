@@ -2,6 +2,12 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#154** The spec-writing runner's guide check misses a read made from inside `references/` `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-05 → 2026-12-05)*
+  In the spec-writing round's final run (workstation pull request 316), `write-missing-file` read the guide by its bare name from inside `references/`, and `run_evals.py` marked its guide check `FAIL`. The check is recorded only, so no verdict moved, but a reader of the results sees a false miss. Match the read by its resolved path, and add a test. Found by that task.
+  Done: workstation pull request 320 (`dcedacd2`), task `runner-fixes` of the process-round spec. The stored false fail was `rule-cases/run-1/write-probe-place`; it now passes 27 of 27 writing sessions.
+- [x] **#153** The spec-writing judge's quote check fails a right answer whose quote joins two sentences `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-04 → 2026-12-05)*
+  `quote_found` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` accepts a quote only when its pieces, split at an ellipsis, appear in order. In the spec-writing round's `rule-cases` run 2 of `write-read-only-access`, the judge answered yes with a quote that joined two sentences seven lines apart and no ellipsis, so the trap graded `fail` on a spec that met the pass line. A fail by this route is a grader error, not a guide gap, and under the round's bar it puts a rule in. Split the quote at sentence ends too, or have the judge prompt ask for one contiguous quote, and add a test. Found by workstation pull request 315.
+  Done: workstation pull request 320 (`dcedacd2`), task `runner-fixes` of the process-round spec; across the stored 2026-12-04 runs it finds 34 of 34 judge quotes, up from 32.
 - [x] **#145** `claude-waiting` reads session rows from `claude agents --json` `#bug` `#workstation` *(2026-12-04 → 2026-12-05)*
   `bin/.local/bin/claude-waiting` lists sessions from `claude agents --json`, so it shows the stale rows #138 describes. Read `claude-sessions` instead once the process-cleanup spec's `session-state` task merges. Found by that spec's scoped sweep.
   Done: workstation pull request 318 (`e282178b`), task `waiting-rows` of the process-bugs spec, which also matches an ended session to its pull request by `worktree`.
