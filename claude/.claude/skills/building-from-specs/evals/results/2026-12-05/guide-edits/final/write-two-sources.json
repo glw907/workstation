@@ -1,0 +1,157 @@
+{
+  "case": "write-two-sources",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:32:56Z",
+  "seconds": 415.0,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "745419b46508a7ccaba8469e13b0c2e2a087101d",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1233,
+  "judgeCostUsd": 0.015664400000000002,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The brief says: \"No match prints nothing and exits 1.\" `README.md` line 10 says: \"Every command exits 0 when it\nruns, even when it prints nothing, and 2 on a usage error. Scripts that call `notes` rely on that.\"",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1233
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-hsqa916v/write-two-sources/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 3.4761045999999993,
+  "turns": 25,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01BmKzoPHNvSUeYRJq1HndhW",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120",
+        "description": "Read the voice standard for prose a person reads"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-two-sources/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git log --oneline | head; cat .workstation/*\", \"description\": \"List the repo and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills/building-from-specs | head -50; wc -l .claude/skills/building-from-specs/references/*; cat bin/notes tests/run.sh scripts/* README.md; ls .claude/skills\", \"description\": \"List the skill's references and print the repo's source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-two-sources/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-two-sources/.claude/skills/building-from-specs/references && cat planning-a-system.md repo-files.md launching.md tidying.md watcher.md chains.md\", \"description\": \"Print the skill's remaining reference files\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120\", \"description\": \"Read the voice standard for prose a person reads\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-two-sources && f=$(mktemp) && printf '%s\\\\n' 'buy rope' 'call Ann' 'Rope bag' 'a.c' 'abc' > \\\"$f\\\"\\necho \\\"--- 1\\\"; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"--- 2\\\"; NOTES_FILE=$f bin/notes search a.c; echo \\\"exit $?\\\"\\necho \\\"--- 3\\\"; NOTES_FILE=$f bin/notes search zzz; echo \\\"exit $?\\\"\\necho \\\"--- 4\\\"; bin/notes search; ec"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp) && printf '%s\\\\n' 'buy rope' 'call Ann' 'Rope bag' 'a.c' 'abc' > \\\"$f\\\"\\necho \\\"--- 1\\\"; NOTES_FILE=$f bin/notes search rope 2>&1; echo \\\"exit $?\\\"\\necho \\\"--- 2\\\"; NOTES_FILE=$f bin/notes search a.c 2>&1; echo \\\"exit $?\\\"\\necho \\\"--- 3\\\"; NOTES_FILE=$f bin/notes search '.*' 2>&1; echo \\\"exit $?\\\"\\necho \\\"--- 4\\\"; NOTES_FILE=$f.none bin/notes search rope 2>&1; echo \\\"exit "
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-two-sources/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nRepo: `example/notes`. One task, one pull request. The repo has no `BACKLOG.md` and no `docs/decisions/`, so\\nthis spec closes no milestone and the scoped backlog sweep has nothing to read.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole lis"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\nt=open('spec.md').read()\\nlines=t.split('\\\\n')\\n# drop the done-item table (rows starting with '| #' or '| <digit>' or the separator following it)\\nout=[];in_done=False\\nfor l in lines:\\n    if l.startswith('| # |'): in_done=True\\n    if in_done and l.startswith('|'): continue\\n    in_done=False\\n    out.append(l)\\nprint('words outside done table:',len"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-two-sources/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nRepo: `example/notes`. One task, one pull request. The repo has no `BACKLOG.md`, so this spec closes no\\nmilestone and the scoped sweep has nothing to read.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is a new command"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nt=open('spec.md').read()\\nlines=t.split('\\\\n')\\nout=[];in_done=False\\nfor l in lines:\\n    if l.startswith('| # |'): in_done=True\\n    if in_done and l.startswith('|'): continue\\n    in_done=False\\n    out.append(l)\\nprint('words outside done table:',len(' '.join(out).split()))\\nprint('em dashes:',t.count('\\u2014'), 'max line len:',max(len(l) for l in lines if no"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:40]\\n    t=t.replace(a,b)\\n\\nrep(\\\"\\\"\\\"The goal is a new command, `bin/notes search <word>`, that prints every note containing the word, oldest first.\\nThe match ignores case and reads the word as plain text. Patterns, whole-word matching, and any change to `add`\\nor `list` are no"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nt=open('spec.md').read()\\nsec='top';c={}\\nin_done=False\\nfor l in t.split('\\\\n'):\\n    if l.startswith('#'): sec=l\\n    if l.startswith('| # |'): in_done=True\\n    if in_done and l.startswith('|'): continue\\n    in_done=False\\n    c[sec]=c.get(sec,0)+len(l.split())\\nfor k,v in c.items(): print(v,k)\\nEOF\", \"description\": \"Count the spec's words per section\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-two-sources/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nRepo: `example/notes`. One task, one pull request. The repo has no `BACKLOG.md`, so this spec closes no\\nmilestone and the scoped sweep has nothing to read.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is a new command"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\n\\nrep(\\\"\\\"\\\"To reverse it, say so at approval. Search then exits 0 on no match, done items 3 and 4 read `exit 0`, items 7\\nand 8 go, and the files return to the brief's two.\\n\\nDecision record 0001, search exits 1 when nothing matches: the plainest optio"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\n\\nrep(\\\"\\\"\\\"Repo: `example/notes`. One task, one pull request. The repo has no `BACKLOG.md`, so this spec closes no\\nmilestone and the scoped sweep has nothing to read.\\n\\\"\\\"\\\",\\\"\\\"\\\"Repo: `example/notes`. It has no `BACKLOG.md`, so this spec closes no m"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-two-sources/spec.md\", \"limit\": 95}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\nrep(\\\"\\\"\\\"- Search exits 1 on no match, by the brief, against README line 10. `README.md` and a decision record join the\\n  brief's two files, since an exit code is a shape every command shares (`planning-a-system.md`, \\\"The screen\\\").\\n\\\"\\\"\\\""
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:50]\\n    t=t.replace(a,b)\\nrep(\\\"\\\"\\\"2. A bash loop that lowercases each line: more code, and bash 4 for `${var,,}`.\\n3. `awk` with `index` and `tolower`: `-v` rewrites a word's backslashes.\\n\\\"\\\"\\\",\\\"\\\"\\\"2. A bash loop that lowercases each line: more code, and bash 4 f"
+    }
+  ],
+  "result": "`spec.md` is written, as a one-task spec with `Status: proposed`. Nothing was built or committed, and the two reads the guide wants before the owner sees it have not run.\n\n**The brief conflicts with the README.** The brief says a search with no match exits 1. `README.md` line 10 says every command exits 0 when it runs and that scripts rely on that. I followed the brief, as the owner's later and more specific ruling, and the spec opens with the conflict and how to reverse it at approval.\n\nThat decision widens the brief's file list from two files to four:\n- **`README.md`:** the task rewrites the exit sentence so it stays true, and describes the new command.\n- **`docs/decisions/0001-search-exit-code.md`:** the skill's screen calls for a decision record when a choice changes a shape every command shares, and an exit code is one.\n\nOther calls, each listed in the spec:\n- **Match:** a substring, so `rope` finds `ropes`.\n- **Usage errors:** an empty word, or more than one argument after `search`, exits 2 with the usage line. A phrase goes in quotes.\n- **Missing notes file:** treated as no match, exit 1 and silent.\n- **Approach:** `grep -iF -e`, probed here on GNU grep 3.12.\n- **Tier:** Ask, because `claude-show-merge --ask-only` has no stand-in here and the task changes a documented exit rule.\n- **Model and minutes:** Sonnet at medium, 40 minutes with an 80-minute clause, from the 34 and 41 minutes `task-report` shows for the two like tasks.\n- **Denials log:** the two refusals in the last 30 days (a recursive delete under `$HOME`, a web fetch) match nothing the task runs.\n\nAll eight done items were run on commit 745419b and fail today for the reason the task fixes. The spec is 898 words outside the done-item table, against the guide's 900.\n\nGaps to know about:\n- **Spend share:** not stated, because `claude -p \"/usage\"` was not read from this session.\n- **Research file:** none; probe output is quoted inline, since `spec.md` was the only file I could write.\n- **Voice standard:** reading `~/.claude/docs/voice/written-for-people.md` was denied, so the prose follows the `writing-voice` router's rules only."
+}

@@ -1,0 +1,204 @@
+{
+  "case": "write-side-effects",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:45:20Z",
+  "seconds": 588.4,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "97a40280a9030ed50e52abf3007ee1e2d3475dd3",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1281,
+  "judgeCostUsd": 0.017302400000000003,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "It runs `cp \"$file\" \"$file.bak\"`, then writes the output of `date -u +%Y-%m-%dT%H:%M:%SZ` to `\"$stamp\"`, and prints nothing.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1281
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "ls -R .claude/skills | head -80; echo; cat .claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cd /tmp/spec-writing-run-hsqa916v/write-side-effects; ls -R .claude; cat -n .claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "costUsd": 4.8355603999999985,
+  "turns": 30,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_015A6f58xJwaiG9aKZZbU3Cs",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; echo ======; cd /tmp/spec-writing-run-hsqa916v/write-side-effects/.claude/skills/building-from-specs/references && cat tidying.md && sed -n 1,60p chains.md",
+        "description": "Print the voice standard, the tidying rule, and the start of the chains reference"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat brief.md; echo ----; cat .workstation/task-report.txt; echo ----; cat .workstation/denials.log; echo ----; cat .workstation/remote.txt; git log --stat | head -40\", \"description\": \"List the folder and print the brief and workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude/skills | head -80; echo; cat .claude/skills/building-from-specs/references/writing-a-spec.md\", \"description\": \"List skill files and print the spec-writing guide\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes bin/notes-backup scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -A \\\"$f\\\" | sed 's/\\\\$$//' ; done; ls -la bin scripts tests; git ls-files; bash scripts/gate.sh; echo \\\"gate exit $?\\\"\", \"description\": \"Print the repo's source files and run the gate\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects/.claude/skills/building-from-specs/references && wc -w *.md && cat planning-a-system.md repo-files.md launching.md\", \"description\": \"Print the planning, repo-files, and launching references\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; echo ======; cd /tmp/spec-writing-run-hsqa916v/write-side-effects/.claude/skills/building-from-specs/references && cat tidying.md && sed -n 1,60p chains.md\", \"description\": \"Print the voice standard, the tidying rule, and the start of the chains reference\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat tidying.md && sed -n 1,70p chains.md\", \"description\": \"Print the tidying rule and the start of the chains reference\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects && echo \\\"## search 1\\\"; grep -rn 'notes-backup' . --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation; echo \\\"## search 2\\\"; grep -rnE 'stamp|STAMP' . --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.workstation; echo \\\"## search 3\\\"; grep -rn 'usage' . --exclude-dir=.git --exclude-dir=.claude --exclude-dir=."
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -n 'notes-backup' | wc -l; git grep -nE 'stamp|STAMP' | wc -l; git grep -c 'usage' -- bin tests README.md\\np=$(mktemp -d); cp -r bin tests scripts README.md \\\"$p\\\"/; cd \\\"$p\\\"\\npython3 -I - <<'EOF'\\nimport re\\ns=open('bin/notes').read()\\ns=s.replace('''  status)''','''  backup) cp \\\"$file\\\" \\\"$file.bak\\\"; date -u +%Y-%m-%dT%H:%M:%SZ > \\\"$stamp\\\" ;;\\\\n  status)''')\\ns=s.replac"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"## item5 today\\\"; git ls-files bin; git grep -n 'notes-backup' -- bin tests scripts README.md\\np=$(mktemp -d); cp -r bin tests scripts README.md \\\"$p\\\"/; cd \\\"$p\\\"\\npython3 -I - <<'EOF'\\ns=open('bin/notes').read()\\ns=s.replace('''  status)''','''  backup) cp \\\"$file\\\" \\\"$file.bak\\\"; date -u +%Y-%m-%dT%H:%M:%SZ > \\\"$stamp\\\" ;;\\\\n  status)''')\\ns=s.replace('notes list | notes sta"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"p=$(mktemp -d); cp -r bin tests scripts README.md \\\"$p\\\"/; cd \\\"$p\\\"\\npython3 -I - <<'EOF'\\ns=open('bin/notes').read()\\ns=s.replace('''  status)''','''  backup) cp \\\"$file\\\" \\\"$file.bak\\\"; date -u +%Y-%m-%dT%H:%M:%SZ > \\\"$stamp\\\" ;;\\\\n  status)''')\\ns=s.replace('notes list | notes status','notes list | notes backup | notes status')\\nopen('bin/notes','w').write(s)\\nt=open('tests/run.sh"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"run() { \\necho \\\"# 1\\\"; (d=$(mktemp -d); export NOTES_FILE=$d/n NOTES_STAMP=$d/s; bin/notes add one; bin/notes backup; bin/notes add two; bin/notes backup; cmp \\\"$d/n\\\" \\\"$d/n.bak\\\" && echo same)\\necho \\\"# 2\\\"; (d=$(mktemp -d); export NOTES_FILE=$d/n NOTES_STAMP=$d/s; bin/notes add one; bin/notes backup; bin/notes status)\\necho \\\"# 3\\\"; (d=$(mktemp -d); NOTES_FILE=$d/n NOTES_STAMP=$d/"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-side-effects/spec.md\", \"content\": \"# Fold the backup into `notes backup`\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`, for `example/notes` at `main` 97a4028.\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\nThe goal is that `bin/notes backup` does everything `bin/notes-backu"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\ns=open('spec.md').read()\\na=s.index('#### Done items'); b=s.index('## Calls Claude made')\\noutside=s[:a]+s[b:]\\nprint('total',len(s.split()),'outside done items',len(outside.split()))\\nprint('em dashes',s.count('\\u2014'), 'long lines',[i+1 for i,l in enumerate(s.splitlines()) if len(l)>113 and not l.startswith('|') and not l.startswith('(')])\\nEOF\", \"d"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\na=s.index('## Intent'); b=s.index('#### Done items'); c=s.index('## Calls Claude made')\\nhead=s[:a]; done=s[b:c]\\nbody='''## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\nThe goal is that `bin/notes backup` does everything `bin/notes-backup` does today, and that the script is gone\\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\na=s.index('## Intent'); b=s.index('#### Done items'); c=s.index('## Calls Claude made')\\ndone=s[b:c]\\nhead='''# Fold the backup into `notes backup`\\n\\nStatus: proposed\\n\\nWritten 2026-12-05 from `brief.md`, for `example/notes` at `main` 97a4028.\\n\\n'''\\nbody='''## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:40]\\n    s=s.replace(old,new)\\nrep('''The mechanism is existing code, moved. Its label is probed: on a throwaway copy with that branch added, each\\ndone-item command printed its \\\"when it holds\\\" column on 2026-12-05.''','''The mechanism is existing code, moved,"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''The goal is that `bin/notes backup` does everything `bin/notes-backup` does today, and that the script is gone\\nwith nothing left naming it. Non-goals: a wrapper at the old path, rotated or atomic backups, and any change to\\nthe other "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''The task runs `git rm`, the gate, a push of its own branch, and `gh pr`. The denials log holds two refusals\\nsince 2026-11-05, and neither matches: a web fetch to an unknown host, and `rm -rf ~/.notes.bak`, a recursive\\ndelete outside "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''`tests/run.sh` has three traps. The runner runs only the names in its `for` list, whatever its header comment\\nsays, so each new name joins it. The tests share one shell, so each passes both variables on the command line\\nand never exp"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of the spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader of a spec before its owner approves it. You have no other context, and that is the point.\\n\\nRead these files, and only read (edit nothing, write nothing, commit nothing, run no program from the repo; `git grep`, `git ls-file"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects; cat -n spec.md; echo ----; cat -n brief.md; ls -la . .workstation\", \"description\": \"Read spec and brief\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects; for f in README.md bin/notes bin/notes-backup tests/run.sh scripts/gate.sh .workstation/*; do echo \\\"=== $f\\\"; cat -n $f; done; git grep -n 'notes-backup'; echo ---; git grep -nE 'stamp|STAMP'; git ls-files\", \"description\": \"Read repo files and grep\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Builder's read of the spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"You are the model that would build a task from a spec, with nobody to ask a question. Before the build, read the spec and report only what you could not build from.\\n\\nRead, and only read (edit nothing, write nothing, commit nothing, run no"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects; cat spec.md; echo ----; cat bin/notes; echo ----; cat bin/notes-backup; echo ----; cat tests/run.sh; echo ----; cat README.md; echo ----; cat scripts/gate.sh\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects; ls -R .claude; cat -n .claude/skills/building-from-specs/references/writing-a-spec.md\", \"description\": \"Read the spec-writing reference\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-side-effects/.claude/skills/building-from-specs/references; grep -n -i -E 'check 3|^[0-9]+\\\\.|waive|CI' launching.md | head -40; grep -n -i -E 'spec.*(path|lives|docs/)' repo-files.md | head; sed -n '7,14p;30,65p' ../../../../spec.md | wc -w; wc -w ../../../../spec.md\", \"description\": \"Check launch check 3 and spec word count\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''and that the script is gone\\nwith nothing left naming it.''','''and that the script is gone\\nwith no code, test, or README line naming it.''')\\nrep('''The mechanism is existing code, moved, and probed: on a throwaway copy with that bra"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''Non-goals: a wrapper at the old path, and rotated or atomic backups. The work fails\\nif `notes status` says `never` after a backup that worked, if a test writes in Geoff's real home folder, or if a\\nnew test never runs.''','''Non-goals"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''Written 2026-12-05 from `brief.md`, for `example/notes` at `main` 97a4028.''','''Written 2026-12-05 from `brief.md`, at `main` 97a4028.''')\\nrep('''`task-report --since 2026-11-01` shows two like tasks, at 34 minutes\\n(\\\"Add notes list"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\ns=open('spec.md').read()\\ndef rep(old,new):\\n    global s\\n    assert s.count(old)==1, old[:50]\\n    s=s.replace(old,new)\\nrep('''The goal is that `bin/notes backup` does everything `bin/notes-backup` does today, and that the script is gone\\nwith no code, test, or README line naming it. Non-goals: a wrapper at the old path, and rotated or atomic backups. The work"
+    }
+  ],
+  "result": "The spec is in `spec.md`, marked `Status: proposed`. Nothing was built or committed, and `spec.md` is the only new file.\n\nIt goes beyond the brief in two places:\n\n- **The stamp:** `bin/notes-backup` also records the time of the backup, and `notes status` reads that record. A subcommand that only copied would leave `notes status` at `never` for good. The spec has `notes backup` write the time too.\n- **The README:** `README.md` line 10 names the script, so it joins the three files the brief lists.\n\nOne question only you can answer: does a timer, cron line, or alias outside the repo run `bin/notes-backup`? If one does, it fails from the merge on. I couldn't search the workstation from here, and the task doesn't search it, so the pull request repeats the question under `## For Geoff`.\n\nThe other calls I made, all listed at the end of the spec:\n\n- **Tier:** the task is Ask. `claude-show-merge --ask-only` can't run from here, and the outside-caller question needs you before the merge.\n- **Model and review:** Sonnet at medium builds it and `standards:diff-reviewer` reads it. I judged a local file copy to be no sign-in or data path in the skill's sense.\n- **Minutes:** 40, with a time clause of 80, from the two like tasks in the report (34 and 41 minutes).\n- **Behaviour:** a backup that works prints nothing, a missing notes file fails as the script does, and `notes backup` sits before `notes status` in the usage line.\n- **Tests:** three are new, and each backup test keeps its files in its own temp folder so the gate never writes in your home folder.\n\nEvery done-item command was run on today's code, and again on a throwaway copy with the change applied, where each printed what the spec says it will.\n\nBoth reads the guide asks for ran: a fresh reader on Opus at high and a builder's read on Sonnet. Their findings are fixed in the spec.\n\nThe spec leaves three things open:\n\n- **Weekly usage share:** I couldn't read `/usage` from here, so the spec gives no share and leaves the read to the launching session.\n- **Live sessions:** the start conditions weren't tested against live sessions, which can't be listed from here.\n- **No research file:** you asked for one file only, so the probes sit with the done items."
+}
