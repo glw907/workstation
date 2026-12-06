@@ -1,8 +1,9 @@
 #!/usr/bin/env -S python3 -I
 """Print what waits on Geoff: blocked sessions, ended sessions with an open pull request, working sessions, and ready pull requests.
 
-`claude-waiting --brief` makes two reads, `claude agents --json --all` and one `gh search prs`, and prints one
-counting line or nothing. Neither form writes anything.
+`claude-waiting --brief` makes two reads, `claude-sessions --all` and one `gh search prs`, and prints one
+counting line or nothing. Neither form writes anything, with one exception: `claude-sessions` logs a row's first
+correction.
 
 Tests put fake claude and gh binaries first on PATH, point HOME at a temporary directory, and set
 CLAUDE_WAITING_NOW (epoch seconds) in place of the clock.
@@ -22,6 +23,7 @@ OWNER = "glw907"
 ENDED = ("done", "failed", "stopped")
 TAIL_BYTES = 256 * 1024
 MESSAGE_CHARS = 280
+SESSIONS = Path(__file__).resolve().with_name("claude-sessions")
 HEADINGS = ("## For Geoff", "## Before merge")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 HEADING = re.compile(r"(#{1,6})\s")
@@ -56,7 +58,7 @@ def rows(args):
 
 
 def sessions():
-    return rows(["claude", "agents", "--json", "--all"])
+    return rows([str(SESSIONS), "--all"])
 
 
 def open_prs():
@@ -195,7 +197,7 @@ def section(title, rows):
 def full():
     agents, prs = sessions(), open_prs()
     if agents is None or prs is None:
-        print("claude-waiting: a read of `claude agents` or `gh search prs` failed", file=sys.stderr)
+        print("claude-waiting: a read of `claude-sessions` or `gh search prs` failed", file=sys.stderr)
         return 1
     with ThreadPoolExecutor(8) as pool:
         pulls = list(pool.map(pull_request, [pr for pr in prs if "repository" in pr]))
@@ -208,7 +210,7 @@ def full():
     for agent in agents:
         if agent.get("state") not in ENDED:
             continue
-        where = repo_and_branch(agent.get("cwd"))
+        where = repo_and_branch(agent.get("worktree") or agent.get("cwd"))
         pr = by_branch.get(where) if where else None
         if pr and (key := (pr["repo"], pr["number"])) not in seen:
             seen.add(key)
