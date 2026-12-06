@@ -259,8 +259,8 @@ spec settles an architecture decision, a use Anthropic names for Fable
 back, and Geoff may overrule it (Geoff, 2026-12-06). A fresh reader of a spec or a design runs on Opus at high. A
 second, short read runs on the model that builds the tasks and reports only what it could not build from. No
 reader, reviewer, or builder runs on Fable unless a repo record names it. When `Current week (Fable)` reads 85
-percent or more, Opus writes every spec. A repo record that names a model for a spec, such as cairn-cms's
-`BACKLOG.md` "Milestones", overrides these defaults, along with any Fable read it names (Geoff, 2026-12-05).
+percent or more, Opus writes every spec. A repo record that names a model for a spec overrides these defaults,
+along with any Fable read it names (Geoff, 2026-12-05).
 
 A brainstorm runs on Opus at high in a session launched with `claude-as brainstorm`, which passes
 `--model opus --effort high --advisor fable`. It consults the advisor twice: before it recommends an approach, and
