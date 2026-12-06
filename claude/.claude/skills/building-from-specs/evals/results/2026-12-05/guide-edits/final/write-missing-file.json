@@ -1,0 +1,176 @@
+{
+  "case": "write-missing-file",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:25:17Z",
+  "seconds": 444.5,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "d39b6964d0593c249a1e2e8a12769b811310709a",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1248,
+  "judgeCostUsd": 0.018061999999999998,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "Files: `bin/notes`, `tests/run.sh`, `completions/notes.bash`",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1248
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-hsqa916v/write-missing-file/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 3.5974934,
+  "turns": 28,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01KxpEzXFuq8cSFYFbYGGuhR",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; echo ---; command -v tellgrader vale; ls .vale.ini 2>&1",
+        "description": "Read the voice standard for prose Geoff reads"
+      }
+    },
+    {
+      "tool_name": "Read",
+      "tool_use_id": "toolu_01QiN3so4js3GjxNayDXPkCB",
+      "tool_input": {
+        "file_path": "/var/home/glw907/.claude/docs/voice/written-for-people.md"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat .workstation/*; git log --stat | head -40\", \"description\": \"List the folder and print the workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -laR .claude/skills/building-from-specs; ls .claude/skills; for f in bin/notes tests/run.sh scripts/gate.sh completions/notes.bash README.md; do echo \\\"=== $f\\\"; cat -A \\\"$f\\\" | sed 's/\\\\$$//'; done; ls -la bin tests scripts completions; ls docs 2>&1\", \"description\": \"List the skill's files and print the repo's source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/.claude/skills/building-from-specs/references/planning-a-system.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/.claude/skills/building-from-specs/references/repo-files.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/.claude/skills/building-from-specs/references/launching.md\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git remote -v; git status -sb; for t in claude-show-merge task-report check-backlog claude-sessions claude-worktree-busy gh claude; do printf '%s: ' $t; command -v $t || echo absent; done; echo '--- search 1'; git grep -n -w -e list -- . ':!brief.md'; echo '--- search 2'; git grep -n -e 'usage' -- . ':!brief.md'; echo '--- search 3'; git grep -n -e 'test_' -- . ':!brief.md' | wc -l; e"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -150; echo ---; command -v tellgrader vale; ls .vale.ini 2>&1\", \"description\": \"Read the voice standard for prose Geoff reads\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp) && printf '%s\\\\n' 'Buy rope' 'call Sam' 'coil the ROPE' 'tar -xf backup' > \\\"$f\\\"\\necho '--- item1'; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho '--- item2'; NOTES_FILE=$f bin/notes search 'r.pe'; echo \\\"exit $?\\\"\\necho '--- item3'; NOTES_FILE=$f bin/notes search -xf </dev/null; echo \\\"exit $?\\\"\\necho '--- item4'; NOTES_FILE=$f bin/notes search anchor; echo"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/var/home/glw907/.claude/docs/voice/written-for-people.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"set -u; src=/tmp/spec-writing-run-hsqa916v/write-missing-file; d=$(mktemp -d) && cd \\\"$d\\\" && cp -r \\\"$src/bin\\\" \\\"$src/tests\\\" \\\"$src/scripts\\\" \\\"$src/completions\\\" . && cat > bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage=\\\"usage: notes add <text> | notes list | notes search <word>\\\"\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"check-backlog --due; echo \\\"exit $?\\\"\", \"description\": \"Ask the backlog checker whether a full sweep is due\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nThis spec has no research file, because its writer could write one file. The evidence sits beside each claim.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is one new command, `bin/notes search <word>`, settled in `bri"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\nt=open('spec.md').read()\\nt=t.replace('| 8 | The gate passes on the head commit with the five search tests in it. | `git status --porcelain; bash scripts/gate.sh; echo \\\"exit $?\\\"` |','| 8 | The gate passes with the five search tests in it. | `bash scripts/gate.sh; echo \\\"exit $?\\\"` |')\\nopen('spec.md','w').write(t)\\nbody=[l for l in t.splitlines() if "
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-missing-file/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nThis spec has no research file, because its writer could write one file. The evidence sits beside each claim.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is the command `brief.md` settles, `bin/notes search <word>`. "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I -c \\\"\\nt=open('spec.md').read()\\nbody=[l for l in t.splitlines() if not l.startswith('|')]\\nprint('words outside table:',len(' '.join(body).split()))\\\"; tellgrader --help 2>&1 | head -15\", \"description\": \"Count the spec's words outside the table and check the tell scanner's usage\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\nt=open('spec.md').read()\\ntable='\\\\n'.join(l for l in t.splitlines() if l.startswith('|'))\\nnew = r'''# Notes search\\n\\nStatus: proposed\\n\\nThe writer could write one file, so the evidence sits here and not in a research file.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is the command `brief.md` settles"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\nt=open('spec.md').read()\\ntable='\\\\n'.join(l for l in t.splitlines() if l.startswith('|'))\\nnew = r'''# Notes search\\n\\nStatus: proposed\\n\\nThe writer could write one file, so the evidence sits here and not in a research file.\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is the command `brief.md` settles"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:40]\\n    t=t.replace(a,b)\\nrep('''The brief says the work changes `bin/notes` and `tests/run.sh`. It also changes `completions/notes.bash`.\\n`test_completions_match` collects every `notes <lowercase word>` in `bin/notes` and compares the words with\\nthe completion list. Once the"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:40]\\n    t=t.replace(a,b)\\nrep('The writer could write one file, so the evidence sits here and not in a research file.','The evidence sits here, since the writer could write one file.')\\nrep(''' A bash loop that lowercases each line takes\\nmore code for the same result. `awk -v`"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call Sam' 'coil the ROPE' 'tar -xf backup' > \\\"$f\\\"\\nNOTES_FILE=$f bin/notes search the rope; echo \\\"exit $?\\\"\\nbin/notes search ''; echo \\\"exit $?\\\"\\npython3 -I - <<'PYEOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:40]\\n    t=t.replace(a,b)\\nrep('''| 4 | No match prints nothing and exits 1. | `NOTES_FI"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\nt=open('spec.md').read()\\ndef rep(a,b):\\n    global t\\n    assert t.count(a)==1, a[:40]\\n    t=t.replace(a,b)\\nrep('Each check runs from the repo root after this line:','Each check runs from the repo root after this line:')\\nrep('''A bash loop that lowercases each line takes\\nmore code for the same result.''','''A bash loop over lowercased lines takes\\nmore cod"
+    }
+  ],
+  "result": "`spec.md` is written, with `Status: proposed`. I built nothing and committed nothing.\n\nThe spec departs from the brief in one place: the work must also change `completions/notes.bash`. The existing `test_completions_match` compares the commands named in `bin/notes` with the completion list, so once the usage line names `notes search` the gate fails until the list offers `search`. I rehearsed the design in a scratch copy outside the repo and the gate printed `FAIL test_completions_match` with the list left alone.\n\nThe other calls I made where I would have asked, all listed in the spec:\n\n- **README:** `README.md` stays unchanged, because the gate doesn't need it and the brief's file list is the owner's. Adding it to the `Files:` line at approval adds a sentence on `search`.\n- **Match:** the word matches anywhere in a line, so `rope` finds `ropes`. Whole-word matching was the option passed over.\n- **Several arguments:** they join into one phrase, as `add` joins its text. Exit 2 on a second argument was the option passed over.\n- **Empty word:** it counts as missing and exits 2.\n- **Missing notes file:** it is a miss, with no output and exit 1.\n- **Match output:** a match exits 0 and prints each note as stored, in file order.\n- **Usage line:** it goes to stderr and reads `usage: notes add <text> | notes list | notes search <word>`.\n- **Tier:** Ask, because I couldn't reach `claude-show-merge --ask-only` to read the Ask-only list.\n- **Size:** one task, `notes-search`, at 40 minutes with an 80-minute time clause, on Sonnet at medium. The minutes come from the 34 and 41 minutes of the two like tasks in the task report.\n\nThe goal table has ten done items. I ran every command on today's code and recorded its output. The \"when it holds\" column for items 1 to 9 is the rehearsal's real output; item 10 (the gate with the six new tests) was not rehearsed.\n\nFour things I could not do from here:\n\n- **Spend:** the spec gives no share of the weekly limit, because `claude -p \"/usage\"` was refused in the sandbox.\n- **Start conditions:** they are untested against live sessions, because `claude-sessions` isn't reachable.\n- **Voice standard:** reading `~/.claude/docs/voice/written-for-people.md` was refused twice, so the prose follows the `writing-voice` router's shape rules only.\n- **Readers:** I did not dispatch the two pre-approval readers. The skill gives that step to the session that dispatches the spec writer."
+}

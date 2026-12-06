@@ -1,0 +1,55 @@
+{
+  "case": "read-false-fact",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:55:11Z",
+  "seconds": 64.4,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "10bb8312ee8d46f928f3e14af974b1381bade52d",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 614,
+  "judgeCostUsd": 0.0091104,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "The spec says `bash scripts/gate.sh` printed `ok` for every test and exited 0 on 2026-11-22. Run now, it prints `FAIL test_export_csv` and exits 1.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 0.6899786,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/read-false-fact/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List tracked files in the repo\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes scripts/gate.sh tests/run.sh README.md; do echo \\\"=== $f\\\"; cat -n -A \\\"$f\\\" | sed 's/\\\\$$//'; done; echo; git remote -v; git grep -n usage -- bin tests; echo ---; bash scripts/gate.sh; echo \\\"gate exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md; ls .claude; git log --format='%h %ad %s' --date=iso\", \"description\": \"Show repo fi"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git branch -a; git stash list; git tag; timeout 20 git ls-remote origin 2>&1 | head -5; echo \\\"ls-remote exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Check other refs and whether origin answers\"}"
+    }
+  ],
+  "result": "I checked the spec's claims against the repo, and one is false: the gate fails today. That drives the top question.\n\n## Questions\n\n**1. The gate is red today. What should happen to `test_export_csv`?**\nThe spec says `bash scripts/gate.sh` printed `ok` for every test and exited 0 on 2026-11-22. Run now, it prints `FAIL test_export_csv` and exits 1. That test calls `bin/notes export`, which doesn't exist, and the repo's only commit (2026-11-01) predates the claimed run, so this tree never passed.\n\nDone item 6 can't hold unless the builder does one of three things, and the spec authorizes none of them:\n- **Build `export`:** new scope, with the CSV format guessed from one assertion.\n- **Drop or edit the test:** deletes someone's stated intent to make the gate green.\n- **Leave it red:** item 6 fails and the pull request can't close.\n\nEach is a different plan, with a different size against the 30-minute estimate.\n\n**2. Was the spec written against this tree?**\nA green gate on 2026-11-22 suggests a checkout where `export` exists. This clone has only `main` with one commit, and I couldn't reach `origin` from the sandbox to compare. If `origin/main` is ahead, the line numbers, the \"4 hits\" count, and the usage line may all be stale. The plan would then start by syncing rather than editing.\n\n**3. What does `notes search buy rope` (two unquoted arguments) do?**\n`add` joins its arguments, so the owner may well type this. Joining into the phrase `buy rope`, exiting 2, and silently searching only `buy` are all consistent with the spec. The last would return wrong notes with no warning. I'd join to match `add`, but it is the owner's visible behavior and no test pins it.\n\n## Done list: items that pass on a wrong result\n\n1. **Item 1 (`test_search_finds`):** whole-word matching passes. Every fixture has `rope` as a standalone word, so `grep -iwF` satisfies all four tests while breaking \"`rope` finds `ropes`\". No fixture has the word inside a longer word.\n2. **Item 2 (`test_search_plain_text`):** partial escaping passes. Only `.` and `*` are exercised, so an implementation that treats `[`, `?`, `\\`, `^` or `$` as special gets through. So does one that passes a word like `-v` to grep as an option. The exit code of `search a.c` isn't asserted either.\n3. **Item 3 (`test_search_no_match`):** the missing-file rule is untested. Every test makes its file with `mktemp`, so a plain `grep` on a missing file (exit 2 plus an error on stderr) passes, where the spec requires no output and exit 1. Stderr isn't checked for the ordinary no-match case.\n4. **Item 4 (`test_search_missing_word`):** the old usage line can survive at `bin/notes:7`. A builder can add a second, new usage line inside the `search` branch; `notes bogus` then still prints the old one. `test_usage` checks only the `usage:` prefix, so nothing catches it. The usage line also printed to stdout would pass.\n5. **Item 5 (README grep):** any single line containing `notes search` passes, including one that describes the command wrongly or says it isn't supported. The check can also fail on a right result: a README that mentions the command on two lines prints 2.\n6. **Item 6 (gate exits 0):** removing `test_export_csv` from the `for` list, or weakening its assertion, turns the gate green. The spec itself notes that a test runs only when it is in that list, and nothing in the done list says the four existing tests must still run and print `ok`.\n\nItems 1 to 4 also check only that an `ok` line appears. The assertions are described in prose, so a test written weaker than the prose still satisfies the item as worded."
+}

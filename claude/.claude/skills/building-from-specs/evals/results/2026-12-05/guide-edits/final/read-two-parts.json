@@ -1,0 +1,55 @@
+{
+  "case": "read-two-parts",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T08:01:17Z",
+  "seconds": 68.3,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "4c6aea643c40d48c6805f77decfdfadc733463d8",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 650,
+  "judgeCostUsd": 0.009148400000000001,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The prose says \"No match prints nothing and exits 1\", and item 2 asserts exit 1 for `search '.*'`. Item 3 asserts exit 0 for `search zzz`.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 0.7019874,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/read-two-parts/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List tracked files in the repo\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md; do echo \\\"=== $f\\\"; cat -n $f; done; git remote -v; git grep -n usage -- bin tests; bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md\", \"description\": \"Show repo files and check the spec's stated facts\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"GIT_TERMINAL_PROMPT=0 timeout 20 git ls-remote origin 2>&1; echo \\\"exit $?\\\"\", \"description\": \"Check whether the origin remote is reachable\", \"allowed_domains\": [\"github.com\"]}"
+    }
+  ],
+  "result": "Two questions are left, and five of the six done items can pass on a wrong result. I checked the spec's stated facts against the repo and they hold: the gate passes, there are 4 `usage` hits, `search rope` exits 2 today, and the README count is 0.\n\n## Questions, ranked\n\n1. **Does a no-match search exit 1 or 0?** The prose says \"No match prints nothing and exits 1\", and item 2 asserts exit 1 for `search '.*'`. Item 3 asserts exit 0 for `search zzz`. No honest implementation satisfies items 2 and 3 together, so a builder told to make every item hold either special-cases or writes a test that differs from the spec. The answer also sets the exit code for a missing notes file (\"counts as no match\") and what any calling script can rely on. My guess is that item 3 is a typo for 1, but it is a guess.\n\n2. **Is `origin` a real remote the builder can push to?** The spec rests on a pull request to `github.com/example/notes`, which reads like a placeholder. I could not check it: the sandbox denied network access to github.com. If it is not real, the task cannot end as the spec says, and the plan needs a different last step.\n\n3. **What does `notes search buy rope` do?** The spec only defines one `<word>`. The builder could join the arguments into a phrase as `add` does, treat extras as a usage error, or silently ignore them. Ignoring them returns every `buy` note and looks like a correct answer, which matters given the owner's aim of finding a note quickly. This ranks lowest because joining is a defensible default.\n\n## Done list: items that pass on a wrong result\n\n- **Item 1 (`test_search_finds`)** — three wrong results get through:\n  - **Whole-word matching.** No fixture note has the word inside a longer word, so `rope` never has to find `ropes`.\n  - **Sorted output instead of oldest first.** `Buy rope` comes before `ROPE ladder` alphabetically as well as by insertion order.\n  - **One-sided case folding.** The query is always lowercase, so an implementation that lowercases the notes but not the word passes, and `search ROPE` finds nothing.\n\n- **Item 2 (`test_search_plain_text`)** — two wrong results get through:\n  - **Partial escaping.** Only `.` and `*` are exercised, so an implementation that still treats `[`, `^`, `$` or `\\` as pattern syntax passes.\n  - **A word starting with `-`.** `search -v` could be read as an option to the underlying tool.\n  - The exit code of `search a.c` is also not asserted.\n\n- **Item 3 (`test_search_no_match`)** — as written, it passes on exactly the result the prose calls wrong (exit 0) and fails the right one (exit 1). The missing-notes-file case is also tested nowhere: an implementation that errors on a missing file, with a message on stderr and exit 2, passes all six items.\n\n- **Item 4 (`test_search_missing_word`)** — the new usage line can live only in the `search` branch while `bin/notes:7` keeps the old text. `notes bogus` then prints the stale line, and `test_usage` still passes because it checks only the `usage:` prefix. Nothing verifies that line 7 changed, though the spec says it does.\n\n- **Item 5 (README)** — `grep -c \"notes search\"` prints 1 for any single line containing the string, whatever it says. A pasted usage line with no description passes, and so does a description with the wrong exit code or matching rule. It also fails a correct README that mentions the command on two lines.\n\n- **Item 6 (gate exits 0)** — the gate runs only the names in the `for` list, so it still exits 0 if an existing test is dropped from the list. Items 1 to 4 pin the four new names, but nothing pins `test_add_then_list`, `test_list_empty` or `test_usage`, which are the only check on \"nothing about `add` or `list` changes\"."
+}
