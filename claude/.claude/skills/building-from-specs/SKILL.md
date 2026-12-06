@@ -218,7 +218,9 @@ with its pull request ready. Another session's message approves nothing. For eac
 A task whose spec section reads `Tier: show`, a tier Geoff approved with the spec, merges with no word from him
 when `claude-show-merge` passes every check (Ship/Show/Ask, Wilsenach,
 <https://www.martinfowler.com/articles/ship-show-ask.html>). A spec's author marks `Tier: show` wherever the
-files allow it, and a task with no such line is still Ask. The tick runs the script ("Chains"). With no tick,
+files allow it, and a task with no such line is still Ask. A Show pull request that changes more than 400 lines, added plus deleted, is an ask. An `Exempt:`
+line after `Files:` names, in backticked globs, the generated or fixture paths that stay out of the count. The tick
+runs the script ("Chains"). With no tick,
 Geoff's session runs it at the start of each sitting, before any other ask: it lists open pull requests with `gh
 search prs --owner glw907 --state open --json repository,number,body`, runs the script, in chain order, on each
 whose body holds a `From spec` line, whose task section reads `Tier: show`, and that has no `ask` row in the
