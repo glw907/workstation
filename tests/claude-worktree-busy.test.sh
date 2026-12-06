@@ -12,10 +12,15 @@ assert_eq() {
   [ "$1" = "$2" ] || { echo "FAIL: $3: got '$1', want '$2'"; fail=1; }
 }
 
+# new_repo <dir>: a git repository with one empty commit.
+new_repo() {
+  git -C "$1" init -q
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+}
+
 repo="$root/refinement-3"
 mkdir -p "$repo" "$root/bin"
-git -C "$repo" init -q
-git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+new_repo "$repo"
 
 # Stub claude: one row shaped like a real `claude agents --json` row, ids and paths replaced. STUB_CWD sets its
 # cwd, STUB_STATE its state (default working), STUB_PID its pid, and STUB_NOPID drops the pid, as a dead background
@@ -49,10 +54,10 @@ STUB
 chmod +x "$root/bin/claude"
 export PATH="$root/bin:$PATH"
 # claude-sessions reads job files from a fixture folder and logs its corrections under the temp root, never the
-# real ones. job_state writes the state the stub row's job file reads.
+# real ones. job_state writes the state the stub row's job file reads, and its worktreePath when given one.
 export CLAUDE_SESSIONS_JOBS="$root/jobs" XDG_STATE_HOME="$root/state"
 mkdir -p "$root/jobs/aaaa1111"
-job_state() { printf '{"state": "%s"}\n' "$1" >"$root/jobs/aaaa1111/state.json"; }
+job_state() { printf '{"state": "%s"%s}\n' "$1" "${2:+, \"worktreePath\": \"$2\"}" >"$root/jobs/aaaa1111/state.json"; }
 job_state working
 
 # check <want rc> <label> <path> [message prefix]: free cases must also print nothing, busy cases must name the check.
@@ -184,6 +189,46 @@ check 0 "uncommitted file aged past 60 minutes" "$repo"
 
 mkdir "$root/plain"
 check 0 "plain directory outside git" "$root/plain"
+
+# nested_repo: a fresh repo $main with a linked worktree $W under it, ignored so the edit check stays quiet.
+nested_repo() {
+  main="$(mktemp -d -p "$root")"
+  W="$main/.claude/worktrees/task"
+  new_repo "$main"
+  git -C "$main" worktree add -q "$W"
+  echo '.claude/worktrees/' >>"$main/.git/info/exclude"
+}
+
+nested_repo
+job_state working "$W"
+STUB_CWD=/nowhere check 1 "worktree only" "$W" "busy: claude session aaaa1111 has its worktree"
+
+nested_repo
+job_state working "$W"
+STUB_CWD="$main" check 0 "nested worktree row" "$main"
+
+nested_repo
+job_state working "$W"
+STUB_CWD="$main" check 1 "nested worktree row, own path" "$W" "busy: claude session aaaa1111 has its worktree"
+
+nested_repo
+job_state working
+STUB_CWD="$W" check 0 "nested cwd row" "$main"
+
+nested_repo
+bash -c 'sleep 30; true' "$W/file.js" &
+sleeper=$!
+wait_cmd "$sleeper" "bash -c sleep 30" "nested worktree process"
+check 0 "nested worktree process" "$main"
+stop_fixture
+
+# One match of the path outside a nested worktree is enough, wherever it falls in the line.
+nested_repo
+bash -c 'sleep 30; true' "$W/file.js" "$main" &
+sleeper=$!
+wait_cmd "$sleeper" "bash -c sleep 30" "process holds a nested path and the path"
+check 1 "process holds a nested path and the path" "$main" "busy: process"
+stop_fixture
 
 [ "$fail" = 0 ] && echo "OK: claude-worktree-busy"
 exit "$fail"

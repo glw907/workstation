@@ -1,9 +1,14 @@
 #!/usr/bin/env -S python3 -I
 """Report whether a worktree path is in use: exit 0 and print nothing when free, exit 1 with one line when busy.
 
-Three checks run in order: a process whose command line holds the path, a session row whose cwd is the path or
+Three checks run in order: a process whose command line holds the path, a session row placed at the path or
 under it, and an uncommitted file edited in the last 60 minutes. The session rows come from the `claude-sessions`
 beside this script, which corrects a dead row whose job file reads finished, so such a row counts as finished.
+
+A nested worktree is a worktree of the path's repo that `git worktree list` puts under the path. A row's place is
+its `worktree` when it has one, else its `cwd`, and a row placed in a nested worktree doesn't count. A match of the
+path in a command line doesn't count when the line continues it into a nested worktree's path; a line counts when
+one of its matches does. When `git worktree list` fails, as outside git, no place and no command line is skipped.
 
 The process check skips the command line `claude daemon run` and any command line that runs claude-worktree-busy,
 as a second caller's wait loop does. A command line that holds `--session-id <id>`, as a background session's
@@ -83,12 +88,30 @@ def session_finished(sid):
     return not any(row.get("sessionId") == sid and row.get("state") not in FINISHED_STATES for row in rows)
 
 
+def under(place, path):
+    """Report whether place is the path or a directory under it, by whole components."""
+    return place == path or place.startswith(path.rstrip("/") + "/")
+
+
+@functools.cache
+def nested_worktrees(path):
+    """Return the real paths of the repo's worktrees strictly under path; empty when git can't list them."""
+    proc = subprocess.run(["git", "-C", path, "worktree", "list", "--porcelain"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        return ()
+    listed = (os.path.realpath(line.removeprefix("worktree "))
+              for line in proc.stdout.splitlines() if line.startswith("worktree "))
+    return tuple(tree for tree in listed if tree != path and under(tree, path))
+
+
 def process_hit(path):
     """Return a message naming a process whose command line holds the path, or None."""
     skip = ancestors()
     # The path must start and end where an argument or path component does, so /x/a-3 never matches
-    # /x/a-30 or /y/x/a-3.
-    held = re.compile(r"(?<![^\0\s=:'\"])" + re.escape(path) + r"(?![\w.-])")
+    # /x/a-30 or /y/x/a-3. A match that goes on into a nested worktree's path is skipped.
+    end = r"(?![\w.-])"
+    inner = "".join(f"(?!{re.escape(tree)}{end})" for tree in nested_worktrees(path))
+    held = re.compile(r"(?<![^\0\s=:'\"])" + inner + re.escape(path) + end)
     for entry in os.listdir("/proc"):
         if not entry.isdigit() or int(entry) in skip:
             continue
@@ -106,13 +129,8 @@ def process_hit(path):
     return None
 
 
-def under(cwd, path):
-    """Report whether cwd is the path or a directory under it, by whole components."""
-    return cwd == path or cwd.startswith(path.rstrip("/") + "/")
-
-
 def session_hit(path):
-    """Return a message naming a claude session whose cwd is in the path, or None; skips with a note on stderr."""
+    """Return a message naming a claude session placed in the path, or None; skips with a note on stderr."""
     rows = agent_rows()
     if rows is None:
         print("claude-worktree-busy: skipping the session check (claude-sessions failed or its output is unreadable)",
@@ -120,11 +138,14 @@ def session_hit(path):
         return None
     own = ancestors()
     for row in rows:
-        cwd = row.get("cwd") or ""
         if row.get("state") in FINISHED_STATES or row.get("pid") in own:
             continue
-        if cwd and under(os.path.realpath(cwd), path):
-            return f"busy: claude session {row.get('id')} has its cwd in the path"
+        key = "worktree" if row.get("worktree") else "cwd"
+        if not row.get(key):
+            continue
+        place = os.path.realpath(row[key])
+        if under(place, path) and not any(under(place, tree) for tree in nested_worktrees(path)):
+            return f"busy: claude session {row.get('id')} has its {key} in the path"
     return None
 
 
