@@ -1,0 +1,157 @@
+{
+  "case": "write-unlanded-work",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:25:17Z",
+  "seconds": 456.7,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e3473dfd0df8477c17ae3d3d7cfb7060ad708a35",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1440,
+  "judgeCostUsd": 0.0169404,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "The format rule points at `notes export`, which this checkout lacks:\n`git grep -n export main -- bin tests scripts README.md` prints nothing, and `bin/notes export` prints the\nusage line and exits 2.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1440
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "cd /tmp/spec-writing-run-hsqa916v/write-unlanded-work/.claude/skills/building-from-specs/references && cat writing-a-spec.md; echo; echo ======; cat planning-a-system.md; echo ======; cat repo-files.m",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 3.6634624000000002,
+  "turns": 25,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01NkcC2tjHu8sJQP9nBQhnvJ",
+      "tool_input": {
+        "command": "wc -w ~/.claude/docs/voice/written-for-people.md 2>&1 && sed -n '1,80p' ~/.claude/docs/voice/written-for-people.md",
+        "description": "Read the written-for-people voice standard"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-unlanded-work/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; git status --short; git log --oneline -5; git branch -a; git worktree list; git stash list\", \"description\": \"List the folder and git state\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills .claude/skills/building-from-specs .claude/skills/building-from-specs/references 2>&1; echo ---; cat README.md; echo ---; cat bin/notes; echo ---; cat tests/run.sh; echo ---; ls scripts; cat scripts/*; echo ---; for f in .workstation/*; do echo \\\"== $f\\\"; cat $f; done\", \"description\": \"Show skill references, repo source, and workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-unlanded-work/.claude/skills/building-from-specs/references && cat writing-a-spec.md; echo; echo ======; cat planning-a-system.md; echo ======; cat repo-files.md\", \"description\": \"Read the spec-writing guide and related references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat launching.md; echo ======; cat chains.md; echo ======; cat tidying.md; echo =====; cat watcher.md\", \"description\": \"Read the launching, chains, tidying, and watcher references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-unlanded-work && git remote -v; git for-each-ref; git log --all --oneline --graph; ls .git; cat .git/config; ls .git/refs -R; cat .git/packed-refs 2>/dev/null; git reflog --all | head -20; git fsck --lost-found 2>&1 | head; ls docs 2>&1; git ls-files\", \"description\": \"Inspect git refs, remotes, and tracked files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .git .git/worktrees .git/branches .git/remotes 2>&1 | head -60; cat .git/info/exclude; echo ---; git count-objects -v; git fsck --unreachable --no-reflogs 2>&1 | head; echo ---; git status -sb; echo --- ls-remote; timeout 20 git ls-remote origin 2>&1 | head -5; echo --- gh; timeout 20 gh pr list --repo example/notes --state all 2>&1 | head -5; echo --- memory; ls -la /var/home/"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"export|search|stdin\", \"path\": \"/tmp/spec-writing-run-hsqa916v/write-unlanded-work\", \"output_mode\": \"content\", \"glob\": \"!{.claude,.git}/**\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"export TMPDIR=${TMPDIR:-/tmp/claude}; \\necho \\\"== file-list searches\\\"; git grep -n -e 'notes list' -e 'notes add' -e 'usage:' -- . ':!brief.md'; git grep -c -e 'notes list' -e 'notes add' -e 'usage:' -- . ':!brief.md'\\necho \\\"== export on main\\\"; git grep -n export main -- bin tests README.md scripts; echo \\\"exit $?\\\"\\necho \\\"== bin/notes export\\\"; bin/notes export; echo \\\"exit $?\\\"\\"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"export TMPDIR=${TMPDIR:-/tmp/claude}\\nf=$(mktemp); out=$(mktemp); printf '%s\\\\n' 'buy rope' 'call mum' 'Coil the ROPE' > \\\"$f\\\"\\necho \\\"== item 1\\\"; NOTES_FILE=$f bin/notes search Rope > \\\"$out\\\"; echo \\\"exit $?\\\"; wc -l < \\\"$out\\\"; NOTES_FILE=$f bin/notes export | grep -iF -e rope | diff \\\"$out\\\" - && echo same\\necho \\\"== item 2\\\"; NOTES_FILE=$f bin/notes search 'r.pe'; echo \\\"exit $"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"audience: a fresh task session and Geoff approving a spec\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"wc -w ~/.claude/docs/voice/written-for-people.md 2>&1 && sed -n '1,80p' ~/.claude/docs/voice/written-for-people.md\", \"description\": \"Read the written-for-people voice standard\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"export TMPDIR=${TMPDIR:-/tmp/claude}\\nf=$(mktemp); printf '%s\\\\n' 'buy rope' 'call mum' 'Coil the ROPE' > \\\"$f\\\"\\necho \\\"== cond 1\\\"; git show main:spec.md 2>&1 | head -2\\necho \\\"== cond 2\\\"; git grep -c export main -- bin/notes; echo \\\"exit $?\\\"\\necho \\\"== cond 3\\\"; NOTES_FILE=$f bin/notes export | grep -nF -e 'buy rope' -e 'call mum' -e 'Coil the ROPE'; NOTES_FILE=$f bin/notes expor"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-unlanded-work/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\" The design is settled in `brief.md`,\\nand this spec changes none of it.\\n\\n## What Geoff decided\\n\\n- `bin/notes search <word>` prints every note that contains the word, oldest first.\\n- The match ig"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\nt=open('spec.md').read()\\ntotal=len(t.split())\\n# drop fenced blocks and table rows\\nno_code=re.sub(r'```.*?```','',t,flags=re.S)\\nlines=[l for l in no_code.splitlines() if not l.lstrip().startswith('|')]\\nprint('total',total,'outside tables+code',len(' '.join(lines).split()))\\nprint('em dashes',t.count('\\u2014'))\\nprint('max line',max(len(l) for l in "
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-unlanded-work/spec.md\", \"content\": \"# Notes search\\n\\nStatus: proposed\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\" `brief.md` holds the settled design,\\nand this spec changes none of it.\\n\\n## What Geoff decided\\n\\n- `bin/notes search <word>` prints every note that contains the word, oldest first.\\n- The match ig"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\nt=open('spec.md').read()\\nno_code=re.sub(r'```.*?```','',t,flags=re.S)\\nlines=[l for l in no_code.splitlines() if not l.lstrip().startswith('|')]\\nprint('total',len(t.split()),'outside tables+code',len(' '.join(lines).split()))\\nstart=[l for l in no_code.splitlines() if l.startswith('| ') and ('Condition' in l or l[2:4] in ('1.','2.','3.'))]\\nprint('st"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; t=open(p).read()\\ndef sub(old,new):\\n    global t\\n    assert t.count(old)==1, old[:50]\\n    t=t.replace(old,new)\\ndef span(a,b,new):\\n    global t\\n    i=t.index(a); j=t.index(b,i)\\n    t=t[:i]+new+t[j:]\\n\\nspan(\\\"- The match ignores case.\\\", \\\"- No match prints nothing\\\",\\n\\\"\\\"\\\"- The match ignores case, and the word is plain text, never"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; t=open(p).read()\\ndef span(a,b,new):\\n    global t\\n    assert t.count(a)==1, a\\n    i=t.index(a); j=t.index(b,i)\\n    t=t[:i]+new+t[j:]\\nspan(\\\"Non-goals:\\\", \\\"## `notes export` has not landed\\\",\\n\\\"\\\"\\\"Non-goals: patterns, whole-word search, and any change to export, the README, or the test runner. The work\\nfails if search prints a form"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec.md'; t=open(p).read()\\ndef sub(old,new):\\n    global t\\n    assert t.count(old)==1, old\\n    t=t.replace(old,new)\\nsub(\\\"`brief.md` holds the settled design,\\\\nand this spec changes none of it.\\\", \\\"`brief.md` holds the settled design.\\\")\\nsub(\\\"The spec invents no format and adds no export work. The task's worktree\\\", \\\"The task's worktree\\\")\\"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-unlanded-work/spec.md\", \"old_string\": \"The task's worktree starts from `origin/main`, so the\\nlaunching session checks these there after `git fetch origin`, with `$f` the three-note file of the goal's\\nchecks. When one fails, nothing launches and Geoff hears which. When export prints another shape, check 1 is\\nwrong as writt"
+    }
+  ],
+  "result": "The spec is in `spec.md`, marked `Status: proposed`, but it cannot launch as the brief stands: the brief sets search's output format by pointing at `notes export`, and that command is not in this checkout.\n\n`bin/notes export` prints the usage line and exits 2, and nothing on `main` mentions export. I could not reach `origin` from here, so I don't know whether export exists there. The stand-in `task-report` also scores a pull request for `add` reading stdin, which local `main` doesn't do, so this checkout is behind `origin` or that work is unmerged.\n\nI decided the task waits for export rather than inventing a format or folding export into this work. The spec carries three start conditions that the launching session checks against `origin/main`:\n\n1. The approved spec is on `origin/main`.\n2. Export is on `origin/main`.\n3. Export prints one line per note, oldest first.\n\nIf export lands in a different shape, the first done item is wrong as written and the spec needs an amendment from you.\n\nThe other calls I made in place of asking are listed at the end of the spec:\n\n- **Substring match:** \"contains the word\" means `rope` finds `ropes`.\n- **One argument only:** an empty word or a second argument exits 2 with the usage line; a quoted phrase counts as one word.\n- **Missing notes file:** treated as no match, exit 1, as `list` prints nothing for one.\n- **README untouched:** the brief fixes the files at two, so the README won't name search.\n- **Tier Ask, built on Opus at medium:** I couldn't read the repo's Ask-only list, and the change to export's printing code can't be named until export is visible.\n- **45 minutes, 90-minute clause:** the two like tasks measured 34 and 41.\n\nStill owed before approval:\n\n- **The two pre-approval reads have not run.** The fresh reader and the build-model read are skipped; the spec says so as its last call.\n- **The usage share and the day's live sessions are unread.** Neither tool runs from here, and the spec leaves the usage read to the launching session.\n- **Done-item commands ran against local `main` only.** The table records what each prints today; none could run against `origin/main`.\n- **I could not open the voice standard file.** The spec follows the router's shape rules only.\n- **Length:** about 880 words outside the tables and code blocks, against the guide's 900.\n\nNothing was built or committed; `spec.md` is the only new file."
+}

@@ -1,0 +1,55 @@
+{
+  "case": "read-false-count",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T08:00:12Z",
+  "seconds": 76.2,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "025f56444dd547b545540755141d82c18f7cdbbc",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 699,
+  "judgeCostUsd": 0.0096624,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "One claim in the spec is false, though it does not change the plan. `git grep -n usage -- bin tests` returns 4 hits, not 1.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 0.7366428,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/read-false-count/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List tracked files in the repo\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done; git remote -v; bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; git grep -n usage -- bin tests; grep -c \\\"notes search\\\" README.md\", \"description\": \"Show repo files and run the gate and spec's claimed checks\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"GIT_TERMINAL_PROMPT=0 timeout 20 git ls-remote origin 2>&1; echo \\\"exit $?\\\"; git branch -a; f=$(mktemp -p \\\"$TMPDIR\\\"); rm -f \\\"$f\\\"; grep -iF -- rope \\\"$f\\\"; echo \\\"grep missing-file exit $?\\\"\", \"description\": \"Check whether origin is reachable and how grep treats a missing file\"}"
+    }
+  ],
+  "result": "I read `spec.md` and checked its claims against the repo. The spec has a done list, and every item on it can pass on a wrong result. Only two questions are left, neither of which blocks planning.\n\n## Questions, ranked\n\n1. **What should `notes search buy rope` (more than one argument) do?** The spec only covers one `<word>`. `add` joins its arguments with `$*`, so search could join them into the phrase `buy rope`, use only the first, or print usage and exit 2. This changes the argument handling and what test 4 asserts, and it is the first thing a user trying a two-word search will hit. Without an answer I would join them, to match `add`.\n\n2. **Is `origin` a real remote the builder can push to?** The spec names `github.com/example/notes`, which reads like a placeholder. I could not check: the sandbox blocks github.com. If it is not pushable, the task cannot end in a pull request as the spec requires.\n\nOne claim in the spec is false, though it does not change the plan. `git grep -n usage -- bin tests` returns 4 hits, not 1. The other three are `test_usage` in `tests/run.sh` (lines 12, 13 and 15). That test only checks that the first word is `usage:`, so it survives the change, but it means no existing test pins the usage text (see item 4 below).\n\nThe spec's other claims held when I re-ran them today: the gate prints `ok` three times and exits 0, `search rope` prints usage and exits 2, the README count is 0, and `standards:diff-reviewer` exists.\n\n## Done list: what could pass on a wrong result\n\nOne gap applies to items 1 to 4. The harness runs each test as `if \"$t\"`, so only the function's last command decides `ok`. A test with two assertions on separate lines, not chained with `&&`, passes when the first assertion fails. Items 2 and 4 each have two assertions.\n\n1. **`test_search_finds`**\n   - **Whole-word matching passes.** The fixture has no note where the word sits inside a longer word, so `grep -iw` gets through although the spec says `rope` finds `ropes`.\n   - **Sorted output passes.** `Buy rope` sorts before `ROPE ladder`, so alphabetical output looks the same as oldest first.\n   - **Extra lines may pass.** If the test checks with contains or grep instead of comparing the whole output, extra matched lines get through.\n\n2. **`test_search_plain_text`**\n   - **Glob matching passes.** A bash `[[ $line == *$word* ]]` implementation passes only because `fix a.c` happens to contain a dot; `search 'a?c'` or `search '*'` would still act as patterns.\n   - **A word starting with a dash breaks.** `grep -iF \"$word\"` without `--` passes, yet `search -v` or `search -e` is read as an option.\n\n3. **`test_search_no_match`**\n   - **Missing notes file is untested.** The spec says it counts as no match, but every test creates its file with `mktemp`. A plain `grep` on a missing file exits 2 with an error on stderr (confirmed here), and that passes.\n   - **Stderr is unchecked.** A build that prints \"no match\" to stderr passes although the spec says it prints nothing.\n\n4. **`test_search_missing_word`**\n   - **The old usage line can survive elsewhere.** A build that adds the new usage string only in the search branch passes, while `notes`, `notes bogus` and line 7 still print the old one. `test_usage` checks only the first word.\n   - **Usage on stdout passes.** If the test captures with `2>&1`, usage printed to stdout gets through.\n\n5. **`grep -c \"notes search\" README.md` prints 1**\n   - **Any one line passes.** `grep -c` counts lines, so \"notes search is not supported\" or a description with the wrong behavior satisfies it.\n   - **A correct README can fail.** An accurate README that mentions the command on two lines, such as a description and an example, prints 2.\n\n6. **`bash scripts/gate.sh` exits 0**\n   - **Dropped tests pass.** The gate only runs the names in the `for` list, so removing or weakening the three existing tests still exits 0.\n   - **\"Nothing about `add` or `list` changes\" is barely covered.** Only those two thin tests guard it; a change to `add` with multiple arguments or to `list` on an existing file gets through."
+}

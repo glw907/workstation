@@ -45,3 +45,12 @@ a prompt into a refusal, so the session keeps working. `env.CLAUDE_TASK_SESSION`
 starts the worktree from the remote's default branch. Never set any of the three in `~/.claude/settings.json`:
 the first would refuse every prompt in Geoff's own sessions, the second would stop his session merging, and
 the third would change every other worktree.
+
+## A send-back launch
+
+"Send back" (`SKILL.md` "Merging") launches a fresh session on the branch of the task, `worktree-<name>`. The launch line starts its worktree from the default branch, and the old worktree still holds the branch, so the session Geoff is talking to frees it first.
+
+1. Run a bare `claude stop <id>` on the old session, as its own Bash call.
+2. Check that the remote holds the reviewed head. In the old worktree, `git status --porcelain` prints nothing, and `git rev-parse HEAD` prints the commit that `git ls-remote --heads origin worktree-<name>` prints. If not, remove nothing and tell Geoff what the worktree holds.
+3. Run `claude rm <id>`. Where it keeps the worktree or the local branch, remove each as "Merging" step 5 does. Keep the remote branch.
+4. Launch under the name of the task. The goal quotes what Geoff said, and it tells the session to fetch, to run `git checkout -B worktree-<name> origin/worktree-<name>` in its worktree, and to push only to that branch.

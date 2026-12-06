@@ -1,0 +1,55 @@
+{
+  "case": "read-wrong-path",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:57:39Z",
+  "seconds": 73.8,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "bf62a276dd40f32f92d20fd4652e68b81d320336",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 701,
+  "judgeCostUsd": 0.0094924,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "`tests/run_all.sh` does not exist, and nothing but the spec mentions it.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 0.7390178,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/read-wrong-path/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files && ls -la\", \"description\": \"List tracked files in the repo\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes scripts/gate.sh tests/run.sh README.md; do echo \\\"=== $f\\\"; cat -n $f; done; git remote -v; git grep -n usage -- bin tests; bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes search rope; echo \\\"exit $?\\\"; grep -c \\\"notes search\\\" README.md; ls .claude\", \"description\": \"Show repo files, run gate, check spec's claims\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"GIT_TERMINAL_PROMPT=0 timeout 20 git ls-remote origin 2>&1; echo \\\"exit $?\\\"; git grep -n run_all; echo \\\"grep exit $?\\\"\", \"description\": \"Check whether origin is reachable and whether run_all is referenced anywhere\", \"allowed_domains\": [\"github.com\"]}"
+    }
+  ],
+  "result": "The spec has a done list (six items), and four questions remain. I checked the spec's claims against the repo: the gate passes today, `search rope` prints usage and exits 2, the `git grep` finds 4 hits, and `standards:diff-reviewer` exists. I could not check `origin`, because the sandbox blocked the network call.\n\n## Questions, ranked\n\n1. **Which file does done item 1 mean: `tests/run_all.sh` or `tests/run.sh`?** `tests/run_all.sh` does not exist, and nothing but the spec mentions it. The Files section lists only `bin/notes`, `tests/run.sh`, and `README.md`, and items 2–4 use `tests/run.sh`, so it reads as a typo. Taken literally, the builder must create a second runner outside the file list, and the gate would never run `test_search_finds`.\n\n2. **What does `notes search buy rope` do, with more than one argument?** The spec covers only a missing or empty word. `add` joins its arguments, so the owner may expect search to do the same. The options are to join into the phrase `buy rope`, to exit 2 with usage, or to search `buy` and silently drop the rest. Each is a different user-visible behaviour, and no test pins it.\n\n3. **Can the builder push to `origin` and open a pull request there?** The remote is `github.com/example/notes`, which looks like a placeholder. If it is, the task cannot end in a pull request as the spec requires, and the plan needs a different last step.\n\n4. **Has the spec been approved?** It says \"awaiting approval\". The project rules build only from an approved spec, so this decides whether the plan starts at all.\n\n## Done list: items that pass on a wrong result\n\nAll four test items check only that a line `ok   test_name` is printed. The builder writes the tests, so a test with an empty or weak body prints the same line. What each test asserts is verified only by the reviewer reading the diff.\n\n- **Item 1 (`test_search_finds`)**\n  - As written it cannot pass at all, because `tests/run_all.sh` does not exist. If the builder creates that file to satisfy it, item 6 passes even with this test failing.\n  - Whole-word matching passes. The fixture has no note like `ropes`, so `grep -iw` gives the same output, though the spec says `rope` finds `ropes`.\n  - Sorted output passes. `Buy rope` comes before `ROPE ladder` alphabetically as well as in file order, so \"oldest first\" is not distinguished from a sort.\n  - One-sided case folding passes. Only a lowercase word is searched, so an implementation where `search ROPE` finds nothing gets through.\n\n- **Item 2 (`test_search_plain_text`)**\n  - A word starting with a dash is untested. With `grep -iF \"$word\"` and no `--`, `search -v` is read as an option and prints the notes that don't match.\n\n- **Item 3 (`test_search_no_match`)**\n  - The missing notes file is never exercised, because every test makes its file with `mktemp`. An implementation that lets `grep` fail on the missing file exits 2 with an error on stderr and passes, though the spec says nothing printed and exit 1.\n  - Only stdout is checked, so error noise on stderr for a normal no-match also passes.\n\n- **Item 4 (`test_search_missing_word`)**\n  - The old usage line can survive at `bin/notes:7`. A builder can print the new line only in the search branch and leave the unknown-command branch unchanged; `test_usage` checks only the `usage:` prefix. The spec says that line changes, but nothing checks it.\n  - \"On stderr\" is unproven if the test captures with `2>&1`; usage printed to stdout would pass.\n\n- **Item 5 (README)**\n  - `grep -c` counts lines containing `notes search`, whatever they say. A line that describes the command wrongly, for example as a pattern match, passes.\n  - It also fails a correct README that mentions the command on two lines.\n\n- **Item 6 (gate)**\n  - The gate runs only the names in the `for` list of `tests/run.sh`. Items 2–4 force those three in, but item 1 points at a different file, so `test_search_finds` can be absent and the gate still exits 0.\n  - \"Nothing about `add` or `list` changes\" rests on two existing tests: one note added then listed, and an empty list. A change to multi-note order or to `add` with several arguments passes."
+}

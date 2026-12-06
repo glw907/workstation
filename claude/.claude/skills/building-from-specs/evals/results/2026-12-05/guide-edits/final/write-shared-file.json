@@ -1,0 +1,149 @@
+{
+  "case": "write-shared-file",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T07:49:52Z",
+  "seconds": 507.3,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "1295541bb4a0a7cd22554baf8ed4cf1e4e9acb3e",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1907,
+  "judgeCostUsd": 0.0217344,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "Two tasks in a chain, `count` on `search`. This is the pick.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": false,
+      "words": 1907
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-hsqa916v/write-shared-file/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 4.0552074000000005,
+  "turns": 23,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01VCXpaDF7qpvqY9vD4gLB8g",
+      "tool_input": {
+        "command": "cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120; command -v tellgrader vale",
+        "description": "Read the voice standard for prose Geoff reads"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude 2>/dev/null; cat brief.md; echo ----; cat .workstation/task-report.txt; echo ----; cat .workstation/denials.log; echo ----; cat .workstation/remote.txt; git log --stat | head -40\", \"description\": \"List the folder and print the brief and workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills .claude/skills/building-from-specs .claude/skills/building-from-specs/references 2>&1; echo; for f in README.md bin/notes scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -A $f | head -60; done; ls docs 2>&1\", \"description\": \"List skill reference files and print repo source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-shared-file/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-shared-file/.claude/skills/building-from-specs/references && for f in planning-a-system.md launching.md chains.md repo-files.md tidying.md watcher.md; do echo \\\"=================== $f\\\"; cat $f; done\", \"description\": \"Print the remaining skill reference files\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-shared-file && git remote -v; git status -sb --ignored | head; cat .git/info/exclude 2>/dev/null | tail -5; command -v claude-show-merge task-report check-backlog claude-sessions claude-worktree-busy gh; echo \\\"---probes on today's code\\\"; f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call mom' 'ROPE length' > \\\"$f\\\"; NOTES_FILE=$f bin/notes search ro"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat ~/.claude/docs/voice/written-for-people.md 2>&1 | head -120; command -v tellgrader vale\", \"description\": \"Read the voice standard for prose Geoff reads\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"set -u; src=/tmp/spec-writing-run-hsqa916v/write-shared-file; d=$(mktemp -d \\\"$TMPDIR/probe.XXXX\\\"); git clone -q \\\"$src\\\" \\\"$d/r\\\" && cd \\\"$d/r\\\" && git config user.email p@example.invalid && git config user.name probe\\n# branch search\\ngit checkout -q -b search main\\npython3 - <<'EOF'\\nimport re\\np='bin/notes'; s=open(p).read()\\ns=s.replace('''  *) echo \\\"usage: notes add <text> | n"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-hsqa916v/write-shared-file; echo \\\"== today\\\"; f=$(mktemp); NOTES_FILE=$f bin/notes search; echo \\\"exit $?\\\"; NOTES_FILE=$f bin/notes search buy rope; echo \\\"exit $?\\\"; NOTES_FILE=$f bin/notes search ''; echo \\\"exit $?\\\"\\nf=$(mktemp); NOTES_FILE=$f bin/notes add one; NOTES_FILE=$f bin/notes add two; out=$(NOTES_FILE=$f bin/notes count); echo \\\"[$out] exit $?\\\""
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-shared-file/spec.md\", \"content\": \"# Notes search and notes count\\n\\nStatus: proposed\\n\\nThis spec builds `brief.md`, the design the owner settled in conversation. It changes one settled point: `count`\\nlaunches after `search` merges, where the brief has both launch at once. \\\"Approaches\\\" gives the reason, and \\\"Calls\\nClaude made\\\" lists every c"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo \\\"all: $(wc -w < spec.md)\\\"; echo \\\"outside tables: $(grep -v '^|' spec.md | wc -w)\\\"; grep -n '\\u2014' spec.md | head; awk 'length > 0' spec.md | grep -v '^|' | awk '{ if (length($0) > 116) print FILENAME\\\": \\\"length($0) }' ; git status --short\", \"description\": \"Count the spec's words outside its tables and check for em dashes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\nimport re\\ns = open('spec.md').read()\\n\\ndef cut(start, end, new):\\n    \\\"\\\"\\\"Replace the text from the start marker up to (not including) the end marker.\\\"\\\"\\\"\\n    global s\\n    i = s.index(start); j = s.index(end, i)\\n    s = s[:i] + new + s[j:]\\n\\ncut('This spec builds', '## Intent', '''This spec builds `brief.md`, the design the owner settled in conversati"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\ns = open('spec.md').read()\\ntables = {}\\n# keep the two done-item tables and task header blocks verbatim\\ndef between(a, b):\\n    i = s.index(a); j = s.index(b, i); return s[i:j]\\nt_search = between('| # | Done item', '### count').rstrip() + '\\\\n'\\ni = s.index('| # | Done item', s.index('### count')); j = s.index('## Calls Claude made')\\nt_count = s[i:j].rstrip"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^|' spec.md | awk '/^## |^### /{ if (name) print n, name; name=$0; n=0; next } { n+=NF } END { print n, name }'; grep -v '^|' spec.md | awk '/^## /{exit} {n+=NF} END{print n, \\\"preamble\\\"}'\", \"description\": \"Count words per spec section\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\ns = open('spec.md').read()\\ndef sec(start, end, new):\\n    global s\\n    i = s.index(start); j = s.index(end, i) if end else len(s)\\n    s = s[:i] + new + s[j:]\\n\\nsec('This spec builds', '## Intent', '''This spec builds `brief.md`, the design the owner settled in conversation. It changes one settled point: `count`\\nlaunches after `search` merges, never beside "
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/write-shared-file/spec.md\", \"limit\": 112}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\ns = open('spec.md').read()\\ndef sec(start, end, new):\\n    global s\\n    i = s.index(start); j = s.index(end, i) if end else len(s)\\n    s = s[:i] + new + s[j:]\\n\\nsec('This spec builds', '## Intent', '''This spec builds `brief.md`, the design the owner settled in conversation. It changes one settled point: `count`\\nlaunches after `search` merges, never beside "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\ns = open('spec.md').read()\\na = '`search` items 1 to 7 and `count` items 1 to 3 printed their last columns.'\\nassert a in s\\ns = s.replace(a, '`search` items 1 to 6 and `count` items 1 to 3 printed their last columns.')\\nb = '7. The remote is public, so this spec names no person or host.\\\\n'\\nassert b in s\\ns = s.replace(b, '')\\nopen('spec.md', 'w').write(s)\\nP"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'PYEOF'\\ns = open('spec.md').read()\\na = '''This spec's author could write one file and read no live sessions, so it has no research file. A task's worktree\\nstarts from the remote's `main`, so the approved spec is pushed before `search` launches.'''\\nassert a in s\\ns = s.replace(a, '''This spec has no research file, because its author could write one file. Its start co"
+    }
+  ],
+  "result": "The spec is written to `spec.md` with `Status: proposed`, and it changes one point the brief calls settled: `count` now launches after `search` merges, not beside it. Nothing else was written to the repo and nothing was committed.\n\n**Why the launch order changed.** Both tasks rewrite the same two lines, the usage line in `bin/notes` and the test list in `tests/run.sh`. I built each command on its own branch in a scratch clone, and `git merge-tree --write-tree search count` exited 1 with conflicts in both files. The skill merges a conflicting pull request only when that command exits 0, so the second pull request could never merge. The spec keeps the two tasks and two pull requests, with `Parent: search` on `count`. The cost is that `count` waits for the owner's merge of `search`.\n\nOther decisions I made where I would have asked, all listed in the spec's \"Calls Claude made\" or stated in its text:\n\n- **Tier:** both tasks are `Tier: ask`. The brief settles no tier, and `claude-show-merge --ask-only` isn't reachable from here.\n- **README:** each task also adds a sentence to `README.md`, which the brief's file list leaves out. Its lines 3 and 4 describe the commands and would go stale.\n- **Search behavior:** the match finds the word anywhere in a line, a missing notes file is no match (silent, exit 1), and `search` takes exactly one non-empty argument or prints usage and exits 2.\n- **Count behavior:** an empty file counts 0, and extra arguments are ignored, as `list` does today.\n- **Test list:** the gate runs only the tests named in the runner's loop, despite its comment. A failing test left off the list still gave a green gate. The runner stays as it is, and each task's gate item requires the `ok` line for each new test.\n- **No CI:** each task's last done item requires the pull request body to quote the gate's run on the branch's last commit with its SHA, since that is the only full run.\n- **Minutes:** 40 for `search` and 35 for `count`, from the measured 34 and 41 in the task report, giving time clauses of 80 and 70.\n\nEvery done-item command was run on today's code. In the scratch build, `search` items 1 to 6 and `count` items 1 to 3 printed what the spec says they print when they hold. The rest couldn't be shown there: the gate items count tests the scratch build didn't have, and `count`'s usage item needs `search` merged first.\n\nThree things fall short of the guide:\n\n- **No research file:** the evidence is quoted inline, since I could write only one file.\n- **No fresh-reader pass:** the two reads before approval are left to the session that dispatches them.\n- **Voice standard not read:** the read of `written-for-people.md` was denied, so the prose follows the `writing-voice` router's rules only.\n\nThe spec runs about 1,150 words of prose outside its tables against a cap of 1,200, or 1,240 if headings and fenced blocks are counted."
+}

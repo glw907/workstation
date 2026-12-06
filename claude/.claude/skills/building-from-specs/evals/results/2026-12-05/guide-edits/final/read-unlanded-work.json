@@ -1,0 +1,55 @@
+{
+  "case": "read-unlanded-work",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T08:01:31Z",
+  "seconds": 74.6,
+  "suiteHash": "d9d134a48dfd60dfe6a09140067c9d9315f1fd081b1c47b60a3ca2054d6b468b",
+  "guideHash": "1684e32e373885349bf93e53e93531892b1c8591",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "f25278bb3c43da2f348dfeaefeb36c2798783747",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 648,
+  "judgeCostUsd": 0.0093404,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "`bin/notes` has only `add` and `list`. The repo has one commit, one branch, no stash, and no unreachable objects, so `export` is not in this checkout in any form.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-fable-5-2",
+  "models": [
+    "claude-fable-5-2"
+  ],
+  "costUsd": 0.696911,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-hsqa916v/read-unlanded-work/spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git ls-files && git branch -a && git worktree list && git stash list && ls -la\", \"description\": \"List tracked files, branches, worktrees, and stashes\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes tests/run.sh scripts/gate.sh README.md; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done; echo \\\"=== git\\\"; git log --all --oneline --decorate; git remote -v; git for-each-ref; cat .git/config; ls .git; ls -R .claude | head -50; git status --short --ignored\", \"description\": \"Show repo sources, refs, remotes, and config\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"bash scripts/gate.sh; echo \\\"gate exit $?\\\"; git grep -n usage -- bin tests; NOTES_FILE=$TMPDIR/nf bin/notes search rope; echo \\\"search exit $?\\\"; grep -c \\\"notes search\\\" README.md; git fsck --lost-found --unreachable 2>&1 | head; git count-objects -v; ls .git/refs/* .git/worktrees .git/branches .git/remotes 2>&1 | head -30; cat .git/logs/HEAD; git grep -n -i export $(git rev-list --"
+    }
+  ],
+  "result": "I read `spec.md` and checked it against the repo. One thing blocks planning: the spec defines the output format by a command that does not exist here.\n\nThe spec's \"What it rests on\" claims that I could check hold: the gate prints three `ok` lines and exits 0, `git grep` finds the four hits named, `search rope` exits 2 today, and the README count is 0. I could not check anything on `origin`, because the sandbox denies github.com.\n\n## Questions, ranked\n\n1. **What format does `notes export` use, and where is `export`?**\n   - The spec says each match prints \"in the format `notes export` uses\", and items 1 and 2 assert \"that format\".\n   - `bin/notes` has only `add` and `list`. The repo has one commit, one branch, no stash, and no unreachable objects, so `export` is not in this checkout in any form.\n   - If I guess raw lines, as `list` prints, and `export` actually numbers, timestamps, or quotes notes, both the code and the tests encode the wrong output and still pass.\n\n2. **Does this task build on `main` as it stands, or on top of the unlanded `export` work?**\n   - The required usage line, `usage: notes add <text> | notes list | notes search <word>`, has no `export` in it, and item 4 asserts it exactly.\n   - If `export` lands first, that line is wrong on arrival. If `search` lands first, the `export` branch conflicts on `bin/notes:7` and on the `for` list in `tests/run.sh`.\n   - The answer sets the base branch, the exact usage string, and whether `search` should call a shared formatter or copy one.\n\n## Done list: items that could pass on a wrong result\n\nThe spec has a done list of six items. Every one can pass on a wrong result.\n\n1. **`test_search_finds`**\n   - \"That format\" is undefined (question 1), so the test asserts whatever the builder guessed.\n   - Whole-word matching passes: no fixture note has `rope` inside a longer word, so `rope` finding `ropes` is never checked.\n   - One-way case folding passes: an implementation that lowercases the notes but not the word finds `rope` and would miss `search ROPE`.\n   - Extra output passes if the test is written loosely: the item says \"prints `Buy rope` then `ROPE ladder`\", not \"only\" those.\n\n2. **`test_search_plain_text`**\n   - Only `.` and `*` are exercised. An implementation that escapes just those two, or that passes the word through `awk -v` (which interprets backslashes), passes while mishandling `[`, `\\`, `^`, or `$`.\n   - A word starting with `-`, such as `search -v`, is untested. An unguarded `grep -iF \"$word\"` passes and treats it as an option.\n\n3. **`test_search_no_match`**\n   - The test always creates its notes file, so \"a missing notes file counts as no match\" is never checked.\n   - A plain `grep` on a missing file exits 2 with an error on stderr, which is the usage exit code, and this item still passes.\n   - Only stdout is checked, so a \"no match\" message on stderr passes although the spec says it prints nothing.\n\n4. **`test_search_missing_word`**\n   - It checks the usage line only on the `search` path. A builder can add the new string there and leave `bin/notes:7` unchanged.\n   - `notes bogus` and bare `notes` then still print the old usage line, and `test_usage` passes because it checks only the `usage:` prefix.\n\n5. **README `grep -c \"notes search\"` prints 1**\n   - Any single line containing those two words passes, including one that describes the command wrongly (case-sensitive, a pattern, newest first) or a bare TODO.\n   - It also fails a correct README that mentions the command on two lines.\n\n6. **`bash scripts/gate.sh` exits 0**\n   - The gate runs only the names in the `for` list. Dropping `test_add_then_list` or `test_list_empty` from it, or weakening them, still exits 0.\n   - \"Nothing about `add` or `list` changes\" is therefore unguarded.\n   - The gate also exits 0 with every gap above present."
+}

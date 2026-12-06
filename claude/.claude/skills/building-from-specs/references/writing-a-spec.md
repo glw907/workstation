@@ -21,6 +21,8 @@ wrong claim to its source.
 When a brainstorm ends in a written design, that design is the spec. Write it once, by this guide, and bring
 it to Geoff once.
 
+Before the scope of a round goes to Geoff, its author checks each candidate backlog item against the live files, and the scope names each item that is stale or already landed (Geoff, 2026-12-04).
+
 ## What a spec carries
 
 A spec holds at most 600 words plus 300 a task, outside its done-item tables, with its evidence in a research file.
@@ -36,7 +38,7 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
 - The approaches considered, what each trades off, and the pick. The approaches include the plainest
   conventional one, and any other pick names the stated requirement that needs it (McKinley,
   <https://mcfunley.com/choose-boring-technology>).
-- What happens when it goes wrong, and the number for each limit.
+- What happens when it goes wrong, and the number for each limit, with spend as a share of the weekly limit that `claude -p "/usage"` reads, for all models and for Fable, never in dollars.
 - The published practice and vendor docs it draws on, with a label on each mechanism. Each label rests on a
   quoted source or on a probe and its output. Nothing says "expected".
 - Each assumption that more than one task rests on, with its probe or source, so the least-proven one can be
@@ -123,8 +125,7 @@ repeatedly, and each compaction rewrites its whole context.
 A spec's start conditions are tested against the day's live sessions. A spec that changes another repo's work
 names the sessions working there and reads that repo's STATUS on the day it is approved.
 
-The author reads the repo's accepted decision records and its milestone list before writing. One fresh reader
-with no context checks the spec before Geoff sees it, and its brief names both. A new system's spec gets the two
+The author reads the repo's accepted decision records and its milestone list before writing. Two reads check the spec before Geoff sees it, by `SKILL.md` "Models": a fresh reader with no context, whose brief names the records and the list, and the short read on the model that builds the tasks. A new system's spec gets the two
 readers of `planning-a-system.md` first. The fresh reader's questions are sorted into three piles: answered
 already, minor calls Claude makes and marks, and questions only Geoff can answer.
 
