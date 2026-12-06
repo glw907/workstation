@@ -247,15 +247,17 @@ writing one file collide. A hand-over commits directly and takes no pull request
 
 ## Models
 
-Every dispatch names a model and an effort, picked by the work. Opus runs at medium unless this section says
-high. Spec writing runs on Fable at high, in a subagent that the session Geoff talks to dispatches with every
-settled decision in its brief. That session checks the returned spec against the conversation, then dispatches
-the readers. A fresh reader of a spec or a design runs on Opus at high. A second, short read runs on the model that
-builds the tasks and reports only what it could not build from. When `Current week (Fable)` reads 85 percent or
-more, Opus writes the spec at high and a fresh Opus session reads it. A brainstorm runs on Opus at high in a
-session launched with `claude-as brainstorm`, which passes `--model opus --effort high --advisor fable`, and it
-consults the advisor before it recommends an approach and before it briefs the spec writer. A brainstorm in a
-session launched without those flags tells Geoff so once and continues.
+Every dispatch names a model and an effort, picked by the work. Opus runs at medium unless this section says high.
+Spec writing runs on Fable at high, in a subagent that the session Geoff talks to dispatches with every settled
+decision in its brief. That session checks the returned spec against the conversation, then dispatches the readers.
+A fresh reader of a spec or a design runs on Opus at high. A second, short read runs on the model that builds the
+tasks and reports only what it could not build from. When `Current week (Fable)` reads 85 percent or more, Opus
+writes the spec at high and a fresh Opus session reads it. A repo record that names a model for a spec, such as
+cairn-cms's `BACKLOG.md` "Milestones", overrides the Fable default, along with any Fable read it names (Geoff,
+2026-12-05). A brainstorm runs on Opus at high in a session launched with `claude-as brainstorm`, which passes
+`--model opus --effort high --advisor fable`, and it consults the advisor before it recommends an approach and
+before it briefs the spec writer. A brainstorm in a session launched without those flags tells Geoff so once and
+continues.
 
 A task is built on Sonnet at medium when its spec names each change the task makes and the task touches no
 sign-in or data path. Any other task is built on Opus.
