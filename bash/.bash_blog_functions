@@ -162,7 +162,9 @@ blogdeploy() {
         echo "Warning: No wrangler.toml found. Deploying with default settings..."
     fi
 
-    npx wrangler pages deploy public
+    # No shell loads ~/.local/secrets, so hand wrangler the one token it needs.
+    CLOUDFLARE_API_TOKEN="$(. "$HOME/.local/secrets" && printf '%s' "$CLOUDFLARE_API_TOKEN")" \
+        npx wrangler pages deploy public
 }
 
 # Build blog for production
