@@ -2,6 +2,20 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#33** Keep the workstation secrets out of apps a Claude session launches `#bug` `#security` `#initiative:self-hosting` *(2026-10-24 → 2026-12-06)* *(swept 2026-12-03)*
+  On thinkpad-x1 the running Hylki Flatpak carried every `~/.local/secrets` value in its environment, along with `CLAUDE_CODE_SESSION_ID=82707928-…`, so a Claude session launched it and it inherited that session's exported secrets. Any process listing shows them: a `pgrep -af claude` on 2026-10-24 matched Hylki's web process and printed them all into a session transcript. A GUI app started from a session should get a clean environment (`env -i` with the display variables, or `systemd-run --user`/`gio launch`), and Hylki should be restarted from the desktop. Source: servers session of 2026-10-24.
+  `bash/.bashrc` changed on 2026-11-21 without this item firing, so it moves to Now.
+  Done: workstation pull request 324 (`953d87fa`): `.bashrc` loads no secret; live checks on pavilion read 0 names in a login shell and in a new Claude process. thinkpad-x1's check and Hylki's restart run at its next session.
+
+- [x] **#161** Add the `Exempt:` line to the spec guide's task-section lines `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-05 → 2026-12-06)*
+  The show-size-limit spec (`~/Projects/initiatives/claude-config-alignment/specs/2026-12-05-show-size-limit-spec.md`, approved 2026-12-05) adds an optional `Exempt:` line to a task section, read by `claude-show-merge`'s `size` check, and names it in `SKILL.md` "Merging". The section lines in `claude/.claude/skills/building-from-specs/references/writing-a-spec.md` (lines 55 to 60) don't list it, and the process round's `guide-edits` owns that file until it merges. A guide edit changes the spec-writing suite's `guideHash`.
+  The trigger fired on 2026-12-06: `guide-edits` merged as workstation pull request 321.
+  Done: workstation pull request 323 (`0482f9bf`): `writing-a-spec.md` lists `Exempt:`.
+
+- [x] **#162** Find why specs written to the guide run past its word cap `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-06 → 2026-12-06)*
+  The process round's final spec-writing run (workstation pull request 321) failed the recorded length check on 14 of 15 writing cases, at 1,216 to 1,907 words against the 1,200 cap, and the old guide's baseline failed it too. The check grades nothing, so no round has acted on it. Both specs of 2026-12-05 also sat exactly at their caps after moving rule text into done-item claims. Read whether the cap, the guide, or the check is wrong before changing any. Record: `claude/.claude/skills/building-from-specs/evals/results/2026-12-05/guide-edits/README.md`.
+  Done: workstation pull request 323 (`0482f9bf`): verdict check and guide, cap kept; all 15 Opus-written specs held the length check (`results/2026-12-06/guide-cap/README.md`).
+
 - [x] **#130** Limit the size of a change that merges without Geoff `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-28 → 2026-12-06)* *(swept 2026-12-04)*
   `bin/.local/bin/claude-show-merge` checks a Show task's paths and review verdict and never its diff size. Anthropic's approvals policy combines "paths, diff size, a review verdict, and a risk class" (<https://code.claude.com/docs/en/approvals-policy>), and Intercom's approver won't approve large pull requests. Left alone, a change of any size merges unread by a person when its files sit outside the Ask-only list. Pick a limit from the measured Show merges and have the script refuse a pull request past it. The script is on the merge path, so this needs a spec. Geoff kept it out of the system-design spec on 2026-11-28 and asked for a separate item.
   Record: ~/Projects/initiatives/claude-config-alignment/research/2026-11-28-process-review/outside-practice.md, "When a change merges without a person"
