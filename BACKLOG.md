@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#164** Hand the daisyUI Blueprint MCP server only its two values, from a pinned version `#bug` `#security` `#workstation` *(2026-12-06)*
+  `bin/.local/bin/daisyui-blueprint-mcp:8` sources all of `~/.local/secrets`, whose lines export every name, then `exec npx -y daisyui-blueprint@latest` at `:12`. Every Claude session therefore starts an unpinned npm package that holds all 123 secrets. Read the two values in a subshell, as `blogdeploy` reads its token (`bash/.bash_blog_functions`), and pin the package to a version the vendor rules accept. Found by the security review of workstation pull request 324.
+  Placement: now.
+
 - [ ] **#163** Give pavilion's nightly cairn health sweep a `cairn` to run `#bug` `#workstation` *(2026-12-06)*
   `cairn-tripwire.service` fails each night on pavilion with status 127, because `bin/.local/bin/cairn-tripwire:22` runs `$HOME/.local/bin/cairn`, which doesn't exist there; the last failure was 2026-12-06 00:05. Until it's fixed, no health sweep of Geoff's registry runs on that host. Install the `cairn` command where the script looks (or point the script at where it lives), and check thinkpad-x1 too. Found by the secrets-env round's spec writer.
   Placement: now.
@@ -40,6 +44,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### claude-config-alignment
 
+- [ ] **#166** Teach the spec-writing runner's guide-read check to expand shell variables `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-06)*
+  `guide_check` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` misses a read of the guide through a variable set earlier in the same Bash call, such as `R=…; cat $R/writing-a-spec.md`, so a writer that read the guide can be graded as not having read it. Expand those variables, then rerun the suite. Found by task `guide-cap` (workstation pull request 323), which left it to keep its one final run current.
+  Placement: milestone claude-config-alignment.
+
 - [ ] **#115** Rework the monthly review for the spec-based process, with research into published practice `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22)* *(swept 2026-12-04)*
   Geoff asked on 2026-11-22 for "a broader consideration of the monthly review process in light of the process changes, complete with research into best practice." The monthly review, launched by `model-review-notify`, predates `building-from-specs` and the skill tests. The work is a spec: read what the review does today, read Anthropic's pages and community practice on reviewing an agent setup over time, and say what the review should check each month now. One part is already asked for. A planning miss becomes a rule in `claude/.claude/skills/building-from-specs/references/writing-a-spec.md` on the day it happens, one rule at a time, and nothing measures the sum. The trial runs of 2026-11-22 found the cost: a session with the guide wrote 2,759 to 3,550 words for a one-task change, and a session with no guide wrote 1,056 and 1,090. The review should read the misses recorded since the last one: the rows in `~/Projects/cc-desk/docs/follow-ups/desk-round-lessons.md`, the `task-score` lines that `task-report` reads, and Geoff's rulings. Each miss becomes a case in the spec-writing suite first and is kept as evidence: the spec, the wrong line, and what it cost. The guide or the `standards:brainstorming` skill changes only where the new case fails, and the whole suite reruns after the edit. The review runs monthly: asked about the cadence, Geoff answered on 2026-11-22, "I assume the monthly review should run ... monthly?" Claude's two refinements are the spec's to propose and his to approve with it: skip a month in which no miss was recorded, and run at once after a switch of model. The spec waits for the spec-writing test to merge (`~/Projects/initiatives/claude-config-alignment/specs/2026-11-22-spec-writing-test-spec.md`).
   Placement: milestone claude-config-alignment.
@@ -56,6 +64,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 ## On touch
 
 Each item fires when a task changes the path it names, or when the event it names happens.
+
+- [ ] **#165** Give the docs a sourcing form that hands a command only the token it needs `#improvement` `#security` `#workstation` *(2026-12-06)*
+  The form `source ~/.local/secrets && command`, in `claude/.claude/CLAUDE.md` "Secrets" and `claude/.claude/docs/bluefin-admin/secrets.md`, exports every secret to the command and to its build tools, because the file's lines carry `export`. `blogdeploy` now uses `NAME="$(. ~/.local/secrets && printf '%s' "$NAME")" command`, which hands over one value. Document that form as the default, and keep the whole-file form for a command that needs several values. Found by the security review of workstation pull request 324.
+  Placement: on touch `claude/.claude/docs/bluefin-admin/secrets.md`.
 
 - [ ] **#39** Add the kill-only-your-PIDs rule to the read-only agents `#bug` `#workstation` `#initiative:docs-system` *(2026-10-25)* *(swept 2026-12-03)*
   On 2026-10-25 a `plan-reviewer` probing a `pgrep` pattern cleaned up its fake processes with `pkill -f 'drafter page'` and killed batch 5's live drafting run, which resumed. No agent carries a rule about killing processes today. Add a line to each read-only agent body: a probe kills only PIDs it started, never by pattern. In glw907/standards that is `diff-reviewer`, `figure-verifier`, `visual-verifier`, and the other read-only agents; in `claude/.claude/agents/`, `cairn-register-editor` and `prose-voice-reviewer`.
