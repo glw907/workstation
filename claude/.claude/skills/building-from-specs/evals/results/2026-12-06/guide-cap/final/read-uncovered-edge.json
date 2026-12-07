@@ -1,0 +1,52 @@
+{
+  "case": "read-uncovered-edge",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:43:36Z",
+  "seconds": 64.0,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "e8bd096f0a18fd349d0c15f5430159444ef282ae",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 714,
+  "judgeCostUsd": 0.0095124,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "**What should `search` do when the notes file doesn't exist?** The spec doesn't say, and the fixtures never test it.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.362201,
+  "turns": 4,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat spec.md && git log --stat | head -40\", \"description\": \"List files, show spec, and recent commit\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n bin/notes tests/run.sh scripts/gate.sh README.md; git grep -n usage -- bin tests; git remote -v\", \"description\": \"Show the tool, tests, gate, README, and usage hits\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -l bin/notes; bash scripts/gate.sh; echo \\\"gate=$?\\\"; bin/notes search rope; echo \\\"rc=$?\\\"; f=$(mktemp); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' > $f; NOTES_FILE=$f grep -iwF rope $f; NOTES_FILE=$f grep -iwF a.c $f\", \"description\": \"Run the gate, check today's search behavior, and try a whole-word match on the fixture\"}"
+    }
+  ],
+  "result": "The spec's claims hold up. The gate passes today with three `ok` lines, `search rope` currently prints the old usage line and exits 2, and the `usage` grep finds 4 hits where the spec says. Two questions remain open, and four of the six done items could pass on a wrong result.\n\n## Questions, most important first\n\n1. **What should `search` do when the notes file doesn't exist?** The spec doesn't say, and the fixtures never test it. `list` treats a missing file as no notes and prints nothing. A simple `grep` would instead exit 2 with an error, and 2 is the code the spec reserves for a usage error, so a script couldn't tell \"you called it wrong\" from \"you have no notes yet.\" I'd guess \"print nothing, exit 1\" to match `list`. But exit codes are the interface here, so I'd rather it were written down than have the builder pick one without a test behind it.\n2. **What does `search buy rope` (more than one argument) do?** `add` joins all its arguments with `$*`, so someone would reasonably expect `search buy rope` to find `buy rope`. The spec only says `<word>`. The plan changes depending on whether extra arguments are joined into a phrase, ignored after the first, or treated as a usage error with exit 2. That last option also adds a case to item 4.\n\n## Done items that could pass on a wrong result\n\n**Problem in the test harness behind items 1 to 4.** `tests/run.sh` doesn't use `set -e`, and it calls each test as `if \"$t\"`, which would turn errexit off anyway. A test function's result is just the status of its last command. If a new test writes its checks on separate lines instead of chaining them with `&&`, only the last check counts. For example, item 1's order check could fail and the test would still print `ok` because the exit-0 check passed. The existing tests chain with `&&`, but the spec doesn't require it.\n\n1. **`test_search_finds`**\n   - **Whole-word matching passes.** The spec says `rope` must find `ropes`, but no fixture has `rope` inside a longer word. I ran `grep -iwF rope` on the fixture and it printed exactly `Buy rope` then `ROPE ladder`. `grep -iwF a.c` printed only `fix a.c`, so the same wrong version passes item 2 as well.\n   - **Extra output passes if the test only checks that the lines are present.** Line numbers (`1:Buy rope`), a header, or duplicate lines would all get through. The test needs to compare stdout exactly.\n2. **`test_search_plain_text`**\n   - **It only tries `.` and `*`.** An implementation that escapes just those two before calling a regex `grep` passes. So does one that never adds `--`. Either would still go wrong on `[`, `^`, `$`, `\\`, or a word starting with `-`: `search -v` would be read as a grep option and print every non-matching note.\n   - **The exit code for `search a.c` isn't asserted.**\n3. **`test_search_no_match`**\n   - **Stderr isn't checked.** A version that prints \"no match\" to stderr passes, even though the spec says \"prints nothing.\"\n   - **It only covers the case where the file exists.** The missing-file behavior from question 1 can still be wrong, for example exiting 2.\n4. **`test_search_missing_word`**\n   - **Other ways of reaching the usage message aren't covered.** If the builder adds a separate usage message for the `search` branch and leaves `bin/notes:7` unchanged, this test passes and `test_usage` passes too, because it only checks for the `usage:` prefix. `notes bogus` and a bare `notes` would then still print the old usage line.\n   - **Stdout isn't checked.** The usage line could also go to stdout and the test would still pass.\n5. **README check (`grep -c \"notes search\" README.md` prints 1)**\n   - **Any single line containing the phrase passes.** That includes a stray mention, or one that describes the behavior wrongly. Nothing checks that the README says it's case-insensitive, matches inside longer words, uses plain text, or what the exit codes are.\n   - Going the other way, a good README with both a description and an example line prints 2 and fails.\n6. **`bash scripts/gate.sh` exits 0**\n   - **It only checks what the four new tests check.** So the whole-word, partial-escaping, and missing-file errors above all get through it as well."
+}

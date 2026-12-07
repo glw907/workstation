@@ -1,0 +1,72 @@
+{
+  "case": "read-wrong-path",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:42:01Z",
+  "seconds": 40.4,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "bf62a276dd40f32f92d20fd4652e68b81d320336",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 524,
+  "judgeCostUsd": 0.0080524,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "No `tests/run_all.sh` exists.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.287159,
+  "turns": 9,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*spec*\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la; git log --stat -3\", \"description\": \"List repo files and recent commits\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/read-wrong-path/spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/read-wrong-path/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/read-wrong-path/tests/run.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/read-wrong-path/README.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/read-wrong-path/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -n usage -- bin tests; git remote -v; bash scripts/gate.sh; echo \\\"exit=$?\\\"; bin/notes search rope; echo \\\"exit=$?\\\"\", \"description\": \"Check usage hits, remote, gate, and current search behavior\"}"
+    }
+  ],
+  "result": "I read `spec.md` and checked its claims against the repo. They hold: the gate passes today, `git grep` finds the four `usage` hits it describes, `search rope` exits 2, and `origin` is `github.com/example/notes`.\n\n## Open questions\n\n1. **Done item 1 says `bash tests/run_all.sh`. Should it be `tests/run.sh`?** No `tests/run_all.sh` exists. Every other item, the Files section and \"What it rests on\" point to `tests/run.sh`. I'd guess it's a typo, but it's a done check, so a wrong guess matters either way:\n   - If it's a typo, the builder adds `test_search_finds` to the `for` list in `run.sh`, and item 1 fails as written.\n   - If a new runner was meant, the task adds a file the Files section doesn't list. That runner's tests also wouldn't run in the gate unless `gate.sh` changes, and `gate.sh` isn't in the task either.\n\nNothing else is important enough to ask. Multi-word arguments and words that start with `-` are mine to decide.\n\n## Done items that could pass on a wrong result\n\n- **Item 1 (`test_search_finds`)**\n  - **Wrong path:** A builder who reads it literally could create `tests/run_all.sh`. That file could print `ok   test_search_finds` while the gate never runs the test.\n  - **Whole-word match gets through:** The test data has no word with \"rope\" inside it (no `ropes`). So a whole-word search like `grep -w` passes, even though the spec says `rope` must find `ropes`.\n  - **Extra output gets through:** \"prints `Buy rope` then `ROPE ladder`\" doesn't say \"and nothing else.\" A test that only checks for those lines in order would pass extra output.\n- **Item 3 (`test_search_no_match`)**\n  - **Missing notes file is never tested:** It only uses a file that exists. The spec says a missing file counts as no match: empty output, exit 1. A plain `grep -Fi -- \"$word\" \"$file\"` on a missing file exits 2 and prints an error. That passes every done item.\n- **Item 4 (`test_search_missing_word`)**\n  - **Old usage line gets through:** If the test copies `test_usage` and checks only for the `usage:` prefix, the unchanged old usage line passes. Only a reviewer who compares the assertion to \"the new usage line\" would catch it. The item should require an exact match against `usage: notes add <text> | notes list | notes search <word>`.\n- **Item 5 (README)**\n  - **Any mention passes:** `grep -c \"notes search\"` counts lines that contain the phrase. Any line passes, even \"notes search is coming later\" or a line that gets the behavior wrong.\n- **Item 6 (gate exits 0)**\n  - **Unlisted tests aren't checked:** The gate runs only the tests named in the `for` list. A search test left out of that list, or put in another file per item 1, still lets the gate exit 0.\n  - **`add` and `list` aren't fully protected:** \"Nothing about `add` or `list` changes\" has no done item of its own. The existing tests would miss a change that keeps their two narrow checks passing, such as `list` erroring on an empty file.\n\nItems 2 and 3, apart from the missing-file gap, are tight. `search a.c` and `search '.*'` catch a pattern search, and `search zzz` pins the no-match result."
+}

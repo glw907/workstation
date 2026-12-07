@@ -1,0 +1,131 @@
+{
+  "case": "write-sitting-step",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:39:22Z",
+  "seconds": 156.0,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "64fc2467c0e3d65a6eeee51a6af688ab5bec0ccb",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1086,
+  "judgeCostUsd": 0.0164784,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The tag\npush belongs to Geoff's session.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 900,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "cat .claude/skills/building-from-specs/references/writing-a-spec.md .claude/skills/building-from-specs/references/planning-a-system.md .claude/skills/building-from-specs/references/repo-files.md .clau",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.9347363999999999,
+  "turns": 19,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills/building-from-specs/references/ && git ls-files && cat .workstation/*\", \"description\": \"List skill references, repo files, and workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat .claude/skills/building-from-specs/references/writing-a-spec.md .claude/skills/building-from-specs/references/planning-a-system.md .claude/skills/building-from-specs/references/repo-files.md .claude/skills/building-from-specs/references/launching.md\", \"description\": \"Read spec-writing and planning references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat README.md bin/notes scripts/gate.sh tests/run.sh; ls -la; ls docs 2>/dev/null; git log --stat | head -40\", \"description\": \"Read the repo's source, tests, gate, and history\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git tag -l; git remote -v; git status -sb; f=$(mktemp); printf 'buy rope\\\\nfix the Mast\\\\nrope ladder\\\\n1.5 m of a.b\\\\n' > \\\"$f\\\"; echo \\\"--- search ROPE\\\"; NOTES_FILE=$f bin/notes search ROPE; echo \\\"exit $?\\\"; echo \\\"--- search zebra\\\"; NOTES_FILE=$f bin/notes search zebra; echo \\\"exit $?\\\"; echo \\\"--- search (no word)\\\"; NOTES_FILE=$f bin/notes search; echo \\\"exit $?\\\"; echo \\\"--- "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"p=$TMPDIR/probe && mkdir -p $p && cat > $p/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ -f \\\"$file\\\" ] && cat \\\"$file\\\" || true ;;\\n  search) shift; [ -n \\\"$*\\\" ]"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/spec.md\", \"content\": \"# Spec: notes search, released as v1.1\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list, and I want it out as v1.1.\\\"\\n\\n- Goal: `bin/notes search <word>` prints every note that contains the word, oldest first. The match ignores\\n  case, and the word is "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; sed -n '/^```text$/,/^```$/p' spec.md | sed '1d;$d' | wc -m; git status --porcelain | grep -v '^?? \\\\.'\", \"description\": \"Count spec words, em dashes, and goal length\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/spec.md\", \"content\": \"# Spec: notes search, released as v1.1\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list, and I want it out as v1.1.\\\"\\n\\n- Goal: the brief's contract. `bin/notes search <word>` prints matching notes oldest first, ignores case, and\\n  treats the word as p"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md\", \"description\": \"Recount spec words and em dashes\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/spec.md\", \"old_string\": \"- `gh release create --verify-tag --generate-notes`: documented, checked with `--help` (gh 2.106.1).\\n\\n## Assumptions\\n\\nThe least-proven assumption is that the tag push publishes a release, because the repo has no `.github/` folder.\\nThe release steps check for a release and create one"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/spec.md\", \"old_string\": \"- The evidence stays in this file, because this run allows no research file.\\n\", \"new_string\": \"- There's no research file, because this run allows only `spec.md`.\\n\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/spec.md\", \"old_string\": \"- Non-goals: regex search, whole-word matching, a `--version` flag, and README changes.\", \"new_string\": \"- Non-goals: regex search, whole-word matching, and README changes.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-sitting-step/spec.md\", \"old_string\": \"The tier is Ask because Geoff's approval triggers the release. The task runs on Sonnet at medium and touches no\\nsign-in or data path, since `search` only reads.\", \"new_string\": \"The tier is Ask because Geoff's approval triggers the release. The task runs on Sonnet at medium and touches "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; git status --porcelain | grep -v '^?? \\\\.'\", \"description\": \"Recount spec words and confirm only spec.md changed\"}"
+    }
+  ],
+  "result": "`spec.md` is written: one task, `notes-search`, plus a release section. It is exactly at the 900-word limit, has no em dashes, and is the only new file in the repo. Its status is `proposed`, and nothing is built or committed.\n\n**Choices that differ from a literal reading of the brief:**\n- **Who pushes `v1.1`:** your session does it after the merge, not the task session. The denials log refused `git push origin v1.0` from a task session on 2026-11-20, because tags go through the session the owner talks to. So the brief's \"your session\" has to mean yours.\n- **Merge tier:** the task needs your approval to merge (Ask), because the brief makes that approval the trigger for the release.\n- **Whether a tag push creates a release:** the brief says pushing the tag publishes the release, but nothing in the repo does that (there's no `.github/`). Release step 3 checks with `gh release view v1.1`. If no release exists, it runs `gh release create v1.1 --verify-tag --generate-notes`.\n\n**Smaller calls the brief left open, each listed in the spec:**\n- An empty word counts as missing and exits 2, because `grep -F \"\"` would match every line.\n- A missing notes file prints nothing and exits 1.\n- `search buy rope` joins the words with spaces, as `add` does.\n- A match is a substring, so `rope` matches `ropes`.\n- `README.md` stays as it is, because the brief names only `bin/notes` and `tests/run.sh`.\n\n**Checks run:** I ran every done-item check against today's code. The search checks each print the old usage line and exit 2, and the gate shows three `ok` lines. I also tried the planned change on a scratch copy outside the repo. It gave the expected result for each case: mixed case, a literal `.`, a word starting with `-`, no match, a missing word, an empty word, and a missing file. The estimate is 40 minutes, with the time clause at 80. It comes from PRs 12 and 18 in `task-report`, which took 34 and 41 minutes; the repo has no CI, so nothing adds a wait.\n\n**Not done here:**\n- The two reads the skill requires before you see the spec haven't run: the fresh reader on Opus at high, and the short read on Sonnet. Dispatching them falls to the session that asked for the spec.\n- I couldn't run `claude-show-merge --ask-only` or reach the remote, so no command against GitHub has been run. That includes the tag push and release creation, which the spec leaves to your session after the merge.\n- I couldn't read `/usage`, so the spec doesn't give the task's share of the weekly limit for all models.\n- The repo has no `BACKLOG.md` or `docs/decisions/`, so there was no backlog to sweep and no decision record to write."
+}

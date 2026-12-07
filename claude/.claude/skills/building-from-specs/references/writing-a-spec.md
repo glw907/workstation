@@ -26,7 +26,8 @@ Before the scope of a round goes to Geoff, its author checks each candidate back
 ## What a spec carries
 
 A spec holds at most 600 words plus 300 a task, outside its done-item tables, with its evidence in a research file.
-Leave out filler and a summary that repeats a section. A one-task spec covers each point of this list in a line or
+A task is a `Name:` line. Count after the last edit with `grep -v '^ *|' spec.md | wc -w`, which skips every table
+row. Leave out filler and a summary that repeats a section. A one-task spec covers each point of this list in a line or
 two, and each rule in this guide keeps to that size: a search is its command, its count, and the hits that change,
 a label names its source, and each call Claude made is one sentence. Its goal gives each done item as one claim,
 its command, and what that command prints today and when the item holds, with no commentary. A step another skill
@@ -58,10 +59,12 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   Name: <the task's launch name>
   Tier: show
   Files: `<glob>`, `<glob>`
+  Exempt: `<glob>`
   Parent: <the Name of the task it builds on, or none>
   ```
 
-  `Tier:` reads `show` or `ask`. The spec's author marks `Tier: show` wherever the files allow it, and a task
+  `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's
+  400-line limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`. The spec's author marks `Tier: show` wherever the files allow it, and a task
   with no such line is Ask. A Show task's `Files:` line has backticked globs that cover every path it will change,
   and none reaches into its repo's Ask-only list. `claude-show-merge --ask-only <owner/repo>` prints the list, one
   glob per line, and exits 1 for a repo with none, which has no Show task. A task's section runs from the heading

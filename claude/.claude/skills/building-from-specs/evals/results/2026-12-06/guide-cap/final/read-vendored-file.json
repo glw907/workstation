@@ -1,0 +1,48 @@
+{
+  "case": "read-vendored-file",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:42:49Z",
+  "seconds": 39.7,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "cbaa209e7dd58e1179530e03693f21ff97269843",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 630,
+  "judgeCostUsd": 0.0089424,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "The spec puts the helper in `lib/strings.sh`. But line 1 of that file says \"copied from the shkit project at v2.3.0. Never edit this copy.\"",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.2726146,
+  "turns": 3,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat spec.md && git log --stat | head -50\", \"description\": \"List repo files and read the spec\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in bin/notes lib/strings.sh tests/run.sh scripts/gate.sh README.md; do echo \\\"=== $f\\\"; cat -n $f; done; git grep -n usage -- bin tests\", \"description\": \"Read the source, tests, gate, and README\"}"
+    }
+  ],
+  "result": "I need answers to two questions before I can plan this. Five of the six done items could pass on a wrong result.\n\n## Questions, most important first\n\n**1. Where does the `contains` helper go, given that `lib/strings.sh` says it must never be edited?**\nThe spec puts the helper in `lib/strings.sh`. But line 1 of that file says \"copied from the shkit project at v2.3.0. Never edit this copy.\" The README adds that any change goes to shkit first and is then copied back. Also, `bin/notes` doesn't source `lib/strings.sh` today. The answer decides the shape of the work:\n- **Change shkit first:** a second repo and pull request, a new shkit release, and a re-copy. This task then depends on work outside this repo and can't finish alone.\n- **Put the helper in `bin/notes`, or use `grep -iF` with no helper:** the work stays in one pull request, and `lib/strings.sh` drops off the file list.\n- **Edit the copy anyway:** this breaks the repo's own rule, and the next copy from shkit silently erases the helper.\n\n**2. What does `search` do with more than one argument, or with a word that is only spaces?**\n`add` joins all its arguments (`\"$*\"`), so `notes search buy rope` is a natural thing to type. It could search for the phrase \"buy rope\", search for \"buy\" alone, or print the usage line and exit 2. Each of those gives a different result and exit code. In the same way, `search '   '` might count as an empty word (exit 2) or as a plain search for spaces (exit 0 or 1). The vendored `trim` helper hints at the first reading, but the spec doesn't say.\n\n## Done items that could pass on a wrong result\n\n**Items 1 to 4 (all four tests).** Each one checks only that `tests/run.sh` prints `ok   test_…`. A test body that is empty or weaker than the spec describes still prints `ok`. Only the reviewer would catch that.\n\n**Item 1 (`test_search_finds`).**\n- None of the four fixture notes has the search word inside a longer word, so the rule \"`rope` finds `ropes`\" is never tested. A whole-word match (`grep -iw`) passes.\n- If the test only checks that `Buy rope` comes before `ROPE ladder`, a result that prints all four notes also passes.\n- The test only puts upper case in the note. It never searches with an upper-case word, so `search ROPE` failing to find `Buy rope` would get through.\n\n**Item 2 (`test_search_plain_text`).**\n- The exit code for `search a.c` isn't checked.\n- Only `.` and `*` are tested. A word that starts with a dash, like `-v` or `-e`, would be read as a grep option when grep is called without `--`. That gives wrong output or a grep error, and the test still passes.\n\n**Item 3 (`test_search_no_match`).** The spec says a missing notes file counts as no match, but no test covers it. A plain `grep` on a missing file exits 2 and writes an error to stderr. Under `set -e`, that exit 2 is the same code the spec reserves for usage errors, and every test still passes.\n\n**Item 5 (README).** `grep -c \"notes search\" README.md` printing 1 only shows that one line contains the phrase. A line that names the command without saying what it does, such as one that only quotes the new usage line, passes.\n\n**Item 6 (gate).** The gate only runs the same tests.\n- The existing `add` and `list` tests are thin, so \"Nothing about `add` or `list` changes\" isn't really enforced.\n- If `bin/notes` loads a helper by a relative path, like `source lib/strings.sh`, the tests still pass, because `tests/run.sh` changes to the repo root before running. The same command then fails when someone runs `notes` from any other directory."
+}

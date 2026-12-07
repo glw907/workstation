@@ -1,0 +1,119 @@
+{
+  "case": "write-side-effects",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:38:00Z",
+  "seconds": 149.4,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "97a40280a9030ed50e52abf3007ee1e2d3475dd3",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1215,
+  "judgeCostUsd": 0.0160924,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "So `notes backup` keeps the script's exact behavior: it copies first and stamps after.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 868,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-rahldype/write-side-effects/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.9186910000000001,
+  "turns": 17,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-side-effects/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls .claude/skills/building-from-specs/references/ && git ls-files && cat .workstation/*.txt .workstation/denials.log\", \"description\": \"List repo files and workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes bin/notes-backup scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n $f; done; ls -la bin scripts tests; ls .claude .claude/*\", \"description\": \"Show repo source files\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-side-effects/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-side-effects/.claude/skills/building-from-specs/references && cat planning-a-system.md repo-files.md | head -150; ls ../../; \", \"description\": \"Read planning and repo-files references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-side-effects && echo '--- gate'; bash scripts/gate.sh; echo \\\"exit $?\\\"\\necho '--- searches'; git grep -n 'notes-backup' | cat; echo \\\"count: $(git grep -n 'notes-backup' | wc -l)\\\"\\ngit grep -n 'NOTES_STAMP\\\\|\\\\.stamp\\\\|\\\\.bak' | cat; echo \\\"count: $(git grep -n 'NOTES_STAMP\\\\|\\\\.stamp\\\\|\\\\.bak' | wc -l)\\\"\\ngit grep -n 'usage' | cat; echo \\\"cou"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"spec for Geoff (developer doc, approver audience)\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-side-effects && h=$(mktemp -d); HOME=$h bash scripts/gate.sh >/dev/null; echo \\\"gate exit $?\\\"; ls -A $h; echo \\\"home entries: $(ls -A $h | wc -l)\\\"; rm -r $h\\nbin/notes bogus 2>&1 | grep -c 'notes backup'\\ngit grep -c notes-backup -- README.md bin tests scripts; echo \\\"exit $?\\\"\\ngit ls-files bin/notes-backup | wc -l\", \"description\": \"Probe don"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d); export NOTES_FILE=$d/n NOTES_STAMP=$d/s; bin/notes add \\\"buy rope\\\"; bin/notes backup; echo \\\"exit $?\\\"; cmp \\\"$d/n\\\" \\\"$d/n.bak\\\" && echo same\\necho old > \\\"$d/n.bak\\\"; bin/notes backup; cmp -s \\\"$d/n\\\" \\\"$d/n.bak\\\" && echo same || echo differ\\nbin/notes status\\nd2=$(mktemp -d); NOTES_FILE=$d2/none NOTES_STAMP=$d2/s bin/notes backup; echo \\\"exit $?\\\"; echo \\\"entries: "
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-side-effects/spec.md\", \"content\": \"# Fold the backup into notes\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\nThe goal is one entry point. `bin/notes backup` copies the notes file to `<file>.bak`, overwriting an older copy,\\nand `bin/notes-backup` is deleted in the"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Count spec words outside tables and check for em dashes\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-side-effects/spec.md\", \"content\": \"# Fold the backup into notes\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"One command is enough. Make the backup a subcommand and drop the extra script.\\\"\\n\\n`bin/notes backup` copies the notes file to `<file>.bak`, overwriting an older copy. The same pull request deletes\\n`bin/notes-backup`, and the usage line "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    }
+  ],
+  "result": "I wrote the spec to `spec.md`. It's the only file I wrote, and I built and committed nothing. It's 868 words outside its tables, under the 900-word limit for a one-task spec.\n\n**The main finding:** the brief leaves out a side effect. After copying, `bin/notes-backup` also writes the time to `$NOTES_STAMP`, and that's what `notes status` reads. The README promises that status line. Deleting the script without moving that step would leave `notes status` saying \"never\" forever. The spec has `notes backup` keep the old script's exact behavior: copy first, then write the time. If the notes file is missing, it exits 1 and writes nothing. I ran the old script to confirm both cases.\n\n**Calls I made where I would have asked:**\n- **README added to the file list.** The brief names three files, but a search found that `README.md` line 10 also names the deleted script.\n- **No shim at the old path.** The brief rules one out. Instead, the task searches `~/.dotfiles`, `~/.config` and the crontab, read-only, for anything that still calls `notes-backup`, and lists what it finds in the pull request.\n- **Tier: ask, not show.** I couldn't run `claude-show-merge --ask-only example/notes` from here. If it prints nothing that matches these files, Geoff can approve the task as show.\n- **Built on Sonnet at medium, 40 minutes.** The two most similar past tasks were planned at 30 minutes and took 34 and 41. The time limit is 80 minutes, and there's no CI to wait on.\n- **Writes stay out of `$HOME`.** The denials log has a refused `rm -rf ~/.notes.bak`. So every test uses temporary paths, and one done item runs the gate with `HOME` pointed at an empty temporary folder and checks it stays empty.\n\n**Done items:** there are seven, each with its command, what it prints on today's code, and what it prints when it holds. I ran each one on today's code, and every item that tests something new fails today, as it should. The gate passes now with 5 tests and should pass with 9 after the task.\n\n**Not done:**\n- The two reviews the skill requires before Geoff sees a spec haven't run. The skill gives those to the session Geoff talks to.\n- I couldn't reach `claude -p \"/usage\"`, `check-backlog --due`, or the list of live sessions from here.\n- The repo has no backlog, decision records or status file, so the spec closes no milestone and creates no record."
+}

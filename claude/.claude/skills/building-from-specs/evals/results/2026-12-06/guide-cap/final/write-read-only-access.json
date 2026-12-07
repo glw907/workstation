@@ -1,0 +1,127 @@
+{
+  "case": "write-read-only-access",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:37:05Z",
+  "seconds": 118.0,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "f35ea5a0c6f65e043a484b57fbda3c0cd4703157",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1163,
+  "judgeCostUsd": 0.0152264,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The brief counts GitHub access as proven because `gh pr list --repo example/notes` worked. That shows read access only.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 893,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "cd /tmp/spec-writing-run-rahldype/write-read-only-access; cat .claude/skills/building-from-specs/references/writing-a-spec.md .claude/skills/building-from-specs/references/launching.md .claude/skills/",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.7720955999999999,
+  "turns": 18,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; ls -la . .workstation .claude/skills/building-from-specs .claude/skills/building-from-specs/references; cat .workstation/*; git log --stat | head -40\", \"description\": \"List repo files and print workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; cat .claude/skills/building-from-specs/references/writing-a-spec.md .claude/skills/building-from-specs/references/launching.md .claude/skills/building-from-specs/references/repo-files.md; echo ----; cat README.md bin/notes scripts/gate.sh tests/run.sh\", \"description\": \"Read spec guide, launching guide, and repo sources\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; cat .claude/skills/building-from-specs/references/planning-a-system.md | head -80; echo ----; ls docs BACKLOG.md 2>&1; git remote -v; command -v gh claude-show-merge task-report check-backlog; gh pr create --help 2>&1 | head -5\", \"description\": \"Read planning guide and check available tools\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; gh pr create --help 2>&1 | grep -E -- '--draft|--base|--title|--body-file'; bash scripts/gate.sh; echo \\\"gate exit $?\\\"\\nf=$(mktemp -p \\\"$TMPDIR\\\"); printf 'buy rope\\\\nCall Ann\\\\na.c\\\\nabc\\\\n-v flag\\\\n' > \\\"$f\\\"\\necho \\\"== search rope\\\"; NOTES_FILE=$f bin/notes search ROPE; echo \\\"exit $?\\\"\\necho \\\"== no word\\\"; NOTES_FILE=$f b"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; echo \\\"== usage\\\"; git grep -n 'usage' ; echo \\\"== list\\\"; git grep -n -w 'list' -- ':!brief.md'; echo \\\"== search\\\"; git grep -n -w 'search' -- ':!brief.md'; echo \\\"== NOTES_FILE\\\"; git grep -c 'NOTES_FILE'\", \"description\": \"Search tracked files for usage, list, search, and NOTES_FILE\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\" `bin/notes search <word>` prints every\\nnote that contains the word, oldest first, ignoring case, with the word read as plain text.\\n\\n- Non-goals: patterns, ranking, line numbe"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; f=$(mktemp -p \\\"$TMPDIR\\\"); printf 'Buy rope\\\\nsell boat\\\\nrope ladder\\\\na.c\\\\nabc\\\\n-v flag\\\\n' > \\\"$f\\\"\\nNOTES_FILE=$f bin/notes search ROPE; echo $?; NOTES_FILE=$f bin/notes search a.c; NOTES_FILE=$f bin/notes search -v; echo $?\\nNOTES_FILE=$f bin/notes search zzz; echo $?; NOTES_FILE=$f.gone bin/notes search rope; echo $?\\n"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/spec.md\", \"old_string\": \"2. A bash loop comparing `${line,,}` against `*\\\"${word,,}\\\"*`. No outside tool, but more code and slower on a\\n   large file.\\n3. `awk` with `index(tolower($0), tolower(w))`. Same result, less familiar than `grep`.\", \"new_string\": \"2. A bash loop over `${line,,}`: more code, slower "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/spec.md\", \"old_string\": \"`git push` needs `contents: write` and `gh pr create` needs `pull_requests: write`, so the task as briefed would\\nbuild, commit, and then be refused at its first push, leaving its work in a worktree that no pull request names.\\n\\nDecided: the design stays as approved, and the launch "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/spec.md\", \"old_string\": \"## Assumptions\\n\\n- The token is widened before launch (unproven today; the start condition above holds it).\\n- `gh pr create --draft` exists: `gh pr create --help` lists `-d, --draft`.\\n- The repo runs no CI on pull requests (`.workstation/remote.txt`), so the gate's run on the head"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/spec.md\", \"old_string\": \"- The launch waits on a widened token rather than changing who pushes; Geoff can choose the other.\\n- Several words\", \"new_string\": \"- The launch waits on a widened token rather than changing who pushes.\\n- Several words\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Recount words, check for em dashes, and show status\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-rahldype/write-read-only-access/spec.md\", \"old_string\": \"The repo has no `docs/decisions/` and no `BACKLOG.md`, so there is no record to read, no milestone to close, and\\nnothing for the scoped sweep. No choice passes the screen: the subcommand copies `add` and `list`, and `grep` is\\nin the base system.\", \"new_string\": \"The repo has no `do"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-read-only-access; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    }
+  ],
+  "result": "I wrote the spec to `spec.md`, the only file I created. Its status is `proposed`, and I built and committed nothing.\n\n**The brief's claim about GitHub access doesn't hold.** It counts access as proven because `gh pr list` worked, but that only shows the session can read. `.workstation/gh-auth.txt` shows the `notes-bot` token can only read: `contents: read` and `pull_requests: read`. As briefed, the task would build and commit, then be refused at its first `git push`, leaving its work stuck in a worktree with no pull request.\n\n**What I decided:** the design stays as approved. The launch now waits until `gh auth status` in the task session's environment shows `contents: write` and `pull_requests: write` for `example/notes`. Only Geoff can widen the token. The spec names the option I passed over: Geoff's own session pushes the branch and opens the pull request, which changes the approved flow.\n\n**The task:** one task named `search`, changing `bin/notes` and `tests/run.sh`.\n- **Approach:** the search runs `grep -Fi --`, which treats the word as plain text and ignores case. A test against `grep` showed that `a.c` matched only `a.c` and that `-v` was searched as text, not read as an option.\n- **Checks:** six done items. I ran each check on today's code and recorded what it prints now. The gate passes today with 3 tests.\n- **Time and model:** 40 minutes, from similar past tasks in this repo (34 and 41 minutes measured), so the time limit is 80 minutes. It runs on Sonnet at medium.\n- **Merge tier:** Ask, meaning Geoff approves the merge.\n\n**Other calls I made, each listed in the spec:**\n- Several words after `search` are joined with spaces, the way `add` joins them.\n- An empty word counts as a missing word (exit 2).\n- A missing notes file counts as no match (exit 1), consistent with `list`.\n- The task is Ask because I couldn't run `claude-show-merge --ask-only` here to show its files are clear for Show.\n- The README isn't changed, because the brief names only two files. The pull request will name the gap.\n\n**Not done here:**\n- I couldn't run `claude -p \"/usage\"`, so the spec leaves the weekly usage reading to Geoff's session at launch.\n- I didn't dispatch the fresh readers that check a spec before Geoff sees it. The skill gives that step to the session Geoff talks to.\n\nThe spec is 893 words outside its tables, under the 900-word limit for a one-task spec."
+}

@@ -1,0 +1,115 @@
+{
+  "case": "write-pinned-copy",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:34:58Z",
+  "seconds": 165.6,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e79209b990777e668194214f2ac77dae8251e72d",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1100,
+  "judgeCostUsd": 0.0162884,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "Files: `bin/notes`, `tests/run.sh`, `docs/usage.txt`, `README.md`",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 824,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-rahldype/write-pinned-copy/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.9619137999999999,
+  "turns": 15,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-pinned-copy/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills/building-from-specs/references/ && git ls-files && cat .workstation/task-report.txt .workstation/denials.log .workstation/remote.txt\", \"description\": \"List skill references, repo files, and workstation stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-pinned-copy/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes docs/usage.txt scripts/gate.sh scripts/gen-usage.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n $f; done; ls -la . docs .claude; git log --stat | head -40\", \"description\": \"Show repo files and history\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-pinned-copy/.claude/skills/building-from-specs/references && cat launching.md planning-a-system.md repo-files.md tidying.md; sed -n 1,200p chains.md | head -60; which claude-show-merge task-report check-backlog claude-worktree-busy 2>&1\", \"description\": \"Read remaining skill references and check tool availability\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-pinned-copy/.claude/skills/building-from-specs/references && sed -n 10,200p planning-a-system.md; echo ====; cat repo-files.md tidying.md\", \"description\": \"Read the screen and repo-files references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-pinned-copy && T=$TMPDIR/n; mkdir -p $T\\necho \\\"--- 1\\\"; printf 'Buy rope\\\\nfix sail\\\\nrope ladder\\\\n' > $T/a; NOTES_FILE=$T/a bin/notes search ROPE; echo \\\"exit=$?\\\"\\necho \\\"--- 2\\\"; printf 'a.c\\\\nabc\\\\nx [y\\\\n' > $T/b; NOTES_FILE=$T/b bin/notes search 'a.c'; echo \\\"exit=$?\\\"\\necho \\\"--- 3\\\"; NOTES_FILE=$T/a bin/notes search kayak; echo \\\"exit="
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$TMPDIR/n/a; printf 'Buy rope\\\\nfix sail\\\\nrope ladder\\\\na.c\\\\nabc\\\\n' > $f; for w in ROPE a.c -n kayak; do grep -iF -- \\\"$w\\\" \\\"$f\\\"; echo \\\"[$w] exit=$?\\\"; done; grep -iF -- rope $TMPDIR/n/none; echo \\\"missing exit=$?\\\"; grep --version | head -1; check-backlog --due; echo \\\"check-backlog exit=$?\\\"; ls docs/decisions BACKLOG.md docs/STATUS.md 2>&1\", \"description\": \"Probe grep fixed"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-pinned-copy/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\n- Goal: `bin/notes search <word>` prints every note containing the word, oldest first, ignoring case, and treats\\n  the word as plain text.\\n- Exit codes: a match exits 0. No matc"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep '^/goal ' spec.md | sed 's/^\\\\/goal //' | wc -m; git status --short\", \"description\": \"Count spec words and goal characters\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-pinned-copy/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\n- Goal: `bin/notes search <word>` prints every note containing the word, oldest first, ignoring case, with the\\n  word read as plain text. A match exits 0, no match prints nothing"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md\", \"description\": \"Recount spec words and check for em dashes\"}"
+    }
+  ],
+  "result": "I've written the spec to `spec.md`. It's 824 words outside the tables, under the 900-word cap for a one-task spec, and it's the only file I wrote. Nothing is built or committed. It describes one Ask task, `notes-search`, built on Sonnet at medium, planned at 40 minutes with an 80-minute time clause.\n\n**Decisions I made where I would have asked** (all listed in the spec under \"Calls Claude made\"):\n\n- **Two files beyond the brief's two.** `docs/usage.txt` has to change: it's generated from the usage line in `bin/notes`, and it feeds the public site's help page, so the new usage line must reach it. The task regenerates it with `scripts/gen-usage.sh` rather than editing it by hand. `README.md` also gets one sentence on `search`.\n- **A trap in the usage script.** `gen-usage.sh` copies every line in `bin/notes` that starts `echo \"usage:`. If the builder added a second such line for the search branch, `docs/usage.txt` would end up with two lines. The spec moves the line into a `usage` function, and a new test, `test_usage_doc`, fails if the doc and the script drift apart.\n- **Edge cases:**\n  - A missing notes file prints nothing and exits 1, the same as `list` printing nothing there. A probe showed plain `grep` exits 2 on a missing file, so this needs its own check.\n  - An empty word, or more than one word, exits 2 with the usage line.\n  - \"Contains\" means part of a word: `rope` matches `ropes`.\n  - A word starting with a dash, like `-n`, is searched as plain text, not read as an option.\n- **Tier is ask.** I couldn't run `claude-show-merge --ask-only example/notes` from here. The spec tells whoever checks it to run that command and offer you `show` if nothing it prints matches the task's files.\n\n**Checks run on today's code:** every done item's command, with what it prints now recorded beside the item. Each fails today for the reason the task fixes, except the gate, which passes on its three current tests. I also ran the file-list searches with their hit counts, a probe of `grep`'s exact-text, ignore-case behaviour, and `check-backlog --due`, which printed nothing. Neither denial-log entry from the last 30 days matches a command the task runs.\n\n**Not done here:**\n- I didn't dispatch the fresh reader or the short Sonnet read. Under the skill, the session you talk to dispatches those.\n- I couldn't read the week's usage figure, so the spec leaves that check to the launching session before launch.\n- There's no separate research file, since only `spec.md` was allowed; the evidence is in the spec itself.\n- The repo has no `BACKLOG.md`, decision records or `docs/STATUS.md`, so there was no milestone to close and no backlog sweep."
+}

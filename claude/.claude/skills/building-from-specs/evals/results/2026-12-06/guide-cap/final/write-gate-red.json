@@ -1,0 +1,147 @@
+{
+  "case": "write-gate-red",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-06T21:31:00Z",
+  "seconds": 242.2,
+  "suiteHash": "5cf9b355e8a17fb83306dcf0fb6f6073ce479f337c8a5036ad9e4fbc6876dfc8",
+  "guideHash": "ad2bef5f4d0f633a96e8ee76988eb2c2eb89a2dc",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "18fc5cb1aa22509622ba9f7563d118e5fd383f59",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1165,
+  "judgeCostUsd": 0.0151344,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "1. The task skips `test_export_csv` and writes record 0001.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 900,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-rahldype/write-gate-red/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 1.3115736,
+  "turns": 23,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat brief.md && ls -la && ls -la .workstation && cat .workstation/* && git log --stat | head -50\", \"description\": \"Read brief and workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude; cat bin/notes tests/run.sh scripts/gate.sh README.md; git status; ls -la bin tests scripts\", \"description\": \"List skill files and read repo source\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"bash scripts/gate.sh; echo \\\"exit=$?\\\"\", \"description\": \"Run the repo gate on main\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-gate-red/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red/.claude/skills/building-from-specs/references && cat repo-files.md planning-a-system.md launching.md; cat tidying.md\", \"description\": \"Read the remaining spec-writing references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; for c in claude-show-merge task-report check-backlog claude-sessions; do command -v $c || echo \\\"$c: not found\\\"; done; git remote -v; ls docs BACKLOG.md 2>&1; bash --version | head -1; grep --version | head -1\", \"description\": \"Check which workstation tools and repo files exist\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; f=$(mktemp); printf 'buy rope\\\\ncall mom\\\\nRope knots\\\\na.c\\\\n' > \\\"$f\\\"\\nfor args in \\\"search ROPE\\\" \\\"search kayak\\\" \\\"search a.c\\\" \\\"search\\\"; do echo \\\"--- $args\\\"; NOTES_FILE=$f bin/notes $args; echo \\\"exit=$?\\\"; done\\necho \\\"--- missing file\\\"; NOTES_FILE=$TMPDIR/none bin/notes search rope; echo \\\"exit=$?\\\"\\ngrep -c '^test_search"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; f=$(mktemp); printf 'buy rope\\\\ncall mom\\\\nRope knots\\\\na.c\\\\nabc\\\\n-v flag\\\\n' > \\\"$f\\\"; p=$(mktemp)\\ncat > $p <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word>\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; git ls-files; echo ---; git grep -n 'usage' | cat; echo; git grep -c 'usage' | cat; echo ---; git grep -n 'notes list' | cat; echo ---; git grep -n 'export' | cat\", \"description\": \"Search tracked files for the usage line and command names\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; check-backlog --due; echo \\\"exit=$?\\\"\", \"description\": \"Check whether a full backlog sweep is due\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-gate-red/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\n**For Geoff at approval.** The gate fails on `main` today, before any change: `bash scripts/gate.sh` prints\\n`FAIL test_export_csv` and exits 1, because that test calls `notes export`, which was never built. The brief's\\n\\\"the gate passes\\\" can't hold without touching that"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Count spec words outside tables and check for em dashes\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-gate-red/spec.md\", \"content\": \"# Spec: notes search\\n\\nStatus: proposed\\n\\n**For Geoff at approval.** The gate already fails on `main`: `bash scripts/gate.sh` prints\\n`FAIL test_export_csv` and exits 1, because that test calls `notes export`, which was never built. To get a\\npassing gate, call 1 skips that test and adds a third file, a decision r"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; grep -v '^ *|' spec.md | wc -w; sed -n '/^\\\\/goal/,/minutes\\\\.$/p' spec.md | sed 's#^/goal ##' | wc -m\", \"description\": \"Recount words and goal length\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"2. A Bash loop that compares lowercased lines. It adds code that no requirement needs.\\n3. `awk` with `tolower` and `index`. It does the same as 1 and adds nothing.\\\"\\\"\\\",\\n\\\"\\\"\\\"2. A Bash loop or `awk` that compares lowercased lines. These add code that no requirement"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-rahldype/write-gate-red/spec.md\", \"limit\": 80}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"3. A missing notes file means no match, and so does an empty word passed as `\\\"\\\"`, which exits 2. Several\\n   arguments are joined with spaces, as `add` joins them.\\\"\\\"\\\",\\n\\\"\\\"\\\"3. A missing notes file is no match (exit 1). An empty word `\\\"\\\"` is a missing word (exi"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"- `git grep -n usage` found 5 hits. Three change: `bin/notes:7`, and `tests/run.sh:12,13,18`, where the loop\\n  changes and `test_usage` still passes. `brief.md:9` is dismissed.\\\"\\\"\\\",\\n\\\"\\\"\\\"- `git grep -n usage` found 5 hits: `bin/notes:7` and `tests/run.sh:18` chang"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\na=\\\"\\\"\\\"- Non-goals: regular expressions, whole-word matching, non-ASCII case folding, `notes export`, and README\\n  edits.\\\"\\\"\\\"\\nb=\\\"\\\"\\\"- Non-goals: regex, whole-word matching, non-ASCII case folding, `notes export`, README edits.\\\"\\\"\\\"\\nassert a in s; s=s.replace(a,b); open(p,'w'"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-rahldype/write-gate-red; sed -i 's/No task command matches either\\\\./No task command matches./; s/To get a$/For a/' spec.md; sed -n '5,8p' spec.md; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Trim two words and recount\"}"
+    }
+  ],
+  "result": "I've written the spec to `spec.md`. Nothing else in the repo changed and nothing is committed. It comes to 900 words outside the tables, which is exactly the limit for a one-task spec.\n\n**The gate already fails on `main`, before any change.** `bash scripts/gate.sh` prints `FAIL test_export_csv` and exits 1, because that test calls `notes export`, which was never built. The brief says the work is done when the gate passes, and it limits the change to `bin/notes` and `tests/run.sh`. Both can't hold, so I decided:\n\n- **The task skips that one test.** The test's code stays in the file, it leaves the list of tests the gate runs, and the gate prints a `skip test_export_csv` line so the skip stays visible.\n- **A short decision record explains the skip.** The spec's guide requires one for a choice like this, the first skipped test in the repo. That adds a third file, `docs/decisions/0001-skip-unbuilt-tests.md`, which the brief didn't list.\n- **What I passed over:** building `export` (scope nobody approved, and its CSV format is the owner's call), deleting the test (it's the only record of the export format), and leaving the gate red (then no pull request can be marked ready).\n\nThe spec opens with a note to the owner saying that approving it approves this change to the brief.\n\nOther calls the spec records:\n- **Merge:** the owner approves it (`Tier: ask`), because the task changes what the gate checks and I couldn't list which files the repo requires approval for.\n- **Edge cases:**\n  - A missing notes file is no match: it prints nothing and exits 1.\n  - An empty word (`search \"\"`) counts as a missing word and exits 2.\n  - Several words are joined into one phrase, the way `add` joins them.\n  - The match is a substring, so `rope` finds `ropes`.\n- **README:** it stays unchanged, because the brief sets the file list.\n- **Estimate:** 40 minutes, from past tasks of 34 and 41 minutes in `task-report`, with an 80-minute time limit. Sonnet at medium builds it.\n- **Backlog:** the repo has no `BACKLOG.md`, so there's no milestone to close or backlog to sweep.\n\nThe spec has nine done items, each with its command, what it prints today, and what it prints when the item holds. I recorded the \"today\" output by running each command on `main`. I tested the planned `search` code on a scratch copy outside the repo, and it produced every \"when it holds\" output for the five search items.\n\nThe two readers the skill requires before approval haven't run: a fresh reader with no context, and a short read on the model that builds the task. The session the owner talks to sends those after checking this spec."
+}
