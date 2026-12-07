@@ -31,6 +31,20 @@ LOCAL_SECRETS="${LOCAL_SECRETS:-$HOME/.local/secrets}"
 # shellcheck source=scripts/secrets/local-line.sh
 source "$DOTFILES_DIR/scripts/secrets/local-line.sh"
 
+# wrangler reads CLOUDFLARE_API_TOKEN from its environment, and no shell exports it (bash/.bashrc
+# never loads the secrets), so each npx wrangler call below names the token itself.
+# local_secret_value NAME prints NAME's value from LOCAL_SECRETS. A subshell sources the file, so
+# the %q quoting decodes byte-exact and no other name leaves it.
+local_secret_value() {
+    [[ -f "$LOCAL_SECRETS" ]] || return 0
+    (
+        set +eu
+        # shellcheck source=/dev/null
+        source "$LOCAL_SECRETS" >/dev/null 2>&1
+        printf '%s' "${!1:-}"
+    )
+}
+
 CACHE="${CACHE:-/dev/shm/.age-key-$(id -u)}"      # session-cached age key (RAM, chmod 600; shared with secret-set.sh)
 DECRYPTED_FILE="$(mktemp /dev/shm/secrets-XXXXXX)"
 
@@ -142,11 +156,17 @@ if [[ "$VERIFY" == true ]]; then
 
     echo ""
 
-    # Check each worker
+    # Check each worker, with the token from the local file: --verify never decrypts the store.
+    CF_TOKEN="$(local_secret_value CLOUDFLARE_API_TOKEN)"
+    if [[ -z "$CF_TOKEN" ]]; then
+        echo "CLOUDFLARE_API_TOKEN: not in $LOCAL_SECRETS, so no worker was checked" >&2
+        FAILED=true
+    fi
     for worker in "${!WORKER_SECRETS[@]}"; do
+        [[ -n "$CF_TOKEN" ]] || break
         echo "Worker: $worker"
         EXPECTED_KEYS="${WORKER_SECRETS[$worker]}"
-        ACTUAL_KEYS=$(npx wrangler secret list --name "$worker" 2>/dev/null \
+        ACTUAL_KEYS=$(CLOUDFLARE_API_TOKEN="$CF_TOKEN" npx wrangler secret list --name "$worker" 2>/dev/null \
             | grep '"name"' | sed 's/.*"name": "\([^"]*\)".*/\1/' | sort)
 
         for key in $EXPECTED_KEYS; do
@@ -255,6 +275,14 @@ push_worker() {
         exit 1
     fi
 
+    # The token comes from the decrypted store, never the caller's environment.
+    local cf_token
+    cf_token="$(get_secret CLOUDFLARE_API_TOKEN || true)"
+    if [[ -z "$cf_token" && "$DRY_RUN" == false ]]; then
+        echo "Error: CLOUDFLARE_API_TOKEN is not in values.age; wrangler can't push." >&2
+        exit 1
+    fi
+
     echo ""
     echo "=== Pushing to worker: $worker ==="
     count=0
@@ -267,7 +295,7 @@ push_worker() {
         if [[ "$DRY_RUN" == true ]]; then
             echo "[dry-run]   $key=*** → $worker"
         else
-            npx wrangler secret put "$key" --name "$worker" > /dev/null 9>&- <<< "$value"
+            CLOUDFLARE_API_TOKEN="$cf_token" npx wrangler secret put "$key" --name "$worker" > /dev/null 9>&- <<< "$value"
             echo "  ✓ $key"
         fi
         count=$((count + 1))

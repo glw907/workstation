@@ -169,6 +169,10 @@ legs() {
         "secret-set.sh value quoting" bash tests/secret-set-quoting.test.sh
     run secret-store-flags '^tests/secret-store-flags\.test\.sh$|^scripts/secrets/|^bin/\.local/bin/(secret-receive|ws-pass-key)$|^secrets/' \
         "secret store flags, lock, and drop check" bash tests/secret-store-flags.test.sh
+    run secret-sync-wrangler '^tests/secret-sync-wrangler\.test\.sh$|^scripts/secrets/|^secrets/' \
+        "sync.sh hands wrangler the token" bash tests/secret-sync-wrangler.test.sh
+    run bashrc-secrets '^tests/bashrc-secrets\.test\.sh$|^bash/\.bashrc$' \
+        "an interactive shell on bash/.bashrc loads no secret" bash tests/bashrc-secrets.test.sh
     run ws-pass-key '^tests/(ws-pass-key\.test\.sh$|fixtures/pass-cli$)|^scripts/secrets/|^bin/\.local/bin/ws-pass-key$|^secrets/' \
         "ws-pass-key agent-token read" bash tests/ws-pass-key.test.sh
     run claude-pass '^tests/(claude-pass\.test\.sh$|fixtures/pass-cli$)|^bin/\.local/bin/claude-pass$' \

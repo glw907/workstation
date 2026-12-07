@@ -1,5 +1,5 @@
 {
-  "_doc": "User-scope MCP servers for every project on this workstation. Applied by `claude-tooling-sync apply`, checked by `claude-tooling-sync verify` (also run by check-drift). Env values in ${VAR} form resolve from the session environment; secrets come from ~/.local/secrets (the age store), never from this file. Record every server here in the same session it is added; see ~/.claude/docs/claude-tooling.md.",
+  "_doc": "User-scope MCP servers for every project on this workstation. Applied by `claude-tooling-sync apply`, checked by `claude-tooling-sync verify` (also run by check-drift). Env values in ${VAR} form resolve from the session environment, which holds no secret: a server that needs one runs through a wrapper that sources ~/.local/secrets (the age store) at spawn, and no value is ever in this file. Record every server here in the same session it is added; see ~/.claude/docs/claude-tooling.md.",
   "servers": {
     "svelte": {
       "type": "http",

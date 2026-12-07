@@ -24,10 +24,10 @@
   layering, `bootc status` for a quick "what image am I on" check, and the `ujust`
   wrappers for anything that has one.
 
-Claude Code's Bash tool does not source `~/.bashrc`, so an env var it sets (a Cloudflare
-token, for example) comes back empty unless a command sources it explicitly per invocation:
-`bash -c 'source ~/.local/secrets && echo -n $VAR'`. Working directory persists between Bash
-tool calls; sourced files and exported variables do not.
+No shell loads `~/.local/secrets`, so a token (a Cloudflare token, for example) comes back
+empty unless the command sources the file in the same call:
+`source ~/.local/secrets && command`. Working directory persists between Bash tool calls;
+sourced files and exported variables do not.
 
 The Bash tool runs each command through a wrapper shell (`bash -c ... eval`) whose argv carries
 the command text, so `pgrep -f PATTERN` or `pkill -f PATTERN` matches that wrapper whenever

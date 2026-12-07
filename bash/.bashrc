@@ -177,9 +177,9 @@ claude() {
             ;;
     esac
 
-    # ~/.local/secrets holds ANTHROPIC_API_KEY unexported (scripts/secrets/
-    # local-line.sh), since Claude Code would bill that key ahead of the claude.ai
-    # login. The unset covers a shell that exported it some other way.
+    # Claude Code bills an exported ANTHROPIC_API_KEY ahead of the claude.ai login.
+    # This shell never loads the key, and the unset keeps one out of the session
+    # when the shell got it some other way.
     env -u ANTHROPIC_API_KEY claude "${args[@]}"
     claude-sudo-clear 2>/dev/null
     ~/.dotfiles/scripts/secrets/secret-session-clear.sh >/dev/null 2>&1
@@ -213,9 +213,9 @@ export AGE_KEY_FILE="$HOME/.config/age/asc-key.txt"
 export DUBPLATE_HARNESS_CONTACT="glw@907.life"
 
 
-# Load workstation secrets (decrypted by ~/.dotfiles/scripts/secrets/sync.sh)
-# Run sync.sh after any credential rotation to update this file.
-[ -f "$HOME/.local/secrets" ] && source "$HOME/.local/secrets"
+# This shell never loads ~/.local/secrets, so no program it starts inherits a secret.
+# A command that needs one sources the file in a subshell:
+# ( source ~/.local/secrets && command ).
 
 # Homebrew (Bluefin DX and any other machine with linuxbrew installed)
 [ -x /home/linuxbrew/.linuxbrew/bin/brew ] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
