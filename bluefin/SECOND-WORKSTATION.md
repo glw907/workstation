@@ -422,7 +422,9 @@ the rest unless the step says it is a hard stop.
    `vm.max_map_count` at 1048576. In Steam, Proton covers every title by
    default; Settings > Compatibility only picks the default tool (Proton
    Experimental on 2026-10-13), and Settings > Downloads keeps shader
-   pre-caching on. Per game, `gamemoderun %command%` in the launch options
+   pre-caching on. Geoff wants a bigger cursor in Steam only (2026-12-08):
+   `flatpak override --user --env=XCURSOR_SIZE=48 --env=XCURSOR_THEME=Adwaita com.valvesoftware.Steam`
+   doubles it for the client and the games it launches. Per game, `gamemoderun %command%` in the launch options
    turns on GameMode, and `mangohud %command%` shows the overlay.
 6. Peripherals. The Logitech M720 mouse and the Keychron K3 keyboard pair
    over the onboard Bluetooth. `bluetoothctl pair` needs an agent in the
