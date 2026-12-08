@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#168** Bring each repo's gate level with Homebrew's shellcheck 0.12.0 and shfmt 3.15.0 `#bug` `#workstation` *(2026-12-07)*
+  Homebrew upgraded shellcheck to 0.12.0 on 2026-12-03 and shfmt to 3.15.0 on 2026-12-01. shellcheck 0.12.0's new SC2337 (a pipe into `grep -q`) and SC2336 (`cp -r`) checks, and shfmt's new brace indentation, turn gates red in repos whose CI pins older versions. dubplate's full gate fails on four SC2337 lines in `scripts/provision.sh` (CI pins shellcheck 0.11.0), and household-it's `scripts/check.sh` fails on 11 warnings and several shfmt diffs. Sweep every repo with a shell leg, fix the lines, and bump each CI pin through `standards:dependency-upgrade` so local and CI agree. Found by dubplate's 2026-12-07 hand-over.
+  Placement: now.
+
 - [ ] **#164** Hand the daisyUI Blueprint MCP server only its two values, from a pinned version `#bug` `#security` `#workstation` *(2026-12-06)*
   `bin/.local/bin/daisyui-blueprint-mcp:8` sources all of `~/.local/secrets`, whose lines export every name, then `exec npx -y daisyui-blueprint@latest` at `:12`. Every Claude session therefore starts an unpinned npm package that holds all 123 secrets. Read the two values in a subshell, as `blogdeploy` reads its token (`bash/.bash_blog_functions`), and pin the package to a version the vendor rules accept. Found by the security review of workstation pull request 324.
   Placement: now.
