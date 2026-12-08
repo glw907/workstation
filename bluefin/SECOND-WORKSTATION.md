@@ -424,7 +424,9 @@ the rest unless the step says it is a hard stop.
    Experimental on 2026-10-13), and Settings > Downloads keeps shader
    pre-caching on. Geoff wants a bigger cursor in Steam only (2026-12-08):
    `flatpak override --user --env=XCURSOR_SIZE=48 --env=XCURSOR_THEME=Adwaita com.valvesoftware.Steam`
-   doubles it for the client and the games it launches. Per game, `gamemoderun %command%` in the launch options
+   doubles it in the Steam client. A Proton game draws its own cursor and
+   ignores that; it needs gamescope's `--cursor-scale-height` in its launch
+   options. Per game, `gamemoderun %command%` in the launch options
    turns on GameMode, and `mangohud %command%` shows the overlay.
 6. Peripherals. The Logitech M720 mouse and the Keychron K3 keyboard pair
    over the onboard Bluetooth. `bluetoothctl pair` needs an agent in the
