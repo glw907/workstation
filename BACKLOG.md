@@ -55,6 +55,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#170** Have a spec require that a dispatched reader's file:line citations be checked before they are filed `#improvement` `#workstation` *(2026-12-08)*
+  dubplate's `plan-ready` task (PR #45) dispatched `standards:go-architecture-reader` on two packages, and four of the intake reader's line citations were wrong. They took three diff-review fix rounds to correct. The spec said nothing about checking a reader's line numbers, and the task filed its "Planning misses" entry against `references/writing-a-spec.md`. Add one line where the guide covers dispatched reads: the task checks each file:line a reader returns against the file before filing it.
+  Placement: on touch `claude/.claude/skills/building-from-specs/references/writing-a-spec.md`.
+
 - [ ] **#169** Make `vps-conventions` fit the household's Debian servers `#improvement` `#workstation` *(2026-12-07)*
   The skill's description and body speak to "a RHEL-family VPS" (`claude/.claude/skills/vps-conventions/SKILL.md:3`, and `:64`'s `almalinux:10 dnf` package probe). The retired `musicbox` server ran AlmaLinux; orpheus and ward run Debian 13 (`hcloud server describe orpheus`: `debian-13`). dubplate's `CLAUDE.md` sends every systemd and deploy change through this skill, and dubplate 0.8 deploys to orpheus. Say which judgment calls hold on any systemd host and give the Debian forms (apt, `debian:13` probe) where they differ. Found by dubplate's 2026-12-07 plan-ready spec.
   Placement: on touch `claude/.claude/skills/vps-conventions/SKILL.md`.
