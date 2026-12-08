@@ -51,6 +51,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#167** Say whether a repo with no post-merge steps carries an "After a merge" section `#improvement` `#workstation` *(2026-12-07)*
+  `claude/.claude/skills/building-from-specs/SKILL.md:228` and `:234`, and `references/chains.md:26`, run the repo pass skill's "After a merge" after every merge. Only `dotfiles-pass` has that section; `cairn-pass`, `site-pass`, cairn-cms's `cairn-build`, and dubplate's `dubplate-build` have none, and `references/repo-files.md` doesn't list it. A merging session in those repos can't tell a missing step from no step. Say in `repo-files.md` that a repo skill carries the section only when a merge needs a step, and have the three merge lines read "when it has one". Found by dubplate's 2026-12-07 plan brainstorm.
+  Placement: on touch `claude/.claude/skills/building-from-specs/references/repo-files.md`.
+
 - [ ] **#165** Give the docs a sourcing form that hands a command only the token it needs `#improvement` `#security` `#workstation` *(2026-12-06)*
   The form `source ~/.local/secrets && command`, in `claude/.claude/CLAUDE.md` "Secrets" and `claude/.claude/docs/bluefin-admin/secrets.md`, exports every secret to the command and to its build tools, because the file's lines carry `export`. `blogdeploy` now uses `NAME="$(. ~/.local/secrets && printf '%s' "$NAME")" command`, which hands over one value. Document that form as the default, and keep the whole-file form for a command that needs several values. Found by the security review of workstation pull request 324.
   Placement: on touch `claude/.claude/docs/bluefin-admin/secrets.md`.
