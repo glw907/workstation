@@ -62,5 +62,8 @@ until it merges. A parent he rejects never merges, and step 6 stops its branch.
 
 A restart stops the tick's session and every task session. At the next sitting, `claude --resume` on the chain's
 session restores the loop, or a new session runs the same launch prompt, since each tick rebuilds the chain from
-GitHub and `claude-sessions`. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
+GitHub and `claude-sessions`. Try the resume first, with the chain session's id from `claude-sessions --all`,
+because it keeps the chain on its model and its loop (<https://code.claude.com/docs/en/scheduled-tasks>). A new
+chain session starts with `claude-as chain`, and a session Geoff asks to recover a chain that was started any
+other way tells him so before it arms the loop. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
 row or 20 in all, which halts the chain. A fixed loop expires after 7 days, and a goal holds 4,000 characters.
