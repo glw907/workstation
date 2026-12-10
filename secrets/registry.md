@@ -202,6 +202,8 @@ of truth; a mismatch between this table and that table is a bug in whichever cha
 | ROUTER_WIFI_GUEST | ✓ | — | — |
 | ROUTER_MONITOR_TOKEN | ✓ | — | — |
 | DISCOGS_TOKEN | ✓ | — | — |
+| SPOTIFY_CLIENT_ID | ✓ | — | — |
+| SPOTIFY_CLIENT_SECRET | ✓ | — | — |
 
 > `DUBPLATE_MAGIC_LINK_SECRET` and `DUBPLATE_SESSION_SECRET` (minted 2026-10-05, dubplate rung
 > 5d's first-deploy sitting): the greenfield server's two HMAC keys, 48 random bytes each
@@ -939,6 +941,13 @@ tmpfs cache; no password manager holds it for scripts.
   token. The vault item is `Discogs token (music library)` in `Infrastructure`.
 - **Rotate**: generate a new token at Discogs Settings > Developers, run `secret-receive DISCOGS_TOKEN`, and update
   the vault item.
+
+### SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET
+- **Grants**: the client-credentials sign-in of Geoff's Spotify developer app (Development Mode, owned by his Premium
+  account) for the music library: catalog reads such as artist images and album search. dubplate's picture-source
+  work probes it and records fixtures (`~/Projects/dubplate/docs/specs/2026-12-09-intake-web-and-pictures.md`).
+  Received 2026-12-10 through `secret-receive`.
+- **Rotate**: rotate the client secret in the Spotify developer dashboard, then run `secret-receive SPOTIFY_CLIENT_SECRET`.
 
 ### ROUTER_MONITOR_TOKEN
 - **Grants**: the right to post reports to the monitor Worker's `/router/report` route. The home
