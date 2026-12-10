@@ -6,6 +6,60 @@ gates. Staged configs live in `~/.dotfiles/bluefin/etc/systemd/`. Deployment sta
 is tracked in the dotfiles commits; read `~/.claude/docs/bluefin-admin/etc-drift.md` for the /etc install
 convention.
 
+## Amendment, 2026-12-10: the freeze no killer caught
+
+Pavilion locked hard at 11:20 and needed a power-button reboot. No kernel OOM kill and no
+oomd kill happened. The sysstat record (`sar -r -S -q MEM -q IO -f /var/log/sa/sa10`) shows:
+
+- At 06:00, idle, the machine already held 12 GB of RAM and 12 GB of zram swap. Most of it was one
+  Ptyxis tab's scope. That tab hosts the Claude Code daemon, its background sessions, and its
+  pre-spawned spares, and it had grown over a week. At the previous clean shutdown the same
+  scope peaked at 16.2 GB with 7.3 GB in swap.
+- At 11:12 a heavy cairn gate (`check.sh --merge`, 12 to 13 GB per run, capped at 16 GB) started on
+  top of that.
+- By 11:20 RAM was 97.5% used, swap was 100% full, page-ins ran near 490 MB/s, and 46 tasks were
+  blocked. System memory "full" PSI sat near 24%, while IO "full" PSI was near 87%.
+
+A zram thrash shows up as IO stall more than memory stall, so app.slice's 80% memory-pressure
+rule never tripped, and the kernel kept reclaiming page cache instead of declaring OOM. Layer 2
+below assumed the kernel killer would win any race. Here nothing raced.
+
+The fix adds a swap rule: `bluefin/etc/systemd/system/user@.service.d/10-oomd-swap-kill.conf` sets
+`ManagedOOMSwap=kill` on `user@.service`. When RAM and swap both pass oomd.conf's `SwapUsedLimit`
+(90%), oomd kills the user cgroup holding the most swap. `ManagedOOMPreference=avoid` is ignored
+for swap kills on user-owned cgroups, so the victim may be the Claude daemon's terminal tab rather
+than the gate. That costs the background sessions but keeps the machine up. Do not lower the
+pressure limit to catch this case: memory PSI never rose high enough to be a safe signal.
+
+## Amendment, 2026-12-10 (later): oomd could not kill, and the terminal tab had no cap
+
+Pavilion froze again at 11:36, ten minutes after the reboot. After the first crash, a cairn-cms
+session resumed three crashed background sessions within a minute. One of them ran
+`node scripts/build/shipped-source.mjs --check` directly, outside `cairn-run-gate`, and that
+process grew to 24 GB in 57 seconds. A session that saw it tried `kill`, and the auto-mode
+classifier refused.
+
+The swap rule above fired: oomd logged "Marked ... for killing" 1,213 times from 11:31 to 11:36. No
+kill ever landed. At debug level oomd logs `Failed to write to cgroup.kill ... Permission denied`.
+`cgroup.kill` in a user-owned cgroup is mode 0200 and owned by the user, so oomd needs
+`CAP_DAC_OVERRIDE`. Its unit grants the capability, but selinux-policy 45.26 (installed with the
+2026-12-01 image) denies `systemd_oomd_t self:capability dac_override` under a `dontaudit`
+rule, so no AVC appears unless `semodule -DB` is on. The last oomd kill that worked was
+2026-11-16. Every oomd kill on this image failed silently, in both the pressure and swap paths.
+
+Two fixes:
+
+- `bluefin/etc/selinux/oomd-cgroup-kill.te` is a local policy module that grants the capability.
+  A contained test (a 600 MB hog in a test slice under a 5% pressure rule) went from never killed
+  to killed in 8 seconds. Drop the module once Fedora's policy grants this itself; test with the
+  same hog before removing it.
+- `systemd/.config/systemd/user/ptyxis-spawn-.scope.d/10-memory-cap.conf` caps every Ptyxis tab
+  at `MemoryMax=18G` and `MemorySwapMax=4G`. The Claude daemon and its background sessions share
+  the tab that started them, so a runaway now meets the kernel's cgroup OOM killer, which does
+  not depend on oomd or SELinux. The drop-in directory must be a real directory with the file
+  linked inside it (`stow --no-folding`, or create the directory first). systemd ignores a
+  drop-in directory that is itself a symlink.
+
 ## Recommendation Report: Memory-Pressure Defense for This Workstation
 
 ### 1. Mechanism findings (confirmed against this machine, not inferred)

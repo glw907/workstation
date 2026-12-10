@@ -1,0 +1,16 @@
+# Let systemd-oomd write cgroup.kill in user-owned cgroups. Those files are mode
+# 0200 and owned by the user, so oomd needs CAP_DAC_OVERRIDE. Its unit grants the
+# capability, but selinux-policy 45.26 (Fedora 45, 2026-11-29) denies it under a
+# dontaudit rule, so every oomd kill failed silently. See
+# ~/.claude/docs/oom-defense.md, amendment of 2026-12-10.
+module oomd-cgroup-kill 1.0;
+
+require {
+	type systemd_oomd_t;
+	type cgroup_t;
+	class capability dac_override;
+	class file { open write };
+}
+
+allow systemd_oomd_t self:capability dac_override;
+allow systemd_oomd_t cgroup_t:file { open write };
