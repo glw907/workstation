@@ -17,17 +17,13 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
 
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
-- **Runaway-process containment (brainstorm next).** Pavilion froze twice on 2026-12-10. Commit `118383b4`
-  restored oomd kills (a local SELinux module) and capped every Ptyxis tab at 18G RAM and 4G swap; the facts are in
-  `claude/.claude/docs/oom-defense.md`, the two 2026-12-10 amendments. The spec covers three gaps in the Claude
-  tooling. First, after a crash a cairn-cms session resumed three sessions in a minute, and one ran
-  `shipped-source.mjs --check` outside `cairn-run-gate` (24 GB in 57 s): the restart guidance in
-  `building-from-specs` `references/chains.md` "A restart" should resume one session at a time, once the cause
-  is known. Second, auto mode refused a session's `kill` of the runaway, and the session handed Geoff
-  `! kill -9`: a helper that kills only a large process in the caller's own tab, plus an allow rule Geoff
-  requests. Third, the daemon's tab grew to 16 GB over a week: a scheduled daemon restart before the tab cap
-  kills it. Still owed: the module on thinkpad-x1 (`etc-drift.md`), and a check of the stopped `stock-loader`
-  session's `shipped-source.mjs` edit before it resumes.
+- **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`, approved
+  2026-12-10: six Ask tasks (`respawn-timer`, `kill-helper`, `restart-order`, `standards-kill-line`, then
+  `deny-guard` and `automode-entries`), folding #39, #106, and #107. Each settings step runs in Geoff's session
+  after its merge. Still owed: the oomd module on thinkpad-x1 (`etc-drift.md`), and a check of the stopped
+  `stock-loader` session's `shipped-source.mjs` edit before it resumes.
+  Launch prompt: Geoff starts `claude-as chain` in `~/.dotfiles` and arms
+  `/loop 15m Run one chain tick for docs/specs/2026-12-10-runaway-process-tooling-design.md, by building-from-specs "Chains".`
 - **Backlog process.** Spec `docs/specs/2026-11-30-backlog-process-design.md`, approved 2026-11-30.
   Adopted and swept: standards, `~/.dotfiles`, cairn-cms, dubplate, poplar, survey, cairn-themes, and
   household-it (pull request 52, merged 2026-12-01). household-it's full sweep waits on Geoff's triage. The three
