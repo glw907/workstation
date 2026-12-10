@@ -89,14 +89,19 @@ rides a feature task. It goes to the backlog through `standards:log-issue`. `ref
 Each task's `Parent:` line names the task whose work it needs, or none. A child launches from the default branch
 once its parent has merged. A task with no parent launches at the first tick, and two children of one parent run
 side by side. A spec's `Status:` line reads `proposed` until Geoff approves it. The session he is talking to then
-writes `Status: approved` with the date and his words, and commits it before it arms the loop.
+writes `Status: approved` with the date and his words, and commits it before the chain starts.
 
-Geoff starts a chain in the session he talks to, from the repo's main checkout. He starts that session with
-`claude-as chain`, on Sonnet at medium in auto mode, without the launch line's `--settings` (this session is the
-one that merges). It runs the launch checks and the
-usage read while he is there, then arms `/loop 15m Run one chain tick for <spec path>, by building-from-specs
-"Chains".` The STATUS launch prompt names his session, never a separately launched one, quotes that `/loop`
-line, and lists no task order. A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
+A chain runs in a session of its own on Sonnet, never in the session that designed it. The session Geoff is
+talking to asks him every time before it starts one (Geoff, 2026-12-10). On his yes it starts the chain session
+from the repo's main checkout with `claude-as chain --bg --name <round>-chain "<start prompt>"`, which runs Sonnet
+at medium in auto mode without the launch line's `--settings`, since the chain session merges Show pull requests.
+The start prompt names the spec, quotes `/loop 15m Run one chain tick for <spec path>, by building-from-specs
+"Chains".`, and carries any state a tick can't read from GitHub, such as a question waiting on Geoff. The chain
+session runs the launch checks and the usage read, then arms that loop. Once it is running, the session that
+started it cleans up and gets ready to close (Geoff, 2026-12-10): it cancels any loop of its own, lands or hands
+over what it holds, and tells Geoff the chain session's id and that he can close it. Geoff approves an Ask merge in whichever
+session he is talking to, the chain session through `claude attach <id>` included. The STATUS launch prompt quotes
+that `/loop` line and lists no task order. A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
 steps of `references/chains.md` "A tick" in order, then ends its turn. That file also holds "A parent sent back or
 rejected" and "A restart, a dead session, or a pause".
 
