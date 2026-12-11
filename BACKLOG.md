@@ -71,10 +71,6 @@ Each item fires when a task changes the path it names, or when the event it name
   The form `source ~/.local/secrets && command`, in `claude/.claude/CLAUDE.md` "Secrets" and `claude/.claude/docs/bluefin-admin/secrets.md`, exports every secret to the command and to its build tools, because the file's lines carry `export`. `blogdeploy` now uses `NAME="$(. ~/.local/secrets && printf '%s' "$NAME")" command`, which hands over one value. Document that form as the default, and keep the whole-file form for a command that needs several values. Found by the security review of workstation pull request 324.
   Placement: on touch `claude/.claude/docs/bluefin-admin/secrets.md`.
 
-- [ ] **#39** Add the kill-only-your-PIDs rule to the read-only agents `#bug` `#workstation` `#initiative:docs-system` *(2026-10-25)* *(swept 2026-12-03)*
-  On 2026-10-25 a `plan-reviewer` probing a `pgrep` pattern cleaned up its fake processes with `pkill -f 'drafter page'` and killed batch 5's live drafting run, which resumed. No agent carries a rule about killing processes today. Add a line to each read-only agent body: a probe kills only PIDs it started, never by pattern. In glw907/standards that is `diff-reviewer`, `figure-verifier`, `visual-verifier`, and the other read-only agents; in `claude/.claude/agents/`, `cairn-register-editor` and `prose-voice-reviewer`.
-  Record: ~/Projects/initiatives/docs-system/research/2026-10-25-drafter-batch-4-friction-plan-review-mechanics.md (incident note)
-  Placement: on touch `claude/.claude/agents/prose-voice-reviewer.md`.
 - [ ] **#127** Make small desktop config changes land directly on main `#improvement` `#workstation` *(2026-11-26)* *(swept 2026-11-30)*
   What is left after workstation pull request 286, whose "Direct changes" now covers one commit Geoff asked for: Geoff's idea of a small `config-change` skill that a desktop tweak triggers (edit the live setting, record it in its manifest, run the fast lane, commit to main, one-line report), so the session never starts down the spec path. Interim: memory `feedback-small-config-ceremony`.
   Placement: trigger the next small desktop config change Geoff asks for.
@@ -96,13 +92,6 @@ Each item fires when a task changes the path it names, or when the event it name
   Geoff, 2026-11-21: "And Chromium can be cleaned up, so it has only what it needs for development work." Pavilion is done (2026-11-21). Geoff said there, "remove my profile from chromium", and asked for one development profile in its place. Its `Geoff` profile went to the trash, a `Default` profile that takes only the Claude extension replaced it, and `claude/.claude/docs/bluefin-admin/browsers.md` records the one-profile rule and the new policy file.
   Left on thinkpad-x1: the same change. Geoff, 2026-11-21: "I'll want to follow this same process on the thinkpad." The steps are in `bluefin/SECOND-WORKSTATION.md`, "Changes to carry to thinkpad-x1", the 2026-11-21 entry, and `docs/STATUS.md` lists it as an open step.
   Placement: trigger the next session on thinkpad-x1.
-- [ ] **#107** Act on the auto-mode critique of the custom entries `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-12-03)*
-  Rerun `claude auto-mode critique --model opus` on the current entries first. Still open from the 2026-11-20 run: the merge entry names two rules and leaves "approved that specific change" undefined, the sweep and DNS entries rest on conditions the classifier never sees, the DNS entry doesn't clear the default DNS rule, and the sweep entry names "Irreversible Destruction", which is no rule's name.
-  The sweep entry also still cites the retired `cairn-setup` plan.
-  Placement: on touch `claude/.claude/settings.json`.
-- [ ] **#106** Close the spellings that get past eight deny rules `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-12-03)*
-  A deny rule matches the command as typed. Found by the hook review of pull request 255 (the cc-desk core spec). `Bash(scripts/dry-run.sh)` matches only the bare command and misses `./scripts/dry-run.sh`, `bash scripts/dry-run.sh`, and a redirected run. `npx wrangler@latest`, `npx -y wrangler`, and `pnpm dlx wrangler` get past the wrangler rules. `voipms-sms --did=<n> send` gets past `--did * send *`. `env X=1 hcloud ...` and `xargs -n1 hcloud ...` get past the hcloud rules, and `hcloud firewall remove-from-resource` has no rule. `git clone -u` gets past `--upload-pack` (`git fetch -u` is `--update-head-ok`, reworded 2026-12-10). Left alone, each rule stops only the ordinary spelling, and auto mode's classifier is the one check on the rest. `claude/.claude/settings.json`
-  Placement: on touch `claude/.claude/settings.json`.
 - [ ] **#105** Cover the wrappers `claude-block-pass` misses, and bound its run time `#improvement` `#workstation` *(2026-11-20)* *(swept 2026-12-03)*
   Found by the hook review of pull request 255 (the cc-desk core spec). The hook lets `pass-cli` through behind `ssh host pass-cli ...`, `mise exec --`, `flatpak-spawn --host`, `systemd-run`, `"$(which pass-cli)"`, and `find -exec pass-cli`; `su -c` and `script -qc` are covered (`tests/test_claude_block_pass.py:418-419`). A long line with many separators and no spaces takes quadratic time and can pass the hook's 10 s timeout. Left alone, a session can reach Proton Pass outside `claude-pass` by any of those spellings. `bin/.local/bin/claude-block-pass`
   Placement: on touch `bin/.local/bin/claude-block-pass`.
@@ -215,6 +204,13 @@ Each item fires when a task changes the path it names, or when the event it name
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
+
+- [ ] **#172** Close the clean-tree gaps in the DNS auto-mode entry `#improvement` `#workstation` *(2026-12-10)*
+  The `autoMode` rule 8 in `claude/.claude/settings.json` clears a DNS publish when the tree is clean, and that test can't see a session that commits its own edits under `cloudflare/`, an ignored file, or a pull that changes `dns.sh`. The tracked rule before pull request 330 had the same gaps. Left alone, a publish can run from content the clean-tree test never checked. Found by the review of pull request 330 (task `automode-entries`).
+  Placement: unplaced.
+- [ ] **#171** Tighten the `claude-kill` sentence in auto-mode rule 6 `#improvement` `#workstation` *(2026-12-10)*
+  Rule 6 in `claude/.claude/settings.json` says `claude-kill` refuses "a process tree the calling session does not own", but its check 5 also clears a tree in the caller's tab over 8 GiB that the session didn't start. The rule still requires a PID the session printed at start, so it clears nothing more. Left alone, the classifier reads a narrower rule than the script enforces. Found by the review of pull request 330 (task `automode-entries`).
+  Placement: unplaced.
 
 ## Won't do
 

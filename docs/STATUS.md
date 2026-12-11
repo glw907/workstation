@@ -17,13 +17,12 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
 
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
-- **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`, approved
-  2026-12-10: six Ask tasks (`respawn-timer`, `kill-helper`, `restart-order`, `standards-kill-line`, then
-  `deny-guard` and `automode-entries`), folding #39, #106, and #107. Each settings step runs in Geoff's session
-  after its merge. Still owed: the oomd module on thinkpad-x1 (`etc-drift.md`), and a check of the stopped
-  `stock-loader` session's `shipped-source.mjs` edit before it resumes.
-  Launch prompt: Geoff starts `claude-as chain` in `~/.dotfiles` and arms
-  `/loop 15m Run one chain tick for docs/specs/2026-12-10-runaway-process-tooling-design.md, by building-from-specs "Chains".`
+- **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`: all six tasks
+  merged and installed on pavilion on 2026-12-10 (`claude-kill`, the 03:00 respawn timer, the restart order,
+  the standards kill line, `claude-deny-guard`, and the new `autoMode` block). #39, #106, and #107 are closed. Still
+  owed: the first real timer run at 03:00 on 2026-12-11 (its log row in `~/.local/state/claude-respawn-idle.jsonl`
+  should not read `dryRun`), the same pull and `claude-tooling-sync apply` on thinkpad-x1, the oomd module there
+  (`etc-drift.md`), and a check of the stopped `stock-loader` session's `shipped-source.mjs` edit before it resumes.
 - **Backlog process.** Spec `docs/specs/2026-11-30-backlog-process-design.md`, approved 2026-11-30.
   Adopted and swept: standards, `~/.dotfiles`, cairn-cms, dubplate, poplar, survey, cairn-themes, and
   household-it (pull request 52, merged 2026-12-01). household-it's full sweep waits on Geoff's triage. The three
