@@ -194,6 +194,20 @@ def test_command_refuses_and_logs_a_missing_pid(tmp_path):
     assert row["dryRun"] is True
 
 
+def test_reader_fills_the_target_tree_from_proc():
+    env = {"PATH": os.environ["PATH"], "A_CLAUDE_CODE_SESSION_ID": "decoy", "CLAUDE_CODE_SESSION_ID": "from-environ"}
+    sleeper = subprocess.Popen(["sleep", "30"], env=env)
+    try:
+        procs = ck.read_all(os.getpid(), [sleeper.pid])
+        p = procs[sleeper.pid]
+        assert (p.session, p.uid, p.comm) == ("from-environ", os.getuid(), "sleep")
+        assert p.rss_kb > 0 and "/" in p.cgroup
+        assert procs[os.getpid()].uid == os.getuid()
+    finally:
+        sleeper.kill()
+        sleeper.wait()
+
+
 def test_command_stops_nothing_when_one_target_is_refused(tmp_path):
     sleeper = subprocess.Popen(["sleep", "30"])
     try:

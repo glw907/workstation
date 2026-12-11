@@ -98,10 +98,9 @@ def subtree(procs: dict[int, Proc], root: int) -> list[int]:
     out, stack = [], [root]
     while stack:
         pid = stack.pop()
-        if pid in out or pid not in procs:
-            continue
-        out.append(pid)
-        stack.extend(procs[pid].children)
+        if pid in procs:
+            out.append(pid)
+            stack.extend(procs[pid].children)
     return out
 
 
@@ -130,7 +129,7 @@ def decide(procs: dict[int, Proc], self_pid: int, uid: int, target: int) -> Verd
         v.code = "caller"
     elif v.caller_session and all(p.session == v.caller_session for p in tree):
         v.ok, v.check = True, 4
-    elif shell is None or tab_of(shell.cgroup) is None or any(tab_of(p.cgroup) != tab_of(shell.cgroup) for p in tree):
+    elif (tab := tab_of(shell.cgroup) if shell else None) is None or any(tab_of(p.cgroup) != tab for p in tree):
         v.code = "other-tab"
     elif v.tree_kb <= LIMIT_KB:
         v.code = "not-owner"
@@ -139,80 +138,92 @@ def decide(procs: dict[int, Proc], self_pid: int, uid: int, target: int) -> Verd
     return v
 
 
-def read_proc(pid: int) -> Proc | None:
-    """Read one process from /proc, or None when it is gone or unreadable."""
-    base = PROC / str(pid)
+def read_stat(pid: int) -> Proc | None:
+    """Read a process's parent, name, and start time from /proc/<pid>/stat, or None when it is gone."""
     try:
-        stat = (base / "stat").read_text()
-        status = (base / "status").read_text()
+        stat = (PROC / str(pid) / "stat").read_text()
     except OSError:
         return None
     rest = stat[stat.rindex(")") + 2 :].split()
-    fields = dict(line.split(":", 1) for line in status.splitlines() if ":" in line)
+    comm = stat[stat.index("(") + 1 : stat.rindex(")")]
+    return Proc(pid=pid, ppid=int(rest[1]), uid=-1, comm=comm, start=int(rest[19]))
 
-    def kb(key: str) -> int:
-        return int(fields.get(key, "0 kB").split()[0])
 
-    p = Proc(
-        pid=pid,
-        ppid=int(rest[1]),
-        uid=int(fields["Uid"].split()[0]),
-        comm=stat[stat.index("(") + 1 : stat.rindex(")")],
-        rss_kb=kb("VmRSS"),
-        swap_kb=kb("VmSwap"),
-        start=int(rest[19]),
-    )
+def _read(path: Path, binary: bool = False) -> str | bytes:
+    try:
+        return path.read_bytes() if binary else path.read_text()
+    except OSError:
+        return b"" if binary else ""
+
+
+def fill(p: Proc) -> None:
+    """Read the owner, memory, exe, session id, and cgroup that the checks need for one process."""
+    base = PROC / str(p.pid)
+    for line in _read(base / "status").splitlines():
+        key, _, value = line.partition(":")
+        if key == "Uid":
+            p.uid = int(value.split()[0])
+        elif key == "VmRSS":
+            p.rss_kb = int(value.split()[0])
+        elif key == "VmSwap":
+            p.swap_kb = int(value.split()[0])
     try:
         p.exe = os.readlink(base / "exe")
     except OSError:
         pass
-    try:
-        for entry in (base / "environ").read_bytes().split(b"\0"):
-            if entry.startswith(b"CLAUDE_CODE_SESSION_ID="):
-                p.session = entry.split(b"=", 1)[1].decode(errors="replace")
-    except OSError:
-        pass
-    try:
-        p.cgroup = (base / "cgroup").read_text().strip()
-    except OSError:
-        pass
-    return p
+    environ = _read(base / "environ", binary=True)
+    key = b"CLAUDE_CODE_SESSION_ID="
+    at = environ.find(key)
+    while at > 0 and environ[at - 1] != 0:
+        at = environ.find(key, at + 1)
+    if at >= 0:
+        p.session = environ[at + len(key) :].split(b"\0", 1)[0].decode(errors="replace")
+    p.cgroup = _read(base / "cgroup").strip()
 
 
-def read_all() -> dict[int, Proc]:
+def read_all(self_pid: int, targets: list[int]) -> dict[int, Proc]:
+    """Read every process's stat, then fill in the caller's ancestry and each target's tree."""
     procs = {}
     for entry in PROC.iterdir():
-        if entry.name.isdigit() and (p := read_proc(int(entry.name))) is not None:
+        if entry.name.isdigit() and (p := read_stat(int(entry.name))) is not None:
             procs[p.pid] = p
     for p in procs.values():
         if p.ppid in procs:
             procs[p.ppid].children.append(p.pid)
+    wanted, pid = set(), self_pid
+    while pid in procs and pid not in wanted:
+        wanted.add(pid)
+        pid = procs[pid].ppid
+    for target in targets:
+        wanted.update(subtree(procs, target))
+    for pid in wanted:
+        fill(procs[pid])
     return procs
 
 
 def same(p: Proc) -> bool:
     """Say whether p's pid still names the process read earlier, by its start time."""
-    now = read_proc(p.pid)
+    now = read_stat(p.pid)
     return now is not None and now.start == p.start
+
+
+def send(p: Proc, sig: signal.Signals) -> None:
+    if same(p):
+        try:
+            os.kill(p.pid, sig)
+        except ProcessLookupError:
+            pass
 
 
 def stop(procs: dict[int, Proc], pids: list[int]) -> list[int]:
     """Send TERM to each pid, KILL to any left after the grace period, and return those still alive."""
     for pid in pids:
-        if same(procs[pid]):
-            try:
-                os.kill(pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+        send(procs[pid], signal.SIGTERM)
     deadline = time.monotonic() + GRACE_SECONDS
     while time.monotonic() < deadline and any(same(procs[p]) for p in pids):
         time.sleep(0.1)
     for pid in pids:
-        if same(procs[pid]):
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        send(procs[pid], signal.SIGKILL)
     time.sleep(0.2)
     return [p for p in pids if same(procs[p])]
 
@@ -233,13 +244,14 @@ def main(argv: list[str]) -> int:
     if not args or not all(a.isdigit() for a in args):
         print("usage: claude-kill [--dry-run] <pid>...", file=sys.stderr)
         return 2
-    procs = read_all()
-    verdicts = [decide(procs, os.getpid(), os.getuid(), int(a)) for a in args]
+    targets = [int(a) for a in args]
+    procs = read_all(os.getpid(), targets)
+    verdicts = [decide(procs, os.getpid(), os.getuid(), t) for t in targets]
     refused = [v for v in verdicts if not v.ok]
     rc = 1 if refused else 0
     for v in verdicts:
         row = {
-            "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "target": v.target,
             "tree": v.tree,
             "treeKb": v.tree_kb,
@@ -267,6 +279,7 @@ def main(argv: list[str]) -> int:
                     print(f"stopped: pid {v.target}, tree {v.tree}, cleared by check {v.check}")
         log(row)
     return rc
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
