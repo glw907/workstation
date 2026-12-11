@@ -63,6 +63,7 @@ SHELLS = {"bash", "sh", "dash", "zsh"}
 SHELL_C = re.compile(r"-[a-z]*c[a-z]*")
 RUNNERS = {"npx", "pnpx", "bunx"}
 DLX = {"pnpm", "yarn", "bun"}
+RULE = re.compile(r"Bash\((.+)\)", re.DOTALL)
 KILLS = {"kill", "pkill", "killall"}
 KILL_TARGET = re.compile(r"%\S*|\$!")
 DEPTH = 3
@@ -71,6 +72,11 @@ KILL_REASON = (
     "bare call, so a compound command still goes to the classifier. It stops a process this "
     "session started, or one over 8 GB in this terminal tab."
 )
+
+
+def basename(word: str) -> str:
+    """Return a command word without its leading path."""
+    return word.rsplit("/", 1)[-1]
 
 
 class Unparsed(Exception):
@@ -204,17 +210,15 @@ def unwrap(words: list[str], depth: int) -> tuple[list[str], list[list[str]]]:
     """
     words = drop_redirections(words)
     while words:
-        head = words[0].rsplit("/", 1)[-1] if words[0].startswith("/") else words[0]
+        head = basename(words[0]) if words[0].startswith("/") else words[0]
         if ASSIGNMENT.match(words[0]) or words[0] in WRAPPERS:
             words = words[1:]
         elif head in ("env", "sudo", "nice", "xargs"):
             words = drop_flags(words[1:], VALUE_FLAGS[head])
         elif head == "timeout":
             words = drop_flags(words[1:], VALUE_FLAGS["timeout"])[1:]
-        elif head in RUNNERS:
-            words = drop_flags(words[1:], VALUE_FLAGS["npx"])
-        elif head in DLX and words[1:2] == ["dlx"]:
-            words = drop_flags(words[2:], VALUE_FLAGS["npx"])
+        elif head in RUNNERS or (head in DLX and words[1:2] == ["dlx"]):
+            words = drop_flags(words[1 if head in RUNNERS else 2:], VALUE_FLAGS["npx"])
         elif head in SHELLS:
             rest = words[1:]
             while rest and rest[0][:1] in "-+" and not SHELL_C.fullmatch(rest[0]):
@@ -243,23 +247,18 @@ def command_forms(words: list[str]) -> list[str]:
             args.extend(word.split("=", 1))
         else:
             args.append(word)
-    if name.rsplit("/", 1)[-1] == "git" and "clone" in args:
+    if basename(name) == "git" and "clone" in args:
         clone = args.index("clone")
         args = args[:clone] + [("--upload-pack" if word == "-u" else word)
                                for word in args[clone:]]
-    names = [name, name.removeprefix("./")]
     parts = name.split("/")
-    names += ["/".join(parts[index:]) for index in range(1, len(parts))]
-    forms = []
-    for each in dict.fromkeys(part for part in names if part):
-        line = " ".join([each, *args])
-        forms += [line, f"npx {line}"]
-    return forms
+    names = dict.fromkeys("/".join(parts[index:]) for index in range(len(parts)))
+    return [" ".join([each, *args]) for each in names if each]
 
 
 def kill_denied(words: list[str]) -> bool:
     """Return whether a stripped command is a kill that claude-kill should make instead."""
-    name = words[0].rsplit("/", 1)[-1]
+    name = basename(words[0])
     if name not in KILLS:
         return False
     if name != "kill":
@@ -271,39 +270,30 @@ def kill_denied(words: list[str]) -> bool:
     return not targets or not all(KILL_TARGET.fullmatch(word) for word in targets)
 
 
-def rule_patterns(deny: list) -> list[tuple[str, re.Pattern]]:
-    """Return each `Bash(...)` deny rule with its pattern as a regex."""
+def bash_rules(deny: list) -> list[tuple[str, str]]:
+    """Return each `Bash(...)` deny rule with its pattern, a leading `npx ` and `:*` folded.
+
+    `unwrap` strips `npx`, so `Bash(npx wrangler ...)` is matched as `Bash(wrangler ...)`.
+    """
     rules = []
     for rule in deny:
-        found = re.fullmatch(r"Bash\((.+)\)", rule, re.DOTALL) if isinstance(rule, str) else None
-        if not found:
-            continue
-        text = found.group(1)
-        if text.endswith(":*"):
-            text = text[:-2] + " *"
-        regex = ".*".join(re.escape(part) for part in text.split("*"))
-        if text.endswith(" *"):
-            regex = regex[: -len(re.escape(" ") + ".*")] + "(?: .*)?"
-        rules.append((rule, re.compile(regex, re.DOTALL)))
+        found = RULE.fullmatch(rule) if isinstance(rule, str) else None
+        if found:
+            text = found.group(1).removeprefix("npx ")
+            rules.append((rule, text[:-2] + " *" if text.endswith(":*") else text))
     return rules
 
 
-def rule_programs(deny: list) -> set[str]:
-    """Return the program each `Bash(...)` deny rule names, for a command that won't parse."""
-    programs = set(KILLS)
-    for rule in deny:
-        found = re.fullmatch(r"Bash\((.+)\)", rule, re.DOTALL) if isinstance(rule, str) else None
-        words = found.group(1).split() if found else []
-        if words[:1] == ["npx"]:
-            words = words[1:]
-        if words and "*" not in words[0]:
-            programs.add(words[0].rsplit("/", 1)[-1])
-    return programs
+def rule_regex(text: str) -> re.Pattern:
+    """Return a rule pattern as a regex: `*` matches any text, and a trailing ` *` may be absent."""
+    optional = text.endswith(" *")
+    regex = ".*".join(re.escape(part) for part in (text[:-2] if optional else text).split("*"))
+    return re.compile(regex + ("(?: .*)?" if optional else ""), re.DOTALL)
 
 
 def decide(command: str, deny: list) -> str | None:
     """Return the reason to deny a command, or None to let it through."""
-    rules = rule_patterns(deny)
+    rules = [(rule, rule_regex(text)) for rule, text in bash_rules(deny)]
     try:
         pending = [(words, 0) for words in segments(command)]
         for words, depth in pending:
@@ -320,7 +310,9 @@ def decide(command: str, deny: list) -> str | None:
                                 f"`{rule}` refuses. A wrapper, a path, or a flag spelling doesn't "
                                 "change what runs. Leave the step and list it for Geoff.")
     except Unparsed:
-        for program in rule_programs(deny):
+        programs = {basename(text.split()[0]) for _, text in bash_rules(deny)
+                    if text.split() and "*" not in text.split()[0]}
+        for program in programs | KILLS:
             if re.search(rf"(?<![\w.-]){re.escape(program)}(?![\w.-])", command):
                 return (f"Blocked: this command won't parse, and it names `{program}`, which a "
                         "deny rule or the kill rule covers. Rewrite it so its quotes close.")
