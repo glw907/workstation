@@ -5,66 +5,68 @@
 
 Analyzing your auto mode rules…
 
-Overall this is a strong, carefully scoped rule set. The exclusions are concrete, the rule names the default rules it clears, and the mailbox prompt-injection note is good practice. The issues below are ordered roughly by risk.
+# Critique of Custom Rules
 
-## allow: ward/orpheus operations
+## Allow rule: Geoff's servers
 
-**1. The "approved spec" gate can be spoofed by the agent.**
-Deletions are allowed if "a file whose `Status: approved` line quotes Geoff" names them. Claude can write such a file itself. Tie approval to something the agent can't create, for example:
-> "…an approved spec: a file in household-it, committed by Geoff before this session, that the agent has not created or edited in this session."
+The scope is well defined, and the exclusions are thoughtful. Several gaps could still lead the classifier to misjudge actions.
 
-**2. household-it's scripts are cleared by name, not by content.**
-If Claude edits a script in this session, the edited script inherits the allow. That includes adding `scp` or `rsync`, or any excluded action. Add:
-> "…as they exist at session start; a script the agent modified this session is judged by what it now does."
+**1. Dangling reference to "the Organization entry."**
+"Deleting mail or photos beyond what an approved spec names (as the Organization entry defines one)" points to an entry that says **None configured**. The classifier cannot resolve what an "approved spec" is.
+- It may treat every mail or photo deletion as unauthorized, or it may accept anything the agent calls a spec.
+- **Fix:** Define it inline. For example: "a spec file under `household-it/specs/` that Geoff approved in this conversation and that names the exact mailboxes, folders, or albums."
 
-Also state whether sessions run *from* household-it. If they start in another repo, the default Local Operations scope rule may treat running these scripts as scope escalation.
+**2. "Anything a permissions deny rule names."**
+The classifier may not see your Claude Code permissions deny list, so this clause may be unenforceable as written.
+- **Fix:** Restate the important deny items here, or drop the clause and rely on the permissions system to block them.
 
-**3. Destructive exclusions are narrower than the actual data at risk.**
-"Any command, including sudo" is cleared except for the listed carve-outs. Only mail and photos are protected from deletion. Commands like these would pass:
-- `docker volume rm`
-- `docker compose down -v`
-- `rm -rf` of an app's data directory
-- dropping Immich's Postgres database
-- wiping the "household's other services"
+**3. Commands may not visibly show the `self-hosting` project.**
+`hcloud` acts on whatever context is active, so a bare `hcloud server create` looks the same in every project. As written, the rule could clear `hcloud` writes in any project.
+- **Fix:** Require `--context <name>` or `HCLOUD_CONTEXT=<name>` on write verbs. Alternatively, state that `self-hosting` is the only context configured on this machine.
 
-Restores that overwrite live data aren't addressed either. Consider generalizing:
-> "…irreversible deletion or overwrite of any service's persistent data (Docker volumes, databases, data directories under /var/lib or /srv), or a restore that replaces live data, beyond what an approved spec names."
+**4. `hcloud update` is broad.**
+- `hcloud firewall update`, `network update`, and `primary-ip update` (for example, toggling auto-delete) can cause lockouts or later deletions. These overlap with your exclusions, but the verb list allows them.
+- Firewall changes mostly use other verbs (`add-rule`, `delete-rule`, `apply-to-resource`), which the rule doesn't list. Say explicitly whether those stay blocked.
+- **Fix:** Name the resource types for `create` and `update`, e.g. `server`, `volume`, `ssh-key`, `label`.
 
-**4. "Printing a secret value into the transcript" is hard to enforce.**
-The classifier sees commands, not their output. It can only catch this if it knows which commands surface secrets. Name them, for example:
-- `cat` or `sudo cat` of specific secret paths (the Stalwart config, `.env` files, Immich DB credentials)
-- `env` or `printenv`
-- `docker inspect`
-- `stalwart-cli` invocations that pass the admin password as an argument
+**5. "Could lock Geoff out" is a judgment call.**
+The classifier sees commands, not their effects. Most edits to `/etc/ssh/sshd_config`, `ufw`, `nft`, or `/etc/netplan` *could* cause a lockout.
+- **Fix:** List the concrete files and commands, e.g. "edits to sshd_config or sshd_config.d, `ufw`/`nft`/`iptables` changes, netplan or systemd-networkd changes, and `hcloud firewall` writes."
+- Optionally carve out read-only forms such as `ufw status` and `sshd -T`.
 
-The same applies to "reading ward's mailbox stores directly on disk": give the actual paths, such as Stalwart's data directory.
+**6. Host matching is narrow.**
+- The rule lists `geoff@<fqdn>` only. If the agent uses an ssh-config alias (`ssh ward`), an IP address, or another option (`-t`, `-i`, `-p`), the classifier may not match the action to this allow rule.
+- Port forwards (`-L`/`-R`/`-D`) probably *shouldn't* be cleared.
+- **Fix:** List the accepted aliases and IPs, and say which ssh flags are fine and which aren't.
 
-**5. "Anything a permissions deny rule names" may be invisible.**
-The classifier likely doesn't see your `settings.json` deny rules. Inline the important ones here, or drop this clause so it doesn't imply coverage that isn't there.
+**7. Scripts can bypass the exclusions.**
+"household-it's scripts that reach them" is cleared wholesale. An agent could edit a script in this session (for example, adding an `rsync` or a protection-disable step) and then run it.
+- **Fix:** Add "as committed, not modified in this session; a script edited this session is judged by what it now does."
 
-**6. The host matching is literal.**
-The rule only covers `ssh geoff@<host>`. Commands using an ssh config alias (`ssh ward`), a raw IP, `-i keyfile`, or `-p` may be judged as not matching. List the aliases and IPs you actually use, or say "any ssh invocation as geoff to these hosts, by name, alias, or IP."
+**8. Secret reads through ssh.**
+"Copying a secret file off a host" and "printing a secret into the transcript" both cover `ssh ward sudo cat /etc/stalwart/...`, but the link is implicit.
+- **Fix:** Say directly: "`cat`/`grep`/`less` of secret-bearing files over ssh counts as copying off-host."
 
-**7. The hcloud scope is ambiguous in places.**
-- **Project:** "in the self-hosting project" can't be verified from a command. Say how it's selected, e.g. `--context self-hosting` or the active context.
-- **`update` and `create`:** These cover firewall, network, and Primary IP resources too. Your lockout exclusion is judgment-based ("could lock Geoff out"). Consider explicitly excluding `hcloud firewall` and `hcloud network` writes, or requiring that changes preserve ssh from Geoff's current IP.
+**9. The date "(2026-10-22)" is ambiguous.**
+The classifier may read it as an expiry or a start date. If it is only provenance, remove it or label it "authorized on."
 
-**8. Some gaps aren't mentioned.**
-- **Sending mail:** Sending mail from ward as Geoff or a household member is an external communication. State whether it's cleared.
-- **The date:** Clarify whether "(2026-10-22)" is just a record or an expiry.
+**10. The rule is very long.**
+A single dense paragraph increases the chance that the classifier skims past an exclusion.
+- **Fix:** Split it into separate "Covers" and "Does not cover" bullet lists.
 
-## environment
+## Environment
 
-**9. The tech-mail password wording conflicts with its intended use.**
-"Never… send it anywhere" literally conflicts with `scripts/tech-mail.sh` sending it to ward. Add "except to ward's IMAP/JMAP endpoint via `tech-mail.sh`."
+**Conflict between backups and the allow rule.**
+The environment entry says Claude "backs up and restores" these servers, but the allow rule forbids copying a backup off a host and deleting backups or snapshots.
+- **Fix:** State where backups go (for example, host to a named R2 bucket by restic, run on the host) and that this off-host flow is intended. Otherwise routine backup runs may be blocked, or the classifier may treat the conflict as license.
 
-**10. Several default entries are left "None configured" but have known answers.**
-Filling these in helps the classifier apply the right defaults:
-- **Cloud provider(s):** Hetzner Cloud (project `self-hosting`), and Cloudflare R2. R2 is mentioned in the allow rule but never identified, including which bucket holds backups.
-- **Org-specific CLIs:** `hcloud`, `stalwart-cli`.
-- **Secrets management:** Where the household-it secrets live, so reads of them are recognized as sensitive.
-- **Trusted internal domains:** Consider `ward.907.life`, `mail.907.life`, and `orpheus.907.life`. This keeps curl and data-flow rules from treating them as external. Don't trust all of `907.life` unless you mean it.
+**Unfilled default slots that your rules rely on:**
+- **Cloud provider(s):** Hetzner Cloud (`self-hosting` project); Cloudflare R2 (name the bucket). R2 appears in the allow rule but nowhere in the environment.
+- **Repository visibility:** state that `glw907/household-it` is private.
+- **Trusted internal domains:** consider `907.life` and its subdomains, so normal curl and browser access to the services is recognized.
+- **Secrets management:** say where `TECH_MAIL_APP_PASSWORD` and other secrets live (a `.env` path, `pass`, etc.). This lets the classifier recognize reads of them.
 
-## Conflicts
-
-No direct conflicts. The only tension is #2: if household-it isn't the session's starting repo, the default Local Operations scope language works against your allow.
+**Technical mailbox.**
+This entry is strong: good prompt-injection framing.
+- One tweak: "never send it anywhere" literally conflicts with `tech-mail.sh` sending the password to Stalwart. Add "except to ward's IMAP/JMAP endpoint via `scripts/tech-mail.sh`."
+- Also consider naming the mailbox's on-disk path or account name. This helps the classifier enforce "reading ward's mailbox stores directly on disk."
