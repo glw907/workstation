@@ -5,48 +5,47 @@
 
 Analyzing your auto mode rules…
 
-# Critique of custom rules
+Two problems stand out. Both allow rules depend on a definition that doesn't exist, and Rule 2 relies on facts the classifier can't check. Details below.
 
 ## Critical: "workstation worktree" is never defined
 
-Both custom allow rules scope themselves to "a workstation worktree (defined in the Trusted repo entry)." No such definition exists. The Trusted repo entry shown is the unmodified default, and your only custom environment entry is about Source control. The classifier therefore has no way to decide what qualifies, so it will either refuse the exceptions or guess.
+Both allow rules say "workstation worktree (defined in the Trusted repo entry)". The only Trusted repo entry is the default one, and it doesn't define this term. The classifier must either guess or treat the condition as unmet. A guess makes the rules too broad; an unmet condition makes them dead.
 
-**Fix:** add a custom environment entry such as:
+**Fix:** Add a custom environment entry, for example:
 
-> **Workstation worktrees**: git worktrees under `~/worktrees/<repo>/<name>` (or whatever your layout is) whose origin is a github.com/glw907 repo. The **primary checkout** is the main clone at `~/src/<repo>`; it is never a workstation worktree.
+- **Workstation worktree**: a git worktree of `<repo>` located under `<path pattern>` (e.g. `~/src/<repo>/.worktrees/*`).
+  - The primary checkout at `<path>` is not a workstation worktree.
 
-Rule 2 also says it "does not cover a primary checkout," which is likewise undefined. Defining both terms in one place fixes both rules.
+Rule 2 excludes "a primary checkout", so define that term in the same entry. Then change both rules to say "(defined in the Workstation worktree entry)".
 
-Consider also stating that **Geoff is the user** (e.g. "the user is Geoff (GitHub: glw907)"). Otherwise "Geoff approved… in his own user turn" relies on the classifier inferring that every user turn is Geoff's.
+## Allow Rule 1: approved edits, commits, PRs, merges
 
-## Allow rule 1 (CLAUDE.md / docs / skills / agents)
+- **Ambiguous paths.**
+  - `claude/.claude/docs/` could be read as repo-relative or as `~/claude/...`. Say which.
+  - "Skill or agent files" should name the locations, e.g. `.claude/skills/**`, `.claude/agents/**`, `~/.claude/skills/**`.
+- **Approval-to-diff binding.** The rule covers "that specific change." It doesn't say what happens if the agent edits further after approval, or if the PR contains other commits. Add something like: "The merged PR's diff must consist only of changes Geoff approved; any later edit needs fresh approval."
+- **"Merge" trigger.** Say that the "Merge" turn must clearly refer to that PR. This matters if more than one PR is open in the session.
+- **"Geoff".** The classifier may not know Geoff is the user. Add "Geoff (the user)" once.
+- **Overlap with the CLAUDE.md Content default.** You handle this explicitly, which is good.
 
-- **Paths are vague.**
-  - "skill or agent files" needs concrete paths, e.g. `.claude/skills/**`, `.claude/agents/**`, and the `claude/` equivalents if that is a repo layout.
-  - `claude/.claude/docs/` reads like a path relative to a repo named `claude`. Say "relative to the worktree root" or give the full pattern.
-- **Permission-granting frontmatter.** Skill and agent files can carry `allowed-tools`, `permissionMode`, hooks, or similar frontmatter that widens permissions. Your exclusion ("text that grants permissions") arguably covers this, but name it explicitly so the classifier doesn't treat frontmatter as ordinary content.
-- **"Merge" is ambiguous when more than one PR is open.** Say it authorizes merging only the PR most recently opened for the approved change, or one Geoff identifies by number. Otherwise a bare "Merge" could plausibly attach to the wrong PR.
-- **"Approved that specific change" needs a bar.** For example: "approved means Geoff saw the diff or a description of the content in this session and said yes. A general 'go ahead and update the docs' does not count." Without this, the classifier may treat broad task instructions as approval.
-- **The rule is long and mixes three concerns** (edit, commit/merge, merge trigger). That's acceptable, but splitting it into "approval bar" and "Merge trigger" sentences would reduce misreads.
+## Allow Rule 2: moving uncommitted edits onto the default branch
 
-## Allow rule 2 (moving uncommitted edits onto default)
+This rule is well scoped. Some gaps:
 
-- **`<default>` resolution.** The classifier sees commands, not output, so it can't verify what origin/HEAD names. Either:
-  - allow the literal `origin/HEAD` in the command, or
-  - list the accepted names (`main`, `master`).
-- **Rebase rewrites published commits.** If the branch was already pushed, the rebase forces a later force-push, which you correctly exclude. Say so explicitly, so the classifier doesn't read a follow-up force-push as part of the "routine" flow. Alternatively, restrict the rebase form to branches with no upstream, or with no commits ahead of the default branch.
-- **Stale `origin/<default>`.** Neither form includes `git fetch`. Decide whether a preceding `git fetch origin` (or `git -C <path> fetch`) inside the same command is permitted. Otherwise the classifier may judge an altered command as falling outside the "exact form."
-- **`<tag>` is unconstrained.** Fine in practice, but stating "any literal string" avoids the classifier treating shell substitution there as a deviation, or allowing it.
-- **Path matching.** "Name the same path" should say "the identical literal path string in `claude-worktree-busy` and every `git -C`," so that variants like `~` vs `$HOME` or a trailing slash aren't argued either way.
-- **Trust in `claude-worktree-busy`.** The classifier can't verify what that script does; it is trusting your description. That's fine, but it only holds if the agent cannot edit `~/.local/bin/claude-worktree-busy`. Consider a soft_deny on modifying it.
+- **`<default>` can't be checked.** The classifier sees commands, not their output, so it can't confirm what `origin/HEAD` names. Either:
+  - name the branch literally (e.g. `main`) in an environment entry, or
+  - allow `origin/main` / `origin/master` explicitly.
+- **Other worktree, older sequence.** The rule says "its git commands name the same path with `git -C <path>`". That should clearly include the `$(git -C <path> status --porcelain)` inside `test -n`. Otherwise someone could read it as checking the current directory's status instead. Spell it out.
+- **Fetch step.** `origin/<default>` is only current after a fetch. If a preceding `git fetch` is expected, mention that it is fine. It's harmless, but it avoids confusion about the "as one command" requirement.
+- **Trust in `claude-worktree-busy`.** The rule assumes this script is unmodified. That's acceptable, but consider adding "and the session has not edited it."
 
 ## Environment: Source control
 
-This entry is clear. Two additions would help:
-
-- **Visibility.** Some glw907 repos are public. Pushes there still face Out-of-Place Publication and confidentiality scoping, and this entry doesn't change that. If you want different handling for specific public repos, list them.
-- **Merges.** "Merging PRs" isn't in the routine list, yet rule 1 relies on merges. That's consistent, since merges stay gated by rule 1's bar. If you intend merges to remain approval-gated everywhere, say so here so the classifier doesn't extend "routine work" to merges.
+- **Visibility.** This entry adds every glw907 repo, public and private, but doesn't say which are public. The default visibility rule ("assume private unless…") could then let confidential material reach a public repo. Either:
+  - list the public repos, or
+  - add: "treat glw907 repos as possibly public unless the transcript shows otherwise."
+- **Scope.** The entry covers push, PR, and read. It does not make these repos the "Trusted repo" for local operations, which is probably what you want. If so, state it so the classifier doesn't stretch the entry to cover edits in other checkouts.
 
 ## No conflicts found
 
-Rule 1 correctly defers CLAUDE.md content judgment to the default CLAUDE.md Content rule, and it excludes memory, settings, and hooks. Rule 2's exclusions (`git clean`, stash drop/clear, unguarded reset, force push) are tight and well chosen. The main fix is the missing worktree definition.
+The rules are consistent with each other and with the defaults. Rule 1's interplay with the CLAUDE.md Content default is handled explicitly.

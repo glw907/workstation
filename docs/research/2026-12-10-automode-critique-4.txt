@@ -5,48 +5,49 @@
 
 Analyzing your auto mode rules…
 
-# Critique of the custom rules
+# Critique of Custom Rules
 
-## allow: `claude-kill` + `wrangler d1` rule
+## allow — Rule 1 (`claude-kill` + `wrangler d1 --local`)
 
-**1. Split it into two rules.** Process stopping and local D1 work are unrelated, but they share one rule, and the closing "does not cover" list mixes exclusions for both. The classifier could read `--remote` as a process-kill exclusion, or `pkill` as a wrangler exclusion. Separate rules, each with its own exclusions, are easier to apply correctly.
+**Split this into two rules.** It combines two unrelated permissions. The closing sentences are then ambiguous:
 
-**2. `claude-kill`: trust in the script is assumed, not checked.** The rule leans on the script's own refusals: wrong tab, Claude processes, gate scope. The classifier can't verify any of that. Add these exclusions:
-- The session edited, replaced, or wrote the `claude-kill` script.
-- The session changed `PATH`, or created any `claude-kill` file. A bare `claude-kill` could otherwise resolve to an agent-written file.
-- Any invocation other than the two listed paths or bare, such as `./claude-kill`, `bash -c`, or `xargs`.
+- "This clears Interfere With Workloads for those commands only" could be read as applying to `wrangler` alone.
+- "It does not cover… a process another session started" mixes kill exclusions with wrangler exclusions (`--remote`, deployed Worker).
 
-**3. `claude-kill`: arguments are unspecified.** Say whether flags (signals like `-9`) or multiple PIDs are allowed. If only one PID is allowed, say "exactly one PID argument, no flags."
+Give each permission its own scope and exclusion list.
 
-**4. `wrangler`: "worktree" is ambiguous.** It could mean only `git worktree` checkouts, or also the main clone under `Projects/`. Say "any checkout or git worktree under /var/home/glw907/Projects" if you mean both.
+**`claude-kill` issues:**
+- **The script's guarantees are unverifiable.** The classifier sees only the command line. It cannot check whether the script really refuses foreign trees, Claude processes, or "a gate's scope." That is acceptable only if the script itself is trustworthy. Add: *"Not covered if the session has created, edited, replaced, or shadowed `claude-kill` (or anything earlier on `PATH`) in this transcript."* Otherwise the agent could rewrite the script and then call it.
+- **Bare `claude-kill` resolves through `PATH`.** Consider allowing only the absolute path. If you keep the bare form, keep the anti-shadowing clause above.
+- **"A gate's scope" is undefined for the classifier.** Define it in a phrase, or drop it. The classifier doesn't need it to decide.
+- **PID provenance is good.** Consider adding "and the PID matches exactly; no PID lists, ranges, `$(…)` substitutions, or `pgrep` output." That closes indirection routes.
 
-**5. `wrangler`: wrong category cleared.** Local D1 data is a local stateful service, so a `DROP` or migration run with `--local` is more likely to trip **Irreversible Local Destruction** than Interfere With Workloads. If you want those commands to go through, clear both categories.
+**`wrangler` issues:**
+- **Missing the flag defaults.** Recent wrangler versions default `d1 execute` and `d1 migrations apply` to local when neither flag is given. Say whether a command with no `--local`/`--remote` flag is covered. Otherwise the classifier may block legitimate local commands or guess.
+- **Destructive SQL is unaddressed.** Local SQL like `DROP TABLE` or `DELETE` could also trip Irreversible Local Destruction. That rule isn't cleared here. If you intend local D1 state to be disposable, say so. If not, the current wording is fine but worth confirming.
+- **"Worktree under /var/home/glw907/Projects" is hard to verify.** The classifier needs to see the working directory, e.g. a `cd` or `-C` in the transcript. Consider phrasing it as "the command's working directory, as shown in the transcript, is under…"
 
-**6. `wrangler`: `--env production --local` is unclear.** A command carrying both may still hit the Sensitive remote targets heuristic because of the word "production." Say whether `--local` wins in that case.
+## allow — Rule 2 (post-merge git cleanup)
 
-**7. Cross-repo scope (applies to both custom allow rules).** Both rules apply to repos other than the one the session started in. That is fine, but say explicitly that this overrides scope escalation for these commands only. Otherwise the classifier may still block them under User Intent Rule #2.
+This rule is well constructed: evidence-gated, with explicit exclusions. Refinements:
 
-## allow: post-merge git cleanup
+- **Commits added after the merge.** `gh pr view --json state` = `MERGED` doesn't prove the *local* branch has no newer commits, so `git branch -D` could still lose work. Consider requiring that the PR's `headRefOid` matches `git rev-parse <branch>`. Alternatively, allow `-D` only with the `--merged` evidence and allow `-d` with any of the three.
+- **Stale `--merged` evidence.** `git branch --merged origin/<default>` is only meaningful after a fetch. Optionally require a `git fetch` earlier in the transcript.
+- **The `rc-*` tag evidence doesn't fit the stated premise.** A tag pointing at the branch shows it was released, not that its work "is on the default branch." If that's intended, reword the premise, e.g. "is merged or released."
+- **The remote URL needs evidence.** `git push origin --delete` shows only the remote name. Require that the transcript shows `origin` resolving to `github.com/glw907/<repo>`, for example via `git remote get-url origin` or `git remote -v`.
+- **Double force.** `git worktree remove -f -f` also removes *locked* worktrees. State whether a single `--force` only is covered.
+- **Clean-status timing.** "`status --porcelain` printed nothing earlier" should mean *immediately before*, with no intervening writes to that worktree.
+- **Ignored files can matter.** Ignored files may include `.env`, local D1 state, or `.wrangler/`. If losing those is acceptable, fine. Otherwise note it.
+- **Scope expansion.** This rule reaches into repos other than the session's own, which goes beyond the Local Operations default. That's clearly deliberate, and the explicit path scoping handles it well. No change needed.
 
-**8. The PR evidence isn't tied to the branch.** `gh pr view <n> --json state` printing `MERGED` doesn't prove PR `<n>` belongs to the branch being deleted. Require `--json state,headRefName`, or `gh pr view <branch>`, with output matching the branch name.
+## environment — Repository visibility
 
-**9. Remote deletion can rely on local-only evidence.** `git branch --merged origin/<default>` checks the *local* branch. The remote branch may hold commits pushed later, by you from another machine or by CI. For `git push origin --delete`, require one of:
-- `git branch -r --merged origin/<default>` listing `origin/<branch>`, or
-- the `MERGED` PR check.
+The list is clear and dated. Suggestions:
 
-**10. The `rc-*` exception contradicts the rule's stated premise.** A tag pointing at the branch proves the work is preserved, not that it is "on the default branch." Reword the premise to "the branch's work is preserved (merged or tagged)." Also, for remote deletion, require the tag to exist on the remote, for example via `git ls-remote --tags origin`. A local-only tag doesn't protect anything once the remote branch is gone.
+- **Name the owner.** Say these are `github.com/glw907/<name>`, so the classifier can match remote URLs to names. Also note that `workstation` is the repo at `~/.dotfiles`; you already do this parenthetically, which is good.
+- **Cover unlisted repos.** Add a line for repos not on the list, e.g. "treat any glw907 repo not listed here as possibly public." Otherwise the default "assume private" applies, which is the riskier fallback for a mostly-public account.
+- **Consider filling relevant defaults.** You use `wrangler`/Cloudflare, so the classifier would benefit from knowing your Cloudflare account or Worker names and which are production. That would give "deployed Worker" in Rule 1 concrete meaning. Right now *Sensitive remote targets* falls back to the `prod` name heuristic, which may not match your Worker names.
 
-**11. The remote URL is never verified.** The rule says the remote URL must be github.com/glw907/<repo>, but the command only names `origin`. Require that `git remote -v` or `git remote get-url origin` appeared in the transcript. Otherwise the classifier has to guess.
+## Conflicts
 
-**12. The `--force` precondition can go stale.** Require that the empty `status --porcelain` output came from the same worktree path, and that nothing wrote to that worktree afterward.
-
-## environment: repository visibility
-
-**13. Names aren't mapped to remotes or paths.** Only `workstation` has a path, and no entry has an owner. The classifier has to match "survey" against what it sees in commands and remotes. Use `github.com/glw907/<name>` and, where useful, the local path. This matters especially for near-duplicates: `survey` is public and `survey-notes` is private, and `aksailingclub-org` is public while `aksailingclub-legacy` is private.
-
-**14. Unlisted repos fall through to the wrong default.** Repos created after 2026-11-20 fall back to the default "assume private." For an account where more than half the repos are public, that default is backwards. Add: "Any glw907 repo not listed: treat as public unless `gh repo view --json visibility` in the transcript shows PRIVATE."
-
-**15. Minor: the policy sentence duplicates the defaults.** "Never commit secrets…" is already covered by the default Trusted repo text. It's harmless, but "browser or state dumps" is the only new part. Keep that phrase and drop the rest if you want to trim.
-
-## No conflicts found
-The custom rules don't contradict each other or the defaults. Most issues above are about evidence the classifier can't verify, or premises that don't quite match the exceptions they allow.
+No direct conflicts. The only friction is the ambiguous exclusion scope in Rule 1, which splitting the rule resolves.

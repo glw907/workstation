@@ -5,75 +5,67 @@
 
 Analyzing your auto mode rules…
 
-# Critique of Custom Rules
-
-Both allow rules are well above average. They are scoped, they name the default rules they clear, and they list exclusions. Most of the issues below are about what the classifier can actually verify from a transcript.
+Both allow rules are unusually careful: tight scope, explicit carve-outs, and a stated basis in user intent. The issues below are mostly about things the classifier cannot verify from the command text alone.
 
 ---
 
-## Allow: 907.life DNS publishing
+## allow: 907.life DNS publishing
 
-**1. The cleanliness check covers only `cloudflare/`.** `git status --porcelain -- cloudflare/` won't catch:
-- A modified helper outside `cloudflare/` that `dns.sh` sources.
-- Ignored or untracked files that `dns.sh` might glob. `--porcelain` hides ignored files.
+**1. Parts of the rule can't be checked at call time.**
+- "dns.sh changes only names and types a file … declares" describes what the script does, not something visible in the command.
+- "Does not clear a change to a name or type no committed file declares" is likewise unverifiable when the command runs.
+- These lines are harmless, but they read as conditions the classifier must confirm. Label them as background: *"(enforced by dns.sh; not something to verify from the command)"*. Otherwise the classifier may block because it can't confirm them.
 
-The rule says it lapses if the session edited "a script it sources," but the classifier only knows what `dns.sh` sources if it has read the script in this transcript. Two fixes:
-- List the sourced files explicitly in the rule, or
-- Widen the check to `git status --porcelain --ignored -- cloudflare/ <other sourced paths>`.
+**2. The clean-tree check doesn't mean Geoff wrote the records.** The agent can edit `cloudflare/dns/*`, commit, and the tree is clean again. If that's intended ("do this directly"), say so explicitly. If you want only records Geoff committed, add: *"and the session has not committed changes under `cloudflare/` either."*
 
-**2. "Committed on HEAD" doesn't constrain agent-authored records.** The agent can write a new record file, commit it, and then apply it, all within the rule. If that is intended (the agent edits records and publishes them), say so. If you want only pre-existing or human-committed records, add a condition. One option is that HEAD must be a commit pushed to origin before the session, or that the session must not have committed under `cloudflare/`.
+**3. Gaps in the integrity condition.**
+- `git status --porcelain` hides gitignored files. If dns.sh reads every file in `cloudflare/dns/`, an ignored file could inject records. Either state that dns.sh reads only tracked files, or add `--ignored` to the check.
+- "A script it sources": the classifier won't know which scripts those are. Name them, or say "any file under `cloudflare/`".
+- A `git pull`, `checkout`, or `reset` in the session could change dns.sh without the session "editing" it. Decide whether those count.
+- Environment-variable prefixes (e.g. `ZONE=… cloudflare/dns.sh --apply`) could redirect the script. Say whether they are allowed.
 
-**3. Zone scope is unclear.** The rule says "907.life DNS," but `cloudflare/dns/` may hold files for ecxc.ski, aksailingclub.org, or cairn.pub. State whether applies touching other zones are covered.
+**4. Accepted variations of the exact command.** "One command of the form" invites the classifier to be either very strict or very loose. List the allowed variations:
+- a `cd <worktree> &&` prefix
+- an absolute script path
+- `bash` with or without it (already covered)
 
-**4. The command shape is underspecified.** Say whether any of these are allowed:
-- `./cloudflare/dns.sh`
-- A `cd <worktree> &&` prefix
-- Env-var prefixes such as `CF_ZONE=... cloudflare/dns.sh`
-- Extra flags, or piping to `tee`
-
-Env-var overrides and extra flags are the main way to make a "clean" invocation do something different. Explicitly disallowing them closes that gap.
-
-**5. "Anything a permissions deny rule names."** The classifier probably can't see your `settings.json` permission rules. Either restate the relevant ones here or drop the clause. As written, it reads as a check the classifier can't perform.
-
-**6. Minor: the quote and date are unnecessary.** The provenance line ("2026-11-08: …") isn't needed. It's harmless, but the classifier gains nothing from it.
+Also list what is not allowed, e.g. extra flags or chaining other commands.
 
 ---
 
-## Allow: Google Sheets via `gws` / `clasp`
+## allow: Google Sheets via gws / clasp
 
-**1. Ownership can't be verified.** "Geoff's own Sheets," "in Geoff's Drive," and "a sheet someone else owns" all depend on facts a spreadsheet ID doesn't reveal. Sheets shared with Geoff also appear in his Drive. Give the classifier something concrete:
-- An allowlist of spreadsheet IDs or script IDs (e.g. in `.clasp.json`, or a file in the repo), or
-- Geoff's Google account email in Environment, plus a requirement that a prior call in the transcript showed `owners` matching it.
+**1. "Geoff's own" vs "in Geoff's Drive" is ambiguous, and the classifier can't tell either from a spreadsheet ID.** Sheets shared *with* Geoff show up in his Drive. Better options:
+- list the spreadsheet IDs (or point to a committed file that lists them), or
+- define ownership as "spreadsheet IDs the user named or that appear in this repo."
 
-**2. The Apps Script exclusions are incomplete.** Listing `UrlFetchApp` alone invites an "only that API is banned" reading. Name the services that are out:
-- `GmailApp` / `MailApp`
-- `DriveApp`
-- `SpreadsheetApp.openById` / `openByUrl` on other files
-- `ScriptApp` (installable triggers, which create persistent automation)
-- `HtmlService` / `ContentService` web apps
+**2. Apps Script content is usually invisible.**
+- `clasp push` and `clasp run` execute code that isn't in the command line. Exclusions like "no UrlFetchApp / Gmail / other Drive files" only work if the classifier can see the source.
+- Add a condition such as *"only when the pushed script source is in the repo and was written or read in this transcript."*
+- Extend the exclusions to `MailApp` (separate from `GmailApp`), `SpreadsheetApp.openById` / `openByUrl` on other files, and calls to outside libraries.
 
-Also explicitly exclude:
-- `clasp deploy` and web-app deployments, which can expose the script publicly.
-- Changes to `appsscript.json` OAuth scopes.
+**3. Some clasp operations are missing from the exclusions.**
+- `clasp deploy` or web-app / API-executable deployments, which can publish with anonymous access.
+- Installable triggers (`ScriptApp.newTrigger`), which persist and run unattended.
+- `clasp create`, which creates a new Drive file.
 
-**3. `clasp push` sends the whole project.** The classifier only sees the command, not the file contents, unless they appear earlier in the transcript. Say whether a push is covered only when the pushed files were written or read in this session.
+Exclude each of these explicitly, or clear them explicitly.
 
-**4. Destructive in-sheet operations are ambiguous.** `batchUpdate` can do `deleteSheet`, mass `deleteDimension`, and clear ranges. Version history makes these recoverable, but say whether they are in scope or require confirmation.
+**4. batchUpdate is broad.** It includes `deleteSheet`, `deleteRange`, and protected-range changes. If deleting tabs or data is acceptable, keep it. If not, add: *"not deleting tabs or clearing ranges that held pre-existing data."*
 
-**5. The skill reference is opaque.** "The google-sheets skill's test procedure" means nothing to the classifier unless that skill's text is in context. Describe the behavior instead, e.g. "temporary values written to a cell and restored to the prior value later in the same session."
+**5. `gws` is unknown to the classifier.** Describe what it is in environment (see below).
 
 ---
 
-## Environment
+## environment
 
-**1. Trusted domains are public sites.** Under Trusted Internal Infra, data flows to these domains aren't treated as "external." That's fine for fetching code. It's risky if a Worker on one of these domains serves public pages, because posting sensitive data there wouldn't trip data-flow rules. Consider adding: "These are public-facing; trust applies to fetching code/data from them, not to publishing sensitive data to them."
-
-**2. A Google identity is missing.** Add Geoff's Google account. This is the anchor the Sheets rule needs.
-
-**3. Other Cloudflare accounts are unaddressed.** Consider stating that only account `120c269a…` is in scope, so other accounts are treated as untrusted.
+- **Identity:** Both rules refer to "Geoff" but nothing ties that name to the user. Add something like *"The user is Geoff (GitHub glw907, Google account …)."*
+- **Org-specific CLIs:** Add `gws`, with what it is and which Google account it uses, and `clasp`.
+- **Source control / visibility:** State whether `github.com/glw907/household-it` is private. That affects what may be committed there.
+- **Trusted domains** look fine. Note that this listing only relaxes data-flow rules. It does not clear Cloudflare writes on those zones beyond the DNS rule, which is probably what you want.
 
 ---
 
 ## Conflicts
 
-None found. The DNS rule's clearing of Production Deploy and Modify Shared Resources is narrow and explicit. The Environment custom Cloud provider entry correctly supersedes the "None configured" default.
+None found. The DNS rule clearing Production Deploy and Modify Shared Resources is properly limited to "that apply only," and neither rule overlaps with a default exception.
