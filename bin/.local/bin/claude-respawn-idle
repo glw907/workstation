@@ -1,0 +1,296 @@
+#!/usr/bin/env -S python3 -I
+"""Respawn idle background Claude sessions one at a time and log the daemon tab's memory.
+
+The spec is docs/specs/2026-12-10-runaway-process-tooling-design.md, task respawn-timer.
+claude-respawn-idle.timer runs it at 03:00. It does nothing when `claude daemon status`
+exits nonzero, and stops at the first such exit mid-run, so it never starts a daemon
+itself. It reads `claude agents --json`, which leaves a stopped daemon down, and the
+job state the daemon writes for each session under ~/.claude/jobs/<id>/state.json.
+
+A session is respawned only when its row reads kind `background`, state `working`, and
+status `idle`, and its job state shows no background shell, subagent, workflow, or
+monitor. A `/loop` session between ticks reads exactly that, with only `session_cron`
+in flight, so the cron entry is the one kind that doesn't block. Each respawn runs in
+its own transient scope, because `claude respawn` starts a supervisor when none runs,
+and the script then waits up to 120 seconds for the row to read `idle` again.
+
+--dry-run, or CLAUDE_RESPAWN_DRY_RUN=1, logs the same verdicts and respawns nothing.
+Each run appends one row to $XDG_STATE_HOME/claude-respawn-idle.jsonl.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+WAIT_SECONDS = 120
+POLL_SECONDS = 5
+TOP_N = 5
+# The in-flight kind that a `/loop` or cron schedule keeps armed between ticks.
+CRON_KINDS = {"session_cron"}
+
+
+def state_home() -> Path:
+    """Return the folder the log lives in."""
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local/state")
+    return Path(base)
+
+
+def jobs_dir() -> Path:
+    """Return the folder holding each background session's job state."""
+    override = os.environ.get("CLAUDE_RESPAWN_JOBS")
+    return Path(override) if override else Path.home() / ".claude/jobs"
+
+
+def run(args: list[str]) -> subprocess.CompletedProcess:
+    """Run a command and capture its output; a missing program reads as exit 127."""
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=60, check=False)
+    except FileNotFoundError:
+        return subprocess.CompletedProcess(args, 127, "", f"{args[0]}: not found")
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(args, 124, "", f"{args[0]}: timed out")
+
+
+def daemon_pid(status_out: str) -> int | None:
+    """Return the supervisor's PID from `claude daemon status` output."""
+    match = re.search(r"^pid:\s+(\d+)", status_out, re.M)
+    return int(match.group(1)) if match else None
+
+
+def background_work(job: dict) -> str | None:
+    """Return the first background-work signal in a job state, or None when there is none."""
+    flight = job.get("inFlight") or {}
+    for kind in flight.get("kinds") or []:
+        if kind not in CRON_KINDS:
+            return f"in-flight:{kind}"
+    if flight.get("drainableMonitors"):
+        return "in-flight:monitor"
+    if flight.get("queued"):
+        return "in-flight:queued"
+    # A fan entry keeps its place after it ends and gains doneAt then.
+    for item in job.get("fan") or []:
+        if not item.get("doneAt"):
+            return f"fan:{item.get('kind') or 'unknown'}"
+    return None
+
+
+def verdict(row: dict, job: dict | None) -> tuple[bool, str]:
+    """Decide whether one `claude agents --json` row is respawned, and why."""
+    if row.get("kind") != "background":
+        return False, "not-background"
+    if "status" not in row:
+        return False, "no-status"
+    if row["status"] != "idle":
+        return False, f"status-{row['status']}"
+    if row.get("state") != "working":
+        return False, f"state-{row.get('state')}"
+    if job is None:
+        return False, "no-job-state"
+    signal = background_work(job)
+    if signal:
+        return False, signal
+    return True, "idle"
+
+
+def read_job(row_id: str) -> dict | None:
+    """Return a session's job state, or None when it is missing or unreadable."""
+    try:
+        return json.loads((jobs_dir() / row_id / "state.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+class Host:
+    """The commands, files, and clock the run touches; tests pass a fake."""
+
+    proc = Path("/proc")
+    cgroup_root = Path("/sys/fs/cgroup")
+
+    def daemon_status(self) -> subprocess.CompletedProcess:
+        return run(["claude", "daemon", "status"])
+
+    def agents(self) -> list[dict]:
+        out = run(["claude", "agents", "--json"])
+        if out.returncode != 0:
+            raise RuntimeError(f"claude agents --json exited {out.returncode}")
+        return json.loads(out.stdout)
+
+    def job(self, row_id: str) -> dict | None:
+        return read_job(row_id)
+
+    def respawn(self, row_id: str) -> subprocess.CompletedProcess:
+        # A respawn that finds no supervisor starts one in the caller's cgroup. Its own
+        # scope keeps that supervisor alive when the timer's service ends.
+        return run(
+            ["systemd-run", "--user", "--scope", "--quiet", f"--unit=claude-respawn-{row_id}",
+             "claude", "respawn", row_id]
+        )
+
+    def now(self) -> float:
+        return time.monotonic()
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+
+def tab_of(host: Host, pid: int) -> str | None:
+    """Return the cgroup path of a process, relative to the cgroup root."""
+    try:
+        text = (host.proc / str(pid) / "cgroup").read_text()
+    except OSError:
+        return None
+    for line in text.splitlines():
+        if line.startswith("0::"):
+            return line[3:]
+    return None
+
+
+def status_kib(text: str, key: str) -> int:
+    match = re.search(rf"^{key}:\s+(\d+) kB", text, re.M)
+    return int(match.group(1)) if match else 0
+
+
+def session_of(host: Host, pid: int) -> str | None:
+    try:
+        env = (host.proc / str(pid) / "environ").read_bytes()
+    except OSError:
+        return None
+    for item in env.split(b"\0"):
+        if item.startswith(b"CLAUDE_CODE_SESSION_ID="):
+            return item.split(b"=", 1)[1].decode(errors="replace")
+    return None
+
+
+def top_processes(host: Host, folder: Path, owners: dict[int, str]) -> list[dict]:
+    """Return the largest processes in a cgroup and its children by RSS plus swap.
+
+    A process's session id comes from its environment, or for a Claude process, which
+    carries none there, from the roster row that names its pid.
+    """
+    pids = set()
+    for procs in folder.rglob("cgroup.procs"):
+        try:
+            pids.update(int(p) for p in procs.read_text().split())
+        except (OSError, ValueError):
+            continue
+    found = []
+    for pid in pids:
+        try:
+            text = (host.proc / str(pid) / "status").read_text()
+        except OSError:
+            continue
+        name = re.search(r"^Name:\s+(.*)$", text, re.M)
+        rss, swap = status_kib(text, "VmRSS"), status_kib(text, "VmSwap")
+        found.append({"pid": pid, "comm": name.group(1) if name else "?", "rssKiB": rss,
+                      "swapKiB": swap, "sessionId": session_of(host, pid) or owners.get(pid)})
+    found.sort(key=lambda p: p["rssKiB"] + p["swapKiB"], reverse=True)
+    return found[:TOP_N]
+
+
+def tab_memory(host: Host, tab: str | None, owners: dict[int, str]) -> dict | None:
+    """Return the tab's anon, file, and swap bytes and its five largest processes."""
+    if not tab:
+        return None
+    folder = host.cgroup_root / tab.lstrip("/")
+    try:
+        stat = dict(line.split() for line in (folder / "memory.stat").read_text().splitlines())
+        swap = int((folder / "memory.swap.current").read_text())
+    except (OSError, ValueError):
+        return None
+    return {"anon": int(stat.get("anon", 0)), "file": int(stat.get("file", 0)), "swap": swap,
+            "top": top_processes(host, folder, owners)}
+
+
+def roster_owners(rows: list[dict]) -> dict[int, str]:
+    """Map each live roster pid to its session id."""
+    return {r["pid"]: r.get("sessionId") for r in rows if isinstance(r.get("pid"), int)}
+
+
+def wait_idle(host: Host, row_id: str) -> tuple[str, float]:
+    """Wait up to WAIT_SECONDS for a respawned row to read idle; return the result and the wait."""
+    start = host.now()
+    while True:
+        host.sleep(POLL_SECONDS)
+        waited = host.now() - start
+        try:
+            row = next((r for r in host.agents() if r.get("id") == row_id), None)
+        except (RuntimeError, ValueError):
+            row = None
+        if row and row.get("status") == "idle":
+            return "idle", waited
+        if waited >= WAIT_SECONDS:
+            return "timeout", waited
+
+
+def respawn_idle(host: Host, dry_run: bool) -> dict:
+    """Run once and return the log row."""
+    record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "dryRun": dry_run}
+    status = host.daemon_status()
+    if status.returncode != 0:
+        record["stopped"] = f"daemon-down:{status.returncode}"
+        return record
+    pid = daemon_pid(status.stdout)
+    tab = tab_of(host, pid) if pid else None
+    rows = host.agents()
+    owners = roster_owners(rows)
+    record.update(daemonPid=pid, tab=tab, before=tab_memory(host, tab, owners))
+
+    sessions = []
+    record["sessions"] = sessions
+    for row in rows:
+        chosen, reason = verdict(row, host.job(row.get("id", "")))
+        sessions.append({"id": row.get("id"), "name": row.get("name"), "state": row.get("state"),
+                         "status": row.get("status"), "chosen": chosen, "reason": reason})
+
+    for entry in sessions:
+        if not entry["chosen"] or dry_run:
+            continue
+        status = host.daemon_status()
+        if status.returncode != 0:
+            record["stopped"] = f"daemon-down-mid-run:{status.returncode}"
+            break
+        # The roster can change between the first read and this respawn.
+        row = next((r for r in host.agents() if r.get("id") == entry["id"]), None)
+        chosen, reason = verdict(row, host.job(entry["id"])) if row else (False, "gone")
+        if not chosen:
+            entry.update(chosen=False, reason=f"recheck:{reason}")
+            continue
+        out = host.respawn(entry["id"])
+        entry["respawnExit"] = out.returncode
+        if out.returncode != 0:
+            entry["respawnError"] = (out.stderr or out.stdout).strip()[-300:]
+            continue
+        entry["result"], entry["waited"] = wait_idle(host, entry["id"])
+
+    # A respawned session runs under a new pid, so the roster is read again.
+    try:
+        owners = roster_owners(host.agents())
+    except (RuntimeError, ValueError):
+        pass
+    record["after"] = tab_memory(host, tab, owners)
+    return record
+
+
+def main(argv: list[str]) -> int:
+    dry_run = "--dry-run" in argv or os.environ.get("CLAUDE_RESPAWN_DRY_RUN") == "1"
+    extra = [a for a in argv if a != "--dry-run"]
+    if extra:
+        print(f"usage: claude-respawn-idle [--dry-run]; unknown {extra[0]}", file=sys.stderr)
+        return 2
+    try:
+        record = respawn_idle(Host(), dry_run)
+    except (RuntimeError, ValueError) as err:
+        record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "dryRun": dry_run, "error": str(err)}
+    log = state_home() / "claude-respawn-idle.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a") as handle:
+        handle.write(json.dumps(record) + "\n")
+    return 1 if "error" in record else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
