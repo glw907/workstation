@@ -151,6 +151,7 @@
       "Bash(claude rm *--discard-unpushed*)",
       "Bash(claude rm *--force-remove-worktree*)",
       "Bash(hcloud * delete)",
+      "Bash(hcloud firewall remove-from-resource *)",
       "Bash(hcloud * delete *)",
       "Bash(hcloud * disable-protection)",
       "Bash(hcloud * disable-protection *)",
@@ -225,6 +226,12 @@
             "type": "command",
             "command": "~/.local/bin/claude-git-guard",
             "timeout": 30,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "command": "~/.local/bin/claude-deny-guard",
+            "timeout": 10,
             "onFailure": "block"
           }
         ]
