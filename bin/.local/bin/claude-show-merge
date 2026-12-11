@@ -53,6 +53,8 @@ WORKSTATION_SECRETS = (
 )
 WORKSTATION_GATE = ("claude-show-merge", "claude-sessions", "cairn-run-gate", "ci-green",
                     "ci-green-lib.mjs")
+# The scripts that stop or restart processes for unattended sessions.
+WORKSTATION_PROCESS = ("claude-kill", "claude-deny-guard", "claude-respawn-idle")
 WORKSTATION = [
     "claude/.claude/settings.json", "claude/.claude/CLAUDE.md", "claude/.claude/rules/**",
     "claude/.claude/tooling/**", "claude/.claude/skills/building-from-specs/**",
@@ -60,7 +62,8 @@ WORKSTATION = [
     ".claude/skills/dotfiles-pass/**", ".github/**", "scripts/**", "secrets/**", "bash/.bashrc",
     "bluefin/**",
     *dict.fromkeys(f"bin/.local/bin/{name}"
-                   for name in WORKSTATION_HOOKS + WORKSTATION_SECRETS + WORKSTATION_GATE),
+                   for name in WORKSTATION_HOOKS + WORKSTATION_SECRETS + WORKSTATION_GATE
+                   + WORKSTATION_PROCESS),
 ]
 SESSION_FILES = [".claude/**", "CLAUDE.md", "**/CLAUDE.md"]
 # cairn-build "Risk classes" in cairn-cms, auth-data then runner, braces written out. `[token]` is
