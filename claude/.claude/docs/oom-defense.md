@@ -60,6 +60,13 @@ Two fixes:
   linked inside it (`stow --no-folding`, or create the directory first). systemd ignores a
   drop-in directory that is itself a symlink.
 
+The daemon's tab still grows over days, so `claude-respawn-idle.timer` runs `claude-respawn-idle`
+at 03:00 to learn whether a respawn gives memory back. It respawns each idle background session
+one at a time and skips any that is busy, blocked, or running a shell, subagent, workflow, or
+monitor. It does nothing while the daemon is down. Each run appends one row to
+`~/.local/state/claude-respawn-idle.jsonl` with the tab's `anon`, `file`, and swap bytes and its
+five largest processes, before and after, plus each session's verdict.
+
 ## Recommendation Report: Memory-Pressure Defense for This Workstation
 
 ### 1. Mechanism findings (confirmed against this machine, not inferred)

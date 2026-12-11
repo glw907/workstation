@@ -1,0 +1,11 @@
+[Unit]
+Description=Respawn idle background Claude sessions nightly at 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00
+# A run missed while the machine was off is skipped, so a respawn never lands
+# at login while Geoff is at the keyboard.
+Persistent=false
+
+[Install]
+WantedBy=timers.target
