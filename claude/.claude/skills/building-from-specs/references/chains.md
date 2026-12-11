@@ -67,3 +67,9 @@ because it keeps the chain on its model and its loop (<https://code.claude.com/d
 chain session starts with `claude-as chain`, and a session Geoff asks to recover a chain that was started any
 other way tells him so before it arms the loop. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
 row or 20 in all, which halts the chain. A fixed loop expires after 7 days, and a goal holds 4,000 characters.
+
+After a crash, find the cause first with `journalctl -b -1` and `sar -r -S -f /var/log/sa/sa<DD>`, where `<DD>` is
+the day of the month. Then resume one session at a time. Before each resume, record the count that
+`grep -c '"type":"tool_result"'` prints on the session's transcript, the file that
+`find ~/.claude/projects -name '<sessionId>.jsonl'` prints. Resume the next session only after that count rises,
+which shows the previous session's first command has finished. Relaunching stays Geoff's call.
