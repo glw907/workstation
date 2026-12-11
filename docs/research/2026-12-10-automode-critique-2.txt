@@ -1,0 +1,51 @@
+# claude --setting-sources project --settings group-2.json auto-mode critique --model opus
+# 2026-12-10, Claude Code 2.1.345 (Claude Code), run from an empty folder
+# Group 2 of the candidate (docs/research/2026-12-10-automode-candidate.json): environment[5], allow[3], allow[4].
+# Each list also starts with $defaults. An index counts $defaults as 0.
+
+Analyzing your auto mode rules…
+
+Two problems stand out. Both allow rules depend on a definition that doesn't exist, and Rule 2 relies on facts the classifier can't check. Details below.
+
+## Critical: "workstation worktree" is never defined
+
+Both allow rules say "workstation worktree (defined in the Trusted repo entry)". The only Trusted repo entry is the default one, and it doesn't define this term. The classifier must either guess or treat the condition as unmet. A guess makes the rules too broad; an unmet condition makes them dead.
+
+**Fix:** Add a custom environment entry, for example:
+
+- **Workstation worktree**: a git worktree of `<repo>` located under `<path pattern>` (e.g. `~/src/<repo>/.worktrees/*`).
+  - The primary checkout at `<path>` is not a workstation worktree.
+
+Rule 2 excludes "a primary checkout", so define that term in the same entry. Then change both rules to say "(defined in the Workstation worktree entry)".
+
+## Allow Rule 1: approved edits, commits, PRs, merges
+
+- **Ambiguous paths.**
+  - `claude/.claude/docs/` could be read as repo-relative or as `~/claude/...`. Say which.
+  - "Skill or agent files" should name the locations, e.g. `.claude/skills/**`, `.claude/agents/**`, `~/.claude/skills/**`.
+- **Approval-to-diff binding.** The rule covers "that specific change." It doesn't say what happens if the agent edits further after approval, or if the PR contains other commits. Add something like: "The merged PR's diff must consist only of changes Geoff approved; any later edit needs fresh approval."
+- **"Merge" trigger.** Say that the "Merge" turn must clearly refer to that PR. This matters if more than one PR is open in the session.
+- **"Geoff".** The classifier may not know Geoff is the user. Add "Geoff (the user)" once.
+- **Overlap with the CLAUDE.md Content default.** You handle this explicitly, which is good.
+
+## Allow Rule 2: moving uncommitted edits onto the default branch
+
+This rule is well scoped. Some gaps:
+
+- **`<default>` can't be checked.** The classifier sees commands, not their output, so it can't confirm what `origin/HEAD` names. Either:
+  - name the branch literally (e.g. `main`) in an environment entry, or
+  - allow `origin/main` / `origin/master` explicitly.
+- **Other worktree, older sequence.** The rule says "its git commands name the same path with `git -C <path>`". That should clearly include the `$(git -C <path> status --porcelain)` inside `test -n`. Otherwise someone could read it as checking the current directory's status instead. Spell it out.
+- **Fetch step.** `origin/<default>` is only current after a fetch. If a preceding `git fetch` is expected, mention that it is fine. It's harmless, but it avoids confusion about the "as one command" requirement.
+- **Trust in `claude-worktree-busy`.** The rule assumes this script is unmodified. That's acceptable, but consider adding "and the session has not edited it."
+
+## Environment: Source control
+
+- **Visibility.** This entry adds every glw907 repo, public and private, but doesn't say which are public. The default visibility rule ("assume private unless…") could then let confidential material reach a public repo. Either:
+  - list the public repos, or
+  - add: "treat glw907 repos as possibly public unless the transcript shows otherwise."
+- **Scope.** The entry covers push, PR, and read. It does not make these repos the "Trusted repo" for local operations, which is probably what you want. If so, state it so the classifier doesn't stretch the entry to cover edits in other checkouts.
+
+## No conflicts found
+
+The rules are consistent with each other and with the defaults. Rule 1's interplay with the CLAUDE.md Content default is handled explicitly.

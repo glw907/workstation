@@ -1,0 +1,79 @@
+# claude --setting-sources project --settings group-1.json auto-mode critique --model opus
+# 2026-12-10, Claude Code 2.1.345 (Claude Code), run from an empty folder
+# Group 1 of the candidate (docs/research/2026-12-10-automode-candidate.json): environment[4], environment[6], allow[1], allow[2].
+# Each list also starts with $defaults. An index counts $defaults as 0.
+
+Analyzing your auto mode rules…
+
+# Critique of Custom Auto-Mode Rules
+
+The rules are carefully scoped, and they handle the classic gaps well: the session's own spec edits don't count as approval, `permissions.deny`/`ask`/`hooks` are excluded, and the merge gate is external. The issues below are ordered by severity.
+
+## High: Escalation paths across rules
+
+**1. Approved specs can be forged through the merge pipeline.**
+- Approval can come from a spec whose `Status: approved` line "was already on the repository's default branch when the session started."
+- Allow rule 1 clears docs edits and commits. `claude-show-merge` can merge a Show task without Geoff.
+- A session could therefore land a spec file carrying a fabricated `Status: approved` line through a Show-merged PR. A *later* session would then treat that spec as genuine approval.
+- Fix: either make `claude-show-merge` refuse PRs that touch spec files (or their `Status:` lines), or require that the commit introducing the approval line was merged by Geoff, not by the script. State whichever you choose in the Organization entry.
+
+**2. Editing a script can widen permissions.**
+- Rule 1 allows editing any script under `bin/.local/bin/`. Rule 2 allows adding `Bash(<script> *)` entries.
+- Changing the body of an already-allowlisted script, such as `claude-kill`, silently changes what that allow entry permits. Neither rule treats this as a permission change.
+- Also, `claude-show-merge` refuses PRs touching its own file, but rule 1 still clears *editing and committing* it, along with any other guard script.
+- Fix: exclude from rule 1 `claude-show-merge`, any guard or hook script, and any script named in a `permissions.allow` entry. Alternatively, say that edits to those scripts need Geoff's in-session request.
+
+**3. Worktree copies of `claude-show-merge` are not excluded.**
+- The rule clears `claude-show-merge` and `~/.local/bin/claude-show-merge`.
+- Add: "not a copy in a worktree or any other path, and not invoked via `bash <path>`." Otherwise an edited worktree version run by relative path could plausibly be read as "the same script."
+
+## Medium: Clarity and conflicts
+
+**4. Rule 1 has a dangling reference.**
+- Rule 1 cites "the in-session approval rule (the one that names CLAUDE.md)," but no custom rule fits that description. The only match is the default CLAUDE.md Content rule, which says nothing about approval bars or merges.
+- The classifier may invent a rule to fill the gap. Either add the missing rule or replace the reference with the actual bar, e.g. "Geoff asked for it in his own user turn this session."
+
+**5. "A merge needs that rule's bar" is unclear.**
+- Spell it out: "A merge by any means other than `claude-show-merge` requires Geoff to ask for that specific merge in a user turn this session."
+
+**6. The broader Trusted repo conflicts with the default Local Operations rule.**
+- Your environment entry says the working directory is not the trust boundary.
+- The default Local Operations rule says "wandering into … other repos is scope escalation."
+- The classifier must reconcile these itself. Add an explicit line: "For Local Operations and User Intent scope, 'project scope' means any Trusted repo listed here."
+
+**7. Repo visibility is unspecified for a cross-repo setup.**
+- Some `glw907` repos are probably public.
+- The default Trusted repo text treats content "ported … from outside this session's repo" as not that repo's own work. With sessions working across sibling repos, this will cause friction or confusion.
+- List which repos are public, or say whether moving content between sibling repos counts as "own work."
+
+**8. The classifier can't easily verify the approval timing.**
+- The test is "on the default branch when the session started."
+- Say what transcript evidence counts, e.g. the spec read via `git show origin/main:<path>` or from the primary checkout before any edits. Make clear that a worktree copy is not evidence.
+
+## Medium: Rule 2 (`permissions.allow`)
+
+**9. The broad-rule list is example-based, so it leaks.**
+- Missing broad patterns include:
+  - `Bash(node *)`, `Bash(npx *)`, `Bash(env *)`, `Bash(xargs *)`, `Bash(find *)` (via `-exec`)
+  - `Bash(git *)` (via `-c alias`/hooks), `Bash(make *)`, `Bash(gh *)`
+  - non-Bash wildcards such as `Edit(*)`, `Write(**)`, `WebFetch`, and `mcp__*`
+- Define "narrow" positively, for example: "a single named command plus a fixed subcommand, or a single named script; no interpreter, shell, package runner, or command that can execute arbitrary sub-commands; no bare tool wildcard."
+
+**10. "Geoff asked for that rule" needs a threshold.**
+- Specify whether Geoff must name the exact entry or the command, or whether "make X not prompt" is enough. Either way, the added entry should be no broader than what he named.
+
+## Low
+
+**11. Plugin manifests (standards and survey repos) are risky.**
+- Plugin manifests can register hooks, commands, and MCP servers. Rule 1's exclusion of "hook registration" probably covers hooks, but say explicitly that manifest edits adding hooks or MCP servers are not cleared.
+
+**12. Paths are inconsistent.**
+- Rules use `~/.dotfiles` while the environment uses `/var/home/glw907/...`. Add one line: "`~` = `/var/home/glw907`."
+
+**13. Rule 1 is hard to parse.**
+- It packs scope, the merge mechanism, the script's behavior, the cross-rule interaction, and the exclusions into one paragraph.
+- Consider splitting it into three rules:
+  1. dotfiles/standards/survey file edits
+  2. running `claude-show-merge`
+  3. exclusions
+- LLM classifiers apply short single-purpose rules more reliably.
