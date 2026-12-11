@@ -69,7 +69,7 @@ class Verdict:
 
 
 def is_claude(p: Proc) -> bool:
-    return p.comm == "claude" or os.path.basename(p.exe) == "claude"
+    return p.comm == "claude" or os.path.basename(p.exe.removesuffix(" (deleted)")) == "claude"
 
 
 def tab_of(cgroup: str) -> str | None:
@@ -241,7 +241,7 @@ def log(row: dict) -> None:
 def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     args = [a for a in argv if a != "--dry-run"]
-    if not args or not all(a.isdigit() for a in args):
+    if not args or not all(a.isascii() and a.isdigit() for a in args):
         print("usage: claude-kill [--dry-run] <pid>...", file=sys.stderr)
         return 2
     targets = [int(a) for a in args]

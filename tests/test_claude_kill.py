@@ -126,6 +126,15 @@ def test_claude_by_exe_name_is_refused():
     assert decide(procs, 100).code == "claude-process"
 
 
+def test_claude_with_a_deleted_exe_is_refused():
+    procs = world(proc(100, comm="2.1.341", exe=CLAUDE_EXE + " (deleted)"))
+    assert decide(procs, 100).code == "claude-process"
+
+
+def test_command_rejects_a_non_ascii_pid(tmp_path):
+    assert run("--dry-run", "١٢", tmp_path=tmp_path).returncode == 2
+
+
 def test_the_callers_own_claude_process_is_refused():
     assert decide(world(), 10).code == "claude-process"
 
