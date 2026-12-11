@@ -90,6 +90,9 @@ def test_kills_name_claude_kill(settings, command):
     'git commit -m "replace pkill -x"',
     "git commit -F - <<'EOF'\nRemove the guard\n\nhcloud server delete s1\nEOF",
     'echo "kill 1"', "gh pr create --body '…kill…'", "claude-kill 123",
+    "git commit -m clone -u", "git log --grep clone -u", "git log --grep=clone -u",
+    "cat <<-EOF\n\thcloud server delete s1\n\tEOF\necho done",
+    "cat <<'EOF' <<EOF2\nkill 1\nEOF\nkill 2\nEOF2",
 ])
 def test_allowed_spellings_print_nothing(settings, command):
     result = run(command, settings)
@@ -123,6 +126,21 @@ def test_home_settings_are_read_without_the_flag(tmp_path):
     "bash -c \"sh -c 'hcloud server delete s1'\"",
     "true; xargs kill",
     "if true; then kill -9 123; fi",
+    'echo "<<X"\nhcloud server delete s1\nX',
+    "echo '<<X'\nhcloud server delete s1\nX",
+    "# <<X\nhcloud server delete s1\nX",
+    'echo "<<X"\nkill 123\nX',
+    "hcloud server \\\ndelete s1",
+    "hc\\\nloud server delete s1",
+    "cat <<'EOF'\nfoo\\\nEOF\nhcloud server delete s1",
+    "env -S 'hcloud server delete s1'",
+    "bash -c -- 'hcloud server delete s1'",
+    "bash --rcfile x -c 'hcloud server delete s1'",
+    "command -p hcloud server delete s1",
+    "exec -a foo hcloud server delete s1",
+    "time -p hcloud server delete s1",
+    "git clone -u/tmp/x repo",
+    "git -C /tmp clone -u /tmp/x repo",
 ])
 def test_compound_and_nested_forms_are_read(settings, command):
     assert decision(run(command, settings))

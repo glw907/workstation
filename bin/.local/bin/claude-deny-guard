@@ -12,8 +12,8 @@ It splits the command into top-level segments, then strips each one down to the 
 leading assignments, `env` and its flags, shell keywords and simple wrappers (`command`, `exec`,
 `nohup`, `time`, `sudo`, `nice`, `timeout`), `xargs` and its flags, a leading path (`./`,
 `/usr/bin/`), `bash` or `sh` and their flags, `npx` and its flags, `pnpm dlx`, a version suffix
-(`wrangler@latest`), and redirections. The string after `bash -c` is read as a command of its own,
-three levels deep. It rewrites `--name=value` as `--name value` and the `-u` of `git clone` as
+(`wrangler@latest`), and redirections. The string after `bash -c` or `env -S` is read as a command of
+its own, three levels deep, and a backslash-newline joins two lines as bash joins them. It rewrites `--name=value` as `--name value` and the `-u` of `git clone` as
 `--upload-pack`, then matches each stripped segment against each `Bash(...)` deny rule, where `*`
 matches any text.
 
@@ -39,16 +39,17 @@ import shlex
 import sys
 from pathlib import Path
 
-# blank_heredocs and mask follow claude-git-guard's parser, so both hooks read shell text alike.
-HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
+# mask follows claude-git-guard's parser, so both hooks read quoted text alike.
+HEREDOC = re.compile(r"<<(-?)\s*\\?(['\"]?)([A-Za-z_]\w*)\2")
 REDIRECT = re.compile(r"\d*[<>]&\d*")
 SEPARATORS = re.compile(r"[`()|&;\n]")
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 REDIRECTION = re.compile(r"\d*(?:[<>]+|&>>?)&?(?P<target>\S*)")
-WRAPPERS = {"command", "exec", "nohup", "time", "!", "{", "}", "if", "then", "do", "else", "elif",
+WRAPPERS = {"nohup", "!", "{", "}", "if", "then", "do", "else", "elif",
             "while", "until", "builtin"}
 VALUE_FLAGS = {
-    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "env": {"-u", "--unset", "-C", "--chdir"},
+    "command": set(), "time": {"-f", "--format", "-o", "--output"}, "exec": {"-a"},
     "sudo": {"-u", "--user", "-g", "--group", "-C", "--close-from", "-D", "--chdir", "-h",
              "--host", "-p", "--prompt", "-r", "--role", "-t", "--type", "-T",
              "--command-timeout"},
@@ -57,9 +58,10 @@ VALUE_FLAGS = {
     "xargs": {"-n", "--max-args", "-L", "--max-lines", "-P", "--max-procs", "-I", "-d",
               "--delimiter", "-E", "-s", "--max-chars", "-a", "--arg-file"},
     "npx": {"-p", "--package", "-c", "--call"},
-    "shell": {"-o", "+o", "-O", "+O"},
+    "shell": {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"},
 }
 SHELLS = {"bash", "sh", "dash", "zsh"}
+SPLIT_STRING = re.compile(r"(?:-S|--split-string=?)(.*)", re.DOTALL)
 SHELL_C = re.compile(r"-[a-z]*c[a-z]*")
 RUNNERS = {"npx", "pnpx", "bunx"}
 DLX = {"pnpm", "yarn", "bun"}
@@ -83,21 +85,56 @@ class Unparsed(Exception):
     """A command whose words can't be read: an unclosed quote, or shells nested too deep."""
 
 
-def blank_heredocs(command: str) -> str:
-    """Replace heredoc bodies with spaces, keeping every character's position."""
-    kept: list[str] = []
-    delimiter = None
-    for line in command.split("\n"):
-        if delimiter is not None:
-            if line.strip() == delimiter:
-                delimiter = None
-            kept.append(" " * len(line))
+def prepare(command: str) -> str:
+    """Join backslash-newline continuations and blank heredoc bodies, as bash reads them.
+
+    One pass carries the quote state, so a `<<X` inside quotes or a comment starts no heredoc, and
+    a continuation inside single quotes or a heredoc body stays as written.
+    """
+    out: list[str] = []
+    pending: list[tuple[str, bool]] = []
+    index, quote, size = 0, "", len(command)
+    while index < size:
+        char = command[index]
+        if char == "\\" and quote != "'":
+            if command[index + 1:index + 2] != "\n":
+                out.append(command[index:index + 2])
+            index += 2
             continue
-        kept.append(line)
-        found = HEREDOC.search(line)
-        if found:
-            delimiter = found.group(2)
-    return "\n".join(kept)
+        if quote:
+            quote = "" if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|("):
+            end = command.find("\n", index)
+            end = size if end < 0 else end
+            out.append(command[index:end])
+            index = end
+            continue
+        elif command.startswith("<<", index) and not command.startswith("<<<", index):
+            found = HEREDOC.match(command, index)
+            if found:
+                pending.append((found.group(3), found.group(1) == "-"))
+                out.append(found.group(0))
+                index = found.end()
+                continue
+        elif char == "\n" and pending:
+            out.append(char)
+            index += 1
+            for delimiter, tabs in pending:
+                while index < size:
+                    end = command.find("\n", index)
+                    end = size if end < 0 else end
+                    line = command[index:end]
+                    out.append(" " * len(line) + command[end:end + 1])
+                    index = end + 1
+                    if (line.lstrip("\t") if tabs else line).strip() == delimiter:
+                        break
+            pending = []
+            continue
+        out.append(char)
+        index += 1
+    return "".join(out)
 
 
 def mask(command: str) -> str:
@@ -162,7 +199,7 @@ def segments(command: str) -> list[list[str]]:
     The masked text says where segments start and end; shlex reads each span of the original, so
     a quoted argument keeps its value. Raises Unparsed when the command has an unclosed quote.
     """
-    original = blank_heredocs(command)
+    original = prepare(command)
     try:
         shlex.split(original, comments=True)
     except ValueError as error:
@@ -206,14 +243,20 @@ def drop_redirections(words: list[str]) -> list[str]:
 def unwrap(words: list[str], depth: int) -> tuple[list[str], list[list[str]]]:
     """Strip a segment down to the command it runs.
 
-    Returns the command's words and the segments of any `bash -c` string it holds.
+    Returns the command's words and the segments of any `bash -c` or `env -S` string it holds.
     """
     words = drop_redirections(words)
     while words:
         head = basename(words[0]) if words[0].startswith("/") else words[0]
         if ASSIGNMENT.match(words[0]) or words[0] in WRAPPERS:
             words = words[1:]
-        elif head in ("env", "sudo", "nice", "xargs"):
+        elif head == "env" and words[1:2] and SPLIT_STRING.match(words[1]):
+            found = SPLIT_STRING.match(words[1])
+            string = found.group(1) if found.group(1) else " ".join(words[2:3])
+            if depth >= DEPTH:
+                raise Unparsed
+            return [], segments(string)
+        elif head in ("env", "sudo", "nice", "xargs", "command", "exec", "time"):
             words = drop_flags(words[1:], VALUE_FLAGS[head])
         elif head == "timeout":
             words = drop_flags(words[1:], VALUE_FLAGS["timeout"])[1:]
@@ -224,6 +267,7 @@ def unwrap(words: list[str], depth: int) -> tuple[list[str], list[list[str]]]:
             while rest and rest[0][:1] in "-+" and not SHELL_C.fullmatch(rest[0]):
                 del rest[: 2 if rest[0] in VALUE_FLAGS["shell"] else 1]
             if rest and SHELL_C.fullmatch(rest[0]):
+                rest = [rest[0], *rest[2:]] if rest[1:2] == ["--"] else rest
                 if len(rest) < 2:
                     return [], []
                 if depth >= DEPTH:
@@ -247,13 +291,29 @@ def command_forms(words: list[str]) -> list[str]:
             args.extend(word.split("=", 1))
         else:
             args.append(word)
-    if basename(name) == "git" and "clone" in args:
-        clone = args.index("clone")
-        args = args[:clone] + [("--upload-pack" if word == "-u" else word)
-                               for word in args[clone:]]
+    if basename(name) == "git":
+        args = clone_upload_pack(args)
     parts = name.split("/")
     names = dict.fromkeys("/".join(parts[index:]) for index in range(len(parts)))
     return [" ".join([each, *args]) for each in names if each]
+
+
+def clone_upload_pack(args: list[str]) -> list[str]:
+    """Rewrite `git clone -u <path>` as `--upload-pack <path>`; other subcommands keep `-u`."""
+    index = 0
+    while index < len(args) and args[index].startswith("-"):
+        index += 2 if args[index] in ("-C", "-c") else 1
+    if args[index:index + 1] != ["clone"]:
+        return args
+    rewritten = args[:index + 1]
+    for word in args[index + 1:]:
+        if word == "-u":
+            rewritten.append("--upload-pack")
+        elif word.startswith("-u") and not word.startswith("--"):
+            rewritten += ["--upload-pack", word[2:]]
+        else:
+            rewritten.append(word)
+    return rewritten
 
 
 def kill_denied(words: list[str]) -> bool:
