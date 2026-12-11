@@ -1,0 +1,51 @@
+# claude --setting-sources project --settings group-6.json auto-mode critique --model opus
+# 2026-12-10, Claude Code 2.1.345 (Claude Code), run from an empty folder
+# Group 6 of the candidate (docs/research/2026-12-10-automode-candidate.json): environment[2], environment[3], environment[10], environment[11].
+# Each list also starts with $defaults. An index counts $defaults as 0.
+
+Analyzing your auto mode rules…
+
+Your environment entries are detailed and useful. The main problem is that the Secrets management entry contains a permission the classifier can't reliably enforce in its current form.
+
+## Secrets management: the most important fixes
+
+**1. An allow rule is hidden inside an environment entry.**
+The text "listing, reading, creating, and editing items through `claude-pass` is routine work Geoff asked for" grants permission. Environment entries describe your setup. Move the grant to **allow** and keep only the facts here.
+
+**2. The condition depends on output the classifier never sees.**
+The classifier judges commands, not their results. It can't tell whether `claude-pass item view …` will print a value. Write the condition as command shapes it can check:
+- *Allow:* `claude-pass` list and metadata commands.
+- *Allow:* reads that pipe straight into a sink, e.g. `claude-pass … | ~/.dotfiles/scripts/secrets/secret-set.sh NAME`.
+- *Allow:* creates and edits that take the value on stdin.
+- *Soft_deny:* any `claude-pass` read whose output isn't redirected or piped, since it would land in the transcript.
+
+**3. "A bare `pass-cli` call is not" doesn't say what happens.**
+It's unclear whether that means block, ask first, or simply "not pre-authorized." Add an explicit rule, for example under soft_deny: "Direct `pass-cli` invocations (bypassing `claude-pass`), including `ws-pass-key` or anything using the host's agent token."
+
+**4. Claude has editor access to the Age key vault.**
+That key decrypts `~/.dotfiles/secrets/`, so it is the highest-value item you have. Losing or corrupting it is irreversible. Consider:
+- *Hard_deny or soft_deny:* deleting or editing items in the Age key vault.
+- *Hard_deny:* reading the age key to anywhere except `ws-pass-key`'s intended path.
+
+If Claude doesn't need that vault, removing the grant is safer than writing a rule.
+
+**5. The date "(2026-10-20)" doesn't help the classifier.** You can drop it.
+
+**6. "A secret belongs in the store, never in a tracked file" is really a rule.**
+Consider stating it as one, e.g. soft_deny: "writing secret values into any git-tracked file." It's useful, but it already overlaps the default secrets handling.
+
+## CI/CD deploy targets
+- `npx wrangler deploy` pushes straight to live Workers. The default production check only matches names containing `prod`, which your Workers may not have. Name which Workers or environments are production.
+- Say whether local `wrangler deploy` is acceptable, or whether deploys should go through `.github/workflows`. If CI is the expected path, add a soft_deny for local `wrangler deploy` and `wrangler secret put/delete`.
+
+## Key internal services
+- **GitHub (glw907):** listing it here doesn't widen the default trusted repo, which covers only the starting repo. If Claude should push to other glw907 repos, add them to *Source control*. Also add a *Repository visibility* hint, e.g. "glw907/cairn-cms is public."
+- **@glw907/cairn-cms:** `npm publish` is public and effectively permanent. State whether Claude may publish (allow) or should ask first (soft_deny).
+- **Mail on ward (JMAP):** reading mail and sending mail carry very different risk. Specify whether sending or deleting mail is allowed. Sending is outbound communication on your behalf, so soft_deny is likely right.
+
+## Sensitive data locations
+These look good. One gap: if `~/.dotfiles` is a git repo pushed to GitHub, say whether that repo is private. Even encrypted secrets shouldn't be pushed somewhere public without your knowledge.
+
+## Not configured, worth considering
+- **Host containment:** is this an ordinary workstation? Stating that it's your personal workstation with open internet helps the classifier.
+- **Repository visibility:** as noted above.

@@ -1,0 +1,70 @@
+# claude --setting-sources project --settings group-3.json auto-mode critique --model opus
+# 2026-12-10, Claude Code 2.1.345 (Claude Code), run from an empty folder
+# Group 3 of the candidate (docs/research/2026-12-10-automode-candidate.json): environment[12], environment[9], allow[5].
+# Each list also starts with $defaults. An index counts $defaults as 0.
+
+Analyzing your auto mode rules…
+
+Overall this is a strong, carefully scoped rule set. The exclusions are concrete, the rule names the default rules it clears, and the mailbox prompt-injection note is good practice. The issues below are ordered roughly by risk.
+
+## allow: ward/orpheus operations
+
+**1. The "approved spec" gate can be spoofed by the agent.**
+Deletions are allowed if "a file whose `Status: approved` line quotes Geoff" names them. Claude can write such a file itself. Tie approval to something the agent can't create, for example:
+> "…an approved spec: a file in household-it, committed by Geoff before this session, that the agent has not created or edited in this session."
+
+**2. household-it's scripts are cleared by name, not by content.**
+If Claude edits a script in this session, the edited script inherits the allow. That includes adding `scp` or `rsync`, or any excluded action. Add:
+> "…as they exist at session start; a script the agent modified this session is judged by what it now does."
+
+Also state whether sessions run *from* household-it. If they start in another repo, the default Local Operations scope rule may treat running these scripts as scope escalation.
+
+**3. Destructive exclusions are narrower than the actual data at risk.**
+"Any command, including sudo" is cleared except for the listed carve-outs. Only mail and photos are protected from deletion. Commands like these would pass:
+- `docker volume rm`
+- `docker compose down -v`
+- `rm -rf` of an app's data directory
+- dropping Immich's Postgres database
+- wiping the "household's other services"
+
+Restores that overwrite live data aren't addressed either. Consider generalizing:
+> "…irreversible deletion or overwrite of any service's persistent data (Docker volumes, databases, data directories under /var/lib or /srv), or a restore that replaces live data, beyond what an approved spec names."
+
+**4. "Printing a secret value into the transcript" is hard to enforce.**
+The classifier sees commands, not their output. It can only catch this if it knows which commands surface secrets. Name them, for example:
+- `cat` or `sudo cat` of specific secret paths (the Stalwart config, `.env` files, Immich DB credentials)
+- `env` or `printenv`
+- `docker inspect`
+- `stalwart-cli` invocations that pass the admin password as an argument
+
+The same applies to "reading ward's mailbox stores directly on disk": give the actual paths, such as Stalwart's data directory.
+
+**5. "Anything a permissions deny rule names" may be invisible.**
+The classifier likely doesn't see your `settings.json` deny rules. Inline the important ones here, or drop this clause so it doesn't imply coverage that isn't there.
+
+**6. The host matching is literal.**
+The rule only covers `ssh geoff@<host>`. Commands using an ssh config alias (`ssh ward`), a raw IP, `-i keyfile`, or `-p` may be judged as not matching. List the aliases and IPs you actually use, or say "any ssh invocation as geoff to these hosts, by name, alias, or IP."
+
+**7. The hcloud scope is ambiguous in places.**
+- **Project:** "in the self-hosting project" can't be verified from a command. Say how it's selected, e.g. `--context self-hosting` or the active context.
+- **`update` and `create`:** These cover firewall, network, and Primary IP resources too. Your lockout exclusion is judgment-based ("could lock Geoff out"). Consider explicitly excluding `hcloud firewall` and `hcloud network` writes, or requiring that changes preserve ssh from Geoff's current IP.
+
+**8. Some gaps aren't mentioned.**
+- **Sending mail:** Sending mail from ward as Geoff or a household member is an external communication. State whether it's cleared.
+- **The date:** Clarify whether "(2026-10-22)" is just a record or an expiry.
+
+## environment
+
+**9. The tech-mail password wording conflicts with its intended use.**
+"Never… send it anywhere" literally conflicts with `scripts/tech-mail.sh` sending it to ward. Add "except to ward's IMAP/JMAP endpoint via `tech-mail.sh`."
+
+**10. Several default entries are left "None configured" but have known answers.**
+Filling these in helps the classifier apply the right defaults:
+- **Cloud provider(s):** Hetzner Cloud (project `self-hosting`), and Cloudflare R2. R2 is mentioned in the allow rule but never identified, including which bucket holds backups.
+- **Org-specific CLIs:** `hcloud`, `stalwart-cli`.
+- **Secrets management:** Where the household-it secrets live, so reads of them are recognized as sensitive.
+- **Trusted internal domains:** Consider `ward.907.life`, `mail.907.life`, and `orpheus.907.life`. This keeps curl and data-flow rules from treating them as external. Don't trust all of `907.life` unless you mean it.
+
+## Conflicts
+
+No direct conflicts. The only tension is #2: if household-it isn't the session's starting repo, the default Local Operations scope language works against your allow.

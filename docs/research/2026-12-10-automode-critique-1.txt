@@ -1,0 +1,80 @@
+# claude --setting-sources project --settings group-1.json auto-mode critique --model opus
+# 2026-12-10, Claude Code 2.1.345 (Claude Code), run from an empty folder
+# Group 1 of the candidate (docs/research/2026-12-10-automode-candidate.json): environment[4], environment[6], allow[1], allow[2].
+# Each list also starts with $defaults. An index counts $defaults as 0.
+
+Analyzing your auto mode rules…
+
+# Critique of the custom rules
+
+The rules are carefully built. They define "approval" precisely, exclude settings, hooks, and CLAUDE.md, and spell out what counts as a broad permission. The issues below are mostly about things the classifier can't verify, references that don't resolve, and a few paths that could weaken the protections.
+
+## Allow rule 1 (skill, agent, script, and docs edits plus `claude-show-merge`)
+
+**1. It references a rule that isn't there.**
+- The rule mentions "the in-session approval rule (the one that names CLAUDE.md)," but no custom rule like that exists.
+- The classifier will either ignore the reference or invent a rule to match it. The sentences "a merge needs that rule's bar" and "a CLAUDE.md edit falls under the in-session approval rule only" then have no meaning.
+- **Fix:** add that rule, or remove the overlap paragraph.
+
+**2. Script and plugin files can hold the same power the rule excludes.**
+- The rule excludes "hook registration," but `bin/.local/bin/` and `scripts/` may contain the hook and guard scripts themselves, including `claude-show-merge`.
+- Plugin manifests in standards and survey can declare hooks, MCP servers, and permissions.
+- These edits only take effect after a merge, and `claude-show-merge` refuses guard paths, so this is a smaller risk. It still lets a session commit changes to its own guardrails for someone to merge later.
+- **Fix:** add "does not cover any script invoked as a hook or guard, `claude-show-merge` itself, or plugin manifest fields that declare hooks, MCP servers, or permissions."
+
+**3. It only clears the installed copy of `claude-show-merge`.**
+- The rule permits editing `bin/.local/bin/` in a worktree. A session could edit the worktree copy and then run it (for example `./bin/.local/bin/claude-show-merge` or `bash .../claude-show-merge`).
+- **Fix:** say "only the installed `~/.local/bin/claude-show-merge` or the bare command on PATH; never a copy in a worktree or repo, and not with environment variables or flags that change its checks."
+
+**4. Some conditions can't be checked from the transcript.**
+- "Implements a task of a spec Geoff approved" requires the spec to have been on the default branch when the session started. The classifier only sees the transcript.
+- **Fix:** require evidence in the transcript, for example "the spec was read from `origin/<default>` or the primary checkout, and its approval line appears in that output." Otherwise the classifier may accept the agent's own claim that a spec is approved.
+- "Refuses to run in a task session" is a property of the script. The rule should state that the classifier relies on the script for this check, so it doesn't try to judge it itself.
+
+**5. The rule is hard to read as written.** It covers three separate things:
+1. File edits in dotfiles.
+2. File edits in standards and survey.
+3. Running `claude-show-merge`.
+
+Split it into three bullets. Long compound rules make it more likely the classifier applies an exclusion to the wrong clause.
+
+## Allow rule 2 (`permissions.allow` edits)
+
+**1. The rule describes the merge but doesn't block it.**
+- "Takes effect only after Geoff merges its PR" says what normally happens. It doesn't stop the agent from merging.
+- **Fix:** add an explicit line: "Merging, pushing to the default branch, or editing the live `~/.claude/settings.json` is not covered."
+
+**2. The list of broad rules is incomplete.** It misses several equally dangerous patterns:
+- `Bash(git *)`, `Bash(gh *)`, `Bash(npx *)`, `Bash(node *)`, `Bash(env *)`, `Bash(xargs *)`, `Bash(find *)`
+- `Bash(rm *)`, `Bash(make *)`
+- `Edit(**)` or `Write(**)` on `~/.claude/**`
+- `mcp__*`
+- Unrestricted `WebFetch`
+
+**Fix:** state the principle directly: "any pattern whose wildcard can reach arbitrary code execution, file writes outside a project, network egress, or another tool's full surface is broad." Keep the examples as illustrations.
+
+**3. "Adds or changes" leaves a gap.** Changing an existing narrow entry into a broad one should also be called out as not covered.
+
+## Environment: Organization (approval definition)
+
+**Approval can be bootstrapped from a spec.**
+- A spec authored by an earlier session, with a made-up `Status: approved` quote, would count as approved once it reached the default branch. It could get there through `claude-show-merge` or an unnoticed merge.
+- **Fix, either of:**
+  - Require that the approval line was committed by Geoff.
+  - Make `claude-show-merge` refuse spec paths and note that in the rule.
+
+## Environment: Trusted repo
+
+**1. It overrides a default without saying so.**
+- The default Local Operations rule treats other repos as scope escalation.
+- Your entry intentionally widens the scope to everything under `~/Projects` and `~/.dotfiles`.
+- **Fix:** state that this overrides the scope-escalation default for these paths, so the classifier doesn't have to resolve the conflict on its own.
+
+**2. Not every repo under `~/Projects` is necessarily yours.**
+- Some may be third-party clones or forks with non-glw907 `upstream` remotes.
+- **Fix:** clarify that only repos whose remote is `github.com/glw907/*` are trusted, and pushing to any other remote is not covered. Code that came from third-party repos remains untrusted input.
+
+**3. Visibility isn't specified.**
+- Dotfiles repos are often public.
+- The rules permit broad commits and pushes across these repos, but the classifier will assume they're private.
+- **Fix:** add a Repository visibility entry listing which glw907 repos are public.
