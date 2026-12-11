@@ -51,7 +51,8 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
 7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
    exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
    order, each stop and why, each task waiting on a merge, each usage figure, and the output of
-   `claude-show-merge --report`. After Geoff merges, his session runs the STATUS launch prompt to start the chain again.
+   `claude-show-merge --report`. After Geoff merges, the session he is talking to asks him before it starts the chain
+   again, and on his yes starts it as `SKILL.md` "Chains" says.
 
 ## A parent sent back or rejected
 
