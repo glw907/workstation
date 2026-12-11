@@ -41,8 +41,7 @@ def state_home() -> Path:
 
 def jobs_dir() -> Path:
     """Return the folder holding each background session's job state."""
-    override = os.environ.get("CLAUDE_RESPAWN_JOBS")
-    return Path(override) if override else Path.home() / ".claude/jobs"
+    return Path.home() / ".claude/jobs"
 
 
 def run(args: list[str]) -> subprocess.CompletedProcess:
@@ -209,8 +208,11 @@ def roster_owners(rows: list[dict]) -> dict[int, str]:
     return {r["pid"]: r.get("sessionId") for r in rows if isinstance(r.get("pid"), int)}
 
 
-def wait_idle(host: Host, row_id: str) -> tuple[str, float]:
-    """Wait up to WAIT_SECONDS for a respawned row to read idle; return the result and the wait."""
+def wait_idle(host: Host, row_id: str, old_pid: int | None) -> tuple[str, float]:
+    """Wait up to WAIT_SECONDS for a respawned row to read idle; return the result and the wait.
+
+    Only a row under a new pid counts, so the old process's last idle read can't end the wait.
+    """
     start = host.now()
     while True:
         host.sleep(POLL_SECONDS)
@@ -219,7 +221,7 @@ def wait_idle(host: Host, row_id: str) -> tuple[str, float]:
             row = next((r for r in host.agents() if r.get("id") == row_id), None)
         except (RuntimeError, ValueError):
             row = None
-        if row and row.get("status") == "idle":
+        if row and row.get("status") == "idle" and row.get("pid") != old_pid:
             return "idle", waited
         if waited >= WAIT_SECONDS:
             return "timeout", waited
@@ -263,7 +265,7 @@ def respawn_idle(host: Host, dry_run: bool, record: dict | None = None) -> dict:
         if out.returncode != 0:
             entry["respawnError"] = (out.stderr or out.stdout).strip()[-300:]
             continue
-        entry["result"], entry["waited"] = wait_idle(host, entry["id"])
+        entry["result"], entry["waited"] = wait_idle(host, entry["id"], row.get("pid"))
 
     # A respawned session runs under a new pid, so the roster is read again.
     try:

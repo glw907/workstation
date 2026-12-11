@@ -59,6 +59,9 @@ class FakeHost(cri.Host):
         self.statuses = list(statuses or [])
         self.after_respawn = after_respawn or (lambda host, row_id: None)
         self.respawned = []
+        # How many roster reads after a respawn still show the old pid.
+        self.lag = 0
+        self.pending = None
         self.clock = 0.0
         self.slept = []
         self.proc = tmp_path / "proc"
@@ -70,6 +73,15 @@ class FakeHost(cri.Host):
         return done(code, "pid:     4242\nversion: 9\n" if code == 0 else "not running\n")
 
     def agents(self):
+        if self.pending:
+            row_id, reads = self.pending
+            if reads >= self.lag:
+                for r in self.rows:
+                    if r["id"] == row_id:
+                        r["pid"] = r.get("pid", 100) + 1
+                self.pending = None
+            else:
+                self.pending = (row_id, reads + 1)
         return [dict(r) for r in self.rows]
 
     def job(self, row_id):
@@ -77,6 +89,7 @@ class FakeHost(cri.Host):
 
     def respawn(self, row_id):
         self.respawned.append(row_id)
+        self.pending = (row_id, 0)
         self.after_respawn(self, row_id)
         return done()
 
@@ -228,6 +241,14 @@ def test_wait_ends_at_120_seconds_on_a_fake_clock(tmp_path):
     assert host.clock == 120 and set(host.slept) == {cri.POLL_SECONDS}
 
 
+def test_an_idle_read_under_the_old_pid_does_not_end_the_wait(tmp_path):
+    """The roster still shows the old process for the first two polls after the respawn."""
+    host = FakeHost(tmp_path, [{**row("a"), "pid": 100}])
+    host.lag = 2
+    record = cri.respawn_idle(host, dry_run=False)
+    assert (record["sessions"][0]["result"], record["sessions"][0]["waited"]) == ("idle", 15)
+
+
 def test_wait_returns_once_the_row_reads_idle(tmp_path):
     host = FakeHost(tmp_path, [row("a")])
     record = cri.respawn_idle(host, dry_run=False)
@@ -295,10 +316,10 @@ def world(tmp_path):
     claude.chmod(0o755)
     (tmp_path / "rows.json").write_text(json.dumps([row("a"), row("b", status="busy")]))
     env = {**os.environ, "PATH": f"{bins}:{os.environ['PATH']}", "XDG_STATE_HOME": str(tmp_path / "state"),
-           "CLAUDE_RESPAWN_JOBS": str(tmp_path / "jobs")}
+           "HOME": str(tmp_path)}
     env.pop("CLAUDE_RESPAWN_DRY_RUN", None)
-    (tmp_path / "jobs/a").mkdir(parents=True)
-    (tmp_path / "jobs/a/state.json").write_text(json.dumps(quiet_job()))
+    (tmp_path / ".claude/jobs/a").mkdir(parents=True)
+    (tmp_path / ".claude/jobs/a/state.json").write_text(json.dumps(quiet_job()))
     return {"root": tmp_path, "env": env, "log": tmp_path / "state/claude-respawn-idle.jsonl"}
 
 
