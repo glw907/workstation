@@ -1,0 +1,371 @@
+#!/usr/bin/env -S python3 -I
+"""PreToolUse hook that holds the live deny rules past wrapper and path spellings.
+
+A deny rule such as `Bash(hcloud * delete *)` matches the command text as written, so
+`env X=1 hcloud server delete s1` or `/usr/bin/hcloud server rebuild s1` gets past it. The
+permissions page (https://code.claude.com/docs/en/permissions) says a deny rule "isn't a security
+boundary around the program" and names a PreToolUse hook for checks on command text, which is
+this one. It reads the live `permissions.deny` list from `~/.claude/settings.json`, or from
+`--settings <path>` in tests, so each rule has one home.
+
+It splits the command into top-level segments, then strips each one down to the command it runs:
+leading assignments, `env` and its flags, shell keywords and simple wrappers (`command`, `exec`,
+`nohup`, `time`, `sudo`, `nice`, `timeout`), `xargs` and its flags, a leading path (`./`,
+`/usr/bin/`), `bash` or `sh` and their flags, `npx` and its flags, `pnpm dlx`, a version suffix
+(`wrangler@latest`), and redirections. The string after `bash -c` is read as a command of its own,
+three levels deep. It rewrites `--name=value` as `--name value` and the `-u` of `git clone` as
+`--upload-pack`, then matches each stripped segment against each `Bash(...)` deny rule, where `*`
+matches any text.
+
+Quoted arguments, heredoc bodies, comments, and strings sent to `ssh` stay unread as commands. It
+shares the gaps of `claude-block-pass`: `mise exec --`, `flatpak-spawn --host`, `systemd-run`,
+`"$(which ...)"`, `find -exec`, and `ssh host`. The deny rules stay in settings, so a spelling this
+hook misses still meets the rule as written.
+
+A command-position `kill`, `pkill`, or `killall` is denied with a reason that names `claude-kill`,
+except `kill -0`, `kill -l`, and a `kill` whose targets are all job specs (`%1`) or `$!`.
+
+A command that won't parse (an unclosed quote, or `bash -c` nested past three levels) is denied
+only when its text names a deny rule's program or a kill word. A missing, unreadable, or malformed
+settings file lets every call through with one line on stderr. A decision is printed as
+`hookSpecificOutput.permissionDecision` `"deny"` with exit 0, per the hooks reference
+(https://code.claude.com/docs/en/hooks); any other input exits 0 silently. The command text is
+model output and untrusted: the parser never runs it, and it works in time linear in its length.
+"""
+
+import json
+import re
+import shlex
+import sys
+from pathlib import Path
+
+# blank_heredocs and mask follow claude-git-guard's parser, so both hooks read shell text alike.
+HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
+REDIRECT = re.compile(r"\d*[<>]&\d*")
+SEPARATORS = re.compile(r"[`()|&;\n]")
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
+REDIRECTION = re.compile(r"\d*(?:[<>]+|&>>?)&?(?P<target>\S*)")
+WRAPPERS = {"command", "exec", "nohup", "time", "!", "{", "}", "if", "then", "do", "else", "elif",
+            "while", "until", "builtin"}
+VALUE_FLAGS = {
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "sudo": {"-u", "--user", "-g", "--group", "-C", "--close-from", "-D", "--chdir", "-h",
+             "--host", "-p", "--prompt", "-r", "--role", "-t", "--type", "-T",
+             "--command-timeout"},
+    "nice": {"-n", "--adjustment"},
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
+    "xargs": {"-n", "--max-args", "-L", "--max-lines", "-P", "--max-procs", "-I", "-d",
+              "--delimiter", "-E", "-s", "--max-chars", "-a", "--arg-file"},
+    "npx": {"-p", "--package", "-c", "--call"},
+    "shell": {"-o", "+o", "-O", "+O"},
+}
+SHELLS = {"bash", "sh", "dash", "zsh"}
+SHELL_C = re.compile(r"-[a-z]*c[a-z]*")
+RUNNERS = {"npx", "pnpx", "bunx"}
+DLX = {"pnpm", "yarn", "bun"}
+KILLS = {"kill", "pkill", "killall"}
+KILL_TARGET = re.compile(r"%\S*|\$!")
+DEPTH = 3
+KILL_REASON = (
+    "Stop a process with `claude-kill <pid>`, as its own Bash call. Its allow rule clears only a "
+    "bare call, so a compound command still goes to the classifier. It stops a process this "
+    "session started, or one over 8 GB in this terminal tab."
+)
+
+
+class Unparsed(Exception):
+    """A command whose words can't be read: an unclosed quote, or shells nested too deep."""
+
+
+def blank_heredocs(command: str) -> str:
+    """Replace heredoc bodies with spaces, keeping every character's position."""
+    kept: list[str] = []
+    delimiter = None
+    for line in command.split("\n"):
+        if delimiter is not None:
+            if line.strip() == delimiter:
+                delimiter = None
+            kept.append(" " * len(line))
+            continue
+        kept.append(line)
+        found = HEREDOC.search(line)
+        if found:
+            delimiter = found.group(2)
+    return "\n".join(kept)
+
+
+def mask(command: str) -> str:
+    """Blank quoted text, escapes, and comments, so only live shell syntax stays in place.
+
+    A `$(...)` or backtick span inside double quotes runs, so it stays live; `stack` holds the open
+    spans (a paren depth for `$(`, or a backtick marker).
+    """
+    out = list(command)
+    index, quote = 0, ""
+    stack: list[int | str] = []
+    while index < len(out):
+        char = out[index]
+        if char == "\\" and quote != "'":
+            out[index] = " "
+            if index + 1 < len(out):
+                out[index + 1] = " "
+            index += 2
+            continue
+        if stack and not quote:
+            if stack[-1] == "`" and char == "`":
+                stack.pop()
+                quote = '"'
+                index += 1
+                continue
+            if stack[-1] != "`" and char in "()":
+                stack[-1] += 1 if char == "(" else -1
+                if stack[-1] == 0:
+                    stack.pop()
+                    quote = '"'
+                    index += 1
+                    continue
+        if quote == '"' and char == "$" and command[index + 1:index + 2] == "(":
+            stack.append(1)
+            quote = ""
+            index += 2
+            continue
+        if quote == '"' and char == "`":
+            stack.append("`")
+            quote = ""
+            index += 1
+            continue
+        if quote:
+            if char == quote:
+                quote = ""
+            out[index] = " "
+        elif char in "'\"":
+            quote = char
+            out[index] = " "
+        elif char == "#" and (index == 0 or out[index - 1] in " \t\n;&|("):
+            while index < len(out) and out[index] != "\n":
+                out[index] = " "
+                index += 1
+            continue
+        index += 1
+    return REDIRECT.sub(lambda found: " " * len(found.group(0)), "".join(out))
+
+
+def segments(command: str) -> list[list[str]]:
+    """Return the words of each live segment, read with their quotes removed.
+
+    The masked text says where segments start and end; shlex reads each span of the original, so
+    a quoted argument keeps its value. Raises Unparsed when the command has an unclosed quote.
+    """
+    original = blank_heredocs(command)
+    try:
+        shlex.split(original, comments=True)
+    except ValueError as error:
+        raise Unparsed from error
+    masked = mask(original)
+    found: list[list[str]] = []
+    start = 0
+    for separator in list(SEPARATORS.finditer(masked)) + [None]:
+        end = separator.start() if separator else len(masked)
+        if masked[start:end].split():
+            try:
+                found.append(shlex.split(original[start:end], comments=True))
+            except ValueError:
+                found.append(masked[start:end].split())
+        start = end + 1
+    return found
+
+
+def drop_flags(words: list[str], values: set[str]) -> list[str]:
+    """Drop leading flags, and the value after each flag in values."""
+    while words and words[0].startswith("-") and words[0] != "-":
+        if words[0] == "--":
+            return words[1:]
+        del words[: 2 if words[0] in values else 1]
+    return words
+
+
+def drop_redirections(words: list[str]) -> list[str]:
+    """Drop each redirection and its target."""
+    kept, index = [], 0
+    while index < len(words):
+        found = REDIRECTION.fullmatch(words[index])
+        if found:
+            index += 1 if found.group("target") else 2
+            continue
+        kept.append(words[index])
+        index += 1
+    return kept
+
+
+def unwrap(words: list[str], depth: int) -> tuple[list[str], list[list[str]]]:
+    """Strip a segment down to the command it runs.
+
+    Returns the command's words and the segments of any `bash -c` string it holds.
+    """
+    words = drop_redirections(words)
+    while words:
+        head = words[0].rsplit("/", 1)[-1] if words[0].startswith("/") else words[0]
+        if ASSIGNMENT.match(words[0]) or words[0] in WRAPPERS:
+            words = words[1:]
+        elif head in ("env", "sudo", "nice", "xargs"):
+            words = drop_flags(words[1:], VALUE_FLAGS[head])
+        elif head == "timeout":
+            words = drop_flags(words[1:], VALUE_FLAGS["timeout"])[1:]
+        elif head in RUNNERS:
+            words = drop_flags(words[1:], VALUE_FLAGS["npx"])
+        elif head in DLX and words[1:2] == ["dlx"]:
+            words = drop_flags(words[2:], VALUE_FLAGS["npx"])
+        elif head in SHELLS:
+            rest = words[1:]
+            while rest and rest[0][:1] in "-+" and not SHELL_C.fullmatch(rest[0]):
+                del rest[: 2 if rest[0] in VALUE_FLAGS["shell"] else 1]
+            if rest and SHELL_C.fullmatch(rest[0]):
+                if len(rest) < 2:
+                    return [], []
+                if depth >= DEPTH:
+                    raise Unparsed
+                return [], segments(rest[1])
+            words = rest
+        else:
+            break
+    return words, []
+
+
+def command_forms(words: list[str]) -> list[str]:
+    """Return the spellings of a stripped command that a deny rule is matched against."""
+    name = words[0]
+    at = name.rfind("@")
+    if at > 0:
+        name = name[:at]
+    args = []
+    for word in words[1:]:
+        if word.startswith("--") and "=" in word:
+            args.extend(word.split("=", 1))
+        else:
+            args.append(word)
+    if name.rsplit("/", 1)[-1] == "git" and "clone" in args:
+        clone = args.index("clone")
+        args = args[:clone] + [("--upload-pack" if word == "-u" else word)
+                               for word in args[clone:]]
+    names = [name, name.removeprefix("./")]
+    parts = name.split("/")
+    names += ["/".join(parts[index:]) for index in range(1, len(parts))]
+    forms = []
+    for each in dict.fromkeys(part for part in names if part):
+        line = " ".join([each, *args])
+        forms += [line, f"npx {line}"]
+    return forms
+
+
+def kill_denied(words: list[str]) -> bool:
+    """Return whether a stripped command is a kill that claude-kill should make instead."""
+    name = words[0].rsplit("/", 1)[-1]
+    if name not in KILLS:
+        return False
+    if name != "kill":
+        return True
+    args = words[1:]
+    if args[:1] in (["-0"], ["-l"], ["-L"]):
+        return False
+    targets = [word for word in args if not word.startswith("-")]
+    return not targets or not all(KILL_TARGET.fullmatch(word) for word in targets)
+
+
+def rule_patterns(deny: list) -> list[tuple[str, re.Pattern]]:
+    """Return each `Bash(...)` deny rule with its pattern as a regex."""
+    rules = []
+    for rule in deny:
+        found = re.fullmatch(r"Bash\((.+)\)", rule, re.DOTALL) if isinstance(rule, str) else None
+        if not found:
+            continue
+        text = found.group(1)
+        if text.endswith(":*"):
+            text = text[:-2] + " *"
+        regex = ".*".join(re.escape(part) for part in text.split("*"))
+        if text.endswith(" *"):
+            regex = regex[: -len(re.escape(" ") + ".*")] + "(?: .*)?"
+        rules.append((rule, re.compile(regex, re.DOTALL)))
+    return rules
+
+
+def rule_programs(deny: list) -> set[str]:
+    """Return the program each `Bash(...)` deny rule names, for a command that won't parse."""
+    programs = set(KILLS)
+    for rule in deny:
+        found = re.fullmatch(r"Bash\((.+)\)", rule, re.DOTALL) if isinstance(rule, str) else None
+        words = found.group(1).split() if found else []
+        if words[:1] == ["npx"]:
+            words = words[1:]
+        if words and "*" not in words[0]:
+            programs.add(words[0].rsplit("/", 1)[-1])
+    return programs
+
+
+def decide(command: str, deny: list) -> str | None:
+    """Return the reason to deny a command, or None to let it through."""
+    rules = rule_patterns(deny)
+    try:
+        pending = [(words, 0) for words in segments(command)]
+        for words, depth in pending:
+            words, inner = unwrap(words, depth)
+            pending += [(each, depth + 1) for each in inner]
+            if not words:
+                continue
+            if kill_denied(words):
+                return KILL_REASON
+            for form in command_forms(words):
+                for rule, regex in rules:
+                    if regex.fullmatch(form):
+                        return (f"Blocked: this command runs `{form}`, which the deny rule "
+                                f"`{rule}` refuses. A wrapper, a path, or a flag spelling doesn't "
+                                "change what runs. Leave the step and list it for Geoff.")
+    except Unparsed:
+        for program in rule_programs(deny):
+            if re.search(rf"(?<![\w.-]){re.escape(program)}(?![\w.-])", command):
+                return (f"Blocked: this command won't parse, and it names `{program}`, which a "
+                        "deny rule or the kill rule covers. Rewrite it so its quotes close.")
+    return None
+
+
+def load_deny(path: Path) -> list | None:
+    """Return the deny list from a settings file, or None when the file can't be read."""
+    try:
+        settings = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        print(f"claude-deny-guard: can't read {path} ({type(error).__name__}); allowing every call",
+              file=sys.stderr)
+        return None
+    deny = settings.get("permissions", {}).get("deny", []) if isinstance(settings, dict) else None
+    if not isinstance(deny, list):
+        print(f"claude-deny-guard: {path} holds no readable permissions.deny; allowing every call",
+              file=sys.stderr)
+        return None
+    return deny
+
+
+def main(argv: list[str]) -> int:
+    path = Path.home() / ".claude" / "settings.json"
+    if argv[:1] == ["--settings"] and len(argv) == 2:
+        path = Path(argv[1])
+    try:
+        data = json.load(sys.stdin)
+        command = data["tool_input"]["command"] if data.get("tool_name") == "Bash" else None
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return 0
+    if not isinstance(command, str):
+        return 0
+    deny = load_deny(path)
+    if deny is None:
+        return 0
+    reason = decide(command, deny)
+    if reason:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
