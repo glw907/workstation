@@ -1,7 +1,7 @@
 # Status
 
 Dotfiles and machine configuration for two Bluefin DX workstations, the `thinkpad-x1` laptop and
-the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracked config into
+the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracked config into
 `$HOME`; `bluefin/` holds the fresh-machine provisioning artifacts. github.com/glw907/workstation.
 
 ## Current state
