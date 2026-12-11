@@ -93,6 +93,10 @@ def test_kills_name_claude_kill(settings, command):
     "git commit -m clone -u", "git log --grep clone -u", "git log --grep=clone -u",
     "cat <<-EOF\n\thcloud server delete s1\n\tEOF\necho done",
     "cat <<'EOF' <<EOF2\nkill 1\nEOF\nkill 2\nEOF2",
+    "git commit -m \"$(cat <<'EOF'\nRemove the guard\n\nkill 123\nEOF\n)\"",
+    "git commit -m \"$(cat <<'EOF'\nsubject\n\nhcloud server delete s1\nEOF\n)\"",
+    "gh pr create --body \"$(cat <<'EOF'\nRuns kill 1 and `hcloud server delete s1`\nEOF\n)\"",
+    "echo \"${HOME}\" $((2 + 3)) \"$(printf '%s' \"(x)\")\"",
 ])
 def test_allowed_spellings_print_nothing(settings, command):
     result = run(command, settings)
@@ -140,6 +144,12 @@ def test_home_settings_are_read_without_the_flag(tmp_path):
     "exec -a foo hcloud server delete s1",
     "time -p hcloud server delete s1",
     "git clone -u/tmp/x repo",
+    'echo "$(echo "<<X")"\nhcloud server delete s1\nX',
+    'echo "$(echo "<<X")"\nkill 123\nX',
+    "echo ${x#<<X}\nhcloud server delete s1\nX",
+    "echo $((1<<X))\nhcloud server delete s1\nX",
+    "((y = 1<<X))\nhcloud server delete s1\nX",
+    "echo \"`cat <<EOF\nbody\nEOF\n`\"\nhcloud server delete s1",
     "git -C /tmp clone -u /tmp/x repo",
 ])
 def test_compound_and_nested_forms_are_read(settings, command):
