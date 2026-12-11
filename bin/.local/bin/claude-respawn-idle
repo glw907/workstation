@@ -96,14 +96,6 @@ def verdict(row: dict, job: dict | None) -> tuple[bool, str]:
     return True, "idle"
 
 
-def read_job(row_id: str) -> dict | None:
-    """Return a session's job state, or None when it is missing or unreadable."""
-    try:
-        return json.loads((jobs_dir() / row_id / "state.json").read_text())
-    except (OSError, ValueError):
-        return None
-
-
 class Host:
     """The commands, files, and clock the run touches; tests pass a fake."""
 
@@ -120,7 +112,11 @@ class Host:
         return json.loads(out.stdout)
 
     def job(self, row_id: str) -> dict | None:
-        return read_job(row_id)
+        """Return a session's job state, or None when it is missing or unreadable."""
+        try:
+            return json.loads((jobs_dir() / row_id / "state.json").read_text())
+        except (OSError, ValueError):
+            return None
 
     def respawn(self, row_id: str) -> subprocess.CompletedProcess:
         # A respawn that finds no supervisor starts one in the caller's cgroup. Its own
@@ -186,9 +182,12 @@ def top_processes(host: Host, folder: Path, owners: dict[int, str]) -> list[dict
         name = re.search(r"^Name:\s+(.*)$", text, re.M)
         rss, swap = status_kib(text, "VmRSS"), status_kib(text, "VmSwap")
         found.append({"pid": pid, "comm": name.group(1) if name else "?", "rssKiB": rss,
-                      "swapKiB": swap, "sessionId": session_of(host, pid) or owners.get(pid)})
+                      "swapKiB": swap})
     found.sort(key=lambda p: p["rssKiB"] + p["swapKiB"], reverse=True)
-    return found[:TOP_N]
+    top = found[:TOP_N]
+    for item in top:
+        item["sessionId"] = session_of(host, item["pid"]) or owners.get(item["pid"])
+    return top
 
 
 def tab_memory(host: Host, tab: str | None, owners: dict[int, str]) -> dict | None:
@@ -226,9 +225,9 @@ def wait_idle(host: Host, row_id: str) -> tuple[str, float]:
             return "timeout", waited
 
 
-def respawn_idle(host: Host, dry_run: bool) -> dict:
-    """Run once and return the log row."""
-    record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "dryRun": dry_run}
+def respawn_idle(host: Host, dry_run: bool, record: dict | None = None) -> dict:
+    """Run once and return the log row, filled in on top of record."""
+    record = {} if record is None else record
     status = host.daemon_status()
     if status.returncode != 0:
         record["stopped"] = f"daemon-down:{status.returncode}"
@@ -246,8 +245,8 @@ def respawn_idle(host: Host, dry_run: bool) -> dict:
         sessions.append({"id": row.get("id"), "name": row.get("name"), "state": row.get("state"),
                          "status": row.get("status"), "chosen": chosen, "reason": reason})
 
-    for entry in sessions:
-        if not entry["chosen"] or dry_run:
+    for entry in [] if dry_run else sessions:
+        if not entry["chosen"]:
             continue
         status = host.daemon_status()
         if status.returncode != 0:
@@ -281,10 +280,11 @@ def main(argv: list[str]) -> int:
     if extra:
         print(f"usage: claude-respawn-idle [--dry-run]; unknown {extra[0]}", file=sys.stderr)
         return 2
+    record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "dryRun": dry_run}
     try:
-        record = respawn_idle(Host(), dry_run)
+        respawn_idle(Host(), dry_run, record)
     except (RuntimeError, ValueError) as err:
-        record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "dryRun": dry_run, "error": str(err)}
+        record["error"] = str(err)
     log = state_home() / "claude-respawn-idle.jsonl"
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a") as handle:
