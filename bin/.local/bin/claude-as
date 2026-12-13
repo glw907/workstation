@@ -29,15 +29,14 @@ chain_tab() {
     main=$(dirname -- "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)")
     rel=${path#"$top"/}
     [ -f "$main/$rel" ] || refuse "$rel is missing from $main"
-    grep -q '^Status: approved' "$main/$rel" || refuse "$rel in $main is not approved"
+    grep -m1 '^Status:' "$main/$rel" | grep -q '^Status: approved' || refuse "$rel in $main is not approved"
 
     name=$(basename -- "$rel" .md)
     name=${name#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}
     name=${name%-design}
     name=${name%-spec}-chain
-    if awk -v name="$name" '$1 == "Name:" && $2 == name { found = 1 } END { exit !found }' "$main/$rel"; then
+    awk -v name="$name" '$1 == "Name:" && $2 == name { exit 1 }' "$main/$rel" ||
         refuse "a task in $rel is already named $name"
-    fi
 
     # The line in building-from-specs "Chains"; tests/claude-as.test.sh holds the two equal.
     prompt="Start the chain for $rel by building-from-specs \"Chains\": run the launch checks and the usage read, then arm \`/loop 15m Run one chain tick for $rel, by building-from-specs \"Chains\".\`"

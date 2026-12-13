@@ -16,6 +16,7 @@ limit='||Consult the advisor exactly twice: before you recommend an approach, an
 want='--model|sonnet|--effort|medium|--permission-mode|auto'
 [ "$(run chain)" = "$want" ] || { echo "FAIL: chain"; exit 1; }
 [ "$(run chain --name tick)" = "$want|--name|tick" ] || { echo "FAIL: chain passes arguments on"; exit 1; }
+[ "$(run chain --name x --tab)" = "$want|--name|x|--tab" ] || { echo "FAIL: a later --tab passes to claude"; exit 1; }
 PATH="$dir:$PATH" "$launcher" spec >/dev/null 2>&1
 [ $? = 2 ] || { echo "FAIL: an unknown seat exits 2"; exit 1; }
 PATH="$dir:$PATH" "$launcher" >/dev/null 2>&1
@@ -43,7 +44,6 @@ got=$(ANTHROPIC_API_KEY=sk-test-key PATH="$dir:$PATH" "$PWD/bin/.local/bin/cld" 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 git() { command git -c user.name=t -c user.email=t@example.invalid -c init.defaultBranch=main "$@"; }
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@"\n' >"$dir/claude"
 printf '#!/usr/bin/env bash\nprintf "%%s\\0" "$@" >"%s"\n' "$dir/argv" >"$dir/ptyxis"
 chmod +x "$dir/ptyxis"
 repo=$(realpath "$dir")/repo
@@ -52,14 +52,12 @@ mkdir -p "$repo/specs"
 approved='Status: approved by Geoff, 2026-01-02'
 printf '%s\n\nName: build\n' "$approved" >"$repo/specs/2026-01-02-foo-design.md"
 printf '%s\n' "$approved" >"$repo/specs/bar-spec.md"
-printf 'Status: proposed\n' >"$repo/specs/later.md"
+printf 'Status: proposed\n\nStatus: approved\n' >"$repo/specs/later.md"
 printf '%s\n\nName: taken-chain\n' "$approved" >"$repo/specs/taken.md"
 git -C "$repo" init -q && git -C "$repo" add specs && git -C "$repo" commit -qm fixture &&
     git -C "$repo" worktree add -q -b work "$tree" || { echo "FAIL: fixture repo"; exit 1; }
 printf '%s\n' "$approved" >"$tree/specs/later.md"
 printf '%s\n' "$approved" >"$tree/specs/only-here.md"
-
-[ "$(run chain --name x --tab)" = "$want|--name|x|--tab" ] || { echo "FAIL: a later --tab passes to claude"; exit 1; }
 
 # The start prompt comes from the skill, never from the script.
 skill=claude/.claude/skills/building-from-specs/SKILL.md
