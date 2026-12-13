@@ -197,7 +197,7 @@ legs() {
         "cairn-run-gate vanish handling" bash tests/cairn-run-gate.test.sh
     run claude-denied-log '^tests/claude-denied-log\.test\.sh$|^bin/\.local/bin/claude-denied-log$' \
         "claude-denied-log hook" bash tests/claude-denied-log.test.sh
-    run claude-as '^tests/claude-as\.test\.sh$|^bin/\.local/bin/(claude-as|cld|model-review-notify|survey-writing-review)$' \
+    run claude-as '^tests/claude-as\.test\.sh$|^bin/\.local/bin/(claude-as|cld|model-review-notify|survey-writing-review)$|^claude/\.claude/skills/building-from-specs/SKILL\.md$' \
         "claude-as seat flags and the launchers' key strip" bash tests/claude-as.test.sh
     run cairn-docs-cycle '^tests/cairn-docs-cycle\.test\.sh$|^bin/\.local/bin/cairn-docs-cycle$' \
         "cairn-docs-cycle argument guard" bash tests/cairn-docs-cycle.test.sh

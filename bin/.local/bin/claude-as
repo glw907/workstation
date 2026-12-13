@@ -13,7 +13,48 @@ usage() {
     cat <<'EOF'
 usage: claude-as brainstorm [topic...]     Opus at high with a Fable advisor, in the brainstorming skill
        claude-as chain [claude args...]    Sonnet at medium in auto mode
+       claude-as chain --tab <spec path>   the chain seat in a new Ptyxis tab, started on the spec
 EOF
+}
+
+# Opens the chain seat in a new Ptyxis tab, on an approved spec, in the repo's main checkout
+# (building-from-specs "After Geoff approves a spec"). Prints the session's name. Exit 2 refuses
+# the arguments or the spec. Exit 1 means no tab can open here, and stderr holds the command to run.
+chain_tab() {
+    [ $# -eq 1 ] || { usage >&2; exit 2; }
+    local path dir top main rel name prompt
+    path=$(realpath -m -- "$1")
+    dir=$(dirname -- "$path")
+    top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || refuse "$1 is in no git repo"
+    main=$(dirname -- "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)")
+    rel=${path#"$top"/}
+    [ -f "$main/$rel" ] || refuse "$rel is missing from $main"
+    grep -q '^Status: approved' "$main/$rel" || refuse "$rel in $main is not approved"
+
+    name=$(basename -- "$rel" .md)
+    name=${name#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}
+    name=${name%-design}
+    name=${name%-spec}-chain
+    if awk -v name="$name" '$1 == "Name:" && $2 == name { found = 1 } END { exit !found }' "$main/$rel"; then
+        refuse "a task in $rel is already named $name"
+    fi
+
+    # The line in building-from-specs "Chains"; tests/claude-as.test.sh holds the two equal.
+    prompt="Start the chain for $rel by building-from-specs \"Chains\": run the launch checks and the usage read, then arm \`/loop 15m Run one chain tick for $rel, by building-from-specs \"Chains\".\`"
+
+    if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || ! command -v ptyxis >/dev/null; then
+        printf 'cd %q && claude-as chain --name %q %q\n' "$main" "$name" "$prompt" >&2
+        exit 1
+    fi
+    # A Ptyxis command runs without .bashrc's PATH, so a login shell finds claude-as.
+    ptyxis --tab -T "$name" -d "$main" -- \
+        bash -lic 'exec claude-as chain --name "$1" "$2"' _ "$name" "$prompt" >&2
+    printf '%s\n' "$name"
+}
+
+refuse() {
+    echo "claude-as: $1" >&2
+    exit 2
 }
 
 seat=${1:-}
@@ -29,6 +70,11 @@ case "$seat" in
         exec env -u ANTHROPIC_API_KEY claude --model opus --effort high --advisor fable "$prompt"
         ;;
     chain)
+        if [ "${1:-}" = --tab ]; then
+            shift
+            chain_tab "$@"
+            exit
+        fi
         exec env -u ANTHROPIC_API_KEY claude --model sonnet --effort medium --permission-mode auto "$@"
         ;;
     -h|--help|help)
