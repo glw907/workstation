@@ -123,6 +123,15 @@ Live files exclude `docs/specs`, `docs/plans`, `docs/research`, `docs/HISTORY.md
 | `git grep -n 'stops each one'` | 1 | `SKILL.md:75` changes |
 | `git grep -n 'ptyxis --'` | 3 | `terminal-capture.md:25,28` change; `bluefin/gnome-settings.txt:36` is a keybinding |
 
+## Line length in fenced blocks
+
+The start prompt sits on one line of about 200 characters in a `text` block in `SKILL.md` "Chains". No gate leg
+limits line length: `scripts/check.sh` runs no Markdown linter, the repo has no `.markdownlint*`,
+`.editorconfig`, or `.prettierrc`, and a search of `scripts/` and the gate's helpers for a length check found
+only `claude-tooling-sync`'s 78-column wrap of a skill's frontmatter `description`, which doesn't touch the body.
+`SKILL.md` already holds lines over 120 characters (`awk 'length>120'`), and the skills hold 75 such lines in
+all.
+
 ## Like tasks
 
 `task-report --repo workstation --since 2026-11-13`, and each pull request's `task-score`, for tasks that changed a
