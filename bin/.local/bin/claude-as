@@ -29,7 +29,7 @@ chain_tab() {
     main=$(dirname -- "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)")
     rel=${path#"$top"/}
     [ -f "$main/$rel" ] || refuse "$rel is missing from $main"
-    grep -m1 '^Status:' "$main/$rel" | grep -q '^Status: approved' || refuse "$rel in $main is not approved"
+    awk '/^Status:/ { ok = /^Status: approved/; exit } END { exit !ok }' "$main/$rel" || refuse "$rel in $main is not approved"
 
     name=$(basename -- "$rel" .md)
     name=${name#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}
