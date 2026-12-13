@@ -1,6 +1,6 @@
 # A brainstorm offers to start its chain in a new tab, then closes clean
 
-Status: proposed
+Status: approved by Geoff, 2026-12-13 ("approved")
 
 Evidence: `../research/2026-12-13-chain-tab-handoff.md`. Brief: `../plans/2026-12-13-chain-tab-spec-brief.md`.
 
