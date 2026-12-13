@@ -239,6 +239,10 @@ A change lands on the default branch with no spec, pull request, or review when 
 session, it is one commit, it passes the repo's gate, and it touches no sign-in or data path (Geoff, 2026-10-17
 and 2026-11-28). In a path that runs unattended work, it changes wording only.
 
+When every changed file is Markdown that the repo's `.vale.ini` covers, and the repo's gate checks that
+Markdown with Vale alone, the gate for the commit is `vale` on those files with no errors (Geoff, 2026-12-13).
+A warning inside quoted words may stay. A gate with its own docs leg, such as household-it's, still runs.
+
 One allow rule added at Geoff's request, naming the command, also lands directly.
 
 ## Records
