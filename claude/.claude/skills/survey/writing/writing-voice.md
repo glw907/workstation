@@ -47,6 +47,13 @@ Avoid these structural habits:
   Name the function, the file, or the flag.
 - The empty "own" ("the plugin's own settings page"). Cut it unless it marks a real
   contrast, as in the role-names example below.
+- The coined figure: a metaphor or a made-up label in place of the thing's plain name
+  ("the engine room" for the build server). Name the thing the way the reader would
+  (Geoff, 2026-11-10).
+- The number as actor: a pull request number, an issue number, or an internal label as the
+  subject of a sentence ("#88 is waiting on you"), or a status line in shorthand only its
+  writer can read. Name the work by what it does, and give the number after it as a link
+  (Geoff, 2026-11-12).
 
 Marketing, slop, and filler words are tells everywhere.
 "Robust" is fine where exact.
