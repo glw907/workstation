@@ -22,8 +22,6 @@ run a capture loop: he asked for it to stop.
 
 ## Opening a session in a new window
 
-`ptyxis --new-window -d DIR -- claude-as chain '...'` exits 0 and starts nothing, because the
-window's command runs without `.bashrc`'s `PATH`, so `claude-as` isn't found. Write a launcher whose
-shebang is `#!/bin/bash -i`, which `cd`s to the repo and runs `exec claude-as chain '<prompt>'`, then
-run `ptyxis --new-window -d DIR -- <launcher>`. `claude-sessions` lists a new interactive row for the
-repo once the session is up (pavilion, 2026-12-07).
+Run `claude-as chain --tab <spec path>` (`building-from-specs` "After Geoff approves a spec"). A Ptyxis
+command runs without `.bashrc`'s `PATH`, so the script starts `claude-as` through `bash -lic`.
+`claude-sessions` lists the new interactive row under the name the script prints.
