@@ -1,6 +1,6 @@
 ---
 name: writing-voice
-description: Use when drafting or revising any substantial prose (a doc, plan, spec, README, design note, commit message, PR body, or site content) to load the audience's external standard, its canonical exemplars, and the shape rules. The on-demand router for the workstation voice system.
+description: Use when drafting or revising any substantial prose (a doc, plan, spec, README, design note, commit message, PR body, or site content) to load the audience's external standard, its canonical exemplars, and the shape rules. The on-demand router for the workstation voice system. Also use when Geoff corrects or rewrites your wording, to log the correction before you redo the work.
 ---
 
 # Writing voice: the on-demand router
@@ -85,6 +85,29 @@ is wasted. For a cairn page, the `cairn-writing-docs` skill holds the steps.
 The `writing-voice` output style owns the em-dash policy: banned in code comments (the comment linter
 enforces it), Google's no-space form in developer docs, sparing in editor copy, none in a reply or a
 commit message, and the site's own voice in site content. Overuse is a tell in any register.
+
+## Corrections
+
+When Geoff corrects your wording in chat (he rewrites a sentence, strikes a phrase, or names a tell), log it before going on. A correction to a commit message or a comment's wording counts. A code correction does not.
+
+Write one file to `/var/home/glw907/Projects/survey-notes/corrections/`, named from `date +%FT%H%M%S` and `hostname -s` as `<YYYY-MM-DD>T<HHMMSS>-<host>.md`. It opens with frontmatter holding `date`, `host`, `repo`, and `audience`, plus the register file's name when one applies. Four sections follow: Before, After, Context, and Reason.
+
+- Before and After quote the wording verbatim.
+- Context is the surrounding sentence only. It never holds a secret, a token, mail content, or a third party's personal data.
+- Reason quotes Geoff, or says "not stated". Never supply a reason of your own.
+
+Then run these in the same turn, exactly as written, so the allow rules match:
+
+1. `git -C /var/home/glw907/Projects/survey-notes add corrections/<file>`
+2. `git -C /var/home/glw907/Projects/survey-notes commit -m "Log a correction" -- corrections/<file>`
+3. `git -C /var/home/glw907/Projects/survey-notes pull --rebase`
+4. `git -C /var/home/glw907/Projects/survey-notes push`
+
+A failed pull or push leaves the commit local. Go on; the next correction's push carries it.
+
+If `/var/home/glw907/Projects/survey-notes` is missing, run `gh repo clone glw907/survey-notes /var/home/glw907/Projects/survey-notes` first. If the clone or the write fails, say so and skip the log. Never write the file anywhere else.
+
+A Survey file, a PR body, or `CHANGELOG.md` never quotes a correction file, its Context, a private repo's name, a path, or a person. Write any example there fresh, to show the same pattern.
 
 ## Where the rules are encoded
 
