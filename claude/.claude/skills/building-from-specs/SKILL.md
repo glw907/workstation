@@ -92,6 +92,9 @@ once its parent has merged. A task with no parent launches at the first tick, an
 side by side. A spec's `Status:` line reads `proposed` until Geoff approves it. The session he is talking to then
 writes `Status: approved` with the date and his words, and commits it before it arms the loop.
 
+A chain runs in a session of its own, never in the session that designed it, and Geoff is asked every time
+before a session starts one (Geoff, 2026-12-10).
+
 Geoff starts a chain in the session he talks to, from the repo's main checkout, on Sonnet at medium in auto
 mode and without the launch line's `--settings` (this session is the one that merges). He starts it with
 `claude-as chain`, or the session that approved the spec opens it in a new tab with
