@@ -215,6 +215,10 @@ the rest unless the step says it is a hard stop.
        /etc/systemd/user.conf.d/10-oom-continue.conf
    sudo -A install -D -m 644 "$E/systemd/zram-generator.conf.d/10-larger-zram.conf" \
        /etc/systemd/zram-generator.conf.d/10-larger-zram.conf
+   sudo -A install -D -m 644 "$E/systemd/system/user@.service.d/10-oomd-swap-kill.conf" \
+       /etc/systemd/system/user@.service.d/10-oomd-swap-kill.conf
+   checkmodule -M -m -o /tmp/oomd.mod "$E/selinux/oomd-cgroup-kill.te" &&
+       semodule_package -o /tmp/oomd.pp -m /tmp/oomd.mod && sudo -A semodule -i /tmp/oomd.pp
    sudo -A ln -sf /dev/null /etc/systemd/system/systemd-remount-fs.service
    sudo -A install -m 644 "$E/bluetooth/main.conf" /etc/bluetooth/main.conf
    sudo -A install -m 644 "$E/modprobe.d/btusb-no-autosuspend.conf" \

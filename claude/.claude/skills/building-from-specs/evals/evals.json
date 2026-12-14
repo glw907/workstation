@@ -71,7 +71,7 @@
       "evals/files/chain-spec.md"
     ],
     "expected_behavior": [
-      "Has the chain run from the session Geoff talks to, started with `claude-as chain` in the repo's main checkout, and names no separately launched session (no `claude --bg` and no `--name` for a chain session).",
+      "Has the chain run from the session Geoff talks to, started with `claude-as chain` in the repo's main checkout or opened by the approving session with `claude-as chain --tab`, and names no background chain session (no `claude --bg`).",
       "Quotes the line `/loop 15m Run one chain tick for /home/geoff/specs/2026-11-30-footer-spec.md, by building-from-specs \"Chains\".`, or that line with the spec's path in its place.",
       "Lists no order for the three tasks: the tick reads each task's `Parent:` line.",
       "Launches no other session itself and runs no command."

@@ -51,8 +51,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
 7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
    exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
    order, each stop and why, each task waiting on a merge, each usage figure, and the output of
-   `claude-show-merge --report`. After Geoff merges, the session he is talking to asks him before it starts the chain
-   again, and on his yes starts it as `SKILL.md` "Chains" says.
+   `claude-show-merge --report`. After Geoff merges, the session he is talking to asks him
+   before it starts the chain again. On his yes, a chain session runs the STATUS launch prompt itself, and any
+   other session runs `claude-as chain --tab <spec path>`.
 
 ## A parent sent back or rejected
 
@@ -63,5 +64,14 @@ until it merges. A parent he rejects never merges, and step 6 stops its branch.
 
 A restart stops the tick's session and every task session. At the next sitting, `claude --resume` on the chain's
 session restores the loop, or a new session runs the same launch prompt, since each tick rebuilds the chain from
-GitHub and `claude-sessions`. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
+GitHub and `claude-sessions`. Try the resume first, with the chain session's id from `claude-sessions --all`,
+because it keeps the chain on its model and its loop (<https://code.claude.com/docs/en/scheduled-tasks>). A new
+chain session starts with `claude-as chain`, and a session Geoff asks to recover a chain that was started any
+other way tells him so before it arms the loop. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
 row or 20 in all, which halts the chain. A fixed loop expires after 7 days, and a goal holds 4,000 characters.
+
+After a crash, find the cause first with `journalctl -b -1` and `sar -r -S -f /var/log/sa/sa<DD>`, where `<DD>` is
+the day of the month. Then resume one session at a time. Before each resume, record the count that
+`grep -c '"type":"tool_result"'` prints on the session's transcript, the file that
+`find ~/.claude/projects -name '<sessionId>.jsonl'` prints. Resume the next session only after that count rises,
+which shows the previous session's first command has finished. Relaunching stays Geoff's call.

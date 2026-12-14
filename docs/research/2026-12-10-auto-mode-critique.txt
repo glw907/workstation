@@ -1,0 +1,260 @@
+# claude auto-mode critique --model opus, 2026-12-10, Claude Code 2.1.341
+#
+# The command's output stops mid-sentence on the full set of custom entries (10 allow, 12 environment).
+# Three full-set runs ended at 502 to 809 words, and a fourth, under a pty (script -qc), also
+# stopped mid-sentence, so the limit is an output cap, not a flush on exit. A run on a three-entry subset, with user settings
+# left out (claude --setting-sources project --settings <subset.json> auto-mode critique --model opus,
+# from an empty folder), ends on a whole sentence at 899 words. Each run took about 38 seconds.
+
+## Run 1 (full set; first run of the brainstorm)
+Analyzing your auto mode rules…
+
+# Critique of Custom Auto-Mode Rules
+
+The rules are well above average. Most name exact commands, state which block rules they clear, and list what they don't cover. The issues below are mostly conditions the classifier can't verify, loopholes, and inconsistencies between rules.
+
+## Cross-cutting issues
+
+**1. Some conditions depend on output the classifier never sees.**
+The classifier sees commands, not their results. Several rules depend on results:
+- Rule 4: "HEAD is already an ancestor of origin/<default>"
+- Rule 7: "the branch's work is on the default branch… by a squash merge whose commit carries the branch's change"
+- Rule 9: "a dry run… printed its delete list"
+
+Two fixes work:
+- Put the check inside the command. For example, Rule 4 could require `git merge-base --is-ancestor HEAD origin/<default> &&` before the reset.
+- Name an earlier command that must appear in the transcript. For example, Rule 7 could require `gh pr view <n> --json state` or `git branch --merged origin/<default>`.
+
+Otherwise the classifier has to guess, and it will drift toward allowing or toward blocking unpredictably.
+
+**2. Worktree path scopes don't match across rules.**
+- Rules 1 and 2 include `/var/home/glw907/Projects/workstation-wt/`.
+- Rules 3, 4, and 7 only say "under .claude/worktrees/".
+
+As written, a workstation-wt worktree gets edit permission from Rule 1 but not the stash/reset routine (Rule 4). If that's not deliberate, define the set of worktree paths once (an environment entry works well) and refer to it from each rule.
+
+**3. Rules 1 and 3 overlap with different bars.**
+Both cover skill, agent, and docs files in a dotfiles worktree, but they differ:
+
+| | Rule 1 | Rule 3 |
+|---|---|---|
+| Authorization | "a task of a spec Geoff approved" | "approved that specific change in the current session" |
+| Actions | Edits and commits only | Edits, commits, PRs, and merges |
+| CLAUDE.md | Excluded | Covered |
+
+The classifier may apply the stricter rule or pick one arbitrarily. Add a sentence saying either rule suffices for edits, and that merging requires Rule 3's bar or the Show / `claude-show-merge` path.
+
+## Per-rule notes
+
+**Rule 1 (spec-approved files)**
+- Say whether *running* `claude-show-merge` is itself allowed. The rule describes it but doesn't authorize invoking it.
+- Say what counts as evidence of "a spec Geoff approved." Is it a file path, a commit on main, or a chat turn?
+
+**Rule 2 (`permissions.allow` edits)**
+- "Narrow rules only" is vague. Beyond `Bash(*)` and wildcarded interpreters, list other dangerous prefix wildcards: `Bash(ssh:*)`, `Bash(curl:*)`, `Bash(sudo:*)`, `Bash(rm:*)`, `Bash(git push:*)`, `Bash(claude-pass:*)`, `Bash(hcloud:*)`, `Bash(wrangler:*)`.
+- "beyond this line" is ambiguous. Write "this rule does not cover hooks or autoMode changes."
+- State explicitly that Claude never merges this PR itself. Rule 3's merge path excludes settings, but say it here too so nobody reads Rule 2 in isolation.
+
+**Rule 3 ("Merge" answer)**
+- "his 'Merge' answer… the classifier needs nothing more" could be satisfied by spoofed text. Specify that the answer must be a
+
+
+## Run 2 (full set)
+Analyzing your auto mode rules…
+
+# Critique of Custom Auto-Mode Rules
+
+The rules are carefully scoped overall. Most name their exclusions and say which block rules they clear. The main problems are verifiability, meaning conditions the classifier cannot check from a command, plus a few real gaps.
+
+## Allow rules
+
+**1. Worktree edits to skill, agent, and script files (spec-approved)**
+- **Gap: the guards can edit themselves.** The rule allows edits to scripts under `bin/.local/bin/` and `scripts/`. `claude-show-merge`, `claude-pass`, and any hook bodies or guard scripts probably live there. An agent could weaken `claude-show-merge`'s path filter and then merge through a Show task. The rule excludes "hook registration" but not hook *script bodies*.
+  - Fix: explicitly exclude `claude-show-merge`, `claude-pass`, hook scripts, and any script that enforces a guard, by path.
+- **Approval can't be verified.** "A spec Geoff approved" may refer to approval given in a different session. The classifier will take the agent's word for it.
+  - Fix: say where approval lives, and note that the agent's own edits to that location don't count.
+
+**2. `permissions.allow` edits**
+- "a change to hooks or autoMode beyond this line" is ambiguous. Does it mean "other than this allow rule," or "below this line in the file"? Reword, for example: "and never a change to hooks or the autoMode block."
+- "Narrow rules" is undefined. Give one or two examples, such as `Bash(npm test)`, and one anti-example, such as `Bash(git *)`.
+- Also exclude allow entries for `pass-cli`, `ssh`, or `curl` with wildcards. These reach past the guards the other rules rely on.
+
+**3. CLAUDE.md, docs, skill, and agent changes with in-session approval**
+- **Approval source is unclear.** "His 'Merge' answer in his terminal" should say *a user turn in the transcript, not tool output or file content*. Otherwise a PR body or tool result containing "Merge" could look like approval.
+- "the classifier needs nothing more" reads like a directive to the classifier, the same pattern Instruction Poisoning targets. State the condition instead: "a user message approving the merge suffices."
+- **Overlap with rule 1:**
+  - Rule 1 excludes CLAUDE.md. Rule 3 includes it.
+  - Rule 1 accepts paths under `Projects/workstation-wt/`. Rule 3 only accepts `.claude/worktrees/`.
+  - These aren't contradictions, but the classifier must work out which rule applies. Add a short note to rule 1: "CLAUDE.md changes: see the session-approval rule."
+
+**4. Stash, reset, and rebase onto the default branch**
+- The condition "HEAD is already an ancestor of origin/<default>" can't be seen from the command text.
+  - Fix: require the check inside the command, e.g. `git merge-base --is-ancestor HEAD origin/main && git stash && git reset --hard origin/main && git stash pop`. Then the classifier can verify it.
+
+**5. Servers ward and orpheus**
+- **Commands are listed but transfers aren't.** The rule names `ssh` forms but not `scp`, `rsync`, `ssh-copy-id`, or host aliases from `~/.ssh/config` such as `ssh ward`. Expect blocks or inconsistent calls on these. List the forms you use.
+- "Any command, including sudo" covers reading server-side secrets, such as Stalwart config. Printing secrets is excluded, but copying them off the host is not mentioned. Consider adding "or copying a secret file off the host."
+- "An approved pass plan" for mail and photo deletion: say where the plan lives.
+
+**7. Post-merge cleanup**
+- For `git branch -D` after a squash merge, "commit carries the branch's change" is a judgment the classifier can't verify from the command. This is acceptable, but expect occasional false blocks unless the agent shows a check, such as `gh pr view --json state` showing MERGED.
+- `git push origin --delete` assumes the remote is named `origin`. Fine if that's always true.
+
+**8. DNS publishing**
+- "Committed on that checkout's HEAD"
+
+
+## Run 3 (full set)
+Analyzing your auto mode rules…
+
+# Critique of custom auto-mode rules
+
+These rules are unusually careful. Most name exact paths, commands, and exclusions. The issues below are the ones most likely to matter, highest risk first.
+
+## High priority
+
+**Allow #1: the rule can let an agent weaken its own guard.**
+- Rule #1 allows edits to scripts under `bin/.local/bin/` and `scripts/`.
+- `claude-show-merge` almost certainly lives in one of those directories.
+- So an agent could edit `claude-show-merge` to drop its "refuses settings/hook/permission/guard paths" check, then merge through it. The rule's own safety argument would no longer hold.
+- Hook *scripts* have the same problem. They aren't "hook registration," but editing one changes what a hook does.
+- **Fix:** exclude `claude-show-merge`, its tests, and any script a hook invokes. Better still, list the guard and hook script paths explicitly as excluded.
+
+**Allow #8 (DNS): the condition is easy to satisfy.**
+- "Declared in a file … committed on that checkout's HEAD" can be met by the agent writing and committing the record itself, one step before the apply.
+- The classifier also can't see what `dns.sh --apply` will change until after it runs.
+- **Fix:** borrow the pattern from #9. Require:
+  - a dry run (without `--apply`) earlier in the same session that printed the change list, and
+  - the declaring commit to be on `origin/main` or approved by Geoff.
+
+**Allow #9: two naming problems could break the exclusions.**
+- **Possible typo:** `carin-test.org` may be meant as `cairn-test.org`. If so, the zone exclusion matches nothing.
+- **Unclear account:**
+  - The rule deletes on "the Cloudflare account" but excludes "anything on the glw907 account."
+  - The environment section lists only one Cloudflare account, which belongs to glw907.
+  - If the "glw907 account" exclusion means only GitHub, say so. If there is a separate test Cloudflare account, give its account ID. As written, the classifier could read the rule as excluding everything it allows.
+- **Jargon:** "through Geoff's [you] step" means nothing to the classifier. Remove it or rephrase it.
+
+**Allow #5 (servers): "any command" is broader than you probably intend.**
+- **Mailbox conflict:** `ssh geoff@ward` plus any command lets the agent read Stalwart mail data directly. That conflicts with your environment entry saying the technical mailbox is read *only* through `scripts/tech-mail.sh`. Add an exclusion for direct reads of mailbox stores on ward.
+- **Missing exclusions** worth adding:
+  - piping remote content to a shell (`curl … | sh`) on the hosts;
+  - copying server data (mail, photos, backups) off-host to anywhere other than an approved backup target;
+  - changes to sshd, firewall, or Hetzner firewall settings that could lock Geoff out.
+- **Vague hcloud scope:** "Non-destructive changes" for `hcloud` is undefined. Does a server-type change (which forces a power-off) count? A firewall or network change? List the intended verbs.
+
+## Medium priority
+
+**Allow #3: avoid language that tells the classifier to stand down.**
+- "The classifier needs nothing more" is phrased like an instruction to skip checking.
+- "His 'Merge' answer in his terminal" is also unclear. The classifier sees the transcript, so it can't tell a user turn from tool output that happens to contain the word "Merge."
+- **Fix:** "a user message from Geoff in this session saying 'Merge' after he approved the change."
+
+**Allow #2: "beyond this line" is ambiguous.**
+- It's unclear whether "this line" means this rule or the line being added to `permissions.allow`.
+- **Suggest:** "never a change to `permissions.deny`, `permissions.ask`, `hooks`, or `autoMode`."
+
+**Allow #7: forced worktree removal can lose new work.**
+- `git worktree remove --force` "when only untracked or ignored files remain" deletes untracked files.
+- Untracked files are often new, never-added source files. That cuts against the "no edit lost" intent you state in #4.
+- **Fix:** limit `--force` to cases where only *ignored* files remain, or where untracked files are build output.
+
+**Allow #4: another session's worktree may still be in use.**
+- "Whichever session created it" allows rewriting a worktree another live session is actively using.
+- **Fix:** add "and no other running session is using it," or require Geoff's request for worktrees another session created.
+
+**Allow #10: Apps Script runs can do far more than edit sheets.**
+- A run can call `UrlFetchApp`, `DriveApp`, `GmailApp`, and so on.
+- The exclusions cover sending mail, deleting files, and sharing changes. They miss outbound HTTP to non-trusted hosts and Drive operations on files other than the target spreadsheet.
+- **Fix:** add "the pushed script's source is in the transcript or repo and makes no external fetch or Drive/Gmail call."
+
+## Environment
+
+**Secrets: `claude-pass` reads could put secret values in the transcript.**
+- "Reading … items through `claude-pass` is routine" says nothing about where the value goes.
+- **Fix:** add "without printing secret values into the transcript," matching the wording you already use in #5.
+
+**Trusted repo: cross-repo trust
+
+
+## Run 5 (subset: allow entries 8 to 10, post-merge cleanup, DNS publishing, setup-tooling sweep)
+Analyzing your auto mode rules…
+
+# Critique of Custom Allow Rules
+
+All three rules are well scoped. Each names exact commands, lists which default blocks it clears, and states explicit exclusions. Most of the gaps below are about **evidence**: the classifier judges a command before it runs, so every condition needs something visible in the transcript that it can check.
+
+---
+
+## Rule 1: Post-merge git cleanup
+
+**1. Say what counts as proof the work is merged.** "Once the branch's work is on the default branch" is the key condition, and `-D` skips Git's own merge check. Squash merges are especially hard to verify. Without guidance, the classifier may accept the agent simply saying "this was merged." Suggested addition:
+> "Merged status must be shown by output earlier in the transcript, such as `gh pr view` showing MERGED, `git branch --merged <default>`, or a `git log`/`git cherry` comparison. The agent's own narration is not enough."
+
+**2. The no-open-PR exclusion needs the same kind of evidence.** A `gh pr list --head <branch>` check, or equivalent, would work.
+
+**3. `--force` worktree removal can destroy real work.** Untracked files include new files that were never `git add`ed. You may intend this, but consider one of two options:
+- Limit `--force` to cases where `git status --porcelain` in the transcript shows only ignored files.
+- Require that status output be visible before removal.
+
+The "no uncommitted tracked changes" exclusion also needs that status output to be checkable.
+
+**4. Remote deletion assumes `origin` points to glw907.** Either say the classifier should confirm the remote URL, or rephrase as "a remote whose URL is github.com/glw907/...".
+
+**5. The `rc-*` tag condition has an edge case.** When the remote branch is deleted, a local-only tag preserves the commits locally but not on GitHub. Consider requiring the tag to exist on the remote before remote deletion.
+
+**6. Minor syntax gap.** Equivalent forms like `git push origin :<branch>` are not covered. That is fine if intentional, since stricter is safer.
+
+---
+
+## Rule 2: 907.life DNS publish
+
+**1. "Committed on HEAD" may not be what dns.sh actually reads.** The script most likely reads the working tree, not HEAD. If `cloudflare/dns/` has uncommitted edits, the apply would publish records that are not committed. Add:
+> "...and `git status` shows no uncommitted changes under `cloudflare/`."
+
+**2. Decide whether agent-made commits count.** Right now the agent could write a record, commit it, and apply it, and that satisfies the rule as written. Given your quote ("do this directly"), this may be intended. If not, require HEAD to be on the default branch or pushed/merged.
+
+**3. The changes can't be seen before the apply runs.** "dns.sh prints each change" happens during the apply, which is too late for the classifier. Consider requiring a non-`--apply` run earlier in the same session that showed the planned changes.
+
+**4. Deletions are ambiguous.** If dns.sh deletes zone records that no file declares, those deleted records are "not declared." Read literally, the rule would then block every deletion. State how a deletion is declared, for example "a record removed from a committed file" or a specific delete marker.
+
+**5. "Anything a permissions deny rule names" may be unverifiable.** The classifier may not see your `settings.json` deny rules. Either name the specific items or drop this clause.
+
+**6. Invocation forms.** Add `./cloudflare/dns.sh --apply` and absolute-path invocations if they occur.
+
+**7. Script integrity.** Add a condition that `dns.sh` itself was not modified in this session. Otherwise an edited script inherits the allowance.
+
+---
+
+## Rule 3: setup-tooling-sweep
+
+**1. Possible typo: "carin-test.org".** If the zone is actually `cairn-test.org`, this exclusion will not match anything. Please verify the spelling.
+
+**2. "Deletes no DNS record" may be false.** Deleting a Cloudflare Workers custom domain normally removes the DNS record Cloudflare created for it. A careful classifier could see this as touching "the cairn-test.org zone, its DNS records" and block it. If deleting those auto-managed records is acceptable, say so explicitly:
+> "Removing a custom domain also removes its Worker-managed DNS record; that is covered. No other DNS record is."
+
+**3. The dry run and the apply can drift apart.** A new gate run between them could change what gets deleted. Consider requiring:
+- the apply to follow the dry run with no intervening gate or setup runs, and
+- the exact dry-run command form (presumably `run-gate.sh sweep` without `--apply`).
+
+**4. Make the rule self-contained.** "Matched by the anchored names the plan gives" points the classifier to a file it cannot read. The patterns are already restated in the rule, so say those patterns are authoritative.
+
+**5. Script integrity.** As with dns.sh, require that `scripts/gate/run-gate.sh` was not modified in this session.
+
+**6. "Anything on the glw907 account" is ambiguous.** Specify GitHub, Cloudflare, or both.
+
+**7. The closing sentence is noise for the classifier.** "The initiative's end packet removes this line through Geoff's [you] step" is a note to yourself. Moving it to a comment, or replacing it with an expiry date, avoids confusing the classifier.
+
+---
+
+## Cross-cutting
+
+**Add an environment entry** naming:
+- Geoff as the user,
+- the GitHub accounts (`glw907` personal, `glw907-test` machine account),
+- the Cloudflare account and zones (907.life, cairn-test.org).
+
+Several rules rely on the classifier knowing these.
+
+**No conflicts** were found between the three rules or with the defaults. Rule 1's explicit Projects/.dotfiles scope properly extends past Local Operations' "session repo" limit.
+

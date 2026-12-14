@@ -1,0 +1,15 @@
+[Unit]
+Description=Respawn idle background Claude sessions one at a time and log the daemon tab's memory
+Documentation=file://%h/.dotfiles/docs/specs/2026-12-10-runaway-process-tooling-design.md
+
+[Service]
+# The script does nothing when `claude daemon status` exits nonzero, so the
+# timer never starts a daemon. Each respawn runs in its own transient scope,
+# since `claude respawn` starts a supervisor when none runs, and a supervisor
+# in this service's cgroup would end with it.
+Type=oneshot
+ExecStart=%h/.local/bin/claude-respawn-idle
+# The user manager's PATH lacks ~/.local/bin and Homebrew, where claude lives.
+Environment=PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/bin
+# Each respawn waits up to 120 seconds for its session to read idle again.
+TimeoutStartSec=1h

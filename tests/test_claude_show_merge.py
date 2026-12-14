@@ -45,6 +45,8 @@ WORKSTATION_ASK_ONLY = [
     "bin/.local/bin/claude-sudo-clear", "bin/.local/bin/secret-receive",
     "bin/.local/bin/claude-show-merge", "bin/.local/bin/cairn-run-gate", "bin/.local/bin/ci-green",
     "bin/.local/bin/ci-green-lib.mjs", "bin/.local/bin/claude-sessions",
+    "bin/.local/bin/claude-kill", "bin/.local/bin/claude-deny-guard",
+    "bin/.local/bin/claude-respawn-idle",
 ]
 SITES = {"ecxc-ski": "ecxc-ski", "907-life-legacy": "907-life",
          "aksailingclub-org": "aksailingclub-org", "cairn-pub": "cairn-pub"}

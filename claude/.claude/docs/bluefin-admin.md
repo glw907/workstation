@@ -1,6 +1,6 @@
 # Bluefin DX admin reference
 
-Standing reference for administering the Bluefin DX system (stable stream, Fedora 44
+Standing reference for administering the Bluefin DX system (stable stream, Fedora 45
 base). Read this before installing software, editing `/etc`, running an update,
 touching browser configuration, installing or receiving a secret, or using `gws` on
 either workstation. It covers both `thinkpad-x1` (laptop) and `pavilion` (desktop); a fact

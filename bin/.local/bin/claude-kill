@@ -1,0 +1,285 @@
+#!/usr/bin/env -S python3 -I
+"""Stop a process tree that the calling Claude session may stop, and refuse every other.
+
+Usage: claude-kill [--dry-run] <pid>...
+
+For each target the whole tree (the target and every descendant) is checked, and the call is refused at the first
+failure:
+
+1. Every process in the tree exists and belongs to the caller's user.
+2. None is a Claude process: no exe is named claude and no comm is claude.
+3. None sits in a run-*.scope, the transient scope cairn-run-gate makes.
+4. The caller started the tree: every process carries the caller's CLAUDE_CODE_SESSION_ID. The caller's id is read
+   from the environ of the Bash shell that a Claude process started (the nearest such ancestor, else the parent),
+   never from this script's own environment, so a prefix assignment can't spoof it.
+5. Otherwise the whole tree sits in the caller's ptyxis-spawn-*.scope and sums more than 8 GiB of VmRSS plus VmSwap.
+
+A refusal prints `refused: <code>`, stops no target of the call, and exits 1. A cleared tree gets TERM, then KILL after 5 seconds for whatever is
+left. --dry-run prints the verdict and sends nothing. Every call appends one row per target to
+${XDG_STATE_HOME:-~/.local/state}/claude-kill.jsonl, naming the check that cleared it or the refusal.
+Exits 2 on a usage error.
+"""
+
+import json
+import os
+import re
+import signal
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+LIMIT_KB = 8 * 1024 * 1024
+GRACE_SECONDS = 5.0
+ANCESTOR_HOPS = 64
+PROC = Path("/proc")
+TAB_SCOPE = re.compile(r"/(ptyxis-spawn-[^/]*\.scope)(?:/|$)")
+GATE_SCOPE = re.compile(r"/run-[^/]*\.scope(?:/|$)")
+
+
+@dataclass
+class Proc:
+    """One process as the decision reads it; /proc fills it in the command and a dict fills it in tests."""
+
+    pid: int
+    ppid: int
+    uid: int
+    comm: str = ""
+    exe: str = ""
+    session: str | None = None
+    cgroup: str = ""
+    rss_kb: int = 0
+    swap_kb: int = 0
+    start: int = 0
+    children: list[int] = field(default_factory=list)
+
+
+@dataclass
+class Verdict:
+    """The outcome for one target: `check` names what cleared it, `code` what refused it."""
+
+    target: int
+    ok: bool
+    check: int | None = None
+    code: str | None = None
+    tree: list[int] = field(default_factory=list)
+    tree_kb: int = 0
+    caller: int | None = None
+    caller_session: str | None = None
+
+
+def is_claude(p: Proc) -> bool:
+    return p.comm == "claude" or os.path.basename(p.exe.removesuffix(" (deleted)")) == "claude"
+
+
+def tab_of(cgroup: str) -> str | None:
+    m = TAB_SCOPE.search(cgroup)
+    return m.group(1) if m else None
+
+
+def caller_shell(procs: dict[int, Proc], self_pid: int) -> Proc | None:
+    """Return the shell a Claude process started above self_pid, or self_pid's parent when there is none."""
+    me = procs.get(self_pid)
+    if me is None:
+        return None
+    node = procs.get(me.ppid)
+    first = node
+    for _ in range(ANCESTOR_HOPS):
+        if node is None:
+            break
+        parent = procs.get(node.ppid)
+        if parent is not None and is_claude(parent):
+            return node
+        node = parent
+    return first
+
+
+def subtree(procs: dict[int, Proc], root: int) -> list[int]:
+    out, stack = [], [root]
+    while stack:
+        pid = stack.pop()
+        if pid in procs:
+            out.append(pid)
+            stack.extend(procs[pid].children)
+    return out
+
+
+def decide(procs: dict[int, Proc], self_pid: int, uid: int, target: int) -> Verdict:
+    """Run the five checks on target's tree and return the verdict."""
+    shell = caller_shell(procs, self_pid)
+    v = Verdict(
+        target=target,
+        ok=False,
+        caller=shell.pid if shell else None,
+        caller_session=shell.session if shell else None,
+    )
+    if target not in procs:
+        v.code = "no-such-process"
+        return v
+    v.tree = subtree(procs, target)
+    tree = [procs[p] for p in v.tree]
+    v.tree_kb = sum(p.rss_kb + p.swap_kb for p in tree)
+    if any(p.uid != uid for p in tree):
+        v.code = "other-user"
+    elif any(is_claude(p) for p in tree):
+        v.code = "claude-process"
+    elif any(GATE_SCOPE.search(p.cgroup) for p in tree):
+        v.code = "gate-scope"
+    elif self_pid in v.tree or (shell is not None and shell.pid in v.tree):
+        v.code = "caller"
+    elif v.caller_session and all(p.session == v.caller_session for p in tree):
+        v.ok, v.check = True, 4
+    elif (tab := tab_of(shell.cgroup) if shell else None) is None or any(tab_of(p.cgroup) != tab for p in tree):
+        v.code = "other-tab"
+    elif v.tree_kb <= LIMIT_KB:
+        v.code = "not-owner"
+    else:
+        v.ok, v.check = True, 5
+    return v
+
+
+def read_stat(pid: int) -> Proc | None:
+    """Read a process's parent, name, and start time from /proc/<pid>/stat, or None when it is gone."""
+    try:
+        stat = (PROC / str(pid) / "stat").read_text()
+    except OSError:
+        return None
+    rest = stat[stat.rindex(")") + 2 :].split()
+    comm = stat[stat.index("(") + 1 : stat.rindex(")")]
+    return Proc(pid=pid, ppid=int(rest[1]), uid=-1, comm=comm, start=int(rest[19]))
+
+
+def _read(path: Path, binary: bool = False) -> str | bytes:
+    try:
+        return path.read_bytes() if binary else path.read_text()
+    except OSError:
+        return b"" if binary else ""
+
+
+def fill(p: Proc) -> None:
+    """Read the owner, memory, exe, session id, and cgroup that the checks need for one process."""
+    base = PROC / str(p.pid)
+    for line in _read(base / "status").splitlines():
+        key, _, value = line.partition(":")
+        if key == "Uid":
+            p.uid = int(value.split()[0])
+        elif key == "VmRSS":
+            p.rss_kb = int(value.split()[0])
+        elif key == "VmSwap":
+            p.swap_kb = int(value.split()[0])
+    try:
+        p.exe = os.readlink(base / "exe")
+    except OSError:
+        pass
+    environ = _read(base / "environ", binary=True)
+    key = b"CLAUDE_CODE_SESSION_ID="
+    at = environ.find(key)
+    while at > 0 and environ[at - 1] != 0:
+        at = environ.find(key, at + 1)
+    if at >= 0:
+        p.session = environ[at + len(key) :].split(b"\0", 1)[0].decode(errors="replace")
+    p.cgroup = _read(base / "cgroup").strip()
+
+
+def read_all(self_pid: int, targets: list[int]) -> dict[int, Proc]:
+    """Read every process's stat, then fill in the caller's ancestry and each target's tree."""
+    procs = {}
+    for entry in PROC.iterdir():
+        if entry.name.isdigit() and (p := read_stat(int(entry.name))) is not None:
+            procs[p.pid] = p
+    for p in procs.values():
+        if p.ppid in procs:
+            procs[p.ppid].children.append(p.pid)
+    wanted, pid = set(), self_pid
+    while pid in procs and pid not in wanted:
+        wanted.add(pid)
+        pid = procs[pid].ppid
+    for target in targets:
+        wanted.update(subtree(procs, target))
+    for pid in wanted:
+        fill(procs[pid])
+    return procs
+
+
+def same(p: Proc) -> bool:
+    """Say whether p's pid still names the process read earlier, by its start time."""
+    now = read_stat(p.pid)
+    return now is not None and now.start == p.start
+
+
+def send(p: Proc, sig: signal.Signals) -> None:
+    if same(p):
+        try:
+            os.kill(p.pid, sig)
+        except ProcessLookupError:
+            pass
+
+
+def stop(procs: dict[int, Proc], pids: list[int]) -> list[int]:
+    """Send TERM to each pid, KILL to any left after the grace period, and return those still alive."""
+    for pid in pids:
+        send(procs[pid], signal.SIGTERM)
+    deadline = time.monotonic() + GRACE_SECONDS
+    while time.monotonic() < deadline and any(same(procs[p]) for p in pids):
+        time.sleep(0.1)
+    for pid in pids:
+        send(procs[pid], signal.SIGKILL)
+    time.sleep(0.2)
+    return [p for p in pids if same(procs[p])]
+
+
+def log(row: dict) -> None:
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    try:
+        state.mkdir(parents=True, exist_ok=True)
+        with open(state / "claude-kill.jsonl", "a") as f:
+            f.write(json.dumps(row) + "\n")
+    except OSError as e:
+        print(f"claude-kill: log not written: {e}", file=sys.stderr)
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry-run" in argv
+    args = [a for a in argv if a != "--dry-run"]
+    if not args or not all(a.isascii() and a.isdigit() for a in args):
+        print("usage: claude-kill [--dry-run] <pid>...", file=sys.stderr)
+        return 2
+    targets = [int(a) for a in args]
+    procs = read_all(os.getpid(), targets)
+    verdicts = [decide(procs, os.getpid(), os.getuid(), t) for t in targets]
+    refused = [v for v in verdicts if not v.ok]
+    rc = 1 if refused else 0
+    for v in verdicts:
+        row = {
+            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "target": v.target,
+            "tree": v.tree,
+            "treeKb": v.tree_kb,
+            "caller": v.caller,
+            "callerSession": v.caller_session,
+            "dryRun": dry,
+        }
+        if not v.ok:
+            row["refused"] = v.code
+            print(f"refused: {v.code} (pid {v.target})")
+        else:
+            row["check"] = v.check
+            if refused:
+                row["skipped"] = True
+                print(f"not stopped: pid {v.target}, another target in the call was refused")
+            elif dry:
+                print(f"would stop: pid {v.target}, tree {v.tree}, cleared by check {v.check}")
+            else:
+                left = stop(procs, v.tree)
+                row["left"] = left
+                if left:
+                    print(f"failed: pid {v.target}, still alive {left}")
+                    rc = 1
+                else:
+                    print(f"stopped: pid {v.target}, tree {v.tree}, cleared by check {v.check}")
+        log(row)
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

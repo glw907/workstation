@@ -72,8 +72,9 @@ every commit, and opens a draft pull request on the first push.
 Only a task's session writes on its branch while it runs. Another session reads that branch's state before it
 writes there, and waits until the task session has ended.
 
-A session that starts other sessions stops each one before it ends, pass or fail. A session it can't trace to its
-own run it leaves alone and names in its report.
+A session that starts other sessions stops each one before it ends, pass or fail, except a chain session it
+opened with `claude-as chain --tab`, which Geoff then talks to and which it never stops. A session it can't
+trace to its own run it leaves alone and names in its report.
 
 A failure gets a fix for its traced cause. A cause that returns gets one structural fix. No retry count ends a
 task; only the time clause does.
@@ -89,21 +90,45 @@ rides a feature task. It goes to the backlog through `standards:log-issue`. `ref
 Each task's `Parent:` line names the task whose work it needs, or none. A child launches from the default branch
 once its parent has merged. A task with no parent launches at the first tick, and two children of one parent run
 side by side. A spec's `Status:` line reads `proposed` until Geoff approves it. The session he is talking to then
-writes `Status: approved` with the date and his words, and commits it before the chain starts.
+writes `Status: approved` with the date and his words, and commits it before it arms the loop.
 
-A chain runs in a session of its own on Sonnet, never in the session that designed it. The session Geoff is
-talking to asks him every time before it starts one (Geoff, 2026-12-10). On his yes it starts the chain session
-from the repo's main checkout with `claude-as chain --bg --name <round>-chain "<start prompt>"`, which runs Sonnet
-at medium in auto mode without the launch line's `--settings`, since the chain session merges Show pull requests.
-The start prompt names the spec, quotes `/loop 15m Run one chain tick for <spec path>, by building-from-specs
-"Chains".`, and carries any state a tick can't read from GitHub, such as a question waiting on Geoff. The chain
-session runs the launch checks and the usage read, then arms that loop. Once it is running, the session that
-started it cleans up and gets ready to close (Geoff, 2026-12-10): it cancels any loop of its own, lands or hands
-over what it holds, and tells Geoff the chain session's id and that he can close it. Geoff approves an Ask merge in whichever
-session he is talking to, the chain session through `claude attach <id>` included. The STATUS launch prompt quotes
-that `/loop` line and lists no task order. A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
+A chain runs in a session of its own, never in the session that designed it, and Geoff is asked every time
+before a session starts one (Geoff, 2026-12-10).
+
+Geoff starts a chain in the session he talks to, from the repo's main checkout, on Sonnet at medium in auto
+mode and without the launch line's `--settings` (this session is the one that merges). He starts it with
+`claude-as chain`, or the session that approved the spec opens it in a new tab with
+`claude-as chain --tab <spec path>` ("After Geoff approves a spec"), and that tab is then the session he talks
+to and merges from. A chain never runs in a background session. Its start prompt, which is also the STATUS
+launch prompt, is the line below with the spec's path in place of `<spec path>`, and it lists no task order:
+
+```text
+Start the chain for <spec path> by building-from-specs "Chains": run the launch checks and the usage read, then arm `/loop 15m Run one chain tick for <spec path>, by building-from-specs "Chains".`
+```
+
+A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
 steps of `references/chains.md` "A tick" in order, then ends its turn. That file also holds "A parent sent back or
 rejected" and "A restart, a dead session, or a pause".
+
+## After Geoff approves a spec
+
+The session he approves it in runs these steps in order.
+
+1. Write `Status: approved` with the date and his words. The spec reaches the default branch by a merged pull
+   request or a direct commit in the main checkout. On either route, before pulling there, ask Geoff when
+   `claude-worktree-busy` names another session. A failed fast-forward ends this section with no offer.
+2. Write the STATUS hand-over, with the start prompt of "Chains" as its launch prompt. Commit and push all the
+   session wrote, so that the main checkout is level with `origin/<default>`.
+3. Only then ask `Start the chain in a new tab?`, never for a spec left `proposed`.
+4. On a yes, run `claude-as chain --tab <spec path>` once. Wait 60 seconds for a `claude-sessions` row with the
+   printed name and a `startedAt` later than the launch. With no row, tell him to look for a tab titled with
+   that name before he uses the STATUS launch prompt. On exit 1, give him the printed command.
+5. On a yes or a no, get ready to be cleared. Stop each subagent and background command the session started and
+   any visual-companion server (`stop-server.sh` in the brainstorming skill's `scripts/`), and delete the
+   session's scratchpad files.
+   End with `Safe to clear.` and a pickup line naming the spec path, the chain's tab name when one opened, and
+   the open pull request if any. In the main checkout, add that closing this tab, not only clearing it, frees
+   the main checkout for the chain's pulls.
 
 ## In place of a question
 
@@ -243,6 +268,10 @@ It then runs steps 4 and 5 and the repo pass skill's "After a merge". A revert t
 A change lands on the default branch with no spec, pull request, or review when Geoff asked for it in the
 session, it is one commit, it passes the repo's gate, and it touches no sign-in or data path (Geoff, 2026-10-17
 and 2026-11-28). In a path that runs unattended work, it changes wording only.
+
+When every changed file is Markdown that the repo's `.vale.ini` covers, and the repo's gate checks that
+Markdown with Vale alone, the gate for the commit is `vale` on those files with no errors (Geoff, 2026-12-13).
+A warning inside quoted words may stay. A gate with its own docs leg, such as household-it's, still runs.
 
 One allow rule added at Geoff's request, naming the command, also lands directly.
 

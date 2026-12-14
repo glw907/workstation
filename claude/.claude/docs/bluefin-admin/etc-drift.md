@@ -8,9 +8,16 @@ stays the record of what's actually on disk. Current captured files:
 - `bluefin/etc/chromium-policies/*.json` → `/etc/chromium/policies/managed/` (includes `kagi-search.json`: Kagi as the default search engine and homepage, Geoff 2026-10-13, moved from Firefox 2026-10-18)
 - `bluefin/etc/udev/51-android.rules` → `/etc/udev/rules.d/`
 - `bluefin/etc/systemd/logind.conf.d/10-lid-ignore.conf` → `/etc/systemd/logind.conf.d/` (thinkpad-x1 only; pavilion has no lid and never installs it; lid close never suspends, Geoff 2026-09-12; after a change: `sudo -A systemctl kill -s HUP systemd-logind`) <!-- host-ok -->
-- `bluefin/etc/systemd/user.conf.d/10-oom-continue.conf` and
-  `bluefin/etc/systemd/zram-generator.conf.d/10-larger-zram.conf` → the memory-pressure
-  defense; see `docs/oom-defense.md` for why they exist before touching either
+- `bluefin/etc/systemd/user.conf.d/10-oom-continue.conf`,
+  `bluefin/etc/systemd/zram-generator.conf.d/10-larger-zram.conf`, and
+  `bluefin/etc/systemd/system/user@.service.d/10-oomd-swap-kill.conf` → the memory-pressure
+  defense, on both hosts; see `docs/oom-defense.md` for why they exist before touching any.
+  After installing the swap-kill file: `sudo -A systemctl daemon-reload`, then `oomctl` lists
+  `user@1000.service` under "Swap Monitored CGroups"
+- `bluefin/etc/selinux/oomd-cgroup-kill.te` → a local SELinux module, both hosts, without which
+  no oomd kill lands (see `docs/oom-defense.md`). Install:
+  `checkmodule -M -m -o /tmp/o.mod <te> && semodule_package -o /tmp/o.pp -m /tmp/o.mod && sudo -A semodule -i /tmp/o.pp`;
+  `sudo -A semodule -l | grep oomd-cgroup-kill` confirms it
 - `bluefin/etc/gdm/custom.conf` → `/etc/gdm/custom.conf` on thinkpad-x1 (auto-login on),
   `bluefin/etc/gdm/custom.conf.pavilion` → the same path on pavilion (auto-login off: the disk
   unlocks through the TPM bound to PCR 7, so the GDM password is the credential gate; Geoff

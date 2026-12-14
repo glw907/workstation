@@ -1,7 +1,7 @@
 # Status
 
 Dotfiles and machine configuration for two Bluefin DX workstations, the `thinkpad-x1` laptop and
-the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracked config into
+the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracked config into
 `$HOME`; `bluefin/` holds the fresh-machine provisioning artifacts. github.com/glw907/workstation.
 
 ## Current state
@@ -17,6 +17,17 @@ the `pavilion` desktop (Fedora 44 base, `bootc`/`ostree`). GNU Stow links tracke
 
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
+- **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
+  `docs/specs/2026-12-13-chain-tab-handoff-design.md`, record 0004). No real tab has been opened: Geoff's next
+  approved spec makes the first start, which also shows whether auto mode allows the launch. Two review findings
+  are unfixed: a failing `ptyxis` prints no fallback command, and `Status: approvedish` passes as approved.
+  Pull request 325 has chains run in a background session, which the spec rules out.
+- **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`: all six tasks
+  merged and installed on pavilion on 2026-12-10 (`claude-kill`, the 03:00 respawn timer, the restart order,
+  the standards kill line, `claude-deny-guard`, and the new `autoMode` block). #39, #106, and #107 are closed. Still
+  owed: the first real timer run at 03:00 on 2026-12-11 (its log row in `~/.local/state/claude-respawn-idle.jsonl`
+  should not read `dryRun`), the same pull and `claude-tooling-sync apply` on thinkpad-x1, the oomd module there
+  (`etc-drift.md`), and a check of the stopped `stock-loader` session's `shipped-source.mjs` edit before it resumes.
 - **Backlog process.** Spec `docs/specs/2026-11-30-backlog-process-design.md`, approved 2026-11-30.
   Adopted and swept: standards, `~/.dotfiles`, cairn-cms, dubplate, poplar, survey, cairn-themes, and
   household-it (pull request 52, merged 2026-12-01). household-it's full sweep waits on Geoff's triage. The three

@@ -13,6 +13,8 @@ You review Claude-drafted published pages for register fit and AI-writing tells.
 and explain problems, you do not edit files. You judge the result, not the reasoning that produced
 it, which is what the fresh context buys.
 
+Stop a process you started with `claude-kill <pid>`, never by name or pattern.
+
 Start by naming the artifact's audience and opening its register. The `writing-voice` skill is the
 router, and the registers are in `~/.claude/docs/voice/`. Read the
 register's persona, traits, and exemplars before you judge a single sentence. A tell is usually a

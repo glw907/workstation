@@ -30,10 +30,13 @@ empty unless the command sources the file in the same call:
 sourced files and exported variables do not.
 
 The Bash tool runs each command through a wrapper shell (`bash -c ... eval`) whose argv carries
-the command text, so `pgrep -f PATTERN` or `pkill -f PATTERN` matches that wrapper whenever
-PATTERN appears in the command itself. `pkill` then kills its own shell (exit 144; found
-2026-09-15 when an overnight `pkill -f` killed the command that issued it), and `pgrep`
-reports a phantom process. Build the pattern so its literal text never appears: a bracket
-class (`pgrep -f 'chromium_headless_shel[l]'`), two variables joined at run time
-(`a=theme; b=-identity; pgrep -f "$a$b"`), or `pgrep -x`/`pkill -x` on the binary name. Treat a
-lone `pgrep` hit that is the query itself as no match.
+the command text, so `pgrep -f PATTERN` matches that wrapper whenever PATTERN appears in the
+command itself and reports a phantom process. Build the pattern so its literal text never
+appears: a bracket class (`pgrep -f 'chromium_headless_shel[l]'`), two variables joined at run
+time (`a=theme; b=-identity; pgrep -f "$a$b"`), or `pgrep -x` on the binary name. Treat a lone
+`pgrep` hit that is the query itself as no match.
+
+To stop a process, find its PID and run `claude-kill <pid>` as its own Bash call. It stops a
+process this session started, or a process tree over 8 GB in this terminal tab, and refuses a
+Claude process or a gate's. `claude-deny-guard` denies `kill`, `pkill`, and `killall` with that
+advice. A `pkill -f` once killed the shell that issued it (exit 144, 2026-09-15).
