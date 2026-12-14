@@ -17,15 +17,11 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
-- **Chain tab handoff.** Spec `docs/specs/2026-12-13-chain-tab-handoff-design.md`, approved 2026-12-13: one
-  Ask task, `chain-tab`, adds `claude-as chain --tab`. Start the chain in a `claude-as chain` session in
-  `~/.dotfiles` with this prompt:
-
-  ```text
-  Start the chain for docs/specs/2026-12-13-chain-tab-handoff-design.md by building-from-specs "Chains": run the launch checks and the usage read, then arm `/loop 15m Run one chain tick for docs/specs/2026-12-13-chain-tab-handoff-design.md, by building-from-specs "Chains".`
-  ```
-
-  After the merge, Geoff's next approved spec makes the first real tab start.
+- **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
+  `docs/specs/2026-12-13-chain-tab-handoff-design.md`, record 0004). No real tab has been opened: Geoff's next
+  approved spec makes the first start, which also shows whether auto mode allows the launch. Two review findings
+  are unfixed: a failing `ptyxis` prints no fallback command, and `Status: approvedish` passes as approved.
+  Pull request 325 has chains run in a background session, which the spec rules out.
 - **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`: all six tasks
   merged and installed on pavilion on 2026-12-10 (`claude-kill`, the 03:00 respawn timer, the restart order,
   the standards kill line, `claude-deny-guard`, and the new `autoMode` block). #39, #106, and #107 are closed. Still
