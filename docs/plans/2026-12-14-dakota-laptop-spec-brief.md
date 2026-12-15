@@ -17,7 +17,8 @@ Read first: `building-from-specs` `SKILL.md` ("Chains", "Models", "In place of a
 `docs/plans/2026-12-14-dakota-migration-spec-brief.md` (this morning's pavilion brief: its verified Dakota facts
 carry over, its machine choice does not), `bluefin/README.md`, `bluefin/bootstrap.sh`,
 `bluefin/SECOND-WORKSTATION.md`, `docs/MIGRATION-BRIEF.md` ("Backup state"),
-`claude/.claude/docs/bluefin-admin/browsers.md`, `docs/decisions/`, and `BACKLOG.md`.
+`claude/.claude/docs/bluefin-admin/browsers.md`, the `claude-infra` skill (the global `CLAUDE.md` browser line
+and `claude/.claude/mcp-servers.json` are in scope), `docs/decisions/`, and `BACKLOG.md`.
 `docs/specs/2026-12-13-chain-tab-handoff-design.md` shows the house form.
 
 ## Intent, in Geoff's words (2026-12-14)
@@ -61,23 +62,36 @@ Claude's, stated in the playback without objection:
    comes fresh from the bootstrap. The October handoff bundle missed files because it was an include list
    (`bluefin/SECOND-WORKSTATION.md`, "The handoff bundle"); the restore list is checked against the archive's
    manifest before the wipe.
-7. The restore list starts from: `~/.local/secrets`, the age identity, `~/.ssh`, `~/.local/share/keyrings`,
-   `~/.config/gh`, the host's Proton agent token, the Zen profile (`~/.config/zen`), the Syncthing identity
-   (`~/.local/state/syncthing`), `~/.claude` state including `projects`, the uncommitted work in cairn-cms and
-   dubplate (or push it first), and `~/.var/app` data for Hylki, Fastmail, and Discord. Machine credentials are
-   restored, not minted fresh, since it is the same machine. Steam comes back as account data only; games
-   reinstall on demand.
+7. The restore list is decided entry by entry, never from a guessed list. The research file carries one table
+   that classes every top-level entry of `~`, `~/.config`, `~/.local/share`, `~/.local/state`, and `~/.var/app`
+   as restore, rebuilt by the bootstrap, or drop, with a reason each. The drop pile goes under "Questions for
+   Geoff" so he sees what won't come back. The listing on 2026-12-14 shows why: `~/.config` holds leftovers from
+   1Password, Brave, Opera, Vivaldi, Edge, three Chrome channels, and VS Code beside real credentials
+   (`rclone`, `gws`, `gcloud`, `gh`, `age`, `.clasprc.json`, `.gnupg`). `~/Projects` items count too:
+   gitignored `.env` and `.dev.vars`, stashes, local-only branches, and the uncommitted work in cairn-cms and
+   dubplate. Name which parts of `~/.claude` and `~/.claude.json` come back, since the `claude` stow package
+   owns much of `~/.claude`. Machine credentials (SSH key, `gh` login) are restored, not minted fresh, since it is
+   the same machine. Steam comes back as account data only; games reinstall on demand.
+13. Password and security setup is critical (Geoff, 2026-12-14: "Getting the password/security setup is
+    critical. (Proton Pass, age, browser, etc.)"). The archive is encrypted to the workstation age key, which
+    lives in Proton Pass and reaches a host through `ws-pass-key`, using the host's Proton agent token stored
+    in GNOME Keyring. The keyring is in the archive, so the restore can't bootstrap its own key. The fresh
+    system gets a new agent token from Geoff (`ws-pass-key --store`, as the quick card already says) before
+    `restore` runs; that one credential is minted fresh, and the old token is revoked once gate 3 passes. Read
+    `restore_fetch_key` (`bluefin/bootstrap.sh`), `bin/.local/bin/ws-pass-key`, the `proton-pass` skill, and
+    `~/.claude/docs/bluefin-admin/secrets.md`, and write the key path step by step in the spec, including what
+    happens if the token step fails. The security gate (gate 3a below) is its own gate.
 8. The install keeps the hostname `thinkpad-x1`, the username `glw907`, and a passphrase unlock at boot as today.
    Secure Boot stays on and Dakota's key is enrolled, if the installer offers it.
 9. The USB stick gets a second boot entry without the HP argument, made from `PROBE/dakota-live.conf.orig`, so
    the stick still serves pavilion later. The laptop's test boot runs `probe.sh` with Secure Boot on. The
    probe's summary lines about HP and NVIDIA are harmless here; add laptop checks only if the spec needs them.
 10. The Classic-only pieces (`devmode`, `layer`, `layered-packages.txt`, rpm-ostree checks) stay while pavilion
-    needs them; their removal belongs to pavilion's spec. On Classic hosts, Chrome is installed beside the
-    layered Chromium and becomes the driven browser; removing the layered package is a listed manual step per
-    host, never something `workstation-sync` does. Treat this as Claude's reading of Geoff's sentence in
-    decision 3 and put it under "Questions for Geoff" with the alternative (Chrome on Dakota only, Classic
-    untouched until each host moves).
+    needs them; their removal belongs to pavilion's spec. Draft the browser switch this way: Chrome is installed
+    and proven on this laptop while it still runs Classic, before the wipe, which is the only test of Chrome
+    before Dakota. Pavilion's switch is a listed per-host step Geoff starts, never something `workstation-sync`
+    does on its own, because pavilion is the working machine. Put this under "Questions for Geoff" with the
+    alternative (Chrome on Dakota only, Classic untouched until each host moves).
 11. Backups are kept 30 days after the last gate passes, then the R2 copy is deleted.
 12. `docs/STATUS.md` is corrected by the dispatching session, not the spec: pavilion waits.
 
@@ -133,20 +147,33 @@ also untested. The spec treats these as unknown and names the probe or gate that
   session log, like `bluefin/SECOND-WORKSTATION.md` Parts 1 to 3. The runbook rewrite is a task after the move,
   built from the log, and says so in its `Parent:` or in the spec's sequence.
 - The gates, each able to fail, and what failing each means:
-  1. Test boot: the live session boots with Secure Boot on, and the touchpad and Wi-Fi work. Failure stops the
-     move with nothing changed.
+  1. Test boot: the live session boots, and the touchpad and Wi-Fi work. Read `live-iso.md`'s Secure Boot
+     enrollment flow first: if the documented path is to boot with Secure Boot off, install, enroll, then turn
+     it back on, the gate follows that path, and a refusal to boot with it on is not a failure.
   2. Backup: pavilion decrypts the archive and its manifest checks; the key exists off the laptop; every
      restore-list path is in the manifest; `check-drift --work-only` shows nothing unpushed that the archive
      lacks. Failure stops the move before the wipe.
   3. After install and restore: Secure Boot is on, the passphrase unlocks the disk, the recovery key is in
      Proton Pass, the bootstrap's verification checklist passes, and `check-drift` runs clean on Dakota.
+  3a. Security, its own gate: `ws-pass-key --status` prints `path=proton` with the new token, the cached age
+     key's public key matches `AGE_PUBKEY`, `secrets/sync.sh` fills `~/.local/secrets`, `claude-pass` reads an
+     item, the GNOME Keyring unlocks at login, `sudo -A` works through `claude-askpass`, SSH reaches the
+     household servers, `gh auth status` passes, the Proton Pass extension is signed in and filling in Zen, and
+     Chrome's managed policies show in `chrome://policy` with its password manager off. The old agent token is
+     revoked after this gate passes. Failure stops the restore at that line, and the laptop is not used for
+     credentials until it is fixed.
   4. Experience: a checklist of what Geoff uses on this laptop, each line able to fail. At least Zen with its
      profile and theme, kitty, Ptyxis, the GNOME settings and dock, Syncthing paired with pavilion, Claude Code
      with its history, `sudo -A`, `workstation-sync --status` ok, claude-in-chrome on Chrome, the Playwright
-     and chrome-devtools MCPs, and the screenshot tool that replaces `chromium-shot`.
+     and chrome-devtools MCPs, the screenshot tool that replaces `chromium-shot`, one site repo's gate, and
+     cairn-cms's fast lane (these exercise the browser references in other repos).
   5. After the first Dakota update and reboot, gate 3 still passes.
 - If the install fails partway, the laptop is reinstalled from the Classic ISO by the existing quick card and
-  restored from the same archive. Say what in the archive makes that possible.
+  restored from the same archive. Say what in the archive makes that possible, and where the Classic ISO comes
+  from.
+- Size the archive and pavilion's free space, and say who runs the verification on pavilion and from where.
+- Other repos name `chromium-browser` (the Nov 20 session listed `page-checks.mjs`, dubplate's `run.ts`, and
+  `print.sh`). Search `~/Projects`, excluding `node_modules` and worktrees, and pick a shim or a repoint.
 - Cruft: the restored home carries nothing outside the restore list.
 - Design scale: Geoff rejects ballooning designs (memory `design-scale`). No new monitoring, no image build
   pipeline, no VM rehearsal, no extra review rounds.

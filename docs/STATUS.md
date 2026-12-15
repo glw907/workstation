@@ -15,11 +15,12 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Open steps
 
-- **Dakota on pavilion.** Geoff chose a gated test install of Bluefin Dakota on pavilion on 2026-12-14;
-  thinkpad-x1 stays on Classic. The spec brief is `docs/plans/2026-12-14-dakota-migration-spec-brief.md`, and no
-  spec is written yet. Next: Geoff test-boots the prepared USB stick and runs its probe, then a session reads
-  `PROBE/probe-out/`, folds the results into the brief's "Facts still pending", and dispatches the spec writer.
-  The SD card `PAVBACKUP` is formatted for the backup.
+- **Dakota, laptop first.** On 2026-12-14 Geoff chose to move thinkpad-x1 to Bluefin Dakota first and rewrite
+  the runbook from that move; pavilion stays on Classic and waits, so no pavilion session test-boots or installs.
+  Chrome replaces Chromium as the test browser. Brief: `docs/plans/2026-12-14-dakota-laptop-spec-brief.md`; the
+  spec `docs/specs/2026-12-14-dakota-laptop-design.md` is being written on branch `dakota-laptop-spec`.
+  Pavilion's own brief (`docs/plans/2026-12-14-dakota-migration-spec-brief.md`) feeds its later spec. The USB
+  stick still carries pavilion's HP boot entry; the laptop needs a second entry first.
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec

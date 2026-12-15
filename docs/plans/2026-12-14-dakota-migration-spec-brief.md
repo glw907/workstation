@@ -1,5 +1,10 @@
 # Spec brief: move pavilion from Bluefin Classic to Bluefin Dakota
 
+Superseded in part on 2026-12-14, later the same day: Geoff chose to move thinkpad-x1 first
+(`docs/plans/2026-12-14-dakota-laptop-spec-brief.md`), so decisions 1 and 3 below are reversed, and decision 5
+gives way to Google Chrome as the test browser. The rest stays as input to pavilion's spec, written after the
+laptop's move.
+
 This brief is for the spec writer, who starts with no context. Write the spec to
 `docs/specs/2026-12-14-dakota-pavilion-design.md` in `~/.dotfiles`, by `building-from-specs`
 (`references/writing-a-spec.md`, `references/planning-a-system.md`) and `dotfiles-pass`. Leave
