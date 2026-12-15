@@ -96,7 +96,7 @@ SITE_ADDS = {
 DUBPLATE = [
     "internal/auth/**", "internal/serve/**", "internal/webapp/**", "internal/ops/**",
     "internal/store/migrations/**", "cmd/dubplate-server/**", "internal/intake/**",
-    "internal/pictures/**", "web/src/routes/login/**", "web/src/routes/members/**", "systemd/**",
+    "internal/pictures/**", "internal/catalog/**", "web/src/routes/login/**", "web/src/routes/members/**", "systemd/**",
     "scripts/**", ".github/**",
     "internal/store/**", "internal/backup/**", "internal/member/**", "internal/identity/**",
     "internal/config/**", "internal/settings/**", "web/src/lib/api/auth.ts",
