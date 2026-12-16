@@ -100,7 +100,7 @@ DUBPLATE = [
     "scripts/**", ".github/**",
     "internal/store/**", "internal/backup/**", "internal/member/**", "internal/identity/**",
     "internal/config/**", "internal/settings/**", "web/src/lib/api/auth.ts",
-    "web/src/lib/api/link-token.ts", "env/**", "cloud-init/**", "Makefile", ".gitleaks.toml",
+    "web/src/lib/auth/link-token.ts", "env/**", "cloud-init/**", "Makefile", ".gitleaks.toml",
     ".gitleaksignore",
 ]
 # household-it: the gate and every script that reaches a server, the secrets and host records, the
