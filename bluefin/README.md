@@ -18,14 +18,14 @@ sudo systemctl reboot
 sudo systemctl reboot
 ~/.dotfiles/bluefin/bootstrap.sh setup
 # Geoff creates the host's Proton agent token, then: ws-pass-key --store
-# FIRST WORKSTATION ONLY, and in a NEW terminal (setup's shell never sourced
-# the just-stowed .bashrc, so mise/npx are missing from its PATH):
-~/.dotfiles/bluefin/bootstrap.sh restore
+# Moving a home from another machine, in a NEW terminal (setup's shell never
+# sourced the just-stowed .bashrc, so mise/npx are missing from its PATH):
+~/.dotfiles/bluefin/home-archive.sh restore --host <old host>
 claude   # first launch asks you to log in
 ```
 
-A second workstation stops after `setup`; there is no backup for it to
-restore (see "Second workstation" below).
+A workstation with no home to bring across stops after `setup` (see "Second
+workstation" below).
 
 Two reboots, both required. The official ISO installs the non-DX `bluefin`
 image; `devmode` rebases to `bluefin-dx` and only takes effect on boot, and
@@ -33,14 +33,17 @@ image; `devmode` rebases to `bluefin-dx` and only takes effect on boot, and
 `setup` both hard-stop if they find themselves on a non-DX image.
 
 `setup` prints a verification checklist at the end; read it before moving on
-to `restore`.
+to `home-archive.sh restore`.
 
 ## Contents
 
 | File | Purpose |
 |------|---------|
 | `../docs/MIGRATION-BRIEF.md` | Decisions, verified platform facts, backup state |
-| `bootstrap.sh` | `devmode`, `layer`, `setup`, and `restore` phases, run in order below |
+| `bootstrap.sh` | `devmode`, `layer`, and `setup` phases, run in order below |
+| `home-archive.sh` | Archives a whole home for a machine move, and restores the paths `home-restore-list.txt` names on the new one |
+| `home-archive-exclude.txt` | What `home-archive.sh create` leaves out of the archive |
+| `home-restore-list.txt` | What `home-archive.sh restore` brings back |
 | `layered-packages.txt` | The minimal rpm-ostree layered set |
 | `flatpaks.txt` | Flatpak app IDs to install |
 | `Brewfile` | CLI tool formulae for `brew bundle` |
@@ -82,15 +85,22 @@ to `restore`.
    ~/.dotfiles/bluefin/bootstrap.sh setup
    ```
    Read the verification checklist it prints at the end before moving on.
-9. Selective restore from the encrypted backup:
+9. When this machine replaces another, bring its home across. On the old
+   machine, with Zen, Syncthing, and Claude closed:
    ```
-   ~/.dotfiles/bluefin/bootstrap.sh restore
+   ~/.dotfiles/bluefin/home-archive.sh create
+   ~/.dotfiles/bluefin/home-archive.sh check-list
+   ~/.dotfiles/bluefin/home-archive.sh upload        # or: copy <folder on a drive>
    ```
-   This decrypts the backup, verifies its checksum, and selectively restores
-   `$HOME` content, with hard stops on a dirty dotfiles checkout or a
-   checksum mismatch. It prints a checklist at the end covering the judgment
-   calls that remain: re-authentication, verification, and diffing the
-   restored `~/.local/bin` against the `bin` Stow package.
+   Then on this one, after `ws-pass-key --store`:
+   ```
+   ~/.dotfiles/bluefin/home-archive.sh verify --host <old host>
+   ~/.dotfiles/bluefin/home-archive.sh restore --host <old host>   # or: --from <folder>
+   ```
+   The archive is encrypted to the workstation age key before it leaves the
+   old machine. The restore fetches the key through Proton, runs the secrets
+   sync, brings back only the paths `home-restore-list.txt` names, then the
+   saved networks, and exits 1 naming any listed path it couldn't bring back.
 
 ## Second workstation
 
@@ -102,8 +112,8 @@ avoid the devmode rebase and the Flatpak removals below, by baking both into
 the image instead of undoing them per machine.
 
 The second workstation is `pavilion`, an HP desktop. `SECOND-WORKSTATION.md`
-is its runbook: the human steps, the Claude-run steps that stand in for
-`restore`, and the handoff bundle that carries laptop-only state.
+is its runbook: the human steps, the Claude-run steps that stood in for a
+home restore, and the handoff bundle that carries laptop-only state.
 
 ## Changing the layered package set
 
