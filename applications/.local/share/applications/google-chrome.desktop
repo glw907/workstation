@@ -1,0 +1,28 @@
+[Desktop Entry]
+# Google Chrome unpacked into /opt/google/chrome by chrome-update (bin
+# package). Launches go through chromium-launch, which runs dev-browser and
+# forces X11 on NVIDIA. TryExec hides the entry where Chrome isn't set up.
+Version=1.0
+Name=Google Chrome
+GenericName=Web Browser
+Comment=Access the Internet
+TryExec=/opt/google/chrome/chrome
+Exec=/home/glw907/.local/bin/chromium-launch %U
+Terminal=false
+X-MultipleArgs=false
+Type=Application
+Icon=/opt/google/chrome/product_logo_256.png
+Categories=Network;WebBrowser;
+MimeType=application/pdf;application/rdf+xml;application/rss+xml;application/xhtml+xml;application/xhtml_xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=Google-chrome
+StartupNotify=true
+Keywords=web;browser;internet;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/home/glw907/.local/bin/chromium-launch %U
+
+[Desktop Action new-private-window]
+Name=New Incognito Window
+Exec=/home/glw907/.local/bin/chromium-launch --incognito %U

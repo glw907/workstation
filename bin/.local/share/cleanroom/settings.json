@@ -4,6 +4,7 @@
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
     "allow": [
+      "Bash(/opt/google/chrome/chrome *)",
       "Bash(/usr/bin/chromium-browser *)",
       "Bash(awk *)",
       "Bash(basename *)",

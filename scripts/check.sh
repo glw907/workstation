@@ -207,6 +207,8 @@ legs() {
         "monitor-subscribe service" bash tests/monitor-subscribe.test.sh
     run phonebook-units '^tests/phonebook-units\.test\.sh$|^bluefin/etc/systemd/system/phonebook-' \
         "phonebook units verify" bash tests/phonebook-units.test.sh
+    run dev-browser '^tests/dev-browser\.test\.sh$|^bin/\.local/bin/(dev-browser|chrome-update|chromium-launch|chromium-shot)$|^bluefin/(chrome-setup\.sh$|etc/chromium-policies/)' \
+        "dev-browser, chrome-update, and chrome-setup.sh against stubs" bash tests/dev-browser.test.sh
     run maintain-projects '^tests/maintain-projects\.test\.sh$|^bin/\.local/bin/maintain-projects$' \
         "maintain-projects cases" bash tests/maintain-projects.test.sh
     run guidance-cite "^tests/check-guidance-cite\\.test\\.sh\$|^scripts/check-guidance-cite\\.sh\$|$GUIDED" \

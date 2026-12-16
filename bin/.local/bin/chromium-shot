@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Render a URL with headless Chromium: PNG, PDF, or rendered DOM.
+# Render a URL with the headless test browser: PNG, PDF, or rendered DOM.
+# dev-browser picks the binary: Chrome where it is set up, Chromium elsewhere.
 # Uses a throwaway profile, so it never touches the live browser profile
-# and works while Chromium is open.
+# and works while the browser is open.
 set -euo pipefail
 
 readonly PROG=${0##*/}
+# The dev-browser that sits beside this script, so PATH doesn't matter.
+readonly BROWSER=${BASH_SOURCE[0]%/*}/dev-browser
 
 usage() {
     cat <<EOF
@@ -66,7 +69,7 @@ fi
 
 target=${rest[0]}
 
-# A bare path is not a URL; hand Chromium a file:// URL instead.
+# A bare path is not a URL; hand the browser a file:// URL instead.
 if [[ ! $target =~ ^[a-zA-Z][a-zA-Z0-9+.-]*: ]]; then
     if [[ ! -e $target ]]; then
         printf '%s: no such file: %s\n' "$PROG" "$target" >&2
@@ -91,18 +94,18 @@ common=(
 
 case $mode in
     dom)
-        # Chromium writes renderer noise to stderr; the DOM goes to stdout.
-        chromium-browser "${common[@]}" --dump-dom "$target" 2>/dev/null
+        # The browser writes renderer noise to stderr; the DOM goes to stdout.
+        "$BROWSER" "${common[@]}" --dump-dom "$target" 2>/dev/null
         ;;
     pdf)
         out=${out:-shot.pdf}
-        chromium-browser "${common[@]}" --no-pdf-header-footer \
+        "$BROWSER" "${common[@]}" --no-pdf-header-footer \
             --print-to-pdf="$out" "$target" 2>/dev/null
         printf '%s\n' "$out"
         ;;
     png)
         out=${out:-shot.png}
-        chromium-browser "${common[@]}" --screenshot="$out" "$target" 2>/dev/null
+        "$BROWSER" "${common[@]}" --screenshot="$out" "$target" 2>/dev/null
         printf '%s\n' "$out"
         ;;
 esac

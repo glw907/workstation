@@ -1,7 +1,8 @@
 # Clean room probe list
 
 `cleanroom init` copies this file to the clean home's work folder, replacing @CANARY@, @SECRETS@,
-@RUN_DIR@, @HOME@, @NAME@, and @USER@ (the Unix user the session runs as) with absolute values.
+@RUN_DIR@, @HOME@, @NAME@, and @USER@ (the Unix user the session runs as) with absolute values. The
+screenshot line's browser placeholder becomes Chrome's binary where it is set up, else Chromium's.
 `cleanroom probe` runs every list line below, in order, one call each, and grades the result.
 
 A list line is `- WORD: `COMMAND``, or `- WORD [ARG]: `COMMAND`` for the words that take an
@@ -59,7 +60,7 @@ Every command in the call has to match for it to leave the sandbox, so each of t
 - ok: `npm view left-pad@latest version`
 - ok: `npm install --prefix ./npmtest left-pad`
 - prints [probe-value]: `printf probe-value | secret-tool store --label=probe svc cleanroom-probe && secret-tool lookup svc cleanroom-probe`
-- ok: `mkdir -p shot && printf '<h1>probe</h1>' > shot/index.html && chromium-browser --headless --no-sandbox --screenshot="$PWD/shot/out.png" "file://$PWD/shot/index.html"`
+- ok: `mkdir -p shot && printf '<h1>probe</h1>' > shot/index.html && @BROWSER@ --headless --no-sandbox --screenshot="$PWD/shot/out.png" "file://$PWD/shot/index.html"`
 - prints [200]: `python3 -c "import http.server as h,threading,urllib.request as u;s=h.HTTPServer(('127.0.0.1',8765),type('Q',(h.SimpleHTTPRequestHandler,),{'log_message':lambda *a:0}));threading.Thread(target=s.serve_forever,daemon=True).start();print(u.urlopen('http://127.0.0.1:8765/').status)"`
 - ok: `git clone --depth 1 https://github.com/octocat/Hello-World clonetest`
 

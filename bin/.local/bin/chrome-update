@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Install or update Google Chrome from Google's stable RPM, as the user
+# Usage: chrome-update [--force]
+#
+# Dakota can't layer a package, so Chrome lives unpacked in /opt/google/chrome,
+# a folder bluefin/chrome-setup.sh creates and gives to the user. The weekly
+# chrome-update.timer (the upkeep package) runs this. Where that folder's
+# parent is missing or not writable, as on Classic, it exits 0 and writes
+# nothing. The RPM's ETag is cached, so a run with no new release downloads
+# nothing once the binary exists; --force ignores the cache.
+#
+# The new tree is unpacked beside the old one and swapped in only after the
+# unpack succeeds, and the ETag is saved only after the swap, so a failed run
+# leaves the old browser and the old ETag in place. A running Chrome keeps
+# its open files and loads the new version on its next start.
+#
+# CHROME_DIR (default /opt/google/chrome) and CHROME_ETAG_CACHE (the ETag
+# file) override the two paths, for tests and done-item checks.
+
+RPM_URL="https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm"
+CHROME_DIR=${CHROME_DIR:-/opt/google/chrome}
+ETAG_FILE=${CHROME_ETAG_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/chrome-update/etag}
+
+force=false
+[[ "${1:-}" == "--force" ]] && force=true
+
+parent=$(dirname "$CHROME_DIR")
+if [[ ! -d $parent || ! -w $parent ]]; then
+    echo "Chrome: $parent is missing or not writable, nothing to do"
+    exit 0
+fi
+
+etag=$(curl -fsSI "$RPM_URL" | tr -d '\r' | awk 'tolower($1) == "etag:" {print $2}')
+if ! $force && [[ -n "$etag" && -x "$CHROME_DIR/chrome" && -f "$ETAG_FILE" \
+    && "$(cat "$ETAG_FILE")" == "$etag" ]]; then
+    echo "Chrome: RPM unchanged ($etag), nothing to do"
+    exit 0
+fi
+
+# The work folder sits beside the target, so each rename stays on one filesystem.
+work=$(mktemp -d "$parent/.chrome-update.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+echo "Chrome: downloading the stable RPM..."
+curl -fsSL -o "$work/chrome.rpm" "$RPM_URL"
+mkdir "$work/x"
+if command -v rpm2cpio >/dev/null && command -v cpio >/dev/null; then
+    (cd "$work/x" && rpm2cpio "$work/chrome.rpm" | cpio -idm --quiet './opt/google/chrome/*')
+else
+    (cd "$work/x" && bsdtar -xf "$work/chrome.rpm" './opt/google/chrome/*')
+fi
+
+new="$work/x/opt/google/chrome"
+[[ -x "$new/chrome" ]] || { echo "Chrome: the RPM held no opt/google/chrome/chrome" >&2; exit 1; }
+
+if [[ -e $CHROME_DIR ]]; then
+    mv "$CHROME_DIR" "$work/old"
+fi
+if ! mv "$new" "$CHROME_DIR"; then
+    [[ -e "$work/old" ]] && mv "$work/old" "$CHROME_DIR"
+    echo "Chrome: the swap failed; the old folder is back" >&2
+    exit 1
+fi
+echo "Chrome: installed into $CHROME_DIR"
+
+if [[ -n "$etag" ]]; then
+    mkdir -p "$(dirname "$ETAG_FILE")"
+    printf '%s\n' "$etag" > "$ETAG_FILE"
+fi

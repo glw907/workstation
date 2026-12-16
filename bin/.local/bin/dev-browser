@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Start the test and development browser, passing every argument through
+# Usage: dev-browser [browser args...]
+#
+# Chrome where chrome-update unpacked it into /opt/google/chrome, Chromium
+# elsewhere (layered on Classic, so pavilion keeps it until its own move).
+# chromium-launch, chromium-shot, and the Playwright MCP server all start
+# the browser through here. Record 0006 in docs/decisions holds the choice.
+#
+# DEV_BROWSER_CHROME and DEV_BROWSER_CHROMIUM override the two paths, for tests.
+
+chrome=${DEV_BROWSER_CHROME:-/opt/google/chrome/chrome}
+chromium=${DEV_BROWSER_CHROMIUM:-/usr/bin/chromium-browser}
+
+if [[ -x $chrome ]]; then
+    exec "$chrome" "$@"
+fi
+exec "$chromium" "$@"
