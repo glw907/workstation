@@ -1,0 +1,5 @@
+# The test's exclude list, in the real list's syntax.
+./.cache
+./home-archive
+./.var/app/*/cache
+node_modules

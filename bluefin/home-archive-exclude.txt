@@ -1,0 +1,22 @@
+# Left out of the archive. A line that starts with ./ is a path under $HOME, where * matches
+# one path part. Any other line is a name left out at every depth.
+./.cache
+./.npm
+./.local/share/containers
+./.local/share/flatpak
+./.local/share/mise
+./.local/share/pnpm
+./.local/share/uv
+./.local/share/Trash
+./Android
+./.android/avd
+./go/pkg
+./Downloads
+./home-archive
+./.var/app/*/cache
+./.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common
+./.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/shadercache
+./.var/app/com.valvesoftware.Steam/.local/share/Steam/ubuntu12_32
+./.var/app/com.valvesoftware.Steam/.local/share/Steam/ubuntu12_64
+node_modules
+.svelte-kit
