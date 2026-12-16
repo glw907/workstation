@@ -34,9 +34,8 @@ background agent is editing; wait for its result, since a mid-edit read is stale
 - Bluefin DX, `stable` stream (Fedora 45, bootc/ostree); GNOME on Wayland, bash, Ptyxis. Repos in `~/Projects/`.
   Node via mise, Python via uv, Go via Homebrew, Java 17.
 - Geoff browses in Zen on both hosts; the test and development browser is the one `dev-browser` runs:
-  Chrome where `/opt/google/chrome` exists, Chromium elsewhere. Claude Code drives its `Default` profile, never Geoff's,
-  and never a Flatpak build. Artifacts, sitting pages, and mockups open in it. Read
-  `~/.claude/docs/bluefin-admin/browsers.md` before browser work.
+  Chrome where `/opt/google/chrome` exists, Chromium elsewhere. Claude Code drives its `Default` profile, never Geoff's, and never a Flatpak build. <!-- host-ok -->
+  Artifacts, sitting pages, and mockups open in it. Read `~/.claude/docs/bluefin-admin/browsers.md` before browser work.
 
 ## Sysadmin Preferences
 

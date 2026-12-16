@@ -188,7 +188,7 @@ assert_eq "$(grep -c '^sudo install ' <<<"$lines")" 6 "a failing helper: plain s
 
 # --dry-run prints the commands in order and runs none.
 rm -f "$root/setup-log"
-dry=$(PATH="$sstubs:$PATH" SUDO_ASKPASS= "$SETUP" --dry-run)
+dry=$(PATH="$sstubs:$PATH" SUDO_ASKPASS='' "$SETUP" --dry-run)
 want=$(
     echo 'sudo install -d -o "$USER" /opt/google'
     echo 'sudo install -d /etc/opt/chrome/policies/managed'

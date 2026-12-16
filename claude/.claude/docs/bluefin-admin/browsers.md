@@ -26,7 +26,7 @@
   reset `zen.theme.content-element-separation` in `about:config`. When icons turn dark on a
   dark background, set the Zen workspace's light or dark mode to match the desktop's.
 - **The test and development browser** is the one `dev-browser` runs:
-  Chrome where `/opt/google/chrome` exists, Chromium elsewhere. Claude Code drives its `Default` profile, never Geoff's, and never a Flatpak build.
+  Chrome where `/opt/google/chrome` exists, Chromium elsewhere. Claude Code drives its `Default` profile, never Geoff's, and never a Flatpak build. <!-- host-ok -->
   Chrome is Google's RPM unpacked there by `chrome-update`, which a weekly user timer runs
   once `bluefin/chrome-setup.sh` has made the folder; Chromium is the layered RPM on Classic
   (record 0006 in `docs/decisions`). `chromium-launch`, `chromium-shot`, and the Playwright
@@ -70,7 +70,7 @@ Chromium policy files (Kagi search and homepage, the built-in password manager a
 autofill turned off, telemetry, and no default-browser prompt, since Zen is the default) are
 captured at
 `bluefin/etc/chromium-policies/` and installed to `/etc/chromium/policies/managed/` for
-Chromium, and by `bluefin/chrome-setup.sh` to `/etc/opt/chrome/policies/managed/` for Chrome.
+Chromium, and by `bluefin/chrome-setup.sh` to `/etc/opt/chrome/policies/managed/` for Chrome. <!-- host-ok -->
 Verify on first boot: `chrome://policy` in the layered Chromium lists all
 managed policies as active. (The retired Mint-era `chromium-browser.md` carried
 deeper verification recipes; it lives in git history, removed 2026-08-30.)
