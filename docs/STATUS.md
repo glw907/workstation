@@ -15,12 +15,15 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Open steps
 
-- **Dakota, laptop first.** On 2026-12-14 Geoff chose to move thinkpad-x1 to Bluefin Dakota first and rewrite
-  the runbook from that move; pavilion stays on Classic and waits, so no pavilion session test-boots or installs.
-  Chrome replaces Chromium as the test browser. Brief: `docs/plans/2026-12-14-dakota-laptop-spec-brief.md`; the
-  spec `docs/specs/2026-12-14-dakota-laptop-design.md` is being written on branch `dakota-laptop-spec`.
-  Pavilion's own brief (`docs/plans/2026-12-14-dakota-migration-spec-brief.md`) feeds its later spec. The USB
-  stick still carries pavilion's HP boot entry; the laptop needs a second entry first.
+- **Dakota, laptop first.** Spec `docs/specs/2026-12-14-dakota-laptop-design.md`, approved 2026-12-16 (pull
+  request 335): six tasks move thinkpad-x1 to Bluefin Dakota as pavilion's rehearsal, Chrome replaces Chromium,
+  and the runbook is rewritten from the move. Pavilion stays on Classic. Claude's agent on thinkpad-x1 holds
+  editor on the four personal vaults for good (Geoff, 2026-12-16); `grant-pavilion-claude-personal.jsonl`, the
+  same grants for pavilion, waits on Geoff's sitting. Before the wipe Geoff still imports the Authenticator export
+  on pavilion and confirms the R2 `pavilion-handoff/` deletion there. Launch prompt: `Start the chain for
+  docs/specs/2026-12-14-dakota-laptop-design.md by building-from-specs "Chains": run the launch checks and the
+  usage read, then arm `/loop 15m Run one chain tick for docs/specs/2026-12-14-dakota-laptop-design.md, by
+  building-from-specs "Chains".``
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
