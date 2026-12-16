@@ -109,7 +109,7 @@ cat > "$B/ws-pass-key" <<EOF
 #!/usr/bin/env bash
 [ -s "\$CACHE" ] || cp "\${KEY_SRC:-$root/key.txt}" "\$CACHE"
 EOF
-printf '#!/usr/bin/env bash\necho "sync $*" >> "%s/sync.log"\n' "$root" > "$B/sync.sh"
+printf '#!/usr/bin/env bash\necho "sync $* cache=$CACHE" >> "%s/sync.log"\n' "$root" > "$B/sync.sh"
 cat > "$root/changed-bin/tar" <<'EOF'
 #!/usr/bin/env bash
 echo "tar: ./Documents/plain.txt: file changed as we read it" >&2
@@ -274,7 +274,7 @@ fresh_cache
 HOME_ARCHIVE_ROOT="$root/sys2" run "$root/home2" restore --from "$root/archive2"
 assert_eq "$rc" 0 "restore --from the verified folder"
 assert_has "$root/out" "restored: .gnupg" "restore prints each path"
-assert_has "$root/sync.log" "sync --local" "restore runs sync.sh --local"
+assert_has "$root/sync.log" "sync --local cache=$AGE_KEY_CACHE" "restore runs sync.sh --local on its own key cache"
 restored_ok "$root/home2"
 check test ! -e "$root/home2/Projects/drop-me"
 check test ! -e "$root/home2/Projects/foo/.claude/worktrees"
@@ -344,6 +344,9 @@ AGE_KEY_CACHE="$root/disk-key" HOME_ARCHIVE_ROOT="$root/sys7" run "$root/home7" 
 assert_eq "$rc" 1 "restore with a key cache on disk"
 check test ! -e "$root/disk-key"
 assert_has "$root/out" "AGE_KEY_CACHE must sit under" "the disk cache refusal names the rule"
+AGE_KEY_CACHE="/dev/shm/../$root/disk-key" HOME_ARCHIVE_ROOT="$root/sys7" run "$root/home7" restore --from "$root/archive2"
+assert_eq "$rc" 1 "restore with a key cache that climbs out of /dev/shm"
+check test ! -e "$root/disk-key"
 
 [ "$fail" = 0 ] || exit 1
 echo "home-archive: OK"

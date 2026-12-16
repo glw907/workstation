@@ -330,6 +330,7 @@ cmd_copy() {
 # Fills the key cache through ws-pass-key and checks it against AGE_PUBKEY. A key that
 # doesn't match is shredded, and nothing is decrypted with it.
 fetch_key() {
+    AGE_KEY_CACHE="$(realpath -m -- "$AGE_KEY_CACHE")"
     case "$AGE_KEY_CACHE" in
         /dev/shm/*) ;;
         "${XDG_RUNTIME_DIR:-/nonexistent}"/*) ;;
@@ -342,8 +343,9 @@ fetch_key() {
     if [[ "$pub" != "$AGE_PUBKEY" ]]; then
         if [[ -f "$AGE_KEY_CACHE" && -O "$AGE_KEY_CACHE" && ! -L "$AGE_KEY_CACHE" ]]; then
             shred -u "$AGE_KEY_CACHE" 2>/dev/null || rm -f "$AGE_KEY_CACHE"
+            die "the cached key's public half is not AGE_PUBKEY; shredded it, and nothing was decrypted"
         fi
-        die "the cached key's public half is not AGE_PUBKEY; shredded it, and nothing was decrypted"
+        die "the cached key's public half is not AGE_PUBKEY, and nothing was decrypted"
     fi
 }
 
@@ -487,7 +489,7 @@ cmd_restore() {
     refuse_linked_parents
     fetch_key
     say "local secrets from the age store"
-    "$SECRETS_SYNC" --local
+    CACHE="$AGE_KEY_CACHE" "$SECRETS_SYNC" --local
     open_archive "$HOST_ARG" "$FROM_ARG"
 
     say "extracting the restore list into \$HOME"
