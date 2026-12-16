@@ -17,10 +17,10 @@ folders, not vaults.
 
 | Vault | Holds | Readers |
 |---|---|---|
-| `Private` | accounts only Geoff signs in to | Geoff |
-| `Cathy & Geoff` | accounts the two run as a household | Geoff, Cathy |
-| `Family` | accounts the adult kids use or would need | Geoff, the kids |
-| `Parents` | the parents' accounts | Geoff, Cathy |
+| `Private` | accounts only Geoff signs in to | Geoff, Claude (editor) |
+| `Cathy & Geoff` | accounts the two run as a household | Geoff, Cathy, Claude (editor) |
+| `Family` | accounts the adult kids use or would need | Geoff, the kids, Claude (editor) |
+| `Parents` | the parents' accounts | Geoff, Cathy, Claude (editor) |
 | `Proton recovery` | Proton's recovery material | Geoff; no agent |
 | `Infrastructure` | servers, backups, mail, phones, voip.ms, Cloudflare, the registrar | Geoff, the second operator, Claude (editor) |
 | `Age key` | the workstation age key alone | Claude (editor); the scripts agents (viewer) |
@@ -28,8 +28,8 @@ folders, not vaults.
 | `ASC` | the club's credentials and its age key | Geoff, Claude (editor), officers later |
 | `Test accounts` | the test GitHub account, the probe mailboxes, test logins | Claude (editor) |
 
-Claude's agents see only the last five rows' vaults (`Infrastructure`, `Age key`, `Projects`,
-`ASC`, `Test accounts`). Tiebreaker: an item goes in the narrowest vault that holds everyone who
+Claude's agents see every vault but `Proton recovery`. The four personal vaults were opened to them
+on 2026-12-16 for the Dakota move and vault cleanup, for good (Geoff: "It should keep them for good."). Tiebreaker: an item goes in the narrowest vault that holds everyone who
 signs in to it, and money or medical accounts lean to `Cathy & Geoff` unless a kid uses them.
 
 ## Naming and notes
@@ -44,7 +44,7 @@ A custom field's title is sentence case, as Proton Pass shows its own fields ("T
 Technical vaults carry the full note template, each line only where a source supports it: `For`,
 `Used by`, `Rotate`, `Recovery`, `Mask`, `Reviewed`. Personal and family vaults carry only the lines
 that help, chiefly `Mask` and `Recovery`. A new note goes above an existing one, never over it.
-`check-drift --titles` lints the five Claude vaults monthly (the model review runs it); it prints a
+`check-drift --titles` lints the five technical vaults monthly (the model review runs it); it prints a
 count and writes titles to a private findings file, so no title reaches a transcript.
 
 ## Using claude-pass

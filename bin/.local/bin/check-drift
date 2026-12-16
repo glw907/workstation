@@ -198,7 +198,7 @@ check_claude_agent() {
     esac
 }
 
-# The item-title lint (monthly, from the model review): reads the five Claude vaults through
+# The item-title lint (monthly, from the model review): reads the five technical vaults through
 # claude-pass, PASS_TITLE_GAP seconds apart (default 150: Proton throttles agent logins after a
 # few quick calls), and applies the naming scheme (decisions, "Naming and notes"): no domain as a
 # title, no generic title, no lowercase start, a qualifier only in one trailing parenthesis, and
