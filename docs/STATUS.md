@@ -18,9 +18,9 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 - **Dakota, laptop first.** Spec `docs/specs/2026-12-14-dakota-laptop-design.md`, approved 2026-12-16 (pull
   request 335): six tasks move thinkpad-x1 to Bluefin Dakota as pavilion's rehearsal, Chrome replaces Chromium,
   and the runbook is rewritten from the move. Pavilion stays on Classic. Claude's agent on thinkpad-x1 holds
-  editor on the four personal vaults for good (Geoff, 2026-12-16); `grant-pavilion-claude-personal.jsonl`, the
-  same grants for pavilion, waits on Geoff's sitting. Before the wipe Geoff still imports the Authenticator export
-  on pavilion and confirms the R2 `pavilion-handoff/` deletion there. Launch prompt: `Start the chain for
+  editor on the four personal vaults for good, as does pavilion's (Geoff, 2026-12-16, pull request 336). The
+  Authenticator export is imported on pavilion; before the wipe Geoff still confirms the R2
+  `pavilion-handoff/` deletion there. Launch prompt: `Start the chain for
   docs/specs/2026-12-14-dakota-laptop-design.md by building-from-specs "Chains": run the launch checks and the
   usage read, then arm `/loop 15m Run one chain tick for docs/specs/2026-12-14-dakota-laptop-design.md, by
   building-from-specs "Chains".``
