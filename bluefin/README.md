@@ -17,7 +17,8 @@ sudo systemctl reboot
 ~/.dotfiles/bluefin/bootstrap.sh layer
 sudo systemctl reboot
 # Moving a home from another machine comes before setup (step 8):
-#   brew install stow proton-pass-cli age zstd && stow -d ~/.dotfiles -t ~ bin
+#   brew install stow proton-pass-cli age zstd && mkdir -p ~/.local/bin ~/.local/share
+#   stow -d ~/.dotfiles -t ~ bin
 #   Geoff creates the host's Proton agent token, then: ws-pass-key --store
 #   ~/.dotfiles/bluefin/home-archive.sh restore --from <folder>   # or: --host <old host>
 ~/.dotfiles/bluefin/bootstrap.sh setup
@@ -91,6 +92,7 @@ machine.
    agent token:
    ```
    brew install stow proton-pass-cli age zstd
+   mkdir -p ~/.local/bin ~/.local/share   # so stow links files, not the folders
    stow -d ~/.dotfiles -t ~ bin
    ~/.local/bin/ws-pass-key --store
    ~/.dotfiles/bluefin/home-archive.sh restore --from <folder>   # or: --host <old host>
