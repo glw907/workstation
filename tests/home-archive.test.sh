@@ -72,6 +72,7 @@ cat > "$B/npx" <<EOF
 if [ -n "\${FAKE_NPX_FAIL:-}" ]; then echo "npx called" >> "$root/npx-fail.log"; exit 99; fi
 verb="\$5" key="\$7" file="\$9"
 echo "\$verb \$key" >> "$root/npx.log"
+echo "token=\${CLOUDFLARE_API_TOKEN:-} other=\${OTHER_SECRET:-}" >> "$root/npx-env.log"
 case "\$verb" in
   put) mkdir -p "\$(dirname "$root/r2/\$key")" && cp "\$file" "$root/r2/\$key" ;;
   get) [ -f "$root/r2/\$key" ] || { echo "no such object" >&2; exit 1; }; cp "$root/r2/\$key" "\$file" ;;
@@ -86,7 +87,7 @@ if [ "\$1" = -A ]; then
   if [ "\$1" = true ]; then "\$SUDO_ASKPASS" >/dev/null; exit; fi
 fi
 case "\$1" in
-  tar) exec "\$@" ;;
+  tar|install) exec "\$@" ;;
   *) exit 0 ;;
 esac
 EOF
@@ -119,8 +120,11 @@ chmod +x "$B"/* "$root/changed-bin/tar"
 export PATH="$B:$PATH"
 export AGE_PUBKEY="$pub" CHUNK_SIZE=1024 HOME_ARCHIVE_ROOT="$S"
 export WS_PASS_KEY="$B/ws-pass-key" SECRETS_SYNC="$B/sync.sh" CLOUDFLARE_API_TOKEN=fake
-export CACHE="$root/cache/key"
-mkdir -p "$root/cache"
+# The script keeps its key cache under /dev/shm or $XDG_RUNTIME_DIR, so the test's does too.
+shm="$(mktemp -d -p /dev/shm home-archive-test.XXXXXX)"
+trap 'chmod -R u+w "$root" 2>/dev/null; rm -rf "$root" "$shm"' EXIT
+export AGE_KEY_CACHE="$shm/key" CACHE="$root/unrelated"
+echo "unrelated" > "$CACHE"
 unset SUDO_ASKPASS FAKE_RUNNING FAKE_DF FAKE_NPX_FAIL FAKE_HOST KEY_SRC
 A="$root/archive"
 export ARCHIVE_DIR="$A"
@@ -131,7 +135,7 @@ run() {
   HOME="$h" bash "$HA" "$@" > "$root/out" 2>&1
   rc=$?
 }
-fresh_cache() { rm -f "$CACHE"; }
+fresh_cache() { rm -f "$AGE_KEY_CACHE"; }
 
 # create refuses while Zen, Syncthing, or a Claude session runs.
 for p in zen syncthing claude; do
@@ -195,8 +199,13 @@ assert_eq "$(stat -c %s "$root/wrong.out")" 0 "wrong key output"
 
 # upload sends each chunk and the encrypted manifest, then the date to <host>/latest.
 : > "$root/npx.log"
-run "$H" upload
+: > "$root/npx-env.log"
+mkdir -p "$H/.local"
+printf 'export CLOUDFLARE_API_TOKEN=tok-from-file\nexport OTHER_SECRET=leaked\n' > "$H/.local/secrets"
+CLOUDFLARE_API_TOKEN="" OTHER_SECRET="" run "$H" upload
+rm -f "$H/.local/secrets"
 assert_eq "$rc" 0 "upload"
+assert_eq "$(sort -u "$root/npx-env.log")" "token=tok-from-file other=" "wrangler gets the token and no other secret"
 date="$(awk -F'\t' '$1 == "date" { print $2 }' "$M")"
 assert_eq "$(cat "$root/r2/workstation-backup/testhost/latest")" "$date" "latest names the date"
 assert_eq "$(tail -n1 "$root/npx.log")" "put workstation-backup/testhost/latest" "latest written last"
@@ -270,7 +279,9 @@ restored_ok "$root/home2"
 check test ! -e "$root/home2/Projects/drop-me"
 check test ! -e "$root/home2/Projects/foo/.claude/worktrees"
 check test ! -e "$root/home2/.config/other"
-check grep -q "^tar -C $root/sys2 -x -p --same-owner -f - etc/NetworkManager/system-connections$" "$root/sudo.log"
+check grep -qx "install -m 600 .*/etc-out/etc/NetworkManager/system-connections/home.nmconnection $root/sys2/etc/NetworkManager/system-connections/home.nmconnection" "$root/sudo.log"
+check grep -qx "install -d -m 700 $root/sys2/etc/NetworkManager/system-connections" "$root/sudo.log"
+assert_eq "$(stat -c %a "$root/sys2/etc/NetworkManager/system-connections/home.nmconnection")" 600 "network file mode"
 check cmp -s "$S/etc/NetworkManager/system-connections/home.nmconnection" \
   "$root/sys2/etc/NetworkManager/system-connections/home.nmconnection"
 check test ! -e "$root/sys2/etc/samba"
@@ -323,8 +334,16 @@ fresh_cache
 KEY_SRC="$root/wrong.txt" HOME_ARCHIVE_ROOT="$root/sys5" run "$root/home5" restore --from "$root/archive2"
 assert_eq "$rc" 1 "restore with a wrong key"
 assert_eq "$(ls -A "$root/home5" | wc -l)" 0 "nothing extracted with a wrong key"
-check test ! -e "$CACHE"
+check test ! -e "$AGE_KEY_CACHE"
+assert_eq "$(cat "$CACHE")" "unrelated" "an inherited CACHE is neither used nor shredded"
 unset FAKE_NPX_FAIL
+
+# A key cache on disk is refused before any key is fetched.
+mkdir -p "$root/home7"
+AGE_KEY_CACHE="$root/disk-key" HOME_ARCHIVE_ROOT="$root/sys7" run "$root/home7" restore --from "$root/archive2"
+assert_eq "$rc" 1 "restore with a key cache on disk"
+check test ! -e "$root/disk-key"
+assert_has "$root/out" "AGE_KEY_CACHE must sit under" "the disk cache refusal names the rule"
 
 [ "$fail" = 0 ] || exit 1
 echo "home-archive: OK"

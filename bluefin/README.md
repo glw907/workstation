@@ -16,24 +16,24 @@ git clone https://github.com/glw907/workstation.git ~/.dotfiles
 sudo systemctl reboot
 ~/.dotfiles/bluefin/bootstrap.sh layer
 sudo systemctl reboot
+# Moving a home from another machine comes before setup (step 8):
+#   brew install stow proton-pass-cli age zstd && stow -d ~/.dotfiles -t ~ bin
+#   Geoff creates the host's Proton agent token, then: ws-pass-key --store
+#   ~/.dotfiles/bluefin/home-archive.sh restore --from <folder>   # or: --host <old host>
 ~/.dotfiles/bluefin/bootstrap.sh setup
-# Geoff creates the host's Proton agent token, then: ws-pass-key --store
-# Moving a home from another machine, in a NEW terminal (setup's shell never
-# sourced the just-stowed .bashrc, so mise/npx are missing from its PATH):
-~/.dotfiles/bluefin/home-archive.sh restore --host <old host>
 claude   # first launch asks you to log in
 ```
 
-A workstation with no home to bring across stops after `setup` (see "Second
-workstation" below).
+A workstation with no home to bring across skips the restore and stops after
+`setup` (see "Second workstation" below).
 
 Two reboots, both required. The official ISO installs the non-DX `bluefin`
 image; `devmode` rebases to `bluefin-dx` and only takes effect on boot, and
 `layer` must run against the image that is actually booted. `layer` and
 `setup` both hard-stop if they find themselves on a non-DX image.
 
-`setup` prints a verification checklist at the end; read it before moving on
-to `home-archive.sh restore`.
+`setup` prints a verification checklist at the end; read it before you use the
+machine.
 
 ## Contents
 
@@ -80,27 +80,34 @@ to `home-archive.sh restore`.
    ~/.dotfiles/bluefin/bootstrap.sh layer
    ```
 7. Reboot (the layered packages need the new deployment applied).
-8. Run the rest of setup:
-   ```
-   ~/.dotfiles/bluefin/bootstrap.sh setup
-   ```
-   Read the verification checklist it prints at the end before moving on.
-9. When this machine replaces another, bring its home across. On the old
-   machine, with Zen, Syncthing, and Claude closed:
+8. When this machine replaces another, bring its home across before setup.
+   On the old machine, with Zen, Syncthing, and Claude closed:
    ```
    ~/.dotfiles/bluefin/home-archive.sh create
    ~/.dotfiles/bluefin/home-archive.sh check-list
    ~/.dotfiles/bluefin/home-archive.sh upload        # or: copy <folder on a drive>
    ```
-   Then on this one, after `ws-pass-key --store`:
+   Then on this one, stow only the `bin` package and store the host's Proton
+   agent token:
    ```
-   ~/.dotfiles/bluefin/home-archive.sh verify --host <old host>
-   ~/.dotfiles/bluefin/home-archive.sh restore --host <old host>   # or: --from <folder>
+   brew install stow proton-pass-cli age zstd
+   stow -d ~/.dotfiles -t ~ bin
+   ~/.local/bin/ws-pass-key --store
+   ~/.dotfiles/bluefin/home-archive.sh restore --from <folder>   # or: --host <old host>
    ```
    The archive is encrypted to the workstation age key before it leaves the
    old machine. The restore fetches the key through Proton, runs the secrets
    sync, brings back only the paths `home-restore-list.txt` names, then the
    saved networks, and exits 1 naming any listed path it couldn't bring back.
+   Reading R2 with `--host` needs `npx`; on a bare machine run it under
+   `mise exec node@lts --`. The restore comes before setup because setup
+   would turn `~/.config/autostart` into a link into the repo, and the
+   restore refuses to write through a linked folder.
+9. Run the rest of setup:
+   ```
+   ~/.dotfiles/bluefin/bootstrap.sh setup
+   ```
+   Read the verification checklist it prints at the end before moving on.
 
 ## Second workstation
 

@@ -12,8 +12,8 @@ set -euo pipefail
 #   bootstrap.sh layer     # run once, after the reboot from `devmode`
 #   bootstrap.sh setup     # run once, right after the reboot from `layer`
 #
-# Bringing a home across from another machine is home-archive.sh's job, after
-# `setup` and `ws-pass-key --store`.
+# Bringing a home across from another machine is home-archive.sh's job, before
+# `setup` and after `ws-pass-key --store` (bluefin/README.md, step 8).
 #
 # Two reboots, and they are not optional. `devmode` rebases the image to
 # bluefin-dx (a staged bootc switch that only takes effect on boot), and
@@ -590,15 +590,10 @@ Image:
 Next: create this host's Proton Pass agent token (viewer on the Age key
 vault) and store it with `ws-pass-key --store`.
 
-MOVING A HOME FROM ANOTHER MACHINE: open a NEW terminal (the shell that ran
-setup never sourced the just-stowed .bashrc, so mise/npx are not on its PATH)
-and run:
-
-  ~/.dotfiles/bluefin/home-archive.sh restore --host <old host>
-
-or, from a drive the archive was copied to, `... restore --from <folder>`.
-A workstation with no home to bring across is DONE at this point; its home
-directory content arrives by other means (git clones, syncthing).
+A home moved from another machine came across before this run, through
+home-archive.sh restore (bluefin/README.md, step 8). A workstation with no
+home to bring across is DONE at this point; its home directory content
+arrives by other means (git clones, syncthing).
 EOF
 }
 

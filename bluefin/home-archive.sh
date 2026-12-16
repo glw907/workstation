@@ -21,8 +21,8 @@
 # Either fetches the workstation age key through ws-pass-key into /dev/shm and refuses a key
 # whose public half isn't AGE_PUBKEY.
 #
-# Environment: ARCHIVE_DIR, CHUNK_SIZE, AGE_PUBKEY, CACHE (the key cache, as ws-pass-key
-# names it), HOME_ARCHIVE_ROOT (the root the /etc capture reads and the networks return to,
+# Environment: ARCHIVE_DIR, CHUNK_SIZE, AGE_PUBKEY, AGE_KEY_CACHE (the key cache, under
+# /dev/shm or $XDG_RUNTIME_DIR), HOME_ARCHIVE_ROOT (the root the /etc capture reads and the networks return to,
 # default /), WS_PASS_KEY and SECRETS_SYNC (the helpers' paths), R2_BUCKET.
 set -euo pipefail
 umask 077
@@ -33,7 +33,7 @@ DOTFILES_DIR="$(dirname "$BLUEFIN_DIR")"
 ARCHIVE_DIR="${ARCHIVE_DIR:-$HOME/home-archive}"
 CHUNK_SIZE="${CHUNK_SIZE:-250MB}"
 AGE_PUBKEY="${AGE_PUBKEY:-age197mcd2m3z90t49n9t5v3ujjntw7krfkw5y9sjfc545v28qvezugshg7jgk}"
-AGE_KEY_CACHE="${CACHE:-/dev/shm/.age-key-$(id -u)}"
+AGE_KEY_CACHE="${AGE_KEY_CACHE:-/dev/shm/.age-key-$(id -u)}"
 ROOT="${HOME_ARCHIVE_ROOT:-/}"
 WS_PASS_KEY="${WS_PASS_KEY:-$DOTFILES_DIR/bin/.local/bin/ws-pass-key}"
 SECRETS_SYNC="${SECRETS_SYNC:-$DOTFILES_DIR/scripts/secrets/sync.sh}"
@@ -257,6 +257,7 @@ cmd_create() {
     } > "$m"
     age -r "$AGE_PUBKEY" -o "$m.age" "$m"
     echo "archive: $(m_total "$m") bytes in $(grep -c '^chunk' "$m") chunks under $ARCHIVE_DIR"
+    echo "encrypted to $AGE_PUBKEY"
 }
 
 need_manifest() { [[ -r "$ARCHIVE_DIR/$MANIFEST" ]] || die "no $ARCHIVE_DIR/$MANIFEST; run create first"; }
@@ -267,19 +268,25 @@ sent_files() {
     echo "$MANIFEST.age"
 }
 
-# Loads the R2 credentials: the account, and the token from ~/.local/secrets when unset.
+# Loads the R2 credentials: the account, and the token from ~/.local/secrets when unset. A
+# subshell reads the file, so only the token leaves it, and only wrangler's call names it
+# (scripts/secrets/sync.sh does the same).
 r2_env() {
     export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-120c269ad6d3dfbe6d63a0bb53758ca0}"
-    if [[ -z "${CLOUDFLARE_API_TOKEN:-}" && -r "$HOME/.local/secrets" ]]; then
-        set +u
-        # shellcheck disable=SC1091
-        source "$HOME/.local/secrets"
-        set -u
+    R2_TOKEN="${CLOUDFLARE_API_TOKEN:-}"
+    if [[ -z $R2_TOKEN && -r "$HOME/.local/secrets" ]]; then
+        R2_TOKEN="$(
+            set +eu
+            # shellcheck source=/dev/null
+            source "$HOME/.local/secrets" >/dev/null 2>&1
+            printf '%s' "${CLOUDFLARE_API_TOKEN:-}"
+        )"
     fi
 }
 # Each takes stdin from /dev/null, since they run inside loops that read a list on stdin.
-r2_put() { npx -y wrangler r2 object put --remote "$R2_BUCKET/$1" --file "$2" < /dev/null; }
-r2_get() { npx -y wrangler r2 object get --remote "$R2_BUCKET/$1" --file "$2" < /dev/null; }
+wrangler() { CLOUDFLARE_API_TOKEN="$R2_TOKEN" npx -y wrangler "$@" < /dev/null; }
+r2_put() { wrangler r2 object put --remote "$R2_BUCKET/$1" --file "$2"; }
+r2_get() { wrangler r2 object get --remote "$R2_BUCKET/$1" --file "$2"; }
 
 cmd_upload() {
     local host date f
@@ -323,12 +330,19 @@ cmd_copy() {
 # Fills the key cache through ws-pass-key and checks it against AGE_PUBKEY. A key that
 # doesn't match is shredded, and nothing is decrypted with it.
 fetch_key() {
+    case "$AGE_KEY_CACHE" in
+        /dev/shm/*) ;;
+        "${XDG_RUNTIME_DIR:-/nonexistent}"/*) ;;
+        *) die "AGE_KEY_CACHE must sit under /dev/shm or \$XDG_RUNTIME_DIR, so the key stays off disk" ;;
+    esac
     say "the age key, through Proton"
     WS_PASS_CALLER=home-archive.sh CACHE="$AGE_KEY_CACHE" "$WS_PASS_KEY"
     local pub
     pub="$(age-keygen -y "$AGE_KEY_CACHE" 2>/dev/null || true)"
     if [[ "$pub" != "$AGE_PUBKEY" ]]; then
-        shred -u "$AGE_KEY_CACHE" 2>/dev/null || rm -f "$AGE_KEY_CACHE"
+        if [[ -f "$AGE_KEY_CACHE" && -O "$AGE_KEY_CACHE" && ! -L "$AGE_KEY_CACHE" ]]; then
+            shred -u "$AGE_KEY_CACHE" 2>/dev/null || rm -f "$AGE_KEY_CACHE"
+        fi
         die "the cached key's public half is not AGE_PUBKEY; shredded it, and nothing was decrypted"
     fi
 }
@@ -477,7 +491,7 @@ cmd_restore() {
     open_archive "$HOST_ARG" "$FROM_ARG"
 
     say "extracting the restore list into \$HOME"
-    local paths=() drops=() p n
+    local paths=() drops=() p n f
     mapfile -t paths < <(restore_paths)
     while IFS= read -r p; do
         drops+=(--exclude="$p")
@@ -499,13 +513,25 @@ cmd_restore() {
         fi
     done < <(m_list "$TMP/m" home | path_counts)
 
+    # The networks unpack as this user into scratch, and only plain files directly under the
+    # folder go into place as root's, mode 0600, so the archive sets no owner or mode in /etc.
     say "the saved networks"
     pick_sudo
+    local nets="$TMP/etc-out" net_ok=1
+    mkdir -p "$nets"
     set +e
-    unseal etc | "${SUDO[@]}" tar -C "$ROOT" -x -p --same-owner -f - "$NETWORKS"
+    unseal etc | tar -C "$nets" -x -f - --no-same-owner --no-same-permissions "$NETWORKS"
     local etc_status=("${PIPESTATUS[@]}")
     set -e
-    if all_zero "${etc_status[@]}"; then
+    all_zero "${etc_status[@]}" || net_ok=0
+    if [[ $net_ok == 1 ]]; then
+        "${SUDO[@]}" install -d -m 700 "$ROOT/$NETWORKS" || net_ok=0
+        while IFS= read -r -d '' f; do
+            [[ $f == "$nets/$NETWORKS/"* && ${f##*/} != .* ]] || continue
+            "${SUDO[@]}" install -m 600 "$f" "$ROOT/$NETWORKS/${f##*/}" || net_ok=0
+        done < <(find -P "$nets" -mindepth 4 -maxdepth 4 -type f -print0)
+    fi
+    if [[ $net_ok == 1 ]]; then
         echo "restored: /$NETWORKS"
         restored+=("$ROOT/$NETWORKS")
         if [[ $ROOT == / ]] && command -v nmcli >/dev/null; then
