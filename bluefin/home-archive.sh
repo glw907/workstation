@@ -361,6 +361,8 @@ open_archive() {
     fi
     # One hash per chunk on disk; from R2, a chunk absent or stale is fetched and hashed again.
     while IFS=$'\t' read -r f want _; do
+        # A name from the manifest becomes a path, so only a chunk name passes.
+        [[ $f =~ ^(home|etc)\.tar\.zst\.age\.[0-9]{3}$ ]] || die "the manifest names a chunk $f"
         got=""
         [[ ! -f "$SRC/$f" ]] || got="$(sha "$SRC/$f")"
         if [[ $got != "$want" && -z $from ]]; then
@@ -519,7 +521,7 @@ cmd_restore() {
 
     if command -v git >/dev/null; then
         for p in "$HOME"/Projects/*/; do
-            [[ -e "$p/.git" ]] && git -C "$p" worktree prune
+            [[ -e "$p/.git" ]] && { git -C "$p" worktree prune || echo "home-archive: worktree prune failed in $p" >&2; }
         done
     fi
 

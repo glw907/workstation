@@ -44,6 +44,10 @@ echo "gpg key" > "$H/.gnupg/private-keys-v1.d/k.key"
 echo "age key" > "$H/.config/age/keys.txt"
 chmod 600 "$H/.ssh/id_ed25519" "$H/.gnupg/private-keys-v1.d/k.key" "$H/.config/age/keys.txt"
 chmod 700 "$H/.gnupg" "$H/.gnupg/private-keys-v1.d"
+# Modes that the script's umask 077 would change, so a restore without -p fails the check.
+printf '#!/bin/sh\n' > "$H/Projects/keep/run.sh"
+chmod 755 "$H/Projects/keep/run.sh"
+chmod 644 "$H/Documents/plain.txt"
 echo "not listed" > "$H/.config/other/x"
 echo "worktree" > "$H/Projects/foo/.claude/worktrees/w1/f"
 echo "excluded at any depth" > "$H/Projects/foo/node_modules/pkg/index.js"
@@ -250,7 +254,8 @@ restored_ok() {
   while IFS= read -r p; do
     [ -f "$H/$p" ] && ! cmp -s "$H/$p" "$h/$p" && { echo "FAIL: $h/$p differs"; fail=1; }
   done < "$root/expected"
-  for p in .gnupg/private-keys-v1.d/k.key .config/age/keys.txt; do
+  # Owners match by construction here, since the test runs as one non-root user.
+  for p in .gnupg/private-keys-v1.d/k.key .config/age/keys.txt Documents/plain.txt Projects/keep/run.sh; do
     assert_eq "$(stat -c '%a %u %g' "$h/$p")" "$(stat -c '%a %u %g' "$H/$p")" "mode and owner of $p"
   done
 }
