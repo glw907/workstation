@@ -106,17 +106,19 @@ avail() { df --output=avail -B1 "$1" | tail -n1 | tr -d ' '; }
 
 # Manifest readers. A manifest line is tab-separated: a kind, then its fields.
 m_field() { awk -F'\t' -v k="$2" '$1 == k { print $2; exit }' "$1"; }
-m_chunks() { awk -F'\t' -v a="$2" '$1 == "chunk" && $2 == a { print $3 "\t" $4 "\t" $5 }' "$1"; }
+# m_chunks prints every chunk's name, hash, and size, or only archive $2's.
+m_chunks() { awk -F'\t' -v a="${2:-}" '$1 == "chunk" && (a == "" || $2 == a) { print $3 "\t" $4 "\t" $5 }' "$1"; }
 m_list() { awk -F'\t' -v a="$2" '$1 == "list" && $2 == a { sub(/^list\t[^\t]*\t/, ""); print }' "$1"; }
 m_tarsum() { awk -F'\t' -v a="$2" '$1 == "tar" && $2 == a { print $3 }' "$1"; }
+m_counts() { awk -F'\t' '$1 == "count" { print $2 "\t" $3 }' "$1"; }
 m_total() { awk -F'\t' '$1 == "chunk" { n += $5 } END { printf "%d\n", n }' "$1"; }
 
-# Prints the find expression that prunes the exclude list, one argument per line.
+# Prints the find expression that prunes the exclude list, one argument per line, each
+# test after an -o (home_entries drops the first).
 prune_args() {
-    local line first=1
+    local line
     while IFS= read -r line; do
-        [[ $first == 1 ]] || echo -o
-        first=0
+        echo -o
         if [[ $line == ./* ]]; then
             printf '%s\n' -regex "$(glob_to_ere "$line")"
         else
@@ -126,7 +128,7 @@ prune_args() {
     # An ARCHIVE_DIR inside $HOME never archives itself.
     case "$ARCHIVE_DIR" in
         "$HOME"/*)
-            [[ $first == 1 ]] || echo -o
+            printf '%s\n' -o
             printf '%s\n' -path "./${ARCHIVE_DIR#"$HOME"/}"
             ;;
     esac
@@ -138,17 +140,37 @@ home_entries() {
     local args=()
     mapfile -t args < <(prune_args)
     (cd "$HOME" && find . -mindepth 1 -regextype posix-extended \
-        \( "${args[@]}" \) -prune -o ! -type s -printf '%P\0') > "$1"
+        \( "${args[@]:1}" \) -prune -o ! -type s -printf '%P\0') > "$1"
 }
 
-# Prints the count of entries in a NUL list ($1) that are path $2 or under it.
-count_under() {
-    awk -v RS='\0' -v p="$2" '$0 == p || index($0, p "/") == 1 { n++ } END { print n + 0 }' "$1"
+# Prints "path<TAB>count" for each restore-list path, in list order: how many entries of
+# the listing on stdin are that path or under it. With -z the entries are NUL-separated.
+# One pass, so a 250,000-entry listing is read once for all the paths.
+path_counts() {
+    local rs='\n'
+    [[ ${1:-} != -z ]] || rs='\0'
+    awk -v rs="$rs" -v pf=<(restore_paths) '
+        BEGIN {
+            while ((getline p < pf) > 0) { order[++n] = p; c[p] = 0 }
+            RS = rs
+        }
+        {
+            k = split($0, part, "/")
+            if (part[k] == "") k--
+            s = part[1]
+            if (s in c) c[s]++
+            for (i = 2; i <= k; i++) {
+                s = s "/" part[i]
+                if (s in c) c[s]++
+            }
+        }
+        END { for (i = 1; i <= n; i++) print order[i] "\t" c[order[i]] }'
 }
 
-# Prints the count of listing lines (on stdin) that are path $1 or under it.
-listing_count() {
-    awk -v p="$1" '{ sub(/\/$/, "") } $0 == p || index($0, p "/") == 1 { n++ } END { print n + 0 }'
+# Returns 0 when every argument is 0: the PIPESTATUS of a pipeline that must all succeed.
+all_zero() {
+    local rc
+    for rc; do [[ $rc == 0 ]] || return 1; done
 }
 
 # Copies stdin to stdout, and writes to FILE ($1) what the command after it prints of the
@@ -189,7 +211,7 @@ cmd_create() {
     rm -f "$ARCHIVE_DIR"/home.tar.zst.age.* "$ARCHIVE_DIR"/etc.tar.zst.age.* \
         "$ARCHIVE_DIR/$MANIFEST" "$ARCHIVE_DIR/$MANIFEST.age"
     scratch
-    local entries="$TMP/entries" rc
+    local entries="$TMP/entries"
 
     say "listing \$HOME under the excludes"
     home_entries "$entries"
@@ -200,9 +222,7 @@ cmd_create() {
         | side "$TMP/home.sha" sha256sum | seal home
     local status=("${PIPESTATUS[@]}")
     set -e
-    for rc in "${status[@]}"; do
-        [[ $rc == 0 ]] || die "the home tar failed (exit ${status[*]}); a file changed or vanished under it"
-    done
+    all_zero "${status[@]}" || die "the home tar failed (exit ${status[*]}); a file changed or vanished under it"
 
     say "archiving the saved networks and /etc drops"
     local etc=() p
@@ -216,9 +236,7 @@ cmd_create() {
         | side "$TMP/etc.sha" sha256sum | side "$TMP/etc.list" tar -t -f - | seal etc
     status=("${PIPESTATUS[@]}")
     set -e
-    for rc in "${status[@]}"; do
-        [[ $rc == 0 ]] || die "the /etc tar failed (exit ${status[*]})"
-    done
+    all_zero "${status[@]}" || die "the /etc tar failed (exit ${status[*]})"
 
     say "writing the manifest"
     local m="$ARCHIVE_DIR/$MANIFEST" f a
@@ -233,9 +251,7 @@ cmd_create() {
                 printf 'chunk\t%s\t%s\t%s\t%s\n' "$a" "$(basename "$f")" "$(sha "$f")" "$(size "$f")"
             done
         done
-        while IFS= read -r p; do
-            printf 'count\t%s\t%s\n' "$p" "$(count_under "$entries" "$p")"
-        done < <(restore_paths)
+        path_counts -z < "$entries" | sed 's/^/count\t/'
         sed 's/^/list\thome\t/' "$TMP/home.list"
         sed 's/^/list\tetc\t/' "$TMP/etc.list"
     } > "$m"
@@ -243,11 +259,11 @@ cmd_create() {
     echo "archive: $(m_total "$m") bytes in $(grep -c '^chunk' "$m") chunks under $ARCHIVE_DIR"
 }
 
+need_manifest() { [[ -r "$ARCHIVE_DIR/$MANIFEST" ]] || die "no $ARCHIVE_DIR/$MANIFEST; run create first"; }
+
 # The files that leave the machine: every chunk the manifest names, then the encrypted manifest.
 sent_files() {
-    local m="$ARCHIVE_DIR/$MANIFEST"
-    [[ -r "$m" ]] || die "no $m; run create first"
-    awk -F'\t' '$1 == "chunk" { print $3 }' "$m"
+    m_chunks "$ARCHIVE_DIR/$MANIFEST" | cut -f1
     echo "$MANIFEST.age"
 }
 
@@ -261,14 +277,15 @@ r2_env() {
         set -u
     fi
 }
-r2_put() { npx -y wrangler r2 object put --remote "$R2_BUCKET/$1" --file "$2"; }
-r2_get() { npx -y wrangler r2 object get --remote "$R2_BUCKET/$1" --file "$2"; }
+# Each takes stdin from /dev/null, since they run inside loops that read a list on stdin.
+r2_put() { npx -y wrangler r2 object put --remote "$R2_BUCKET/$1" --file "$2" < /dev/null; }
+r2_get() { npx -y wrangler r2 object get --remote "$R2_BUCKET/$1" --file "$2" < /dev/null; }
 
 cmd_upload() {
-    local m="$ARCHIVE_DIR/$MANIFEST" host date f
-    [[ -r "$m" ]] || die "no $m; run create first"
+    local host date f
+    need_manifest
     host="$(hostname -s)"
-    date="$(m_field "$m" date)"
+    date="$(m_field "$ARCHIVE_DIR/$MANIFEST" date)"
     r2_env
     while IFS= read -r f; do
         say "upload $f"
@@ -281,30 +298,26 @@ cmd_upload() {
 }
 
 cmd_copy() {
-    local dir="${1:?copy needs a folder}" m="$ARCHIVE_DIR/$MANIFEST" need=0 f bad=0
-    [[ -r "$m" ]] || die "no $m; run create first"
+    local dir="${1:?copy needs a folder}" need=0 free f want bad=0 files=()
+    need_manifest
+    mapfile -t files < <(sent_files)
     mkdir -p "$dir"
-    while IFS= read -r f; do
+    for f in "${files[@]}"; do
         need=$(( need + $(size "$ARCHIVE_DIR/$f") ))
-    done < <(sent_files)
-    if (( $(avail "$dir") < need )); then
-        die "$dir has $(avail "$dir") bytes free and the archive needs $need"
-    fi
-    while IFS= read -r f; do
+    done
+    free="$(avail "$dir")"
+    (( free >= need )) || die "$dir has $free bytes free and the archive needs $need"
+    for f in "${files[@]}"; do
         cp "$ARCHIVE_DIR/$f" "$dir/$f"
-    done < <(sent_files)
+    done
     while IFS=$'\t' read -r f want _; do
         if [[ "$(sha "$dir/$f")" != "$want" ]]; then
             echo "home-archive: hash differs on the copy of $f" >&2
             bad=1
         fi
-    done < <(awk -F'\t' '$1 == "chunk" { print $3 "\t" $4 }' "$m")
-    if [[ "$(sha "$dir/$MANIFEST.age")" != "$(sha "$ARCHIVE_DIR/$MANIFEST.age")" ]]; then
-        echo "home-archive: hash differs on the copy of $MANIFEST.age" >&2
-        bad=1
-    fi
+    done < <(m_chunks "$ARCHIVE_DIR/$MANIFEST"; printf '%s\t%s\n' "$MANIFEST.age" "$(sha "$ARCHIVE_DIR/$MANIFEST.age")")
     [[ $bad == 0 ]] || exit 1
-    echo "copied $(sent_files | wc -l) files to $dir, each hash checked"
+    echo "copied ${#files[@]} files to $dir, each hash checked"
 }
 
 # Fills the key cache through ws-pass-key and checks it against AGE_PUBKEY. A key that
@@ -324,7 +337,7 @@ fetch_key() {
 # from R2 into ARCHIVE_DIR when FROM is empty, and leaves the decrypted manifest at $TMP/m.
 # Checks every chunk's hash; a chunk that fails stops the run before anything is decrypted.
 open_archive() {
-    local host="$1" from="$2" date f want bytes
+    local host="$1" from="$2" date f want got bytes free bad=0
     scratch
     if [[ -n "$from" ]]; then
         [[ -d "$from" ]] || die "no folder $from"
@@ -343,27 +356,26 @@ open_archive() {
     age -d -i "$AGE_KEY_CACHE" -o "$TMP/m" "$SRC/$MANIFEST.age" || die "the manifest doesn't decrypt"
     if [[ -z "$from" ]]; then
         bytes="$(m_total "$TMP/m")"
-        if (( $(avail "$SRC") < 2 * bytes )); then
-            die "$SRC has $(avail "$SRC") bytes free, under twice the archive's $bytes"
-        fi
-        while IFS=$'\t' read -r f want _; do
-            if [[ -f "$SRC/$f" && "$(sha "$SRC/$f")" == "$want" ]]; then
-                continue
-            fi
+        free="$(avail "$SRC")"
+        (( free >= 2 * bytes )) || die "$SRC has $free bytes free, under twice the archive's $bytes"
+    fi
+    # One hash per chunk on disk; from R2, a chunk absent or stale is fetched and hashed again.
+    while IFS=$'\t' read -r f want _; do
+        got=""
+        [[ ! -f "$SRC/$f" ]] || got="$(sha "$SRC/$f")"
+        if [[ $got != "$want" && -z $from ]]; then
             say "download $f"
             r2_get "$host/$date/$f" "$SRC/$f" >/dev/null
-        done < <(m_chunks "$TMP/m" home; m_chunks "$TMP/m" etc)
-    fi
-    local bad=0
-    while IFS=$'\t' read -r f want _; do
-        if [[ ! -f "$SRC/$f" ]]; then
+            got="$(sha "$SRC/$f")"
+        fi
+        if [[ -z $got ]]; then
             echo "home-archive: missing chunk $f" >&2
             bad=1
-        elif [[ "$(sha "$SRC/$f")" != "$want" ]]; then
+        elif [[ $got != "$want" ]]; then
             echo "home-archive: chunk $f fails its hash" >&2
             bad=1
         fi
-    done < <(m_chunks "$TMP/m" home; m_chunks "$TMP/m" etc)
+    done < <(m_chunks "$TMP/m")
     [[ $bad == 0 ]] || die "a chunk is missing or changed; nothing was decrypted"
     echo "every chunk's hash matches the manifest"
 }
@@ -392,16 +404,17 @@ cmd_verify() {
     parse_source "$@"
     fetch_key
     open_archive "$HOST_ARG" "$FROM_ARG"
-    local a bad=0 got
+    local a bad=0
     for a in home etc; do
         say "decrypting the $a archive to a listing"
         set +e
         unseal "$a" | side "$TMP/$a.sum" sha256sum | tar -t -f - > "$TMP/$a.got"
         local status=("${PIPESTATUS[@]}")
         set -e
-        for got in "${status[@]}"; do
-            [[ $got == 0 ]] || { echo "home-archive: the $a archive doesn't decrypt or list" >&2; bad=1; }
-        done
+        if ! all_zero "${status[@]}"; then
+            echo "home-archive: the $a archive doesn't decrypt or list" >&2
+            bad=1
+        fi
         if ! cmp -s "$TMP/$a.got" <(m_list "$TMP/m" "$a"); then
             echo "home-archive: the $a listing differs from the manifest" >&2
             bad=1
@@ -416,22 +429,21 @@ cmd_verify() {
 }
 
 cmd_check_list() {
-    local m="$ARCHIVE_DIR/$MANIFEST" p want got bad=0
-    [[ -r "$m" ]] || die "no $m; run create first"
-    scratch
-    local listing="$TMP/listing"
-    m_list "$m" home > "$listing"
-    while IFS= read -r p; do
-        want="$(awk -F'\t' -v p="$p" '$1 == "count" && $2 == p { print $3 }' "$m")"
-        got="$(listing_count "$p" < "$listing")"
+    local m="$ARCHIVE_DIR/$MANIFEST" p n got bad=0
+    local -A want=()
+    need_manifest
+    while IFS=$'\t' read -r p n; do
+        want[$p]="$n"
+    done < <(m_counts "$m")
+    while IFS=$'\t' read -r p got; do
         if [[ $got == 0 ]]; then
             echo "missing from the manifest: $p"
             bad=1
-        elif [[ -z $want || $got != "$want" ]]; then
-            echo "count differs: $p (listing $got, find ${want:-none})"
+        elif [[ $got != "${want[$p]:-}" ]]; then
+            echo "count differs: $p (listing $got, find ${want[$p]:-none})"
             bad=1
         fi
-    done < <(restore_paths)
+    done < <(m_list "$m" home | path_counts)
     [[ $bad == 0 ]] || exit 1
     echo "check-list: OK, every restore-list entry is in the manifest with its find count"
 }
@@ -441,10 +453,10 @@ cmd_check_list() {
 refuse_linked_parents() {
     local p d
     while IFS= read -r p; do
-        d="$(dirname "$p")"
-        while [[ $d != . ]]; do
+        d="$p"
+        while [[ $d == */* ]]; do
+            d="${d%/*}"
             [[ ! -L "$HOME/$d" ]] || die "$HOME/$d is a link; restore before setup, or replace it with a folder"
-            d="$(dirname "$d")"
         done
     done < <(restore_paths)
 }
@@ -463,7 +475,7 @@ cmd_restore() {
     open_archive "$HOST_ARG" "$FROM_ARG"
 
     say "extracting the restore list into \$HOME"
-    local paths=() drops=() p rc
+    local paths=() drops=() p n
     mapfile -t paths < <(restore_paths)
     while IFS= read -r p; do
         drops+=(--exclude="$p")
@@ -475,15 +487,15 @@ cmd_restore() {
     set -e
 
     # A path came back when the archive holds it and it is on disk after the extract.
-    local missing=()
-    m_list "$TMP/m" home > "$TMP/listing"
-    for p in "${paths[@]}"; do
-        if [[ $(listing_count "$p" < "$TMP/listing") -gt 0 && ( -e "$HOME/$p" || -L "$HOME/$p" ) ]]; then
+    local missing=() restored=()
+    while IFS=$'\t' read -r p n; do
+        if [[ $n -gt 0 && ( -e "$HOME/$p" || -L "$HOME/$p" ) ]]; then
             echo "restored: $p"
+            restored+=("$HOME/$p")
         else
             missing+=("$p")
         fi
-    done
+    done < <(m_list "$TMP/m" home | path_counts)
 
     say "the saved networks"
     pick_sudo
@@ -491,8 +503,9 @@ cmd_restore() {
     unseal etc | "${SUDO[@]}" tar -C "$ROOT" -x -p --same-owner -f - "$NETWORKS"
     local etc_status=("${PIPESTATUS[@]}")
     set -e
-    if [[ "${etc_status[*]}" == "0 0" ]]; then
+    if all_zero "${etc_status[@]}"; then
         echo "restored: /$NETWORKS"
+        restored+=("$ROOT/$NETWORKS")
         if [[ $ROOT == / ]] && command -v nmcli >/dev/null; then
             "${SUDO[@]}" nmcli connection reload || true
         fi
@@ -500,15 +513,8 @@ cmd_restore() {
         missing+=("/$NETWORKS")
     fi
 
-    if command -v restorecon >/dev/null; then
-        local labelled=()
-        for p in "${paths[@]}"; do
-            [[ -e "$HOME/$p" ]] && labelled+=("$HOME/$p")
-        done
-        [[ ! -e "$ROOT/$NETWORKS" ]] || labelled+=("$ROOT/$NETWORKS")
-        if [[ ${#labelled[@]} -gt 0 ]]; then
-            "${SUDO[@]}" restorecon -R -- "${labelled[@]}" || echo "home-archive: restorecon failed" >&2
-        fi
+    if command -v restorecon >/dev/null && [[ ${#restored[@]} -gt 0 ]]; then
+        "${SUDO[@]}" restorecon -R -- "${restored[@]}" || echo "home-archive: restorecon failed" >&2
     fi
 
     if command -v git >/dev/null; then
@@ -517,16 +523,13 @@ cmd_restore() {
         done
     fi
 
-    for rc in "${status[@]}"; do
-        [[ $rc == 0 ]] || echo "home-archive: the home extract exited ${status[*]}" >&2
-    done
+    local ok=1
+    all_zero "${status[@]}" || { echo "home-archive: the home extract exited ${status[*]}" >&2; ok=0; }
     if [[ ${#missing[@]} -gt 0 ]]; then
         printf 'not restored: %s\n' "${missing[@]}" >&2
-        exit 1
+        ok=0
     fi
-    for rc in "${status[@]}"; do
-        [[ $rc == 0 ]] || exit 1
-    done
+    [[ $ok == 1 ]] || exit 1
     echo "restore: OK, every listed path came back"
 }
 
