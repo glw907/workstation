@@ -74,7 +74,8 @@ assert_has "$out" "proton-pass-cli is not installed" "missing package line"
 assert_has "$out" "rc=1" "a missing package fails"
 
 # The grant leg: this host's map rows against what pass-access sees. The capture is the live
-# 2026-11-03 output of the branch's pass-access, trimmed to the five vaults the map names.
+# 2026-11-03 output of the branch's pass-access, trimmed to the vaults the map names, with the
+# four personal vaults granted on 2026-12-16.
 HEALTHY="path=proton host=h expires=2999-01-01 days=900"
 : > "$root/access.log"
 out=$(drift "$HEALTHY")
@@ -88,9 +89,9 @@ out=$(drift "$HEALTHY" STUB_ACCESS="$root/short.tsv")
 assert_has "$out" "grant missing: pavilion-claude	ASC	editor" "a removed row names the row"
 assert_has "$out" "rc=1" "a missing row fails"
 
-{ cat "$CAPTURE"; printf 'pavilion-claude\tPrivate\teditor\n'; } > "$root/extra.tsv"
+{ cat "$CAPTURE"; printf 'pavilion-claude\tProton recovery\teditor\n'; } > "$root/extra.tsv"
 out=$(drift "$HEALTHY" STUB_ACCESS="$root/extra.tsv")
-assert_has "$out" "grant extra: pavilion-claude	Private	editor" "an extra row names the row"
+assert_has "$out" "grant extra: pavilion-claude	Proton recovery	editor" "an extra row names the row"
 assert_has "$out" "rc=1" "an extra row fails"
 
 sed 's/^\(pavilion-claude\tProjects\t\)editor/\1viewer/' "$CAPTURE" > "$root/role.tsv"
