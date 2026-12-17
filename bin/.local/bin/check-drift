@@ -252,6 +252,123 @@ check_titles() {
     fi
 }
 
+# The rpm-ostree layered set against bluefin/layered-packages.txt.
+check_layered() {
+    echo "Layered RPMs (bluefin/layered-packages.txt):"
+    live_layered=$(rpm-ostree status --json 2>/dev/null \
+        | jq -r '.deployments[0]["requested-packages"][]?' | sort) || live_layered=""
+    want_layered=$(read_list "$BLUEFIN/layered-packages.txt" | sort)
+    if [[ "$live_layered" == "$want_layered" ]]; then
+        ok "exact match"
+    else
+        bad "layered set differs from the manifest:"
+        diff <(echo "$want_layered") <(echo "$live_layered") | sed 's/^/      /'
+    fi
+}
+
+etc_pair() {
+    local src="$1" dst="$2"
+    if sudo -n true 2>/dev/null || [[ -r "$dst" ]]; then
+        if diff -q "$src" "$dst" >/dev/null 2>&1; then
+            ok "$dst"
+        else
+            bad "$dst differs from staged copy (or is absent)"
+        fi
+    else
+        echo "  ? $dst unreadable without sudo, skipped"
+    fi
+}
+
+# The staged /etc drops this host carries, each against its live copy.
+check_etc() {
+    echo "Staged /etc drops (bluefin/etc/):"
+    for f in "$BLUEFIN"/etc/chromium-policies/*.json; do
+        etc_pair "$f" "/etc/chromium/policies/managed/$(basename "$f")"
+    done
+    etc_pair "$BLUEFIN/etc/udev/51-android.rules" /etc/udev/rules.d/51-android.rules
+    # Pavilion unlocks its disk through the TPM, so it keeps auto-login off.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/gdm/custom.conf.pavilion" /etc/gdm/custom.conf
+    else
+        etc_pair "$BLUEFIN/etc/gdm/custom.conf" /etc/gdm/custom.conf
+    fi
+    etc_pair "$BLUEFIN/etc/systemd/system/systemd-remount-fs.service" /etc/systemd/system/systemd-remount-fs.service
+    # Keychron K3 reconnect settings, installed on pavilion only.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/bluetooth/main.conf" /etc/bluetooth/main.conf
+        etc_pair "$BLUEFIN/etc/modprobe.d/btusb-no-autosuspend.conf" /etc/modprobe.d/btusb-no-autosuspend.conf
+    fi
+    # Wi-Fi power save adds per-packet latency on a desktop, pavilion only.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/NetworkManager/conf.d/wifi-powersave-off.conf" /etc/NetworkManager/conf.d/wifi-powersave-off.conf
+    fi
+    # Avahi on IPv4 only, so pavilion keeps the name pavilion.local, pavilion only.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/avahi/avahi-daemon.conf.pavilion" /etc/avahi/avahi-daemon.conf
+    fi
+    # The Fresh Tracks inbox share for Oliver, pavilion only: its config, its user,
+    # the SELinux label that lets Samba into ~/Fresh Tracks, and the firewall rule for Warwick.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/samba/smb.conf.pavilion" /etc/samba/smb.conf
+        etc_pair "$BLUEFIN/etc/sysusers.d/music-share.conf" /etc/sysusers.d/music-share.conf
+        if [[ "$(stat -c %C "$HOME/Fresh Tracks" 2>/dev/null)" == *:samba_share_t:* ]]; then
+            ok "$HOME/Fresh Tracks carries samba_share_t"
+        else
+            bad "$HOME/Fresh Tracks lacks samba_share_t (see etc-drift.md, the Samba entry)"
+        fi
+        if firewall-cmd --zone=FedoraWorkstation --query-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="samba" accept' >/dev/null 2>&1; then
+            ok "firewall lets Warwick reach Samba"
+        else
+            bad "firewall rule for Samba from 192.168.1.0/24 is missing (see etc-drift.md)"
+        fi
+    fi
+    # The phonebook runs and the maintenance run, pavilion only (their services carry ConditionHost=pavilion).
+    if [[ "$(hostname)" == pavilion ]]; then
+        for unit in phonebook-nightly.timer phonebook-nightly.service phonebook-gate.timer phonebook-gate.service maintain-projects.timer maintain-projects.service; do
+            etc_pair "$BLUEFIN/etc/systemd/system/$unit" "/etc/systemd/system/$unit"
+        done
+    fi
+    # The clean room's user and the sudoers rule that lets glw907 act as it, pavilion only.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/sysusers.d/cleanroom.conf" /etc/sysusers.d/cleanroom.conf
+        etc_pair "$BLUEFIN/etc/sudoers.d/cleanroom" /etc/sudoers.d/cleanroom
+    fi
+}
+
+# Prints a --schemadir option for a schema that ships inside a GNOME Shell
+# extension (dash-to-dock, say), which the global schema cache doesn't
+# include. Prints nothing for any other schema. Same function as bootstrap.sh's;
+# duplicated so each script stays standalone.
+schema_dir_opt() {
+    [[ "$1" == org.gnome.shell.extensions.* ]] || return 0
+    local d
+    for d in /usr/share/gnome-shell/extensions/*/schemas \
+             "$HOME"/.local/share/gnome-shell/extensions/*/schemas; do
+        if grep -qs "id=\"$1\"" "$d"/*.gschema.xml; then
+            echo "--schemadir $d"
+            return 0
+        fi
+    done
+}
+
+# Always /usr/bin/gsettings: Homebrew's glib puts its own gsettings first on
+# PATH, and that build has no dconf module, so it silently falls back to a
+# keyfile (~/.config/glib-2.0/settings/keyfile) the desktop never reads.
+check_gnome() {
+    echo "GNOME settings (bluefin/gnome-settings.txt):"
+    # Manifest values are the serialized form `gsettings get` prints, so the
+    # two sides compare byte for byte.
+    while read -r schema key want; do
+        # shellcheck disable=SC2046 # the option is two words on purpose
+        live=$(/usr/bin/gsettings $(schema_dir_opt "$schema") get "$schema" "$key" 2>/dev/null)
+        if [[ "$live" == "$want" ]]; then
+            ok "$schema $key = $want"
+        else
+            bad "$schema $key is ${live:-unreadable}, manifest says $want"
+        fi
+    done < <(read_list "$BLUEFIN/gnome-settings.txt")
+}
+
 if [[ "${1:-}" == "--titles" ]]; then
     check_titles
     exit "$fail"
@@ -297,16 +414,7 @@ for pkg in "${packages[@]}"; do
 done
 
 echo ""
-echo "Layered RPMs (bluefin/layered-packages.txt):"
-live_layered=$(rpm-ostree status --json 2>/dev/null \
-    | jq -r '.deployments[0]["requested-packages"][]?' | sort) || live_layered=""
-want_layered=$(read_list "$BLUEFIN/layered-packages.txt" | sort)
-if [[ "$live_layered" == "$want_layered" ]]; then
-    ok "exact match"
-else
-    bad "layered set differs from the manifest:"
-    diff <(echo "$want_layered") <(echo "$live_layered") | sed 's/^/      /'
-fi
+check_layered
 
 echo ""
 echo "Homebrew (bluefin/Brewfile):"
@@ -357,70 +465,7 @@ else
 fi
 
 echo ""
-echo "Staged /etc drops (bluefin/etc/):"
-etc_pair() {
-    local src="$1" dst="$2"
-    if sudo -n true 2>/dev/null || [[ -r "$dst" ]]; then
-        if diff -q "$src" "$dst" >/dev/null 2>&1; then
-            ok "$dst"
-        else
-            bad "$dst differs from staged copy (or is absent)"
-        fi
-    else
-        echo "  ? $dst unreadable without sudo, skipped"
-    fi
-}
-for f in "$BLUEFIN"/etc/chromium-policies/*.json; do
-    etc_pair "$f" "/etc/chromium/policies/managed/$(basename "$f")"
-done
-etc_pair "$BLUEFIN/etc/udev/51-android.rules" /etc/udev/rules.d/51-android.rules
-# Pavilion unlocks its disk through the TPM, so it keeps auto-login off.
-if [[ "$(hostname)" == pavilion ]]; then
-    etc_pair "$BLUEFIN/etc/gdm/custom.conf.pavilion" /etc/gdm/custom.conf
-else
-    etc_pair "$BLUEFIN/etc/gdm/custom.conf" /etc/gdm/custom.conf
-fi
-etc_pair "$BLUEFIN/etc/systemd/system/systemd-remount-fs.service" /etc/systemd/system/systemd-remount-fs.service
-# Keychron K3 reconnect settings, installed on pavilion only.
-if [[ "$(hostname)" == pavilion ]]; then
-    etc_pair "$BLUEFIN/etc/bluetooth/main.conf" /etc/bluetooth/main.conf
-    etc_pair "$BLUEFIN/etc/modprobe.d/btusb-no-autosuspend.conf" /etc/modprobe.d/btusb-no-autosuspend.conf
-fi
-# Wi-Fi power save adds per-packet latency on a desktop, pavilion only.
-if [[ "$(hostname)" == pavilion ]]; then
-    etc_pair "$BLUEFIN/etc/NetworkManager/conf.d/wifi-powersave-off.conf" /etc/NetworkManager/conf.d/wifi-powersave-off.conf
-fi
-# Avahi on IPv4 only, so pavilion keeps the name pavilion.local, pavilion only.
-if [[ "$(hostname)" == pavilion ]]; then
-    etc_pair "$BLUEFIN/etc/avahi/avahi-daemon.conf.pavilion" /etc/avahi/avahi-daemon.conf
-fi
-# The Fresh Tracks inbox share for Oliver, pavilion only: its config, its user,
-# the SELinux label that lets Samba into ~/Fresh Tracks, and the firewall rule for Warwick.
-if [[ "$(hostname)" == pavilion ]]; then
-    etc_pair "$BLUEFIN/etc/samba/smb.conf.pavilion" /etc/samba/smb.conf
-    etc_pair "$BLUEFIN/etc/sysusers.d/music-share.conf" /etc/sysusers.d/music-share.conf
-    if [[ "$(stat -c %C "$HOME/Fresh Tracks" 2>/dev/null)" == *:samba_share_t:* ]]; then
-        ok "$HOME/Fresh Tracks carries samba_share_t"
-    else
-        bad "$HOME/Fresh Tracks lacks samba_share_t (see etc-drift.md, the Samba entry)"
-    fi
-    if firewall-cmd --zone=FedoraWorkstation --query-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="samba" accept' >/dev/null 2>&1; then
-        ok "firewall lets Warwick reach Samba"
-    else
-        bad "firewall rule for Samba from 192.168.1.0/24 is missing (see etc-drift.md)"
-    fi
-fi
-# The phonebook runs and the maintenance run, pavilion only (their services carry ConditionHost=pavilion).
-if [[ "$(hostname)" == pavilion ]]; then
-    for unit in phonebook-nightly.timer phonebook-nightly.service phonebook-gate.timer phonebook-gate.service maintain-projects.timer maintain-projects.service; do
-        etc_pair "$BLUEFIN/etc/systemd/system/$unit" "/etc/systemd/system/$unit"
-    done
-fi
-# The clean room's user and the sudoers rule that lets glw907 act as it, pavilion only.
-if [[ "$(hostname)" == pavilion ]]; then
-    etc_pair "$BLUEFIN/etc/sysusers.d/cleanroom.conf" /etc/sysusers.d/cleanroom.conf
-    etc_pair "$BLUEFIN/etc/sudoers.d/cleanroom" /etc/sudoers.d/cleanroom
-fi
+check_etc
 
 echo ""
 echo "Untracked ~/.local/bin executables (bluefin/untracked-bin.txt):"
@@ -431,37 +476,7 @@ strays=$(comm -23 \
     || ok "no unexplained strays"
 
 echo ""
-# Prints a --schemadir option for a schema that ships inside a GNOME Shell
-# extension (dash-to-dock, say), which the global schema cache doesn't
-# include. Prints nothing for any other schema. Same function as bootstrap.sh's;
-# duplicated so each script stays standalone.
-schema_dir_opt() {
-    [[ "$1" == org.gnome.shell.extensions.* ]] || return 0
-    local d
-    for d in /usr/share/gnome-shell/extensions/*/schemas \
-             "$HOME"/.local/share/gnome-shell/extensions/*/schemas; do
-        if grep -qs "id=\"$1\"" "$d"/*.gschema.xml; then
-            echo "--schemadir $d"
-            return 0
-        fi
-    done
-}
-
-# Always /usr/bin/gsettings: Homebrew's glib puts its own gsettings first on
-# PATH, and that build has no dconf module, so it silently falls back to a
-# keyfile (~/.config/glib-2.0/settings/keyfile) the desktop never reads.
-echo "GNOME settings (bluefin/gnome-settings.txt):"
-# Manifest values are the serialized form `gsettings get` prints, so the
-# two sides compare byte for byte.
-while read -r schema key want; do
-    # shellcheck disable=SC2046 # the option is two words on purpose
-    live=$(/usr/bin/gsettings $(schema_dir_opt "$schema") get "$schema" "$key" 2>/dev/null)
-    if [[ "$live" == "$want" ]]; then
-        ok "$schema $key = $want"
-    else
-        bad "$schema $key is ${live:-unreadable}, manifest says $want"
-    fi
-done < <(read_list "$BLUEFIN/gnome-settings.txt")
+check_gnome
 
 echo ""
 echo "Git state:"
