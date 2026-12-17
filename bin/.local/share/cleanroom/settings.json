@@ -107,7 +107,8 @@
       "Bash(git push*--force*)",
       "Bash(git push* -f*)",
       "Read(//var/tmp/cleanroom/*/run/**)",
-      "Read(//var/home/glw907/.local/state/cleanroom/**)"
+      "Read(//var/home/glw907/.local/state/cleanroom/**)",
+      "Read(//home/glw907/.local/state/cleanroom/**)"
     ]
   },
   "sandbox": {
@@ -123,7 +124,8 @@
         "/run/user/1000",
         "/dev/shm",
         "//var/tmp/cleanroom/*/run/**",
-        "//var/home/glw907/.local/state/cleanroom/**"
+        "//var/home/glw907/.local/state/cleanroom/**",
+        "//home/glw907/.local/state/cleanroom/**"
       ],
       "allowRead": [
         "~/work",
@@ -132,6 +134,7 @@
         "~/.cache",
         "~/.config/gh",
         "/var/home/glw907/.local/share/mise/installs/node",
+        "/home/glw907/.local/share/mise/installs/node",
         "/home/linuxbrew/.linuxbrew",
         "/var/home/linuxbrew/.linuxbrew"
       ],
