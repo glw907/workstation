@@ -16,31 +16,35 @@ git clone https://github.com/glw907/workstation.git ~/.dotfiles
 sudo systemctl reboot
 ~/.dotfiles/bluefin/bootstrap.sh layer
 sudo systemctl reboot
+# Moving a home from another machine comes before setup (step 8):
+#   brew install stow proton-pass-cli age zstd && mkdir -p ~/.local/bin ~/.local/share
+#   stow -d ~/.dotfiles -t ~ bin
+#   Geoff creates the host's Proton agent token, then: ws-pass-key --store
+#   ~/.dotfiles/bluefin/home-archive.sh restore --from <folder>   # or: --host <old host>
 ~/.dotfiles/bluefin/bootstrap.sh setup
-# Geoff creates the host's Proton agent token, then: ws-pass-key --store
-# FIRST WORKSTATION ONLY, and in a NEW terminal (setup's shell never sourced
-# the just-stowed .bashrc, so mise/npx are missing from its PATH):
-~/.dotfiles/bluefin/bootstrap.sh restore
 claude   # first launch asks you to log in
 ```
 
-A second workstation stops after `setup`; there is no backup for it to
-restore (see "Second workstation" below).
+A workstation with no home to bring across skips the restore and stops after
+`setup` (see "Second workstation" below).
 
 Two reboots, both required. The official ISO installs the non-DX `bluefin`
 image; `devmode` rebases to `bluefin-dx` and only takes effect on boot, and
 `layer` must run against the image that is actually booted. `layer` and
 `setup` both hard-stop if they find themselves on a non-DX image.
 
-`setup` prints a verification checklist at the end; read it before moving on
-to `restore`.
+`setup` prints a verification checklist at the end; read it before you use the
+machine.
 
 ## Contents
 
 | File | Purpose |
 |------|---------|
 | `../docs/MIGRATION-BRIEF.md` | Decisions, verified platform facts, backup state |
-| `bootstrap.sh` | `devmode`, `layer`, `setup`, and `restore` phases, run in order below |
+| `bootstrap.sh` | `devmode`, `layer`, and `setup` phases, run in order below |
+| `home-archive.sh` | Archives a whole home for a machine move, and restores the paths `home-restore-list.txt` names on the new one |
+| `home-archive-exclude.txt` | What `home-archive.sh create` leaves out of the archive |
+| `home-restore-list.txt` | What `home-archive.sh restore` brings back |
 | `layered-packages.txt` | The minimal rpm-ostree layered set |
 | `flatpaks.txt` | Flatpak app IDs to install |
 | `Brewfile` | CLI tool formulae for `brew bundle` |
@@ -77,20 +81,35 @@ to `restore`.
    ~/.dotfiles/bluefin/bootstrap.sh layer
    ```
 7. Reboot (the layered packages need the new deployment applied).
-8. Run the rest of setup:
+8. When this machine replaces another, bring its home across before setup.
+   On the old machine, with Zen, Syncthing, and Claude closed:
+   ```
+   ~/.dotfiles/bluefin/home-archive.sh create
+   ~/.dotfiles/bluefin/home-archive.sh check-list
+   ~/.dotfiles/bluefin/home-archive.sh upload        # or: copy <folder on a drive>
+   ```
+   Then on this one, stow only the `bin` package and store the host's Proton
+   agent token:
+   ```
+   brew install stow proton-pass-cli age zstd
+   mkdir -p ~/.local/bin ~/.local/share   # so stow links files, not the folders
+   stow -d ~/.dotfiles -t ~ bin
+   ~/.local/bin/ws-pass-key --store
+   ~/.dotfiles/bluefin/home-archive.sh restore --from <folder>   # or: --host <old host>
+   ```
+   The archive is encrypted to the workstation age key before it leaves the
+   old machine. The restore fetches the key through Proton, runs the secrets
+   sync, brings back only the paths `home-restore-list.txt` names, then the
+   saved networks, and exits 1 naming any listed path it couldn't bring back.
+   Reading R2 with `--host` needs `npx`; on a bare machine run it under
+   `mise exec node@lts --`. The restore comes before setup because setup
+   would turn `~/.config/autostart` into a link into the repo, and the
+   restore refuses to write through a linked folder.
+9. Run the rest of setup:
    ```
    ~/.dotfiles/bluefin/bootstrap.sh setup
    ```
    Read the verification checklist it prints at the end before moving on.
-9. Selective restore from the encrypted backup:
-   ```
-   ~/.dotfiles/bluefin/bootstrap.sh restore
-   ```
-   This decrypts the backup, verifies its checksum, and selectively restores
-   `$HOME` content, with hard stops on a dirty dotfiles checkout or a
-   checksum mismatch. It prints a checklist at the end covering the judgment
-   calls that remain: re-authentication, verification, and diffing the
-   restored `~/.local/bin` against the `bin` Stow package.
 
 ## Second workstation
 
@@ -102,8 +121,8 @@ avoid the devmode rebase and the Flatpak removals below, by baking both into
 the image instead of undoing them per machine.
 
 The second workstation is `pavilion`, an HP desktop. `SECOND-WORKSTATION.md`
-is its runbook: the human steps, the Claude-run steps that stand in for
-`restore`, and the handoff bundle that carries laptop-only state.
+is its runbook: the human steps, the Claude-run steps that stood in for a
+home restore, and the handoff bundle that carries laptop-only state.
 
 ## Changing the layered package set
 

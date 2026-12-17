@@ -189,6 +189,8 @@ legs() {
         "check-drift Proton Pass leg" bash tests/check-drift-proton.test.sh
     run workstation-sync '^tests/workstation-sync\.test\.sh$|^bin/\.local/bin/(check-drift|claude-tooling-sync|workstation-[a-z]+)$|^bluefin/|^bin/\.local/share/cleanroom/settings\.json$|^claude/\.claude/settings\.json$' \
         "workstation-sync, workstation-syncthing, and check-drift's work leg" bash tests/workstation-sync.test.sh
+    run home-archive '^tests/(home-archive\.test\.sh$|fixtures/home-archive/)|^bluefin/home-(archive|restore)' \
+        "home-archive verbs against a fixture home" bash tests/home-archive.test.sh
     run check-moves '^tests/check-moves\.test\.sh$|^scripts/check-moves\.sh$' \
         "check-moves draft check" bash tests/check-moves.test.sh
     run ci-green '^tests/(ci-green\.test\.mjs$|fixtures/ci-green/)|^bin/\.local/bin/ci-green(-lib\.mjs)?$' \

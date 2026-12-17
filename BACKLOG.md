@@ -55,6 +55,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#173** Harden `ws-pass-key`'s key cache path `#improvement` `#workstation` *(2026-12-16)*
+  `bin/.local/bin/ws-pass-key:27` defaults the cache to `/dev/shm/.age-key-UID`, a predictable name in a world-writable folder, and `:127` runs `chmod 600 ... || true`, so a failure to secure the file passes silently. Another local user can plant the path; `fs.protected_regular` and `fs.protected_symlinks` block the leak, leaving a denial of service. Move the default under `$XDG_RUNTIME_DIR`, or check `-O` and `! -L` and fail when `chmod` fails. Found by the security review of PR #338 (home-archive).
+  Placement: on touch `bin/.local/bin/ws-pass-key`.
 - [ ] **#170** Have a spec require that a dispatched reader's file:line citations be checked before they are filed `#improvement` `#workstation` *(2026-12-08)*
   dubplate's `plan-ready` task (PR #45) dispatched `standards:go-architecture-reader` on two packages, and four of the intake reader's line citations were wrong. They took three diff-review fix rounds to correct. The spec said nothing about checking a reader's line numbers, and the task filed its "Planning misses" entry against `references/writing-a-spec.md`. Add one line where the guide covers dispatched reads: the task checks each file:line a reader returns against the file before filing it.
   Placement: on touch `claude/.claude/skills/building-from-specs/references/writing-a-spec.md`.

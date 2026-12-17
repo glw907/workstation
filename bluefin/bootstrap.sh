@@ -11,8 +11,9 @@ set -euo pipefail
 #   bootstrap.sh devmode   # run once, right after first boot; reboot after
 #   bootstrap.sh layer     # run once, after the reboot from `devmode`
 #   bootstrap.sh setup     # run once, right after the reboot from `layer`
-#   bootstrap.sh restore   # run once, after `setup` and `ws-pass-key --store`;
-#                          # restores the pre-migration R2 backup
+#
+# Bringing a home across from another machine is home-archive.sh's job, before
+# `setup` and after `ws-pass-key --store` (bluefin/README.md, step 8).
 #
 # Two reboots, and they are not optional. `devmode` rebases the image to
 # bluefin-dx (a staged bootc switch that only takes effect on boot), and
@@ -33,8 +34,8 @@ read_list() {
     grep -vE '^[[:space:]]*(#|$)' "$1"
 }
 
-# Shared between setup_stow and restore_place_home, which both pre-create
-# these dirs (to keep stow from folding them) and then run the same stow.
+# setup_stow pre-creates these dirs (to keep stow from folding them) and then
+# runs the stow.
 # Single-sourced from stow-packages.txt so check-drift cannot drift from
 # what this script actually stows.
 STOW_PACKAGES=()
@@ -589,319 +590,11 @@ Image:
 Next: create this host's Proton Pass agent token (viewer on the Age key
 vault) and store it with `ws-pass-key --store`.
 
-FIRST WORKSTATION ONLY (the 2026-08 Mint migration): open a NEW terminal --
-the shell that ran setup never sourced the just-stowed .bashrc, so mise/npx
-are not on its PATH -- then run:
-
-  ~/.dotfiles/bluefin/bootstrap.sh restore
-
-It restores the pre-migration R2 backup with the same hard stops. A second
-workstation has no backup to restore and is DONE at this point; its home
-directory content arrives by other means (git clones, syncthing).
+A home moved from another machine came across before this run, through
+home-archive.sh restore (bluefin/README.md, step 8). A workstation with no
+home to bring across is DONE at this point; its home directory content
+arrives by other means (git clones, syncthing).
 EOF
-}
-
-# --- restore phase -----------------------------------------------------------
-# Restores the 2026-08 pre-migration backup step for step. The retired
-# MIGRATION-RUNBOOK.md section 4 (git history, removed 2026-08-30) was the
-# specification; this phase is now the record.
-# Fail-fast and rerunnable: completed steps detect their own state and skip.
-
-RESTORE_STAGING="$HOME/restore-staging"
-AGE_KEY_CACHE="/dev/shm/.age-key-$UID"
-BACKUP_SHA256="db0c2c041d2587ac300421734e4d4f32f436832242d385f20cc913aee0a0dbe1"
-AGE_PUBKEY="age197mcd2m3z90t49n9t5v3ujjntw7krfkw5y9sjfc545v28qvezugshg7jgk"
-
-# True once the tarball has been decrypted and extracted (manifest.txt is the
-# last thing restore_extract writes), used by restore_reassemble,
-# restore_verify_checksum, and restore_extract to skip work already done.
-restore_staging_extracted() {
-    [[ -f "$RESTORE_STAGING/manifest.txt" ]]
-}
-
-restore_preflight() {
-    echo "== restore: preflight =="
-    local missing=()
-    local cmd
-    for cmd in npx pass-cli age stow rsync git; do
-        command -v "$cmd" > /dev/null 2>&1 || missing+=("$cmd")
-    done
-    if [[ ${#missing[@]} -gt 0 ]]; then
-        echo "missing commands: ${missing[*]} (run 'bootstrap.sh setup' first)" >&2
-        return 1
-    fi
-}
-
-# Runbook 4.1: one ws-pass-key read, cached in tmpfs. sync.sh reads the same
-# cache, so the secrets step below makes no second read.
-restore_fetch_key() {
-    echo "== restore: age identity from Proton Pass =="
-    WS_PASS_CALLER=bootstrap.sh CACHE="$AGE_KEY_CACHE" \
-        "$DOTFILES_DIR/bin/.local/bin/ws-pass-key"
-    local pubkey
-    pubkey="$(age-keygen -y "$AGE_KEY_CACHE")"
-    if [[ "$pubkey" != "$AGE_PUBKEY" ]]; then
-        echo "age public key mismatch: got $pubkey" >&2
-        shred -u "$AGE_KEY_CACHE"
-        return 1
-    fi
-}
-
-# Runbook 4.2.
-restore_secrets() {
-    echo "== restore: local secrets from the age store =="
-    "$DOTFILES_DIR/scripts/secrets/sync.sh" --local
-    # shellcheck disable=SC1091
-    source "$HOME/.local/secrets"
-}
-
-# Runbook 4.3. Existing non-empty chunk files are kept, so a rerun resumes
-# rather than refetching.
-restore_reassemble() {
-    echo "== restore: reassemble tarball from R2 =="
-    if restore_staging_extracted; then
-        echo "staging already extracted, skipping"
-        return
-    fi
-    if [[ -s "$RESTORE_STAGING/pre-bluefin-backup.tar.age" ]]; then
-        echo "tarball already assembled, skipping"
-        return
-    fi
-    mkdir -p "$RESTORE_STAGING"
-    export CLOUDFLARE_ACCOUNT_ID=120c269ad6d3dfbe6d63a0bb53758ca0
-    local suffixes=(aa ab ac ad ae af ag ah ai aj ak al am an ao ap aq ar as at)
-    local s key
-    for s in "${suffixes[@]}"; do
-        key="pre-bluefin/chunk-$s"
-        if [[ -s "$RESTORE_STAGING/chunk-$s" ]]; then
-            echo "chunk-$s already present"
-            continue
-        fi
-        if ! npx -y wrangler r2 object get --remote "workstation-backup/$key" \
-                --file "$RESTORE_STAGING/chunk-$s" 2> /dev/null; then
-            rm -f "$RESTORE_STAGING/chunk-$s"
-            break
-        fi
-        echo "fetched chunk-$s"
-    done
-    local chunks=("$RESTORE_STAGING"/chunk-*)
-    echo "fetched ${#chunks[@]} chunks"
-    cat "${chunks[@]}" > "$RESTORE_STAGING/pre-bluefin-backup.tar.age"
-    rm -f "${chunks[@]}"
-}
-
-# Runbook 4.4: hard stop. Do not decrypt an unverified blob.
-restore_verify_checksum() {
-    echo "== restore: verify backup checksum =="
-    if restore_staging_extracted; then
-        echo "staging already extracted, skipping"
-        return
-    fi
-    local sum
-    sum="$(sha256sum "$RESTORE_STAGING/pre-bluefin-backup.tar.age" | cut -d' ' -f1)"
-    if [[ "$sum" != "$BACKUP_SHA256" ]]; then
-        echo "HARD STOP: checksum mismatch: got $sum" >&2
-        echo "expected:  $BACKUP_SHA256" >&2
-        return 1
-    fi
-    echo "checksum matches the recorded value"
-}
-
-# Runbook 4.5.
-restore_extract() {
-    echo "== restore: decrypt and extract =="
-    if restore_staging_extracted; then
-        echo "staging already extracted, skipping"
-        return
-    fi
-    age -d -i "$AGE_KEY_CACHE" "$RESTORE_STAGING/pre-bluefin-backup.tar.age" \
-        | tar -x -C "$RESTORE_STAGING"
-    rm -f "$RESTORE_STAGING/pre-bluefin-backup.tar.age"
-    echo "--- manifest ---"
-    cat "$RESTORE_STAGING/manifest.txt"
-}
-
-# Runbook 4.6: additive, never destructive. --ignore-existing everywhere so
-# the stow symlinks (git-tracked copies) win over the backup copies.
-restore_place_home() {
-    echo "== restore: selective restore into \$HOME =="
-    local home_src="$RESTORE_STAGING/home"
-    local d item
-
-    # Unfold any stow-folded directories among the restore targets first, so
-    # the rsyncs below write into real directories and never into
-    # ~/.dotfiles itself. Parents (.local, .config) can be the folded link
-    # when they didn't exist at first stow, so check them too.
-    for d in "$HOME/.local" "$HOME/.config" "$HOME/.claude" "$HOME/.local/bin" \
-             "$HOME/.config/systemd/user"; do
-        if [[ -L "$d" ]]; then
-            rm "$d" && mkdir -p "$d"
-        fi
-    done
-    # Pre-create the shared target dirs so the re-stow can't re-fold them.
-    mkdir -p "${STOW_SHARED_DIRS[@]}"
-    stow_clear_conflicts
-    (cd "$DOTFILES_DIR" && stow -R "${STOW_PACKAGES[@]}")
-    # settings.json is a generated file, not a stow link; without apply a
-    # restore leaves the guard hooks (secret, tierguard, block-pass) unloaded.
-    "$DOTFILES_DIR/bin/.local/bin/claude-tooling-sync" apply
-
-    # Direct restores: plain directories/files, no stow overlap.
-    for item in .ssh .contacts .android Documents corpus Pictures; do
-        if [[ -e "$home_src/$item" ]]; then
-            rsync -a --ignore-existing "$home_src/$item" "$HOME/"
-        fi
-    done
-    chmod 700 "$HOME/.ssh" 2> /dev/null || true
-    chmod 600 "$HOME/.ssh"/* 2> /dev/null || true
-
-    # .local/share/keyrings: not a stow target, but nested under .local/share
-    # so it needs its own destination, not the top-level loop above.
-    mkdir -p "$HOME/.local/share"
-    if [[ -e "$home_src/.local/share/keyrings" ]]; then
-        rsync -a --ignore-existing "$home_src/.local/share/keyrings" "$HOME/.local/share/"
-    fi
-
-    # .local/bin: the `bin` stow package also targets this dir, so merge,
-    # don't clobber. nvim-journal is excluded: neovim is dropped on Bluefin.
-    if [[ -d "$home_src/.local/bin" ]]; then
-        rsync -a --ignore-existing --exclude nvim-journal "$home_src/.local/bin/" "$HOME/.local/bin/"
-    fi
-
-    # Selected .config subdirs.
-    mkdir -p "$HOME/.config"
-    # vale is deliberately absent: ~/.config/vale is a stow fold on a fresh
-    # machine, an rsync into it would write backup bytes inside the repo,
-    # and the styles it held are regenerated by `vale sync` anyway.
-    for item in chromium gcloud gh poplar google-workspace systemd; do
-        if [[ -e "$home_src/.config/$item" ]]; then
-            rsync -a --ignore-existing "$home_src/.config/$item" "$HOME/.config/"
-        fi
-    done
-    for item in "$home_src"/.config/jrnl*; do
-        if [[ -e "$item" ]]; then
-            rsync -a --ignore-existing "$item" "$HOME/.config/"
-        fi
-    done
-
-    # .claude: memory/history/projects are runtime state, not stow-tracked.
-    # Every top-level name in the claude stow package is excluded outright:
-    # the backup holds Mint-era stow symlinks for those, and recreating them
-    # through today's stow-folded dirs loops (ELOOP). The exclude set is
-    # derived from the package dir so it cannot drift from what stow places;
-    # the git-tracked copies placed by stow above are the canonical ones.
-    if [[ -d "$home_src/.claude" ]]; then
-        local claude_excludes=() entry
-        for entry in "$DOTFILES_DIR/claude/.claude"/*; do
-            claude_excludes+=(--exclude="/$(basename "$entry")")
-        done
-        rsync -a --ignore-existing "${claude_excludes[@]}" \
-            "$home_src/.claude/" "$HOME/.claude/"
-    fi
-
-    # The age key file the brief documents as asc-key.txt: restore it to the
-    # same relative path under $HOME it had in the backup.
-    local found rel
-    found="$(find "$home_src" -iname 'asc-key.txt' 2> /dev/null | head -1)"
-    if [[ -n "$found" ]]; then
-        rel="${found#"$home_src"/}"
-        mkdir -p "$(dirname "$HOME/$rel")"
-        if [[ ! -e "$HOME/$rel" ]]; then
-            cp "$found" "$HOME/$rel"
-        fi
-        echo "asc-key.txt restored to ~/$rel"
-    else
-        echo "WARNING: asc-key.txt not found in the backup; find it manually" >&2
-    fi
-
-    # Assert the unfold + restore above didn't write into the dotfiles repo.
-    if [[ -n "$(git -C "$DOTFILES_DIR" status --short)" ]]; then
-        echo "HARD STOP: restore dirtied ~/.dotfiles:" >&2
-        git -C "$DOTFILES_DIR" status --short >&2
-        return 1
-    fi
-}
-
-# Runbook 4.7.
-restore_projects() {
-    echo "== restore: projects from the tarball =="
-    mkdir -p "$HOME/Projects"
-    # The workstation repo is ~/.dotfiles (stow's home); this link puts it beside the other repos.
-    ln -sfn "$HOME/.dotfiles" "$HOME/Projects/workstation"
-    if [[ ! -d "$HOME/Projects/smallbusinessak-org" ]]; then
-        git clone "$RESTORE_STAGING/projects/smallbusinessak-org.bundle" \
-            "$HOME/Projects/smallbusinessak-org"
-    fi
-}
-
-# Runbook 4.8: interactive sudo (claude-sudo-setup hasn't run yet).
-restore_etc() {
-    echo "== restore: /etc drops from etc-capture =="
-    local android_rule
-    android_rule="$(find "$RESTORE_STAGING/etc-capture" -iname '51-android.rules' | head -1)"
-    if [[ -n "$android_rule" ]]; then
-        sudo cp "$android_rule" /etc/udev/rules.d/
-        sudo udevadm control --reload-rules && sudo udevadm trigger
-    fi
-    sudo mkdir -p /etc/chromium/policies/managed
-    find "$RESTORE_STAGING/etc-capture" -iname '*.json' -ipath '*chromium*' -print0 \
-        | xargs -0 -r -I{} sudo cp {} /etc/chromium/policies/managed/
-}
-
-# Runbook 4.9: mandatory. Bluefin enforces SELinux; the Mint backup carries
-# no labels, and skipping this is a documented cause of broken logins.
-restore_selinux() {
-    echo "== restore: SELinux contexts =="
-    sudo restorecon -R -v /var/home/glw907
-}
-
-# Runbook 4.11 (4.10 is the on-demand extras archive, not part of restore).
-restore_cleanup() {
-    echo "== restore: cleanup =="
-    shred -u "$AGE_KEY_CACHE"
-    rm -rf "$RESTORE_STAGING"
-}
-
-restore_checklist() {
-    cat <<'EOF'
-
-== Restore done. Remaining judgment items (runbook "verify on first boot") ==
-
-- Diff the restored ~/.local/bin against the bin stow package and delete any
-  Mint-only stray.
-- Re-authentication and verification checklists remain; the retired
-  MIGRATION-RUNBOOK.md (git history, removed 2026-08-30) carries them.
-
-Next: launch Claude Code (first launch asks you to log in), then hand it:
-
-  claude "The Bluefin restore phase is done. Recover the retired
-  MIGRATION-RUNBOOK.md from git history and run its re-authentication
-  and verification sections."
-EOF
-}
-
-phase_restore() {
-    local steps=(
-        restore_preflight
-        restore_fetch_key
-        restore_secrets
-        restore_reassemble
-        restore_verify_checksum
-        restore_extract
-        restore_place_home
-        restore_projects
-        restore_etc
-        restore_selinux
-        restore_cleanup
-    )
-    local step
-    for step in "${steps[@]}"; do
-        if ! "$step"; then
-            echo "phase_restore: stopped at $step (fix and rerun; completed steps skip themselves)" >&2
-            exit 1
-        fi
-    done
-    restore_checklist
 }
 
 phase_setup() {
@@ -956,11 +649,8 @@ case "${1:-}" in
     setup)
         phase_setup
         ;;
-    restore)
-        phase_restore
-        ;;
     *)
-        echo "Usage: $0 {devmode|layer|setup|restore}" >&2
+        echo "Usage: $0 {devmode|layer|setup}" >&2
         exit 1
         ;;
 esac

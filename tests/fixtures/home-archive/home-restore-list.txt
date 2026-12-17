@@ -1,0 +1,9 @@
+# The test's restore list, in the real list's syntax.
+.ssh
+.gnupg
+.config/age
+Documents
+Projects
+!Projects/*/.claude/worktrees
+!Projects/drop-*
+.local/state/syncthing/key.pem
