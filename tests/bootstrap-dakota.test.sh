@@ -99,8 +99,7 @@ for phase in devmode layer; do
 done
 
 # Step lists. Classic's is today's order.
-classic_steps="require_dx_image
-setup_etc_drops
+classic_steps="setup_etc_drops
 setup_dx_group
 setup_remove_conflicting_flatpaks
 setup_flatpaks

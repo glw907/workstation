@@ -49,11 +49,26 @@ schema_dir_opt() {
     done
 }
 
+# The settings list for this image: gnome-settings.txt, and without rpm-ostree (Bluefin Dakota),
+# gnome-settings-dakota.txt over it, a Dakota line taking the place of the shared line with its
+# schema and key. Same merge as bootstrap.sh and check-drift; duplicated so each script stands alone.
+gnome_settings_list() {
+    if command -v rpm-ostree >/dev/null 2>&1; then
+        read_list "$manifests/gnome-settings.txt"
+        return
+    fi
+    awk 'NR == FNR { k = $1 " " $2; over[k] = $0; order[++n] = k; next }
+        { k = $1 " " $2; if (k in over) { print over[k]; used[k] = 1 } else print }
+        END { for (i = 1; i <= n; i++) if (!(order[i] in used)) print over[order[i]] }' \
+        <(read_list "$manifests/gnome-settings-dakota.txt") \
+        <(read_list "$manifests/gnome-settings.txt")
+}
+
 while read -r schema key value; do
     # shellcheck disable=SC2046 # the option is two words on purpose
     [ "$(/usr/bin/gsettings $(schema_dir_opt "$schema") get "$schema" "$key" 2>/dev/null)" = "$value" ] \
         || /usr/bin/gsettings $(schema_dir_opt "$schema") set "$schema" "$key" "$value" || ok=1
-done < <(read_list "$manifests/gnome-settings.txt")
+done < <(gnome_settings_list)
 
 # Settings only enable a plugin; each machine has to install it. Without -y, a plugin that wants
 # to run a marketplace command is refused and reported, since a timer has no one to review it.

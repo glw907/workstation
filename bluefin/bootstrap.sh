@@ -711,15 +711,13 @@ arrives by other means (git clones, syncthing).
 EOF
 }
 
-# Prints setup's steps in run order. On Classic, require_dx_image comes first
-# and is a hard stop, not a step that can fail and let the rest run. Dakota
-# has no DX rebase and no dx group, and installs Chrome (chrome-setup) after
-# the upkeep timers, once the stowed chrome-update.timer exists.
+# Prints setup's steps in run order. Dakota has no DX rebase and no dx group,
+# and installs Chrome (chrome-setup) after the upkeep timers, once the stowed
+# chrome-update.timer exists.
 setup_steps() {
+    echo setup_etc_drops
     if has_rpm_ostree; then
-        printf '%s\n' require_dx_image setup_etc_drops setup_dx_group
-    else
-        printf '%s\n' setup_etc_drops
+        echo setup_dx_group
     fi
     printf '%s\n' setup_remove_conflicting_flatpaks setup_flatpaks setup_brew \
         setup_mise_uv setup_stow setup_projects_repos setup_git_hooks \
@@ -747,15 +745,15 @@ phase_setup() {
         return 0
     fi
 
+    if has_rpm_ostree; then
+        # Bare call, outside any condition, so errexit is live and a non-DX
+        # image hard-stops the whole phase (the README promises this).
+        require_dx_image
+    fi
+
     local failed=()
     local step
     for step in "${steps[@]}"; do
-        if [[ "$step" == require_dx_image ]]; then
-            # Bare call, outside any condition, so errexit is live and a
-            # non-DX image hard-stops the whole phase (the README promises this).
-            require_dx_image
-            continue
-        fi
         if ! run_step "$step"; then
             echo "FAILED: $step" >&2
             failed+=("$step")
