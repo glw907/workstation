@@ -2,7 +2,10 @@
 set -euo pipefail
 
 # Bluefin DX (stable) bootstrap for thinkpad-x1, and for the second
-# workstation this same directory provisions later.
+# workstation this same directory provisions later. It also runs on Bluefin
+# Dakota, the image with bootc and no rpm-ostree: there `devmode` and `layer`
+# have nothing to do, and `setup` takes the Dakota branch of each step that
+# differs (has_rpm_ostree).
 #
 # Decisions and facts referenced here come from docs/MIGRATION-BRIEF.md, in this
 # same directory. Read it before changing this script.
@@ -11,6 +14,7 @@ set -euo pipefail
 #   bootstrap.sh devmode   # run once, right after first boot; reboot after
 #   bootstrap.sh layer     # run once, after the reboot from `devmode`
 #   bootstrap.sh setup     # run once, right after the reboot from `layer`
+#   bootstrap.sh setup --steps   # print setup's steps in order, run none
 #
 # Bringing a home across from another machine is home-archive.sh's job, before
 # `setup` and after `ws-pass-key --store` (bluefin/README.md, step 8).
@@ -21,10 +25,10 @@ set -euo pipefail
 # `layer` before the DX reboot would layer onto the non-DX deployment and
 # strand the packages when the rebase lands.
 #
-# Uses plain `sudo`, not the `sudo -A` / claude-askpass flow: that flow
-# depends on the `bin` stow package and ~/.local/secrets, neither of which
-# exist yet at this point in a fresh install. Run this script interactively
-# so sudo can prompt for the password directly.
+# Every root command goes through run_sudo, which uses the `sudo -A` /
+# claude-askpass flow when it works and plain `sudo` otherwise. On a fresh
+# install before the `bin` package is stowed, that means plain `sudo`, so run
+# the script interactively and sudo asks for the password in the terminal.
 
 BLUEFIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(dirname "$BLUEFIN_DIR")"
@@ -33,6 +37,32 @@ DOTFILES_DIR="$(dirname "$BLUEFIN_DIR")"
 read_list() {
     grep -vE '^[[:space:]]*(#|$)' "$1"
 }
+
+# True on an image that layers packages with rpm-ostree (Bluefin Classic).
+# Bluefin Dakota has bootc and no rpm-ostree, so a Dakota-only branch checks
+# this and never the host name. BOOTSTRAP_NO_RPM_OSTREE=1 takes the Dakota
+# branch on any host, which is how the tests reach it.
+has_rpm_ostree() {
+    [[ "${BOOTSTRAP_NO_RPM_OSTREE:-}" != 1 ]] && command -v rpm-ostree > /dev/null 2>&1
+}
+
+# run_sudo COMMAND...: runs COMMAND as root. It uses `sudo -A` when
+# SUDO_ASKPASS is set and `sudo -A true` succeeds (claude-askpass, so a Claude
+# session can run setup unattended), and plain `sudo` otherwise. The probe
+# runs once, at the first root command, so a phase with none probes nothing.
+SUDO_CMD=()
+run_sudo() {
+    if [[ ${#SUDO_CMD[@]} -eq 0 ]]; then
+        SUDO_CMD=(sudo)
+        if [[ -n "${SUDO_ASKPASS:-}" ]] && sudo -A true 2> /dev/null; then
+            SUDO_CMD=(sudo -A)
+        fi
+    fi
+    "${SUDO_CMD[@]}" "$@"
+}
+
+# The gsettings that writes to dconf; GSETTINGS points the tests at a stub.
+GSETTINGS="${GSETTINGS:-/usr/bin/gsettings}"
 
 # setup_stow pre-creates these dirs (to keep stow from folding them) and then
 # runs the stow.
@@ -123,6 +153,10 @@ EOF
 # whatever Bluefin says it should be rather than one hardcoded here.
 phase_devmode() {
     echo "== devmode: rebase to the Developer Experience image =="
+    if ! has_rpm_ostree; then
+        echo "this image has no rpm-ostree (Bluefin Dakota) and needs no devmode rebase, nothing to do"
+        return 0
+    fi
     if on_dx_image; then
         echo "already on $(current_image_name), nothing to do"
         return
@@ -151,6 +185,10 @@ EOF
 }
 
 phase_layer() {
+    if ! has_rpm_ostree; then
+        echo "== layer: this image has no rpm-ostree (Bluefin Dakota) and layers nothing, nothing to do =="
+        return 0
+    fi
     require_dx_image
 
     echo "== layer: rpm-ostree install =="
@@ -165,7 +203,7 @@ phase_layer() {
         echo "layered-packages.txt is empty, nothing to layer" >&2
         exit 1
     fi
-    sudo rpm-ostree install --idempotent "${pkgs[@]}"
+    run_sudo rpm-ostree install --idempotent "${pkgs[@]}"
 
     echo
     echo "Layering staged. Reboot, then run:"
@@ -180,22 +218,37 @@ phase_layer() {
 setup_etc_drops() {
     echo "== setup: /etc drops =="
 
-    sudo mkdir -p /etc/chromium/policies/managed || return 1
-    shopt -s nullglob
-    local policies=("$BLUEFIN_DIR"/etc/chromium-policies/*.json)
-    shopt -u nullglob
-    if [[ ${#policies[@]} -eq 0 ]]; then
-        echo "no chromium policy files found in $BLUEFIN_DIR/etc/chromium-policies, skipping" >&2
-    else
-        sudo install -m 0644 "${policies[@]}" /etc/chromium/policies/managed/ || return 1
+    # Layered Chromium's policies, on Classic. On Dakota the chrome-setup step
+    # installs the same files into Chrome's folder.
+    if has_rpm_ostree; then
+        run_sudo mkdir -p /etc/chromium/policies/managed || return 1
+        shopt -s nullglob
+        local policies=("$BLUEFIN_DIR"/etc/chromium-policies/*.json)
+        shopt -u nullglob
+        if [[ ${#policies[@]} -eq 0 ]]; then
+            echo "no chromium policy files found in $BLUEFIN_DIR/etc/chromium-policies, skipping" >&2
+        else
+            run_sudo install -m 0644 "${policies[@]}" /etc/chromium/policies/managed/ || return 1
+        fi
     fi
 
-    sudo install -m 0644 "$BLUEFIN_DIR/etc/udev/51-android.rules" \
+    run_sudo install -m 0644 "$BLUEFIN_DIR/etc/udev/51-android.rules" \
         /etc/udev/rules.d/51-android.rules || return 1
-    sudo udevadm control --reload-rules || return 1
-    sudo udevadm trigger || return 1
+    run_sudo udevadm control --reload-rules || return 1
+    run_sudo udevadm trigger || return 1
     # The rule grants uaccess via udev TAG+="uaccess" for known Android
     # vendor IDs; no group membership or relogin needed.
+
+    # The GDM drop check-drift pairs for this host: auto-login, except on
+    # pavilion, which unlocks its disk through the TPM. Classic hosts got it by
+    # hand; a Dakota install gets it here.
+    if ! has_rpm_ostree; then
+        local gdm="$BLUEFIN_DIR/etc/gdm/custom.conf"
+        if [[ "$(hostname)" == pavilion ]]; then
+            gdm="$gdm.pavilion"
+        fi
+        run_sudo install -m 0644 "$gdm" /etc/gdm/custom.conf || return 1
+    fi
 }
 
 setup_dx_group() {
@@ -237,9 +290,13 @@ setup_remove_conflicting_flatpaks() {
         fi
     done
 
-    # Zen is the default browser on both hosts, and setup_zen sets it. The
-    # layered Chromium RPM is the test and development browser, so this only
-    # checks that it is present.
+    # Zen is the default browser on both hosts, and setup_zen sets it. On
+    # Classic the layered Chromium RPM is the test and development browser,
+    # so this only checks that it is present. Dakota layers nothing, and its
+    # chrome-setup step installs Chrome.
+    if ! has_rpm_ostree; then
+        return 0
+    fi
     if [[ -f /usr/share/applications/chromium-browser.desktop ]]; then
         echo "chromium-browser.desktop present (layered RPM, test and dev browser)"
     else
@@ -306,6 +363,13 @@ setup_stow() {
 setup_projects_repos() {
     echo "== setup: initiatives clone =="
     if [[ ! -d "$HOME/Projects/initiatives/.git" ]]; then
+        # A Dakota move signs gh in before setup; when it hasn't, the clone
+        # waits for the next run instead of failing the step.
+        if ! has_rpm_ostree && ! gh auth status > /dev/null 2>&1; then
+            echo "note: gh is not signed in, so ~/Projects/initiatives is not cloned;"
+            echo "      run gh auth login, then bootstrap.sh setup again"
+            return 0
+        fi
         mkdir -p "$HOME/Projects" || return 1
         gh repo clone glw907/initiatives "$HOME/Projects/initiatives" || return 1
     fi
@@ -341,7 +405,7 @@ setup_upkeep_timer() {
     systemctl --user enable --now rufin-awake.service
     # Lingering keeps the user manager up with no login session, so user
     # timers fire after a logout or a reboot (Geoff, 2026-10-14).
-    loginctl enable-linger "$USER" || sudo -A loginctl enable-linger "$USER"
+    loginctl enable-linger "$USER" || run_sudo loginctl enable-linger "$USER"
     # The alerts subscriber needs the monitor read token, which reaches ~/.local/secrets only after
     # a secrets sync, so it stays off until then (monitor-subscribe exits 1 without it).
     if grep -q '^export MONITOR_READ_TOKEN=' "$HOME/.local/secrets" 2>/dev/null; then
@@ -479,8 +543,25 @@ setup_gnome_settings() {
     local schema key value
     while read -r schema key value; do
         # shellcheck disable=SC2046 # the option is two words on purpose
-        /usr/bin/gsettings $(schema_dir_opt "$schema") set "$schema" "$key" "$value" || return 1
-    done < <(read_list "$BLUEFIN_DIR/gnome-settings.txt")
+        "$GSETTINGS" $(schema_dir_opt "$schema") set "$schema" "$key" "$value" || return 1
+    done < <(gnome_settings_list)
+}
+
+# Prints the GNOME settings lines for this image: gnome-settings.txt, and
+# without rpm-ostree, gnome-settings-dakota.txt read after it. A Dakota line
+# replaces the shared line with the same schema and key, in its place; one
+# with no shared line comes at the end. Same function as check-drift's;
+# duplicated so each script stays standalone.
+gnome_settings_list() {
+    if has_rpm_ostree; then
+        read_list "$BLUEFIN_DIR/gnome-settings.txt"
+        return
+    fi
+    awk 'NR == FNR { k = $1 " " $2; over[k] = $0; order[++n] = k; next }
+        { k = $1 " " $2; if (k in over) { print over[k]; used[k] = 1 } else print }
+        END { for (i = 1; i <= n; i++) if (!(order[i] in used)) print over[order[i]] }' \
+        <(read_list "$BLUEFIN_DIR/gnome-settings-dakota.txt") \
+        <(read_list "$BLUEFIN_DIR/gnome-settings.txt")
 }
 
 # Claude Code comes from the Homebrew cask in the Brewfile, installed by
@@ -513,7 +594,15 @@ setup_syncthing() {
     brew services start syncthing
 }
 
+# The browser lines name the browser dev-browser runs: Chrome where its binary
+# exists (DEV_BROWSER_CHROME, as dev-browser reads it), Chromium elsewhere.
 print_checklist() {
+    local browser=Chromium browser_source="the layered Chromium"
+    if [[ -x "${DEV_BROWSER_CHROME:-/opt/google/chrome/chrome}" ]]; then
+        browser=Chrome
+        browser_source="Chrome from /opt/google/chrome"
+    fi
+
     cat <<'EOF'
 
 == Post-setup verification checklist ==
@@ -523,19 +612,27 @@ Proton Pass (the age key's only scripted path):
   - `ws-pass-key --status` prints path=proton once the host's agent token is
     stored (`ws-pass-key --store`); see ~/.claude/docs/bluefin-admin/secrets.md.
 
+EOF
+    # Only an image with SELinux labels has restorecon; Dakota has none.
+    if command -v restorecon > /dev/null 2>&1; then
+        cat <<EOF
 SELinux (brief: skipping this is a documented cause of broken logins):
   - After restoring anything into /var/home, run:
-      sudo restorecon -R -v /var/home/glw907
+      sudo restorecon -R -v $HOME
 
-Browsers:
-  - chrome://policy in Chromium shows the managed policies applied (Kagi
-    search and homepage, no Google telemetry, built-in password manager off,
-    no default-browser prompt).
-  - Chromium has one profile, `Default`, for development work. It carries
-    only the Claude extension, installed by hand: policy is browser-wide and
-    would reach every test browser too. Proton Pass and Floccus are in Zen.
-  - `flatpak list | grep -i firefox` returns nothing: the
-    preinstalled Flatpak builds are gone and the layered Chromium is what runs.
+EOF
+    fi
+    printf '%s\n' \
+        "Browsers:" \
+        "  - chrome://policy in $browser shows the managed policies applied (Kagi" \
+        "    search and homepage, no Google telemetry, built-in password manager off," \
+        "    no default-browser prompt)." \
+        "  - $browser has one profile, \`Default\`, for development work. It carries" \
+        "    only the Claude extension, installed by hand: policy is browser-wide and" \
+        "    would reach every test browser too. Proton Pass and Floccus are in Zen." \
+        "  - \`flatpak list | grep -i firefox\` returns nothing: the" \
+        "    preinstalled Flatpak builds are gone and $browser_source is what runs."
+    cat <<'EOF'
   - `xdg-settings get default-web-browser` prints zen.desktop.
   - about:policies in Zen lists the policies from bluefin/zen/policies.json
     as active, and Proton Pass and Floccus appear in about:addons.
@@ -565,7 +662,14 @@ Dotfiles:
     reports no conflicts (already stowed by this script; -n dry-runs to confirm).
 
 Terminal:
-  - Ptyxis is the daily terminal and needs no setup; it ships with the image.
+EOF
+    if has_rpm_ostree; then
+        echo "  - Ptyxis is the daily terminal and needs no setup; it ships with the image."
+    else
+        echo "  - Ghostty is the daily terminal; the ghostty stow package holds its config"
+        echo "    and today's palette as two themes, light and dark."
+    fi
+    cat <<'EOF'
 
 TUI verification gate (standards:tui-visual-verify / kitty-shot):
   - `kitty --version` and `xdotool --version` both work.
@@ -582,10 +686,20 @@ Claude Code, syncthing:
   - syncthing web UI reachable at http://127.0.0.1:8384
 
 Image:
+EOF
+    if has_rpm_ostree; then
+        cat <<'EOF'
   - `rpm-ostree status` shows a bluefin-dx image, and lists chromium as its
     layered package.
   - `docker --version` works (DX ships it; its absence means the devmode
     rebase never landed).
+EOF
+    else
+        cat <<'EOF'
+  - `sudo bootc status` shows the booted Bluefin Dakota image and its digest.
+EOF
+    fi
+    cat <<'EOF'
 
 Next: create this host's Proton Pass agent token (viewer on the Age key
 vault) and store it with `ws-pass-key --store`.
@@ -597,34 +711,52 @@ arrives by other means (git clones, syncthing).
 EOF
 }
 
-phase_setup() {
-    # Bare call, outside any condition, so errexit is live and a non-DX
-    # image hard-stops the whole phase (the README promises this).
-    require_dx_image
+# Prints setup's steps in run order. On Classic, require_dx_image comes first
+# and is a hard stop, not a step that can fail and let the rest run. Dakota
+# has no DX rebase and no dx group, and installs Chrome (chrome-setup) after
+# the upkeep timers, once the stowed chrome-update.timer exists.
+setup_steps() {
+    if has_rpm_ostree; then
+        printf '%s\n' require_dx_image setup_etc_drops setup_dx_group
+    else
+        printf '%s\n' setup_etc_drops
+    fi
+    printf '%s\n' setup_remove_conflicting_flatpaks setup_flatpaks setup_brew \
+        setup_mise_uv setup_stow setup_projects_repos setup_git_hooks \
+        setup_vale_styles setup_upkeep_timer
+    if ! has_rpm_ostree; then
+        echo chrome-setup
+    fi
+    printf '%s\n' setup_kitty setup_zen setup_gnome_settings \
+        setup_verify_claude_code setup_claude_settings setup_syncthing
+}
 
-    local steps=(
-        setup_etc_drops
-        setup_dx_group
-        setup_remove_conflicting_flatpaks
-        setup_flatpaks
-        setup_brew
-        setup_mise_uv
-        setup_stow
-        setup_projects_repos
-        setup_git_hooks
-        setup_vale_styles
-        setup_upkeep_timer
-        setup_kitty
-        setup_zen
-        setup_gnome_settings
-        setup_verify_claude_code
-        setup_claude_settings
-        setup_syncthing
-    )
+# Runs one step by its name from setup_steps.
+run_step() {
+    case "$1" in
+        chrome-setup) "$BLUEFIN_DIR/chrome-setup.sh" ;;
+        *) "$1" ;;
+    esac
+}
+
+phase_setup() {
+    local steps=()
+    mapfile -t steps < <(setup_steps)
+    if [[ "${1:-}" == --steps ]]; then
+        printf '%s\n' "${steps[@]}"
+        return 0
+    fi
+
     local failed=()
     local step
     for step in "${steps[@]}"; do
-        if ! "$step"; then
+        if [[ "$step" == require_dx_image ]]; then
+            # Bare call, outside any condition, so errexit is live and a
+            # non-DX image hard-stops the whole phase (the README promises this).
+            require_dx_image
+            continue
+        fi
+        if ! run_step "$step"; then
             echo "FAILED: $step" >&2
             failed+=("$step")
         fi
@@ -647,10 +779,10 @@ case "${1:-}" in
         phase_layer
         ;;
     setup)
-        phase_setup
+        phase_setup "${2:-}"
         ;;
     *)
-        echo "Usage: $0 {devmode|layer|setup}" >&2
+        echo "Usage: $0 {devmode|layer|setup [--steps]}" >&2
         exit 1
         ;;
 esac
