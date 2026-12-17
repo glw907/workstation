@@ -72,6 +72,7 @@ CAIRN_CMS = [
     "src/lib/auth/**", "src/lib/auth-crypto/**", "src/lib/github/**",
     "src/lib/sveltekit/csrf*.ts", "src/lib/sveltekit/auth-*.ts", "src/lib/sveltekit/commit-log.ts",
     "src/lib/sveltekit/guard.ts", "src/lib/sveltekit/preview.ts", "src/lib/admin/csrf-context.ts",
+    "src/lib/sveltekit/dev-gate.ts", "src/lib/stock/hooks.ts", "src/lib/stock/admin.ts",
     "src/lib/admin/CsrfField.svelte", "migrations*/**", "examples/showcase/migrations*/**",
     "templates/*/migrations*/**", "**/hooks.server.ts", "**/preview/[[]token[]]/**",
     "**/admin/signups/**", "wrangler.*",
