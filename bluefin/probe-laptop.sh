@@ -13,15 +13,12 @@ REPORT_DIR="${REPORT_DIR:-$here/probe-out/laptop-$(date +%Y%m%d-%H%M%S)}"
 DRIVE_DIR="${1:-${DRIVE_DIR:-}}"
 mkdir -p "$REPORT_DIR" || { echo "probe-laptop: cannot write $REPORT_DIR" >&2; exit 1; }
 
-# Appends one titled section to the report: the command's output and its exit status.
+# Appends one titled section to the report: the command's output and its exit status,
+# or a note that the command isn't present.
 probe() {
     local title="$1"; shift
+    if ! command -v "$1" >/dev/null 2>&1; then printf '\n== %s\nnot present: %s\n' "$title" "$1" >> "$REPORT_DIR/report.txt"; return; fi
     { printf '\n== %s\n$ %s\n' "$title" "$*"; "$@" 2>&1; printf '(exit %s)\n' "$?"; } >> "$REPORT_DIR/report.txt"
-}
-
-# Appends a section for a command only when the command exists.
-probe_if() {
-    if command -v "$2" >/dev/null 2>&1; then probe "$@"; else printf '\n== %s\nnot present: %s\n' "$1" "$2" >> "$REPORT_DIR/report.txt"; fi
 }
 
 printf 'probe-laptop report, %s, host %s\n' "$(date -Is)" "$(hostname)" > "$REPORT_DIR/report.txt"
@@ -37,14 +34,14 @@ for p in /opt /etc/opt /home; do
     probe "where $p resolves" readlink -f "$p"
 done
 probe "secret service bus name" gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.GetNameOwner org.freedesktop.secrets
-probe_if "secure boot" mokutil --sb-state
+probe "secure boot" mokutil --sb-state
 probe "network devices" nmcli device
 probe "input devices" grep -A4 -i -e touchpad -e trackpad /proc/bus/input/devices
-probe_if "default terminal" xdg-terminal-exec --print-id
+probe "default terminal" xdg-terminal-exec --print-id
 { printf '\n== sudo version\n'; sudo --version 2>&1; } >> "$REPORT_DIR/report.txt"
 probe "swap" swapon --show
-probe_if "selinux" getenforce
-probe_if "apparmor" aa-status --enabled
+probe "selinux" getenforce
+probe "apparmor" aa-status --enabled
 probe "flatpak preinstall" ls -la /usr/share/flatpak/preinstall.d
 if [[ -n $DRIVE_DIR ]]; then
     probe "drive mount" findmnt -T "$DRIVE_DIR"
