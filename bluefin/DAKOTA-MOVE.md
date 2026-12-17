@@ -15,21 +15,21 @@ reads the log first, and the restore and setup are both safe to run again.
 
 | Step | Where | Who | Action | If it fails |
 | --- | --- | --- | --- | --- |
-| 1 | pavilion, before the wipe | Claude, then the owner | Claude runs `shred -u /dev/shm/.age-key-$(id -u)`, so the key cache is empty, then `~/.dotfiles/bluefin/home-archive.sh verify --host thinkpad-x1`, which must fetch the key through Proton to decrypt. `ws-pass-key --status` prints `path=proton`. The owner then types the paper copy into a file under `/dev/shm`, runs `age-keygen -y` on it, sees it print `AGE_PUBKEY`'s value, and runs `shred -u` on the file | Stop. The key isn't proven off the laptop |
+| 1 | pavilion, before the wipe | Claude, then the owner | Claude runs `shred -u /dev/shm/.age-key-$(id -u)`, so the key cache is empty, then `~/.dotfiles/bluefin/home-archive.sh verify --host thinkpad-x1`, which must fetch the key through Proton to decrypt. `ws-pass-key --status` prints `path=proton`. The owner then types the paper copy at `read -rs K`, runs `printf '%s\n' "$K" | age-keygen -y; unset K`, and sees it print `AGE_PUBKEY`'s value, so the key touches no file and no screen | Stop. The key isn't proven off the laptop |
 | 2 | pavilion | The owner | Proton's second factor is a code in Authenticator, which pavilion holds since move step 1. In a private browser window on pavilion the owner signs in to Proton with the password and the code pavilion's Authenticator shows, then signs out, and unlocks Proton Pass there | Stop before the wipe. Pavilion's code isn't proven against Proton |
 | 3 | installer | The owner | Picks "With a passphrase" under "Unlock at Startup" | None |
 | 4 | installer's final page | The owner | Types the recovery key into a new Proton Pass item on pavilion, in vault `Proton recovery`, titled `thinkpad-x1 disk recovery key`, and reads it back against the screen before leaving the page. No agent opens that vault. The QR code is no use without a phone | After leaving the page the key is gone: enroll a new one with `sudo systemd-cryptenroll --recovery-key DEVICE` |
 | 5 | first boot | The owner | Signs in, joins Wi-Fi, waits for the update `dakota-nvidia-switch.timer` starts, and restarts. In Ghostty: `brew install --cask claude-code@latest`, then `cd ~ && claude --name dakota-move --permission-mode auto`. Logs in to Claude and pastes the start prompt, copied from this card on the repo's GitHub page | `uupd` hasn't run: `sudo systemctl start uupd.service`. `brew` not found: wait for `brew-setup.service` and open a new window. The cask fails: stop and fix Homebrew, which setup needs too. Never the native installer, which `setup` warns against |
-| 6 | Claude session, in `~` | Claude | Checks that `echo $HOME` prints `/home/glw907`. Runs `git clone https://github.com/glw907/workstation.git ~/.dotfiles`; `brew install stow gh proton-pass-cli age`; `brew pin proton-pass-cli`, as the Brewfile's comment asks; `brew install zenity`, `brew install libsecret`, or `brew install zstd` where `command -v zenity`, `command -v secret-tool`, or `command -v zstd` finds nothing; `mkdir -p ~/.local/bin ~/.local/share`; `stow -d ~/.dotfiles -t ~ bin`. Starts the log. Its shell predates `~/.local/bin` and the stowed `.bashrc`, so every later command runs as `PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND`. Each window it opens for the owner is opened by `D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" bash`, with a fresh `D` for each window, so the window leans on nothing a running Ghostty passes on | Each is retried alone. Nothing here takes a secret |
-| 7 | sitting one | The owner, at Claude's word | Claude lists the sitting's items, steps 7 to 11, then walks them in order and confirms each with a check that reads no secret. The owner plugs in the drive. Claude checks that it mounts (`findmnt -T DIR`) and that `ls DIR` lists the chunks and `manifest.txt.age`. Claude runs `claude-sudo-setup`, whose dialog takes the sudo password, and checks it with `sudo -A true` | A wrong password: the dialog again. A `sudo -A true` that fails: the owner runs `~/.dotfiles/bluefin/home-archive.sh restore --from DIR` at step 12 and `~/.dotfiles/bluefin/bootstrap.sh setup` at step 13 in a Ghostty window Claude opens as at step 6, where plain `sudo` asks the owner, and the log says so. A drive that doesn't mount or list: pavilion pushes its kept copy before the sitting ends, since the laptop's SSH key is inside the archive. Claude runs `sudo -A systemctl start sshd` and reads out the laptop's address from `hostname -I`. The owner, in a terminal on pavilion, runs `rsync -a ~/home-archive/ glw907@ADDRESS:home-archive/` and types the laptop password. Claude then runs `sudo -A systemctl stop sshd`, and `DIR` becomes `~/home-archive`. If `sshd` won't start or refuses the password, step 12 reads R2. The log says which |
-| 8 | sitting one, in a Ghostty window Claude opens and never reads | The owner | The window holds a plain shell, opened as step 6 says. Claude shows each command for the owner to paste and runs no `pass-cli` command itself. First `echo "$PROTON_PASS_SESSION_DIR"`, and the owner reads out the `/dev/shm` path it prints: the Proton session lives in that folder and never in the default one. Claude never lists or reads that folder. Then `pass-cli login`, with the password and the Proton code from Authenticator on pavilion. Then `pass-cli agent list`, which the owner reads: it gives the real names of the laptop's old agents, and the owner tells Claude those names for the log. Its output goes to no file | An empty path: the owner types the three lines `export PATH="$HOME/.local/bin:$PATH"`, `export SUDO_ASKPASS="$HOME/.local/bin/claude-askpass"`, and `export PROTON_PASS_SESSION_DIR="$(mktemp -d -p /dev/shm)"`, then `echo "$PROTON_PASS_SESSION_DIR"` again, and goes on. A login that fails: stop. The laptop holds no credential, pavilion still works, and the age key's paper copy is the last resort |
+| 6 | Claude session, in `~` | Claude | Checks that `echo $HOME` prints `/home/glw907`. Runs `git clone https://github.com/glw907/workstation.git ~/.dotfiles`; `brew install stow gh proton-pass-cli age`; `brew pin proton-pass-cli`, as the Brewfile's comment asks; `brew install zenity`, `brew install libsecret`, or `brew install zstd` where `command -v zenity`, `command -v secret-tool`, or `command -v zstd` finds nothing; `mkdir -p ~/.local/bin ~/.local/share`; `stow -d ~/.dotfiles -t ~ bin`. Starts the log. Its shell predates `~/.local/bin` and the stowed `.bashrc`, so every later command runs as `PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND`, or, in a call that chains commands, after `export` of both at its top. Each window it opens for the owner is opened by `D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" HISTFILE=/dev/null bash`, with a fresh `D` for each window, so the window leans on nothing a running Ghostty passes on | Each is retried alone. Nothing here takes a secret. If `echo $HOME` prints `/var/home/glw907`, the project folders already match, setup makes no link, and the log says so |
+| 7 | sitting one | The owner, at Claude's word | Claude lists the sitting's items, steps 7 to 11, then walks them in order and confirms each with a check that reads no secret. The owner plugs in the drive. Claude checks that it mounts (`findmnt -T DIR`) and that `ls DIR` lists the chunks and `manifest.txt.age`. Claude runs `claude-sudo-setup`, whose dialog takes the sudo password, and checks it with `sudo -A true` | A wrong password: the dialog again. A `sudo -A true` that fails: the owner runs `~/.dotfiles/bluefin/home-archive.sh restore --from DIR` at step 12 and `~/.dotfiles/bluefin/bootstrap.sh setup` at step 13 in a Ghostty window Claude opens as at step 6, where plain `sudo` asks the owner, and the log says so. A drive that doesn't mount or list: pavilion pushes its kept copy before the sitting ends, since the laptop's SSH key is inside the archive. Claude runs `sudo -A systemctl start sshd` and reads out the laptop's address from `hostname -I` and its host key's fingerprint from `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. The owner, in a terminal on pavilion, runs `rsync -a ~/home-archive/ glw907@ADDRESS:home-archive/`, compares the fingerprint in its prompt with the one read out, and only then types the laptop password. Claude then runs `sudo -A systemctl stop sshd`, and `DIR` becomes `~/home-archive`. If `sshd` won't start or refuses the password, step 12 reads R2. The log says which. A session resumed after this branch runs `systemctl is-active sshd` and stops it if it runs |
+| 8 | sitting one, in a Ghostty window Claude opens and never reads | The owner | The window holds a plain shell, opened as step 6 says. Claude shows each command for the owner to paste and runs no `pass-cli` command itself. First `echo "$PROTON_PASS_SESSION_DIR"`, and the owner reads out the `/dev/shm` path it prints: the Proton session lives in that folder and never in the default one. Claude never lists or reads that folder. Then `pass-cli login`, with the password and the Proton code from Authenticator on pavilion. Then `pass-cli agent list`, which the owner reads: it gives the real names of the laptop's old agents, and the owner tells Claude those names for the log. Its output goes to no file | An empty path: the owner types the three lines `export PATH="$HOME/.local/bin:$PATH"`, `export SUDO_ASKPASS="$HOME/.local/bin/claude-askpass"`, and `export PROTON_PASS_SESSION_DIR="$(mktemp -d -p /dev/shm)"`, then `echo "$PROTON_PASS_SESSION_DIR"` again, and goes on. Claude removes that folder at step 11 as well as its own. A login that fails: stop. The laptop holds no credential, pavilion still works, and the age key's paper copy is the last resort |
 | 9 | same window | The owner | If the list has no `thinkpad-x1-scripts`: `pass-cli agent create thinkpad-x1-scripts --expiration 3m --vault "Age key"`, then `ws-pass-key --store`, pasting the token into its dialog. If it has one, the grant map is its record: `pass-cli agent delete thinkpad-x1-scripts` first, then the same two commands. No agent is renewed in place. Claude checks that `ws-pass-key --status`, which reads only the keyring, prints `path=proton host=thinkpad-x1`. That shows a token is stored, and step 11's last check proves it | The token shows once. If it is lost, delete the agent and create it again |
 | 10 | same window | The owner | The same branch for `thinkpad-x1-claude`: `pass-cli agent create thinkpad-x1-claude --expiration 3m`, the name exact, since `pass-access` and `check-drift` build it from the host. Then one `pass-cli agent access grant thinkpad-x1-claude --vault-name "V" --role editor` for each of the nine vaults the grant map lists for `thinkpad-claude`: the five technical ones (`Infrastructure`, `Projects`, `ASC`, `Test accounts`, `Age key`) and four personal ones. Claude prints the nine from the map with `awk -F'\t' '$1 == "thinkpad-claude" { printf "pass-cli agent access grant thinkpad-x1-claude --vault-name \"%s\" --role editor\n", $2 }' ~/.dotfiles/secrets/proton-grants.tsv` for the owner to paste, and logs only their count. `Proton recovery` gets no grant. Then `secret-tool store --label "Proton Pass claude agent" service proton-pass-agent-claude host thinkpad-x1`, pasting the token at its prompt. The owner tells Claude the expiry date for the log. Claude checks that `claude-pass --status` prints `path=proton` | As step 9. Gate 3's `check-drift` names any vault granted wrong or missed, and a step 13 sign-in whose vault lacks its grant waits for sitting two |
-| 11 | same window, then pavilion | The owner | The recovery key's test: `sudo cryptsetup open --test-passphrase DEVICE && touch /dev/shm/luks-ok`, with `DEVICE` the path Claude reads out. The owner types the key from pavilion's Proton Pass, or copies it from this window's `pass-cli` session. Then `gh auth login --hostname github.com --git-protocol https --web --scopes workflow`, typing its one-time code at `github.com/login/device` on pavilion, where the owner is signed in. Then, in a terminal on pavilion, with `DATE` the archive's date that `upload` printed, the owner reads out four counts for gate 4: `find ~/Documents -type f \| wc -l`, `find ~/Documents -type f -newermt DATE \| wc -l`, `find ~/.claude/projects -path '*/memory/*' -type f \| wc -l`, and `find ~/.claude/projects -path '*/memory/*' -type f -newermt DATE \| wc -l`. Claude checks that `/dev/shm/luks-ok` exists and that `gh auth status` passes. Then it proves both tokens while the owner's session can still mend them, since the keyring checks of steps 9 and 10 pass on a mis-pasted token: `ws-pass-key` fills the key cache, and `age-keygen -y /dev/shm/.age-key-$(id -u)` prints `AGE_PUBKEY`'s value; then `claude-pass item list --vault-name Infrastructure >/dev/null` exits 0, its titles discarded. Last, the owner types `pass-cli logout` and closes the window, and Claude runs `rm -rf` on the session folder, so no full-account session is left through the unattended steps | Each is retried alone. A recovery key that fails: step 4's branch. A token that fails: its agent is deleted and made again by step 9 or 10, before the logout. Throttled: step 12's branch |
-| 12 | unattended | Claude | `~/.dotfiles/bluefin/home-archive.sh restore --from DIR`. When the drive failed step 7's check, `DIR` is the copy pavilion pushed in sitting one. Plain `~/.dotfiles/bluefin/home-archive.sh restore`, reading R2, is the last resort, and the only other source open with nobody there. Either way the key comes from Proton through `ws-pass-key` and lands in `/dev/shm`, where step 11 already put it; `age-keygen -y` must equal `AGE_PUBKEY`; `scripts/secrets/sync.sh --local` fills `~/.local/secrets`; then the list is extracted. It exits 1 if a listed path didn't come back. Of `.config/gh` the list takes only `config.yml`, so step 11's sign-in stands | Throttled: wait 25 minutes, then space calls 150 seconds. A mismatch shreds the cached key and extracts nothing. A chunk that fails its hash: R2, the one source that needs nobody. R2 needs `npx`, which a bare Dakota lacks: `brew install mise`, then `mise exec node@lts -- ~/.dotfiles/bluefin/home-archive.sh restore`, then step 13 unchanged. The restore comes before setup on every branch: a setup run first would fold `~/.config/autostart` into a link that the restore then writes through into the repo, and would clone repos under `~/Projects` that the restore then lands on |
+| 11 | same window, then pavilion | The owner | The recovery key's test: `sudo cryptsetup open --test-passphrase DEVICE && touch /dev/shm/luks-ok`, with `DEVICE` the path Claude reads out. The owner types the key from pavilion's Proton Pass, or copies it from this window's `pass-cli` session. Then `gh auth login --hostname github.com --git-protocol https --web --scopes workflow`, typing its one-time code at `github.com/login/device` on pavilion, where the owner is signed in. Then, in a terminal on pavilion, with `DATE` the archive's date that `upload` printed, the owner reads out four counts for gate 4: `find ~/Documents -type f \| wc -l`, `find ~/Documents -type f -newermt DATE \| wc -l`, `find ~/.claude/projects -path '*/memory/*' -type f \| wc -l`, and `find ~/.claude/projects -path '*/memory/*' -type f -newermt DATE \| wc -l`. Claude checks that `/dev/shm/luks-ok` exists and that `gh auth status` passes and names the keyring as the token's store, not a file. Then it proves both tokens while the owner's session can still mend them, since the keyring checks of steps 9 and 10 pass on a mis-pasted token: `ws-pass-key` fills the key cache, and `age-keygen -y /dev/shm/.age-key-$(id -u)` prints `AGE_PUBKEY`'s value; then `claude-pass item list --vault-name Infrastructure >/dev/null` exits 0, its titles discarded. Last, the owner types `pass-cli logout` and closes the window, and Claude runs `rm -rf` on the session folder, so no full-account session is left through the unattended steps | Each is retried alone. A recovery key that fails: step 4's branch. A token that fails: its agent is deleted and made again by step 9 or 10, before the logout. A window closed before `pass-cli logout`: the owner ends that session from Proton's web session list on pavilion. Throttled: step 12's branch |
+| 12 | unattended | Claude | `~/.dotfiles/bluefin/home-archive.sh restore --from DIR`. When the drive failed step 7's check, `DIR` is the copy pavilion pushed in sitting one. Plain `~/.dotfiles/bluefin/home-archive.sh restore`, reading R2, is the last resort, and the only other source open with nobody there. Either way the key comes from Proton through `ws-pass-key` and lands in `/dev/shm`, where step 11 already put it; `age-keygen -y` must equal `AGE_PUBKEY`; `scripts/secrets/sync.sh --local` fills `~/.local/secrets`; then the list is extracted. It exits 1 if a listed path didn't come back. Of `.config/gh` the list takes only `config.yml`, so step 11's sign-in stands | Throttled: wait 25 minutes, then space calls 150 seconds. A mismatch shreds the cached key and extracts nothing. A chunk that fails its hash: R2, the one source that needs nobody. R2 needs `npx`, which a bare Dakota lacks: `brew install mise`, then `mise exec node@lts -- ~/.dotfiles/bluefin/home-archive.sh restore`, then step 13 unchanged. If mise can't fetch Node: `brew install node`, then `~/.dotfiles/bluefin/home-archive.sh restore`. The restore comes before setup on every branch: a setup run first would fold `~/.config/autostart` into a link that the restore then writes through into the repo, and would clone repos under `~/Projects` that the restore then lands on |
 | 13 | unattended | Claude | First the counts: it logs the laptop's four `find` counts of step 11 beside pavilion's. Syncthing may start when each laptop total lies between pavilion's total less its newer files and pavilion's total; otherwise the one setup run carries `BOOTSTRAP_HOLD_SYNCTHING=1`, and the question goes to sitting two. It moves aside any real folder named `agents`, `docs`, `output-styles`, `rules`, `skills`, or `tooling` in `~/.claude`, which a first launch can create and stow links whole: `for n in agents docs output-styles rules skills tooling; do p="$HOME/.claude/$n"; if [[ -d $p && ! -L $p ]]; then mv "$p" "$p.pre-move"; fi; done`. Then `~/.dotfiles/bluefin/bootstrap.sh setup`, once, with the hold in front when the counts call for it: it calls `sudo -A`, makes the project links, builds `term-headless`, and starts Syncthing last. Then the three app sign-ins, which are Claude's: Online Accounts for contacts and calendars first, because Hylki reads its address books; then Hylki's mail account; then sportsyou. "Step 13's sign-ins" below gives each route's commands in full. Each reads its credential with `claude-pass` into a `/dev/shm` folder it removes after use, never onto the screen, into an argument, or into the log. Online Accounts takes `AddAccount` and a keyring entry in the format its source writes; Hylki takes a keyring entry in the format its source writes; sportsyou takes a browser Claude drives on the `sportsyou` window's profile folder, since Claude in Chrome can't fill that window. Every Proton call of this step, the reads and the gate checks alike, runs 150 seconds after the last. The log holds each route and its result, with no item title and no username. A sign-in that needs the owner's hands waits for sitting two: a second factor, a route that fails, or a command the permission check refuses. Then every check of gates 3, 3a, and 4 that needs nobody, with `mise exec --` before a command that needs Node, which the shell's `PATH` lacks until the restart. It writes each result to the log and asks the owner to restart | Setup names each failed step; the session fixes it and runs setup again. A sign-in that fails is tried once, logged, and left for step 15, since a repeat can lock the account |
 | 14 | sitting two, after the restart | The owner | Types the login keyring's password when asked. In Ghostty: `cd ~ && claude --resume dakota-move --chrome`. A session started without `--chrome` doesn't write Chrome's native-host file (`SECOND-WORKSTATION.md`), and gate 4's claude-in-chrome check would fail. Claude lists the sitting's items and runs `claude-sudo-setup` again, since the restart emptied its cache | No session by that name: `cd ~ && claude --continue --chrome`. The log carries the state either way |
-| 15 | sitting two | The owner, with Claude checking each | Restores the export into Authenticator and compares every code with pavilion's. Opens Zen, whose restored profile carries the Proton Pass extension, and unlocks it. Adds the Claude extension to Chrome's fresh `Default` profile and signs in. Then any of step 13's three app sign-ins the log shows unfinished, Online Accounts before Hylki: Claude opens the app's sign-in screen (`gnome-control-center online-accounts`, Hylki, or `sportsyou`) and fills what it can as in step 13, and the owner supplies what needs their hands, such as a second factor, or fills the whole form from Proton Pass. Accepts the trust prompt once in `~/.dotfiles` and in each repo under `~/Projects`, which Claude lists: the rebuilt `.claude.json` asks again, and `claude --bg` refuses an untrusted folder. Looks over the terminal. Has a pavilion session confirm gate 4's memory check. Decides a held Syncthing start; Claude then runs `~/.dotfiles/bluefin/bootstrap.sh setup` without the hold. In a window Claude opens as at step 6, with a new session folder, after a fresh `pass-cli login`, runs `pass-cli agent delete NAME` for each old agent the log names, then `pass-cli agent list`, then `pass-cli logout`, and Claude runs `rm -rf` on the folder. Deletes the Authenticator export from `~/Documents` | The owner signs in to the extension again. Every other item has its gate row's branch |
+| 15 | sitting two | The owner, with Claude checking each | Restores the export into Authenticator and compares every code with pavilion's. Opens Zen, whose restored profile carries the Proton Pass extension, and unlocks it. Adds the Claude extension to Chrome's fresh `Default` profile and signs in. Then any of step 13's three app sign-ins the log shows unfinished, Online Accounts before Hylki: Claude opens the app's sign-in screen (`gnome-control-center online-accounts`, Hylki, or `sportsyou`) and runs that app's block from step 13 again with a fresh `S`, and the owner supplies what needs their hands, such as a second factor, or fills the whole form from Proton Pass. Nothing types a secret into a window. Accepts the trust prompt once in `~/.dotfiles` and in each repo under `~/Projects`, which Claude lists: the rebuilt `.claude.json` asks again, and `claude --bg` refuses an untrusted folder. Looks over the terminal. Has a pavilion session confirm gate 4's memory check. Decides a held Syncthing start; Claude then runs `~/.dotfiles/bluefin/bootstrap.sh setup` without the hold. In a window Claude opens as at step 6, with a new session folder, after a fresh `pass-cli login`, runs `pass-cli agent delete NAME` for each old agent the log names, then `pass-cli agent list`, then `pass-cli logout`, and Claude runs `rm -rf` on the folder. Deletes the Authenticator export from `~/Documents` | The owner signs in to the extension again. Every other item has its gate row's branch |
 
 ### Step 13's sign-ins
 
@@ -45,9 +45,9 @@ ones first, one call each, 150 seconds apart, and stops once it has all three:
 ```bash
 umask 077
 CLAUDE_PASS_REASON="dakota-move step 13: find the app sign-ins" \
-  claude-pass item list --vault-name "V" --output json > "$S/list.json"
-jq -r '[(.items // .)[] | select((.state // "Active") == "Active")] | .[]
-  | "\(.id // .item_id)\t\(.content.title // .title)"' "$S/list.json"
+  claude-pass item list --vault-name "V" --output json \
+  | jq -r '[(.items // .)[] | select((.state // "Active") == "Active")] | .[]
+      | "\(.id // .item_id)\t\(.content.title // .title)"' 2>/dev/null
 ```
 
 The titles show in the session and never reach the log. For each app's item, Claude reads it into `S` once,
@@ -56,7 +56,7 @@ The titles show in the session and never reach the log. For each app's item, Cla
 ```bash
 umask 077
 CLAUDE_PASS_REASON="dakota-move step 13: sign in one app" \
-  claude-pass item view --vault-name="V" --item-id="ID" --output json > "$S/goa.json"
+  claude-pass item view --vault-name="V" --item-id="ID" --output json > "${S:?}/goa.json"
 ```
 
 #### Online Accounts, by `AddAccount` and its keyring entry
@@ -68,21 +68,27 @@ id. The secret is the printed GVariant `{'password': <'SECRET'>}` (`goa_utils_st
 addresses come from its `.well-known` redirects (RFC 6764), so the card names no server:
 
 ```bash
-cd "${S:?}" && umask 077
-field() { jq -r "[.. | objects | $1 | strings | select(length > 0)][0] // empty" goa.json; }
+set -o pipefail; cd "${S:?}" || exit 1; umask 077
+field() { jq -r "[.. | objects | $1 | strings | select(length > 0)][0] // empty" goa.json 2>>err; }
 user=$(field '(.username?, .email?)'); url=$(field '.urls? | arrays | .[]')
 host=${url#*://}; host=${host%%/*}
 [[ -n $user && -n $host && -n $(field '.password?') ]] || { echo "item lacks a field: sitting two" >&2; exit 1; }
-cal=$(curl -s -o /dev/null -w '%{redirect_url}' "https://$host/.well-known/caldav")
-card=$(curl -s -o /dev/null -w '%{redirect_url}' "https://$host/.well-known/carddav")
-[[ -n $cal && -n $card ]] || { echo "no .well-known redirect: sitting two" >&2; exit 1; }
+[[ $host =~ ^[A-Za-z0-9.-]+$ ]] || { echo "odd host: sitting two" >&2; exit 1; }
+wk() { curl -s --proto =https --max-time 10 -o /dev/null -w '%{redirect_url}' "https://$host/.well-known/$1"; }
+ok() {
+  [[ $1 =~ ^https://([A-Za-z0-9.-]+)(:[0-9]+)?/[A-Za-z0-9._~/%-]*$ ]] || return 1
+  local r=${BASH_REMATCH[1]} p=${host#*.}
+  [[ $r == "$host" || ${r#*.} == "$host" ]] || [[ $p == *.* && ${r#*.} == "$p" ]]
+}
+cal=$(wk caldav); card=$(wk carddav)
+ok "$cal" && ok "$card" || { echo "no .well-known redirect on the item's domain over https: sitting two" >&2; exit 1; }
 pres=$user; [[ $pres == *@* ]] || pres="$user@$host"
 id=$(gdbus call --session --dest org.gnome.OnlineAccounts --object-path /org/gnome/OnlineAccounts/Manager \
-  --method org.gnome.OnlineAccounts.Manager.AddAccount webdav "$user" "$pres" '@a{sv} {}' \
+  --method org.gnome.OnlineAccounts.Manager.AddAccount webdav "$user" "$pres" '@a{sv} {}' 2>>err \
   "{'Uri': 'https://$host', 'CalendarEnabled': 'true', 'CalDavUri': '$cal', 'ContactsEnabled': 'true', 'CardDavUri': '$card', 'FilesEnabled': 'false', 'AcceptSslErrors': 'false'}" \
   | sed -n "s|.*/org/gnome/OnlineAccounts/Accounts/\([^']*\)'.*|\1|p")
 [[ -n $id ]] || { echo "AddAccount failed: sitting two" >&2; exit 1; }
-jq -j '[.. | objects | .password? | strings][0]' goa.json \
+jq -j '[.. | objects | .password? | strings | select(length > 0)][0]' goa.json 2>>err \
   | sed -e "s/[\\\\']/\\\\&/g" -e "1s/^/{'password': <'/" -e "\$s/\$/'>}/" \
   | secret-tool store --label "GOA webdav credentials for identity $id" \
       xdg:schema org.gnome.OnlineAccounts goa-identity "webdav:gen0:$id"
@@ -99,7 +105,9 @@ fi
 ```
 
 `EnsureCredentials` signs in to the server, and its error names the username, so the error goes to a file in `S`
-and never to the screen. Gate 4's `GetManagedObjects` count then prints `1`. On a miss, step 15 adds the account in
+and never to the screen, as do `AddAccount`'s and `jq`'s errors, in `err`. The CalDAV and CardDAV addresses are
+used only when each is an `https` address with no user part on the item's host or a host beside it. Gate 4's
+`GetManagedObjects` count then prints `1`. On a miss, step 15 adds the account in
 Settings with nothing left over from this try.
 
 #### Hylki, by its keyring entry
@@ -111,14 +119,14 @@ password, under the attributes `application rust-keyring`, `service co.hyprlab.H
 no separate SMTP password, so this one entry is all it reads:
 
 ```bash
-cd "${S:?}" && umask 077
+set -o pipefail; cd "${S:?}" || exit 1; umask 077
 toml=~/.var/app/co.hyprlab.Hylki/config/hylki/accounts.toml
 [[ $(grep -c '^email *=' "$toml") == 1 ]] || { echo "not one account: sitting two" >&2; exit 1; }
 email=$(sed -n 's/^email *= *"\(.*\)"$/\1/p' "$toml")
 flatpak kill co.hyprlab.Hylki 2>/dev/null
-[[ -n $(jq -r '[.. | objects | .password? | strings | select(length > 0)][0] // empty' hylki.json | head -c1) ]] \
+[[ -n $(jq -r '[.. | objects | .password? | strings | select(length > 0)][0] // empty' hylki.json 2>>err | head -c1) ]] \
   || { echo "no password field: sitting two" >&2; exit 1; }
-jq -j '[.. | objects | .password? | strings | select(length > 0)][0]' hylki.json \
+jq -j '[.. | objects | .password? | strings | select(length > 0)][0]' hylki.json 2>>err \
   | secret-tool store --label "$email@co.hyprlab.Hylki:default (keyring v3.6.3)" \
       application rust-keyring service co.hyprlab.Hylki target default username "$email"
 ```
@@ -129,26 +137,36 @@ came.
 
 #### sportsyou, by a browser on its profile folder
 
-The `sportsyou` window keeps its sign-in in `~/.local/share/sportsyou-chromium`, and its script seeds that folder's
+The `sportsyou` window keeps its sign-in in `~/.local/share/sportsyou-chromium`, with its cookies under the keyring's key, and its script seeds that folder's
 `Default/Preferences` on a first run. Claude seeds it the same way, then drives Chrome on the folder with
-`playwright-core`, installed in `S` and gone with it. The window must be closed while the browser runs:
+`playwright-core` 1.66.0, installed in `S` without its install scripts and gone with it. Playwright's own
+`--password-store=basic` is dropped, so the cookies it writes are encrypted as the window's are. The window must be closed while the browser runs:
 
 ```bash
-cd "${S:?}" && umask 077
+set -o pipefail; cd "${S:?}" || exit 1; umask 077
 profile="$HOME/.local/share/sportsyou-chromium"
 if [[ ! -e "$profile/Default/Preferences" ]]; then
   mkdir -p "$profile/Default"
   printf '%s\n' '{"profile":{"content_settings":{"exceptions":{"notifications":{"https://sportsyou.com:443,*":{"setting":1}}}}}}' \
     > "$profile/Default/Preferences"
 fi
-mkdir sy && cd sy && mise exec node@lts -- npm install --silent playwright-core
+mkdir sy && cd sy && mise exec node@lts -- npm install --silent --ignore-scripts playwright-core@1.66.0
 cat > login.mjs <<'JS'
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 const [user, pass] = readFileSync(0, 'utf8').split('\n');
-const ctx = await chromium.launchPersistentContext(process.argv[2], { executablePath: process.argv[3], headless: false });
+const ctx = await chromium.launchPersistentContext(process.argv[2], {
+  executablePath: process.argv[3], headless: false,
+  ignoreDefaultArgs: ['--password-store=basic', '--use-mock-keychain'], args: ['--password-store=gnome-libsecret'],
+});
 const page = ctx.pages()[0] ?? await ctx.newPage();
 await page.goto('https://sportsyou.com/login/');
+const h = new URL(page.url()).hostname;
+if (!user || !pass || !(h === 'sportsyou.com' || h.endsWith('.sportsyou.com'))) {
+  console.error('sportsyou: empty field or a page off sportsyou.com; left for sitting two');
+  await ctx.close();
+  process.exit(1);
+}
 await page.locator('input[type=email], input[name*=email i]').first().fill(user);
 const pw = page.locator('input[type=password]').first();
 await pw.fill(pass);
@@ -163,7 +181,7 @@ try {
 await ctx.close();
 JS
 jq -j '([.. | objects | (.username?, .email?) | strings | select(length > 0)][0] // ""), "\n",
-       ([.. | objects | .password? | strings][0] // "")' ../sy.json \
+       ([.. | objects | .password? | strings][0] // "")' ../sy.json 2>>../err \
   | mise exec node@lts -- node login.mjs "$profile" "$HOME/.local/bin/dev-browser"
 ```
 
@@ -198,7 +216,7 @@ sportsyou has no gate test that reads no secret, so the owner looks at the feed 
 
 | Step | Who | What |
 | --- | --- | --- |
-| 1 | The owner, on both hosts | In Authenticator on the laptop, opens Backup & Restore in the main menu, types a password in the Aegis row's "Key / Passphrase" field under Backup, and saves the file in `~/Documents`, which Syncthing carries to pavilion. An empty field still writes a file, locked with an empty password, so the field must be filled. In Authenticator on pavilion, restores from that file with the same password. Then gate 2's Authenticator row and key path step 2. The laptop's Authenticator stays as it is until the wipe |
+| 1 | The owner, on both hosts | In Authenticator on the laptop, opens Backup & Restore in the main menu, types a password in the Aegis row's "Key / Passphrase" field under Backup, and saves the file in `~/Documents`, which Syncthing carries to pavilion. An empty field still writes a file, locked with an empty password, so the field must be filled. In Authenticator on pavilion, restores from that file with the same password. Then gate 2's Authenticator row and key path step 2. The laptop's Authenticator stays as it is until the wipe. If pavilion lacks Authenticator: `flatpak install flathub com.belmoussaoui.Authenticator`, or the owner adds each entry on pavilion by hand |
 | 2 | Claude, then the owner | Runs gate 2's work check; the owner has each finding pushed or dropped by name. Two folders stay off the restore list: `household-it`'s second checkout, whose branch is gone from `origin`, once its one changed file is placed, and `puppy`, once its `notes.md` is moved to `~/Documents` |
 | 3 | The owner, in a terminal | Closes Zen, runs `brew services stop syncthing`, and ends every Claude session on the laptop, then `~/.dotfiles/bluefin/home-archive.sh create`, then `~/.dotfiles/bluefin/home-archive.sh upload`. Plugs in the drive and runs `~/.dotfiles/bluefin/home-archive.sh copy DIR`, with `DIR` a folder on it. The drive needs 17 GB free and a filesystem both systems mount: exFAT or FAT32 by choice, and nothing here formats it. From `create` on the laptop is frozen. Zen and Syncthing stay stopped, and nothing changes but the probe reports on `PROBE` and the checking session's own files under `~/.claude`, which go with the disk. Any other change means a second `create`, and then `upload`, `copy`, and gate 2 again |
 | 4 | A Claude session the owner starts on pavilion, once `workstation-sync` has applied `main` | Key path step 1, which runs `~/.dotfiles/bluefin/home-archive.sh verify --host thinkpad-x1`; downloads the Classic ISO and checks it. Runs `brew uninstall socat ttyd chafa pandoc git-filter-repo gofumpt hugo bats-core`, then `check-drift`, which must print no `x` line. An app its Flatpak leg names as missing is installed first, since pavilion's list of the six is unread |
@@ -225,7 +243,7 @@ Step 6: check that echo $HOME prints /home/glw907, then git clone https://github
 ~/.dotfiles, install and pin the brew formulas the card names, mkdir -p ~/.local/bin ~/.local/share, and
 stow -d ~/.dotfiles -t ~ bin. Your shell predates ~/.local/bin, so run every later command as
 PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND. Open each window for me with
-D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" bash
+D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" HISTFILE=/dev/null bash
 and a fresh D, a new session folder, for each window.
 
 Sitting one is steps 7 to 11. List its items first, then walk them in order, each with a check that reads no
@@ -252,9 +270,13 @@ gate 4's memory check from pavilion, a held Syncthing start, the old agents dele
 pass-cli login and then pass-cli logout, and the export deleted from ~/Documents.
 
 Rules for the whole move:
-- You run no pass-cli command. You read no window you open for me and no session folder you make for one.
+- You run no pass-cli command, and reach Proton only through claude-pass. You read no window you open for me and
+  no session folder you make for one, and nothing under ~/.local/share/proton-pass-cli or claude-pass's own folders.
+- You run no secret-tool lookup or secret-tool search, and read no agent token from the keyring.
 - A credential you read through claude-pass goes to a pipe or a file under /dev/shm that you remove after use,
-  never to the screen, an argument, or the log.
+  never to the screen, an argument, or the log. A username may go to an argument as a keyring attribute.
+- A keyring entry's format comes from the app's source as the card gives it, never from an old entry.
+- After each token or key I paste, I run wl-copy --clear.
 - A step that raises a prompt mid-run, such as a second factor, a dialog, or a command the permission check
   refuses, is logged and kept for sitting two.
 - Space every Proton call 150 seconds after the last. Throttled: wait 25 minutes first.
