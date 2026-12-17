@@ -1,0 +1,28 @@
+# Ghostty, the terminal on Bluefin Dakota.
+#
+# The setting lines are Bluefin's default (/etc/skel/.config/ghostty/config.ghostty),
+# in Bluefin's order, with four values changed and one line added so the terminal
+# matches the Ptyxis setup it replaces:
+#   theme                     today's Catppuccin Dynamic palette, from ./themes
+#   window-width/-height      Ptyxis's 110 by 24 window
+#   notify-on-command-finish  off, as calm-desktop.md asks of a new app
+#   font-size                 the system monospace size (added; Ghostty's default is 12)
+# docs/research/2026-12-14-dakota-laptop.md, "The terminal", holds the reasons.
+
+theme = light:catppuccin-dynamic-light,dark:catppuccin-dynamic-dark
+gtk-single-instance = true
+window-theme = ghostty
+window-subtitle = working-directory
+window-padding-color = extend
+window-padding-balance = true
+resize-overlay = never
+keybind = f11=toggle_fullscreen
+mouse-hide-while-typing = true
+shell-integration-features = ssh-env,ssh-terminfo
+notify-on-command-finish = never
+notify-on-command-finish-action = no-bell,notify
+window-padding-x = 8
+window-padding-y = 4
+window-width = 110
+window-height = 24
+font-size = 11

@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#70** Fix the nested quotes at `check-drift:196` and drop the `shellcheck` leg's SC2140 exclusion `#improvement` `#workstation` `#initiative:workstation-refinement` *(2026-11-11 → 2026-12-16)* *(swept 2026-12-04)*
+  The warning string in `bin/.local/bin/check-drift` line 196 holds `bluefin-admin.md "Secrets"` inside a double-quoted word, so `shellcheck` reports SC2140, and the file it names is now `bluefin-admin/secrets.md`. Point the text at `bluefin-admin/secrets.md` in an `auth-data` change, which also clears SC2140, then remove the `--exclude=SC2140` branch in `check_shellcheck` (`scripts/check.sh`) and its comment, which still says line 173.
+  Done: workstation pull request 339 (the dakota-bootstrap task: the warning points at `bluefin-admin/secrets.md`, and `check_shellcheck` has no exclusion).
 - [x] **#107** Act on the auto-mode critique of the custom entries `#improvement` `#workstation` *(2026-11-20 → 2026-12-10)* *(swept 2026-12-03)*
   Rerun `claude auto-mode critique --model opus` on the current entries first. Still open from the 2026-11-20 run: the merge entry names two rules and leaves "approved that specific change" undefined, the sweep and DNS entries rest on conditions the classifier never sees, the DNS entry doesn't clear the default DNS rule, and the sweep entry names "Irreversible Destruction", which is no rule's name.
   The sweep entry also still cites the retired `cairn-setup` plan.

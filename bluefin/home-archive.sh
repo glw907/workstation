@@ -81,7 +81,7 @@ scratch() {
 SUDO=()
 pick_sudo() {
     [[ ${#SUDO[@]} -eq 0 ]] || return 0
-    if [[ -n "${SUDO_ASKPASS:-}" ]] && sudo -A true 2>/dev/null; then
+    if [[ -x "${SUDO_ASKPASS:-}" ]] && sudo -k -A true 2>/dev/null; then
         SUDO=(sudo -A)
     else
         SUDO=(sudo)

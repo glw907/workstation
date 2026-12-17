@@ -12,9 +12,10 @@ set -euo pipefail
 #
 # --dry-run prints the commands in order and runs none.
 #
-# It calls `sudo -A` when SUDO_ASKPASS is set and `sudo -A true` succeeds
-# (the claude-askpass flow, so a Claude session can run it), and plain
-# `sudo` otherwise, which asks in the terminal.
+# It calls `sudo -A` when SUDO_ASKPASS names a helper and `sudo -k -A true`
+# succeeds (the claude-askpass flow, so a Claude session can run it), and
+# plain `sudo` otherwise, which asks in the terminal. The -k makes the probe
+# ask the helper even when sudo holds a cached credential.
 
 BLUEFIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(dirname "$BLUEFIN_DIR")"
@@ -28,7 +29,7 @@ case "${1:-}" in
 esac
 
 sudo_cmd=(sudo)
-if [[ -n "${SUDO_ASKPASS:-}" ]] && sudo -A true 2>/dev/null; then
+if [[ -x "${SUDO_ASKPASS:-}" ]] && sudo -k -A true 2>/dev/null; then
     sudo_cmd=(sudo -A)
 fi
 

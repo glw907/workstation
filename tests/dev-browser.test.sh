@@ -142,13 +142,14 @@ assert_eq "$(cat "$p/cache/etag")" '"e2"' "a failed unpack keeps the old ETag"
 assert_eq "$(find "$p" -maxdepth 1 -name '.chrome-update.*' | wc -l | tr -d ' ')" 0 "a failed unpack leaves no work folder"
 rm -f "$root/cpio-fails"
 
-# chrome-setup.sh's stubs. sudo logs its arguments and runs nothing; with -A it first runs
-# $SUDO_ASKPASS and fails when that fails, as sudo does. chrome-update and systemctl log a line.
+# chrome-setup.sh's stubs. sudo logs its arguments and runs nothing; with -A (after the probe's
+# -k) it first runs $SUDO_ASKPASS and fails when that fails, as sudo does. chrome-update and systemctl log a line.
 sstubs="$root/setup-stubs"
 mkdir -p "$sstubs"
 cat >"$sstubs/sudo" <<STUB
 #!/usr/bin/env bash
-if [ "\$1" = -A ]; then "\$SUDO_ASKPASS" >/dev/null || exit 1; fi
+a=\$1; [ "\$a" = -k ] && a=\$2
+if [ "\$a" = -A ]; then "\$SUDO_ASKPASS" >/dev/null || exit 1; fi
 echo "sudo \$*" >>"$root/setup-log"
 STUB
 cat >"$sstubs/chrome-update" <<STUB
@@ -164,7 +165,7 @@ printf '#!/bin/sh\nexit 1\n' >"$root/askpass-bad"
 chmod +x "$sstubs"/* "$root/askpass-ok" "$root/askpass-bad"
 
 # setup_run [ASKPASS]: run chrome-setup.sh with the stubs, SUDO_ASKPASS set to ASKPASS or unset,
-# and print the sudo lines it logged other than the `-A true` probe.
+# and print the sudo lines it logged other than the `-k -A true` probe.
 setup_run() {
     rm -f "$root/setup-log"
     if [ $# -gt 0 ]; then
@@ -172,7 +173,7 @@ setup_run() {
     else
         (unset SUDO_ASKPASS; PATH="$sstubs:$PATH" "$SETUP" >/dev/null)
     fi
-    grep '^sudo ' "$root/setup-log" | grep -vx 'sudo -A true'
+    grep '^sudo ' "$root/setup-log" | grep -vx 'sudo -k -A true'
 }
 
 lines=$(setup_run "$root/askpass-ok")
