@@ -55,6 +55,15 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#176** Read the static host name for the GDM drop, and probe sudo once per setup `#improvement` `#workstation` *(2026-12-16)*
+  `bluefin/bootstrap.sh:250` and `bin/.local/bin/check-drift:312` pick the auto-login GDM drop when `hostname` prints `thinkpad-x1`. That is the kernel's name, which DHCP can set on a fresh install with no `/etc/hostname`, so a network that names the machine could choose auto-login, and check-drift would agree. Read `hostnamectl hostname --static` in both. One Dakota `setup` also probes `sudo -k -A true` twice (`run_sudo`, then `bluefin/chrome-setup.sh:32`); with a stale askpass cache and pam_faillock on, that is up to six failed logins. Pass the choice down to `chrome-setup.sh`. Found by the security review of PR #339 (dakota-bootstrap).
+  Placement: on touch `bluefin/bootstrap.sh`.
+- [ ] **#175** Check the Chrome RPM's signature in `chrome-update` `#improvement` `#workstation` *(2026-12-16)*
+  `chrome-update` downloads the Chrome RPM from dl.google.com over HTTPS and unpacks it into the user-owned `/opt/google/chrome` with no `rpmkeys --checksig` against Google's key. A tampered or swapped package would become the browser Claude's tooling drives. Found by the security review of PR #339 (dakota-bootstrap), which runs it from `setup`.
+  Placement: on touch `bin/.local/bin/chrome-update`.
+- [ ] **#174** Fix two blind spots in check-drift's `/etc` leg `#bug` `#workstation` *(2026-12-16)*
+  `etc_pair` in `bin/.local/bin/check-drift` runs `diff` as the user even when `sudo -n true` succeeds, so a root-only file such as pavilion's `/etc/sudoers.d/cleanroom` (0440) reads as "differs" in place of being compared. And on a Classic host with Chrome installed, `check_etc` checks Chrome's policy folder only, so the still-layered Chromium's `/etc/chromium/policies/managed` goes unchecked. Found by the security review of PR #339 (dakota-bootstrap).
+  Placement: on touch `bin/.local/bin/check-drift`.
 - [ ] **#173** Harden `ws-pass-key`'s key cache path `#improvement` `#workstation` *(2026-12-16)*
   `bin/.local/bin/ws-pass-key:27` defaults the cache to `/dev/shm/.age-key-UID`, a predictable name in a world-writable folder, and `:127` runs `chmod 600 ... || true`, so a failure to secure the file passes silently. Another local user can plant the path; `fs.protected_regular` and `fs.protected_symlinks` block the leak, leaving a denial of service. Move the default under `$XDG_RUNTIME_DIR`, or check `-O` and `! -L` and fail when `chmod` fails. Found by the security review of PR #338 (home-archive).
   Placement: on touch `bin/.local/bin/ws-pass-key`.
