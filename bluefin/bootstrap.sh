@@ -532,7 +532,7 @@ schema_dir_opt() {
     done
 }
 
-# Always /usr/bin/gsettings: Homebrew's glib puts its own gsettings first on
+# Always /usr/bin/gsettings outside the tests: Homebrew's glib puts its own gsettings first on
 # PATH, and that build has no dconf module, so it silently falls back to a
 # keyfile (~/.config/glib-2.0/settings/keyfile) the desktop never reads.
 setup_gnome_settings() {

@@ -90,9 +90,7 @@ check_bash_syntax() {
 }
 
 check_shellcheck() {
-    # Warning-level findings over the same files check_bash_syntax reads. bin/.local/bin/check-drift
-    # is excluded from SC2140 only: its line 173 carries a finding in an auth-data file this pass
-    # leaves alone (BACKLOG has the item). Any other finding there still fails.
+    # Warning-level findings over the same files check_bash_syntax reads.
     if ! command -v shellcheck >/dev/null 2>&1; then
         echo "shellcheck is not installed (brew install shellcheck)" >&2
         return 1
@@ -100,12 +98,7 @@ check_shellcheck() {
     local f ok=0
     while IFS= read -r f; do
         if is_bash "$f"; then
-            case "$f" in
-                bin/.local/bin/check-drift)
-                    shellcheck -S warning --exclude=SC2140 "$f" || ok=1 ;;
-                *)
-                    shellcheck -S warning "$f" || ok=1 ;;
-            esac
+            shellcheck -S warning "$f" || ok=1
         fi
     done < <(git ls-files)
     return "$ok"
@@ -161,6 +154,8 @@ legs() {
         "check-drift initiatives leg" bash tests/check-drift-initiatives.test.sh
     run check-drift-pins '^tests/check-drift-pins\.test\.sh$|^bin/\.local/bin/check-drift$' \
         "check-drift pinned-formula leg" bash tests/check-drift-pins.test.sh
+    run check-drift-dakota '^tests/check-drift-dakota\.test\.sh$|^bin/\.local/bin/check-drift$|^bluefin/gnome-settings(-dakota)?\.txt$' \
+        "check-drift GNOME and /etc legs on Dakota and Classic" bash tests/check-drift-dakota.test.sh
     run gather-dotfiles '^tests/(gather-dotfiles-initiatives\.test\.sh$|fixtures/initiatives/)|^claude/\.claude/gather-dotfiles\.sh$' \
         "gather-dotfiles initiatives leg" bash tests/gather-dotfiles-initiatives.test.sh
     run secret-set-overrides '^tests/secret-set-overrides\.test\.sh$|^scripts/secrets/|^bin/\.local/bin/ws-pass-key$|^secrets/' \

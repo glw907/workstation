@@ -193,7 +193,7 @@ check_claude_agent() {
     fi
     case "$status" in
         path=proton*) ok "Claude's agent: token in the keyring (claude-pass)" ;;
-        path=none*) warn "Claude's agent: none on this host yet (Geoff creates <host>-claude; bluefin-admin.md "Secrets")" ;;
+        path=none*) warn "Claude's agent: none on this host yet (Geoff creates <host>-claude; see bluefin-admin/secrets.md)" ;;
         *) warn "unexpected claude-pass --status output" ;;
     esac
 }
@@ -252,9 +252,22 @@ check_titles() {
     fi
 }
 
-# The rpm-ostree layered set against bluefin/layered-packages.txt.
+# True on an image that layers packages with rpm-ostree (Bluefin Classic).
+# Bluefin Dakota has bootc and no rpm-ostree, so a Dakota-only leg checks this
+# and never the host name.
+has_rpm_ostree() { command -v rpm-ostree >/dev/null 2>&1; }
+
+# The gsettings that reads dconf; GSETTINGS points the tests at a stub.
+GSETTINGS="${GSETTINGS:-/usr/bin/gsettings}"
+
+# The rpm-ostree layered set against bluefin/layered-packages.txt. Dakota
+# layers nothing.
 check_layered() {
     echo "Layered RPMs (bluefin/layered-packages.txt):"
+    if ! has_rpm_ostree; then
+        echo "  - skipped: no rpm-ostree"
+        return 0
+    fi
     live_layered=$(rpm-ostree status --json 2>/dev/null \
         | jq -r '.deployments[0]["requested-packages"][]?' | sort) || live_layered=""
     want_layered=$(read_list "$BLUEFIN/layered-packages.txt" | sort)
@@ -282,8 +295,15 @@ etc_pair() {
 # The staged /etc drops this host carries, each against its live copy.
 check_etc() {
     echo "Staged /etc drops (bluefin/etc/):"
+    # The policies sit with the browser dev-browser runs: Chrome where
+    # /opt/google/chrome exists (CHROME_DIR, as chrome-update reads it),
+    # layered Chromium elsewhere.
+    local policy_dir=/etc/chromium/policies/managed
+    if [[ -d "${CHROME_DIR:-/opt/google/chrome}" ]]; then
+        policy_dir=/etc/opt/chrome/policies/managed
+    fi
     for f in "$BLUEFIN"/etc/chromium-policies/*.json; do
-        etc_pair "$f" "/etc/chromium/policies/managed/$(basename "$f")"
+        etc_pair "$f" "$policy_dir/$(basename "$f")"
     done
     etc_pair "$BLUEFIN/etc/udev/51-android.rules" /etc/udev/rules.d/51-android.rules
     # Pavilion unlocks its disk through the TPM, so it keeps auto-login off.
@@ -292,7 +312,10 @@ check_etc() {
     else
         etc_pair "$BLUEFIN/etc/gdm/custom.conf" /etc/gdm/custom.conf
     fi
-    etc_pair "$BLUEFIN/etc/systemd/system/systemd-remount-fs.service" /etc/systemd/system/systemd-remount-fs.service
+    # The mask answers a boot failure of the Classic image, and stays there.
+    if has_rpm_ostree; then
+        etc_pair "$BLUEFIN/etc/systemd/system/systemd-remount-fs.service" /etc/systemd/system/systemd-remount-fs.service
+    fi
     # Keychron K3 reconnect settings, installed on pavilion only.
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/bluetooth/main.conf" /etc/bluetooth/main.conf
@@ -351,7 +374,7 @@ schema_dir_opt() {
     done
 }
 
-# Always /usr/bin/gsettings: Homebrew's glib puts its own gsettings first on
+# Always /usr/bin/gsettings outside the tests: Homebrew's glib puts its own gsettings first on
 # PATH, and that build has no dconf module, so it silently falls back to a
 # keyfile (~/.config/glib-2.0/settings/keyfile) the desktop never reads.
 check_gnome() {
@@ -360,13 +383,30 @@ check_gnome() {
     # two sides compare byte for byte.
     while read -r schema key want; do
         # shellcheck disable=SC2046 # the option is two words on purpose
-        live=$(/usr/bin/gsettings $(schema_dir_opt "$schema") get "$schema" "$key" 2>/dev/null)
+        live=$("$GSETTINGS" $(schema_dir_opt "$schema") get "$schema" "$key" 2>/dev/null)
         if [[ "$live" == "$want" ]]; then
             ok "$schema $key = $want"
         else
             bad "$schema $key is ${live:-unreadable}, manifest says $want"
         fi
-    done < <(read_list "$BLUEFIN/gnome-settings.txt")
+    done < <(gnome_settings_list)
+}
+
+# Prints the GNOME settings lines for this image: gnome-settings.txt, and
+# without rpm-ostree, gnome-settings-dakota.txt read after it. A Dakota line
+# replaces the shared line with the same schema and key, in its place; one
+# with no shared line comes at the end. Same function as bootstrap.sh's;
+# duplicated so each script stays standalone.
+gnome_settings_list() {
+    if has_rpm_ostree; then
+        read_list "$BLUEFIN/gnome-settings.txt"
+        return
+    fi
+    awk 'NR == FNR { k = $1 " " $2; over[k] = $0; order[++n] = k; next }
+        { k = $1 " " $2; if (k in over) { print over[k]; used[k] = 1 } else print }
+        END { for (i = 1; i <= n; i++) if (!(order[i] in used)) print over[order[i]] }' \
+        <(read_list "$BLUEFIN/gnome-settings-dakota.txt") \
+        <(read_list "$BLUEFIN/gnome-settings.txt")
 }
 
 if [[ "${1:-}" == "--titles" ]]; then
@@ -383,6 +423,13 @@ if [[ "${1:-}" == "--pins-only" ]]; then
     check_pins
     exit "$fail"
 fi
+
+# One leg alone, as the tests run it.
+case "${1:-}" in
+    --layered-only) check_layered; exit "$fail" ;;
+    --etc-only) check_etc; exit "$fail" ;;
+    --gnome-only) check_gnome; exit "$fail" ;;
+esac
 
 if [[ "${1:-}" == "--initiatives-only" ]]; then
     check_initiatives
