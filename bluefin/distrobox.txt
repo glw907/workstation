@@ -4,4 +4,4 @@
 # of intent until one is added. Recreate a missing box with the listed
 # setup command.
 
-term-headless fedora:41 headless real-terminal capture (kitty-headless-shot); setup: kitty-headless-shot setup
+term-headless registry.fedoraproject.org/fedora-toolbox:45 headless real-terminal capture (kitty-headless-shot); setup: kitty-headless-shot setup

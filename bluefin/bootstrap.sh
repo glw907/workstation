@@ -592,8 +592,56 @@ setup_claude_settings() {
     "$DOTFILES_DIR/bin/.local/bin/claude-tooling-sync" apply
 }
 
+# Dakota spells the home /home/$USER, so Claude Code keys each project by a
+# folder named -home-$USER-... where Classic used -var-home-$USER-...: without a
+# link, the move's projects lose their history. Each -var-home-$USER entry gets
+# a link beside it named without the leading -var. An existing entry of that
+# name is left alone and named. A home under /var/home needs no link.
+setup_claude_project_links() {
+    echo "== setup: Claude Code project links =="
+    if [[ "$HOME" == /var/home* ]]; then
+        echo "home is $HOME; no link needed"
+        return 0
+    fi
+    local projects="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"
+    [[ -d "$projects" ]] || return 0
+    local entry name link
+    for entry in "$projects/-var-home-$USER" "$projects/-var-home-$USER"-*; do
+        [[ -e "$entry" ]] || continue
+        name=$(basename -- "$entry")
+        link="$projects/${name#-var}"
+        if [[ -L "$link" && "$(readlink -- "$link")" == "$name" ]]; then
+            continue
+        fi
+        if [[ -e "$link" || -L "$link" ]]; then
+            echo "left in place: ${name#-var}"
+            continue
+        fi
+        ln -s -- "$name" "$link"
+        echo "linked ${name#-var} -> $name"
+    done
+}
+
+# kitty-headless-shot's capture box. Creating it pulls an image and installs
+# packages, so a box that exists is left as it is.
+setup_term_headless() {
+    echo "== setup: term-headless capture box =="
+    if grep -qw term-headless < <(distrobox list 2> /dev/null); then
+        echo "term-headless exists"
+        return 0
+    fi
+    "$DOTFILES_DIR/bin/.local/bin/kitty-headless-shot" setup
+}
+
+# BOOTSTRAP_HOLD_SYNCTHING=1 holds syncthing back, for a restored home whose
+# folders don't yet match the other host's (the Dakota move, key path step 13).
 setup_syncthing() {
     echo "== setup: syncthing user service =="
+    if [[ "${BOOTSTRAP_HOLD_SYNCTHING:-}" == 1 ]]; then
+        echo "note: BOOTSTRAP_HOLD_SYNCTHING=1, so syncthing is not started;"
+        echo "      start it later with \`brew services start syncthing\`"
+        return 0
+    fi
     brew services start syncthing
 }
 
@@ -716,7 +764,8 @@ EOF
 
 # Prints setup's steps in run order. Dakota has no DX rebase and no dx group,
 # and installs Chrome (chrome-setup) after the upkeep timers, once the stowed
-# chrome-update.timer exists.
+# chrome-update.timer exists. It adds the project links and the capture box
+# before syncthing, which starts last.
 setup_steps() {
     echo setup_etc_drops
     if has_rpm_ostree; then
@@ -729,7 +778,11 @@ setup_steps() {
         echo chrome-setup
     fi
     printf '%s\n' setup_kitty setup_zen setup_gnome_settings \
-        setup_verify_claude_code setup_claude_settings setup_syncthing
+        setup_verify_claude_code setup_claude_settings
+    if ! has_rpm_ostree; then
+        printf '%s\n' setup_claude_project_links setup_term_headless
+    fi
+    echo setup_syncthing
 }
 
 # Runs one step by its name from setup_steps.
@@ -778,6 +831,12 @@ phase_setup() {
         exit 1
     fi
 }
+
+# Sourced, as tests/dakota-idiom.test.sh does to run one step, the script
+# defines its functions and runs nothing.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+    return 0
+fi
 
 case "${1:-}" in
     devmode)

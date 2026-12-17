@@ -32,9 +32,10 @@ set -euo pipefail
 # one live process, and the last step is usually key:q or similar to quit
 # it before the harness tears the window down.
 #
-# `setup` creates the distrobox container fresh (idempotent: re-running it
-# on an already-set-up box is a no-op) with everything the capture needs
-# — Xvfb, kitty, ImageMagick, xdotool, software-GL Mesa, and fonts. Run it
+# `setup` creates the distrobox container fresh from Fedora's toolbox image
+# (idempotent: re-running it on an already-set-up box is a no-op) with
+# everything the capture needs: Xvfb, kitty, ImageMagick, xdotool,
+# software-GL Mesa, and fonts. Run it
 # once per machine, or after `distrobox rm term-headless` on this machine.
 #
 # -t light overrides kitty's own background/foreground to a light ground,
@@ -98,7 +99,7 @@ if [ "${1:-}" = "setup" ]; then
     exit 1
   }
   echo "kitty-headless-shot: creating (or confirming) distrobox '$box'..."
-  distrobox create --name "$box" --image fedora:41 --yes
+  distrobox create --name "$box" --image registry.fedoraproject.org/fedora-toolbox:45 --yes
   echo "kitty-headless-shot: installing capture dependencies..."
   distrobox enter "$box" -- sudo dnf install -y \
     xorg-x11-server-Xvfb kitty ImageMagick xdotool \
@@ -127,6 +128,13 @@ grep -qw "$box" < <(distrobox list 2>/dev/null) || {
   echo "kitty-headless-shot: distrobox '$box' does not exist; run 'kitty-headless-shot setup' first" >&2
   exit 1
 }
+# A box outlives its Fedora release, so each capture says when the release's
+# SUPPORT_END date has passed. A missing line is no warning.
+support_end="$(distrobox enter "$box" -- cat /etc/os-release 2>/dev/null |
+  sed -n 's/^SUPPORT_END=//p' | tr -d "\"'" || true)"
+if [ -n "$support_end" ] && [[ "$support_end" < "$(date +%F)" ]]; then
+  echo "kitty-headless-shot: warning: '$box' runs a Fedora past its support end ($support_end); rebuild it with 'distrobox rm $box' and 'kitty-headless-shot setup'" >&2
+fi
 [ -n "$cmd" ] || { echo "kitty-headless-shot: -c CMD is required (the app to drive)" >&2; exit 2; }
 [ "$#" -gt 0 ] || { echo "kitty-headless-shot: at least one STEP is required" >&2; exit 2; }
 

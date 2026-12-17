@@ -29,7 +29,8 @@ dot="$root/dot"
 mkdir -p "$dot/bin/.local/bin"
 cp -R bluefin "$dot/bluefin"
 printf '#!/bin/sh\necho "claude-tooling-sync $*" >> "$STUB_LOG"\n' > "$dot/bin/.local/bin/claude-tooling-sync"
-chmod +x "$dot/bin/.local/bin/claude-tooling-sync"
+printf '#!/bin/sh\necho "kitty-headless-shot $*" >> "$STUB_LOG"\n' > "$dot/bin/.local/bin/kitty-headless-shot"
+chmod +x "$dot/bin/.local/bin/claude-tooling-sync" "$dot/bin/.local/bin/kitty-headless-shot"
 BOOT="$dot/bluefin/bootstrap.sh"
 
 # The core tools, linked one by one so the rest of the host's PATH stays out of reach.
@@ -44,7 +45,7 @@ done
 stubs="$root/stubs"
 mkdir -p "$stubs"
 for cmd in ujust rpm-ostree flatpak brew mise uv stow git systemctl loginctl xdg-settings \
-    gsettings claude chrome-update vale udevadm; do
+    gsettings claude chrome-update vale udevadm distrobox; do
   printf '#!/bin/sh\necho "%s $*" >> "$STUB_LOG"\n' "$cmd" > "$stubs/$cmd"
 done
 cat > "$stubs/sudo" <<'STUB'
