@@ -36,12 +36,17 @@ image; `devmode` rebases to `bluefin-dx` and only takes effect on boot, and
 `setup` prints a verification checklist at the end; read it before you use the
 machine.
 
+To move `thinkpad-x1` to Dakota, follow [`DAKOTA-MOVE.md`](DAKOTA-MOVE.md) instead of the card above.
+
 ## Contents
 
 | File | Purpose |
 |------|---------|
 | `../docs/MIGRATION-BRIEF.md` | Decisions, verified platform facts, backup state |
 | `bootstrap.sh` | `devmode`, `layer`, and `setup` phases, run in order below |
+| `DAKOTA-MOVE.md` | The card for moving `thinkpad-x1` to Dakota: the key's path, the gates, the move, and the session's start prompt |
+| `dakota-move-log.md` | The move's log, one row for each step and each miss |
+| `probe-laptop.sh` | Records what the move needs to know about a machine, and changes nothing; every write goes to `REPORT_DIR` |
 | `home-archive.sh` | Archives a whole home for a machine move, and restores the paths `home-restore-list.txt` names on the new one |
 | `home-archive-exclude.txt` | What `home-archive.sh create` leaves out of the archive |
 | `home-restore-list.txt` | What `home-archive.sh restore` brings back |
