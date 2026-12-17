@@ -40,7 +40,7 @@ for tool in bash sh env grep sed awk cat mkdir ln rm mv dirname basename find re
   ln -s "$(command -v "$tool")" "$core/$tool"
 done
 
-# Each stub logs its name and arguments. sudo answers the `sudo -A true` probe with STUB_PROBE.
+# Each stub logs its name and arguments. sudo answers the `sudo -k -A true` probe with STUB_PROBE.
 stubs="$root/stubs"
 mkdir -p "$stubs"
 for cmd in ujust rpm-ostree flatpak brew mise uv stow git systemctl loginctl xdg-settings \
@@ -50,7 +50,7 @@ done
 cat > "$stubs/sudo" <<'STUB'
 #!/bin/sh
 echo "sudo $*" >> "$STUB_LOG"
-if [ "$1" = -A ] && [ "$2" = true ]; then exit "${STUB_PROBE:-0}"; fi
+if [ "$1" = -k ] && [ "$2" = -A ] && [ "$3" = true ]; then exit "${STUB_PROBE:-0}"; fi
 exit 0
 STUB
 cat > "$stubs/gh" <<'STUB'
@@ -60,7 +60,7 @@ if [ "$1" = auth ]; then exit "${STUB_GH_AUTH:-0}"; fi
 exit 0
 STUB
 printf '#!/bin/sh\necho "curl $*" >> "$STUB_LOG"\nexit 1\n' > "$stubs/curl"
-printf '#!/bin/sh\necho "${STUB_HOST:-thinkpad-x1}"\n' > "$stubs/hostname"
+printf '#!/bin/sh\necho "${STUB_HOST-thinkpad-x1}"\n' > "$stubs/hostname"
 mkdir -p "$root/selinux"
 printf '#!/bin/sh\necho "restorecon $*" >> "$STUB_LOG"\n' > "$root/selinux/restorecon"
 printf '#!/bin/sh\nexit 0\n' > "$root/askpass"
@@ -86,7 +86,7 @@ checklist() { sed -n '/^== Post-setup verification checklist ==$/,/^arrives by o
 # The gsettings calls, less the --schemadir option, whose folder depends on the host.
 gsettings_calls() { grep '^gsettings ' "$root/log" | sed -E 's/^gsettings --schemadir [^ ]+ /gsettings /'; }
 # Every sudo call but the -A probe.
-sudo_calls() { grep '^sudo ' "$root/log" | grep -vx 'sudo -A true'; }
+sudo_calls() { grep '^sudo ' "$root/log" | grep -vx 'sudo -k -A true'; }
 
 dakota=BOOTSTRAP_NO_RPM_OSTREE=1
 
@@ -128,7 +128,7 @@ assert_lacks "$out" "require_dx_image" "Dakota steps skip the DX check"
 # note in place of the initiatives clone when gh is signed out.
 out=$(boot "$dakota" STUB_GH_AUTH=1 -- setup)
 assert_lacks "$(log)" " /etc/chromium" "Dakota writes nothing under /etc/chromium"
-assert_has "$(sudo_calls)" "sudo install -m 0644 $dot/bluefin/etc/gdm/custom.conf /etc/gdm/custom.conf" \
+assert_has "$(sudo_calls)" "sudo install -D -m 0644 $dot/bluefin/etc/gdm/custom.conf /etc/gdm/custom.conf" \
   "Dakota installs the GDM drop"
 assert_has "$(log)" "chrome-update" "Dakota runs chrome-setup"
 assert_has "$out" "note: gh is not signed in" "signed-out gh gets a note"
@@ -151,8 +151,12 @@ assert_lacks "$dakota_checklist" "docker --version" "Dakota checklist drops dock
 assert_lacks "$dakota_checklist" "restorecon" "no restorecon, no SELinux block"
 
 out=$(boot "$dakota" STUB_HOST=pavilion -- setup)
-assert_has "$(sudo_calls)" "sudo install -m 0644 $dot/bluefin/etc/gdm/custom.conf.pavilion /etc/gdm/custom.conf" \
+assert_has "$(sudo_calls)" "sudo install -D -m 0644 $dot/bluefin/etc/gdm/custom.conf.pavilion /etc/gdm/custom.conf" \
   "pavilion gets its own GDM drop"
+# Auto-login only on thinkpad-x1: an unset host name gets the drop without it.
+out=$(boot "$dakota" STUB_HOST= -- setup)
+assert_has "$(sudo_calls)" "sudo install -D -m 0644 $dot/bluefin/etc/gdm/custom.conf.pavilion /etc/gdm/custom.conf" \
+  "an unset host name gets no auto-login"
 out=$(boot "$dakota" PATH="$root/selinux:$stubs:$core" -- setup)
 assert_has "$(checklist <<< "$out")" "sudo restorecon -R -v $root/home" "restorecon on PATH, SELinux block for HOME"
 chrome="$root/chrome/chrome"
@@ -171,6 +175,10 @@ boot "$dakota" SUDO_ASKPASS="$root/askpass" STUB_PROBE=1 -- setup > /dev/null
 assert_lacks "$(sudo_calls)" "sudo -A" "probe fails: plain sudo"
 boot "$dakota" -- setup > /dev/null
 assert_lacks "$(log)" "sudo -A" "no SUDO_ASKPASS: plain sudo, no probe"
+boot "$dakota" SUDO_ASKPASS="$root/no-askpass" -- setup > /dev/null
+assert_lacks "$(log)" "-A" "SUDO_ASKPASS names no helper: plain sudo, no probe"
+assert_has "$(boot "$dakota" -- setup --step 2>&1; echo "exit $?")" "exit 2" "setup refuses an unknown argument"
+assert_lacks "$(log)" "sudo " "an unknown argument runs nothing"
 
 # Classic is as it was: today's checklist, today's sudo calls, no GDM drop, the shared GNOME
 # lines exactly.

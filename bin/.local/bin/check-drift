@@ -306,11 +306,13 @@ check_etc() {
         etc_pair "$f" "$policy_dir/$(basename "$f")"
     done
     etc_pair "$BLUEFIN/etc/udev/51-android.rules" /etc/udev/rules.d/51-android.rules
-    # Pavilion unlocks its disk through the TPM, so it keeps auto-login off.
-    if [[ "$(hostname)" == pavilion ]]; then
-        etc_pair "$BLUEFIN/etc/gdm/custom.conf.pavilion" /etc/gdm/custom.conf
-    else
+    # Only thinkpad-x1, which unlocks its disk with a passphrase, has
+    # auto-login. Pavilion unlocks through the TPM, so it and any other host
+    # keep it off. Same rule as bootstrap.sh's setup_etc_drops.
+    if [[ "$(hostname 2> /dev/null)" == thinkpad-x1 ]]; then
         etc_pair "$BLUEFIN/etc/gdm/custom.conf" /etc/gdm/custom.conf
+    else
+        etc_pair "$BLUEFIN/etc/gdm/custom.conf.pavilion" /etc/gdm/custom.conf
     fi
     # The mask answers a boot failure of the Classic image, and stays there.
     if has_rpm_ostree; then

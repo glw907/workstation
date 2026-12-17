@@ -82,6 +82,7 @@ EOF
 cat > "$B/sudo" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$root/sudo.log"
+[ "\$1" = -k ] && shift
 if [ "\$1" = -A ]; then
   shift
   if [ "\$1" = true ]; then "\$SUDO_ASKPASS" >/dev/null; exit; fi

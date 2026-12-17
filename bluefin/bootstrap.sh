@@ -47,14 +47,16 @@ has_rpm_ostree() {
 }
 
 # run_sudo COMMAND...: runs COMMAND as root. It uses `sudo -A` when
-# SUDO_ASKPASS is set and `sudo -A true` succeeds (claude-askpass, so a Claude
-# session can run setup unattended), and plain `sudo` otherwise. The probe
-# runs once, at the first root command, so a phase with none probes nothing.
+# SUDO_ASKPASS names a helper and `sudo -k -A true` succeeds (claude-askpass,
+# so a Claude session can run setup unattended), and plain `sudo` otherwise.
+# The -k makes the probe ask the helper even when sudo holds a cached
+# credential, so a helper that cannot answer is never chosen. The probe runs
+# once, at the first root command, so a phase with none probes nothing.
 SUDO_CMD=()
 run_sudo() {
     if [[ ${#SUDO_CMD[@]} -eq 0 ]]; then
         SUDO_CMD=(sudo)
-        if [[ -n "${SUDO_ASKPASS:-}" ]] && sudo -A true 2> /dev/null; then
+        if [[ -x "${SUDO_ASKPASS:-}" ]] && sudo -k -A true 2> /dev/null; then
             SUDO_CMD=(sudo -A)
         fi
     fi
@@ -239,15 +241,16 @@ setup_etc_drops() {
     # The rule grants uaccess via udev TAG+="uaccess" for known Android
     # vendor IDs; no group membership or relogin needed.
 
-    # The GDM drop check-drift pairs for this host: auto-login, except on
-    # pavilion, which unlocks its disk through the TPM. Classic hosts got it by
-    # hand; a Dakota install gets it here.
+    # The GDM drop check-drift pairs for this host. Only thinkpad-x1, which
+    # unlocks its disk with a passphrase, gets auto-login. Every other answer,
+    # pavilion (a TPM unlock) or an unset name included, gets the drop without
+    # it. Classic hosts got it by hand; a Dakota install gets it here.
     if ! has_rpm_ostree; then
-        local gdm="$BLUEFIN_DIR/etc/gdm/custom.conf"
-        if [[ "$(hostname)" == pavilion ]]; then
-            gdm="$gdm.pavilion"
+        local gdm="$BLUEFIN_DIR/etc/gdm/custom.conf.pavilion"
+        if [[ "$(hostname 2> /dev/null)" == thinkpad-x1 ]]; then
+            gdm="$BLUEFIN_DIR/etc/gdm/custom.conf"
         fi
-        run_sudo install -m 0644 "$gdm" /etc/gdm/custom.conf || return 1
+        run_sudo install -D -m 0644 "$gdm" /etc/gdm/custom.conf || return 1
     fi
 }
 
@@ -740,10 +743,17 @@ run_step() {
 phase_setup() {
     local steps=()
     mapfile -t steps < <(setup_steps)
-    if [[ "${1:-}" == --steps ]]; then
-        printf '%s\n' "${steps[@]}"
-        return 0
-    fi
+    case "${1:-}" in
+        --steps)
+            printf '%s\n' "${steps[@]}"
+            return 0
+            ;;
+        "") ;;
+        *)
+            echo "setup: unknown argument: $1" >&2
+            return 2
+            ;;
+    esac
 
     if has_rpm_ostree; then
         # Bare call, outside any condition, so errexit is live and a non-DX
