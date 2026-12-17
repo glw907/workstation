@@ -1,13 +1,13 @@
-# Flatpak app IDs to install deliberately, beyond what Bluefin DX ships by
-# default.
+# Flatpak app IDs to install deliberately, beyond what both Bluefin images
+# ship by default.
 #
-# Scoping rule: Bluefin's own stock flatpak set (GNOME core apps, Bazaar,
-# Flatseal, MissionCenter, etc., defined upstream in
+# Scoping rule: the stock flatpak set both images share (GNOME core apps,
+# Bazaar, MissionCenter, etc., defined upstream in
 # /usr/share/ublue-os/homebrew/system-flatpaks.Brewfile and
-# system-dx-flatpaks.Brewfile, installed by `ujust install-system-flatpaks`
-# / the image build) stays implicit here because the image already provides
-# it. An app ID belongs in this file only if it is NOT present in either
-# upstream Brewfile. Check both files before adding or removing an entry.
+# system-dx-flatpaks.Brewfile, installed by the image) stays implicit here.
+# An app that only one image ships is listed, so Classic (DX) and Dakota end
+# up with the same roster. Check both images' stock lists before adding or
+# removing an entry.
 com.belmoussaoui.Authenticator
 com.discordapp.Discord
 com.plexamp.Plexamp
@@ -21,3 +21,10 @@ co.hyprlab.Hylki
 io.github.pwr_solaar.solaar
 com.github.Matoking.protontricks
 io.github.sofusa.qobine
+# Stock on Classic, absent from Dakota's stock set (projectbluefin/common).
+com.github.tchx84.Flatseal
+io.github.flattool.Warehouse
+io.gitlab.adhami3310.Impression
+it.mijorus.smile
+org.gnome.SimpleScan
+page.tesk.Refine
