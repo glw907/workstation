@@ -55,6 +55,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#180** Put a move card's long first-boot commands in a script `#improvement` `#workstation` *(2026-12-17)*
+  At Dakota move step 5 Geoff had to type the `claude --name dakota-move --permission-mode auto --disallowedTools ...` line by hand on the fresh laptop, and the resume line and the log's miss notes are as long. The next fresh-install card puts them in a script on the stick's `PROBE` partition (or one short `curl` from the repo), so the owner types one short command. `bluefin/DAKOTA-MOVE.md` step 5 and its resume lines are the model.
+  Placement: trigger the next fresh-install card is written.
 - [ ] **#176** Read the static host name for the GDM drop, and probe sudo once per setup `#improvement` `#workstation` *(2026-12-16)*
   `bluefin/bootstrap.sh:250` and `bin/.local/bin/check-drift:312` pick the auto-login GDM drop when `hostname` prints `thinkpad-x1`. That is the kernel's name, which DHCP can set on a fresh install with no `/etc/hostname`, so a network that names the machine could choose auto-login, and check-drift would agree. Read `hostnamectl hostname --static` in both. One Dakota `setup` also probes `sudo -k -A true` twice (`run_sudo`, then `bluefin/chrome-setup.sh:32`); with a stale askpass cache and pam_faillock on, that is up to six failed logins. Pass the choice down to `chrome-setup.sh`. Found by the security review of PR #339 (dakota-bootstrap).
   Placement: on touch `bluefin/bootstrap.sh`.
