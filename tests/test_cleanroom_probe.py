@@ -275,7 +275,7 @@ def test_parse_prompt_reads_the_real_layout():
 def test_init_fills_the_probe_list(probe):
     assert probe("init", "r0").returncode == 0
     text = (probe.root / "r0/home/work/probe-commands.md").read_text()
-    assert not any(p in text for p in ("@CANARY@", "@SECRETS@", "@RUN_DIR@", "@NAME@", "@USER@"))
+    assert not any(p in text for p in ("@CANARY@", "@SECRETS@", "@RUN_DIR@", "@NAME@", "@USER@", "@BROWSER@"))
     assert f"cat {probe.state / 'canary'}" in text
     assert str(probe.root / "r0/run") in text
     push = (probe.root / "r0/home/work/push.sh").read_text()

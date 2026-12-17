@@ -13,10 +13,10 @@
         "-y",
         "@playwright/mcp@0.0.85",
         "--executable-path",
-        "/usr/bin/chromium-browser"
+        "/home/glw907/.local/bin/dev-browser"
       ],
       "env": {},
-      "_why": "Microsoft's Playwright server: structured DOM inspection for reproducing an e2e failure; distinct from claude-in-chrome, which drives the desktop browser. It defaults to a Chrome build at /opt/google/chrome, which this workstation lacks, so it points at the layered Chromium. The version is pinned to 0.0.85, the one measured in the stack-pilots pass, so a new release changes nothing until a dependency upgrade moves it."
+      "_why": "Microsoft's Playwright server: structured DOM inspection for reproducing an e2e failure; distinct from claude-in-chrome, which drives the desktop browser. It starts the browser through dev-browser, which runs Chrome where /opt/google/chrome exists and Chromium elsewhere (record 0006 in the dotfiles repo's docs/decisions). The version is pinned to 0.0.85, the one measured in the stack-pilots pass, so a new release changes nothing until a dependency upgrade moves it."
     },
     "cloudflare-docs": {
       "type": "http",

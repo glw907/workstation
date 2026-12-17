@@ -1,0 +1,10 @@
+[Unit]
+Description=Install or update Google Chrome from Google's stable RPM
+Wants=network-online.target
+After=network-online.target
+# Only where bluefin/chrome-setup.sh made the folder, so Classic hosts skip it.
+ConditionPathExists=/opt/google
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/chrome-update

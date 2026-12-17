@@ -294,3 +294,61 @@ def test_record_state_writes_state_json_before_the_ledger_row(monkeypatch, tmp_p
     monkeypatch.setattr(module, "run_dir", lambda *a, **k: tmp_path)
     module.record_state("demo", {"start": 0.0}, "stopped:time", None, True)
     assert calls == ["state", "ledger"]
+
+
+def _load_tool():
+    loader = importlib.machinery.SourceFileLoader("cleanroom", str(TOOL))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("cleanroom", loader))
+    loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("chrome_runs", [True, False])
+def test_the_probe_list_names_the_browser_dev_browser_would_run(monkeypatch, tmp_path, chrome_runs):
+    """A room can't run dev-browser, so @BROWSER@ becomes Chrome's binary when it runs, else Chromium's."""
+    module = _load_tool()
+    chrome = tmp_path / "opt/google/chrome/chrome"
+    chrome.parent.mkdir(parents=True)
+    chrome.write_text("#!/bin/sh\n")
+    chrome.chmod(0o755 if chrome_runs else 0o644)
+    monkeypatch.setattr(module, "CHROME", chrome)
+    monkeypatch.setattr(module, "CHROMIUM", Path("/usr/bin/chromium-browser"))
+    monkeypatch.setenv("CLEANROOM_FILL", json.dumps({"@CANARY@": "c", "@SECRETS@": "s"}))
+    monkeypatch.setenv("CLEANROOM_ROOT", str(tmp_path / "root"))
+    monkeypatch.setenv("CLEANROOM_USER", "")
+    text = module.fill_probe_list("r0", tmp_path / "home")
+    assert "@BROWSER@" not in text
+    want = str(chrome) if chrome_runs else "/usr/bin/chromium-browser"
+    assert f"&& {want} --headless" in text
+    assert "dev-browser" not in text
+
+
+@pytest.mark.parametrize("chrome_runs", [True, False])
+def test_the_room_picks_the_browser_dev_browser_runs(monkeypatch, tmp_path, chrome_runs):
+    """cleanroom repeats dev-browser's rule and paths, so the two must agree."""
+    module = _load_tool()
+    dev_browser = TOOL.parent / "dev-browser"
+    text = dev_browser.read_text()
+    assert f":-{module.CHROME}}}" in text and f":-{module.CHROMIUM}}}" in text
+    stubs = {}
+    for name in ("chrome", "chromium"):
+        stub = tmp_path / name
+        stub.write_text(f"#!/bin/sh\necho {stub}\n")
+        stub.chmod(0o755)
+        stubs[name] = stub
+    if not chrome_runs:
+        stubs["chrome"].chmod(0o644)
+    monkeypatch.setattr(module, "CHROME", stubs["chrome"])
+    monkeypatch.setattr(module, "CHROMIUM", stubs["chromium"])
+    env = {**os.environ, "DEV_BROWSER_CHROME": str(stubs["chrome"]), "DEV_BROWSER_CHROMIUM": str(stubs["chromium"])}
+    ran = subprocess.run([str(dev_browser)], env=env, capture_output=True, text=True, check=True).stdout.strip()
+    assert ran == str(module.browser())
+
+
+def test_the_room_allows_both_browser_binaries_and_names_no_dev_browser():
+    allow = json.loads(TEMPLATE.read_text())["permissions"]["allow"]
+    assert "Bash(/opt/google/chrome/chrome *)" in allow
+    assert "Bash(/usr/bin/chromium-browser *)" in allow
+    assert "Bash(chromium-browser *)" in allow
+    room_files = TEMPLATE.parent.glob("*")
+    assert not any("dev-browser" in f.read_text() for f in room_files if f.is_file())

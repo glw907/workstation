@@ -2,6 +2,8 @@
 Description=Update Chromium's Widevine module from Google Chrome stable
 Wants=network-online.target
 After=network-online.target
+# Only where layered Chromium exists; Chrome brings its own Widevine.
+ConditionPathExists=/usr/bin/chromium-browser
 
 [Service]
 Type=oneshot

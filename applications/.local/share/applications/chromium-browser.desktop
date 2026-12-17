@@ -1,7 +1,8 @@
 [Desktop Entry]
 # Overrides the chromium package's entry so launches go through chromium-launch
 # (bin package), which forces X11 on NVIDIA. Recopy from
-# /usr/share/applications when the package's entry changes.
+# /usr/share/applications when the package's entry changes. TryExec hides the
+# entry on a host without layered Chromium, such as Dakota.
 Version=1.0
 Name=Chromium Web Browser
 Name[ast]=Restolador web Chromium
@@ -131,6 +132,7 @@ GenericName[vi]=Bộ duyệt Web
 GenericName[zh_CN]=网页浏览器
 GenericName[zh_HK]=網頁瀏覽器
 GenericName[zh_TW]=網頁瀏覽器
+TryExec=/usr/bin/chromium-browser
 Exec=/var/home/glw907/.local/bin/chromium-launch %U
 Terminal=false
 X-MultipleArgs=false
