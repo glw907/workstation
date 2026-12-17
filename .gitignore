@@ -56,3 +56,6 @@ claude/.claude/skills/synced/
 
 # Chromium writes web-app icons here through the folded stow tree
 icons/.local/share/icons/hicolor/*/apps/chrome-*
+
+# Laptop probe reports, which name the host and its network
+bluefin/probe-out/
