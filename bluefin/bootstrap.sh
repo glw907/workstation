@@ -260,28 +260,19 @@ setup_dx_group() {
     ujust dx-group
 }
 
-# Bluefin preinstalls a Flatpak Firefox, and the base image's default browser
-# points at it. Zen (the upstream tarball) is the daily browser and Chromium (a
-# layered RPM) the test browser: Flatpak's sandbox blocks the native messaging
-# that the password manager and Claude's browser tooling both depend on. Leaving the Flatpak installed means a
-# sandboxed second browser still winning every link click.
-#
-# This sticks. The system Flatpak set is installed by `ujust
-# install-system-flatpaks`, which is a manual "for rebasers" recipe, not
-# something an image update re-runs. The only automatic hook that touches
-# Firefox (privileged-setup.hooks.d/99-flatpaks.sh) writes prefs into an
-# extension directory and never installs the app.
+# Removes Flatpaks another app replaced: Proton Pass replaced 1Password, and
+# Hylki replaced Thunderbird. This sticks. The system Flatpak set is installed
+# by `ujust install-system-flatpaks`, which is a manual "for rebasers" recipe,
+# not something an image update re-runs.
 setup_remove_conflicting_flatpaks() {
-    echo "== setup: remove superseded Flatpaks (Chromium is the browser, Hylki the mail client) =="
-    local app
-    for app in org.mozilla.firefox com.onepassword.OnePassword; do
-        if flatpak info "$app" > /dev/null 2>&1; then
-            echo "removing $app"
-            flatpak uninstall --system -y --delete-data "$app" || return 1
-        else
-            echo "$app not installed, skipping"
-        fi
-    done
+    echo "== setup: remove superseded Flatpaks (Hylki is the mail client) =="
+    local app=com.onepassword.OnePassword
+    if flatpak info "$app" > /dev/null 2>&1; then
+        echo "removing $app"
+        flatpak uninstall --system -y --delete-data "$app" || return 1
+    else
+        echo "$app not installed, skipping"
+    fi
 
     # Bluefin's stock set still names Thunderbird. Thunderbird is retired
     # (Geoff, 2026-10-18; Hylki is the mail client, in flatpaks.txt), so drop
@@ -293,7 +284,7 @@ setup_remove_conflicting_flatpaks() {
         fi
     done
 
-    # Zen is the default browser on both hosts, and setup_zen sets it. On
+    # Firefox is the default browser on both hosts, and setup_firefox sets it. On
     # Classic the layered Chromium RPM is the test and development browser,
     # so this only checks that it is present. Dakota layers nothing, and its
     # chrome-setup step installs Chrome.
@@ -441,82 +432,44 @@ setup_kitty() {
     ln -sf "$HOME/.local/kitty.app/bin/kitten" "$HOME/.local/bin/kitten"
 }
 
-# Zen is Geoff's daily browser on both hosts (thinkpad-x1 2026-11-21, pavilion
-# by 2026-11-26), and Chromium is the test and development browser. It installs from the upstream tarball into ~/.local/zen,
-# where its built-in updater keeps it current. A Flatpak build is out (see
-# browsers.md), and the tarball gives policies.json a writable home in the
-# install's distribution directory, which updates leave alone. The policies
-# also install Proton Pass and Floccus.
-setup_zen() {
-    echo "== setup: Zen Browser upstream tarball (daily browser) =="
-    local zen_dir="$HOME/.local/zen"
-    if [[ ! -x "$zen_dir/zen" ]]; then
-        local tmp release url digest
-        tmp=$(mktemp -d) || return 1
-        # Removes the download on every exit path, failures included.
-        trap 'rm -rf "$tmp"; trap - RETURN' RETURN
-        release=$(curl -fsSL https://api.github.com/repos/zen-browser/desktop/releases/latest) || return 1
-        read -r url digest < <(python3 -I -c '
-import json, sys
-for a in json.load(sys.stdin)["assets"]:
-    if a["name"] == "zen.linux-x86_64.tar.xz":
-        print(a["browser_download_url"], a["digest"].removeprefix("sha256:"))
-' <<< "$release")
-        if [[ -z "$url" || -z "$digest" ]]; then
-            echo "Zen install failed: no linux-x86_64 tarball in the latest release" >&2
-            return 1
-        fi
-        curl -fsSL -o "$tmp/zen.tar.xz" "$url" || return 1
-        echo "$digest  $tmp/zen.tar.xz" | sha256sum -c --quiet || return 1
-        tar -xJf "$tmp/zen.tar.xz" -C "$HOME/.local" || return 1
-    else
-        echo "Zen already installed"
-    fi
-    mkdir -p "$zen_dir/distribution" || return 1
-    ln -sf "$BLUEFIN_DIR/zen/policies.json" "$zen_dir/distribution/policies.json" || return 1
-    ln -sf "$zen_dir/zen" "$HOME/.local/bin/zen" || return 1
-    # zen.desktop comes from the applications stow package.
-    xdg-settings set default-web-browser zen.desktop
-    echo "default browser set to zen.desktop"
-    setup_zen_theme
+# Firefox is Geoff's daily browser on both hosts (Geoff, 2026-12-17), and
+# Chrome or Chromium is the test and development browser. Firefox is the
+# Flathub Flatpak that flatpaks.txt installs, with Bluefin's own look. Its
+# policies (bluefin/firefox/policies.json) install Proton Pass and set search
+# and privacy. A Flatpak Firefox reads them from the
+# org.mozilla.firefox.systemconfig extension folder, which the sandbox mounts
+# at /app/etc/firefox (Mozilla's admin guide, "Configuring policies"). The
+# file is copied, not linked, because a link into the home doesn't resolve
+# inside the sandbox.
+FIREFOX_SYSTEMCONFIG=/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable
+setup_firefox() {
+    echo "== setup: Firefox Flatpak (daily browser) =="
+    flatpak info org.mozilla.firefox > /dev/null 2>&1 || {
+        echo "Firefox Flatpak not installed; setup_flatpaks installs it" >&2
+        return 1
+    }
+    run_sudo install -D -m 0644 "$BLUEFIN_DIR/firefox/policies.json" \
+        "$FIREFOX_SYSTEMCONFIG/policies/policies.json" || return 1
+    xdg-settings set default-web-browser org.mozilla.firefox.desktop || return 1
+    echo "default browser set to org.mozilla.firefox.desktop"
+    setup_remove_zen
 }
 
-# Zen takes the desktop's dark scheme, accent, and font unaided, but paints its
-# sidebar near-black. ClixTW/zen-gnome-theme (MIT) restyles it as an Adwaita
-# app. The theme is a userChrome stylesheet, which lives in a profile, and Zen
-# creates a profile only on its first launch.
-setup_zen_theme() {
-    # Zen's updater can outrun this pin. To move it, read the upstream diff
-    # for any url() that leaves the theme directory, then change the commit.
-    local theme_rev=33c8da4f2cb1466a5b0a961620b8b11be4cc810a
-    local theme_dir="$HOME/.local/share/zen-gnome-theme"
-    if [[ ! -d "$theme_dir/.git" ]]; then
-        git clone -q https://github.com/ClixTW/zen-gnome-theme "$theme_dir" || return 1
-    fi
-    if ! git -C "$theme_dir" checkout -q --detach "$theme_rev" 2> /dev/null; then
-        git -C "$theme_dir" fetch -q origin || return 1
-        git -C "$theme_dir" checkout -q --detach "$theme_rev" || return 1
-    fi
-
-    # Zen keeps profiles under ~/.config/zen, or ~/.zen where an older
-    # install made that directory first.
-    local root path linked=0
-    for root in "$HOME/.config/zen" "$HOME/.zen"; do
-        [[ -f "$root/profiles.ini" ]] || continue
-        while IFS= read -r path; do
-            [[ -d "$root/$path" ]] || continue
-            mkdir -p "$root/$path/chrome" || return 1
-            ln -sfT "$theme_dir/userChrome.css" "$root/$path/chrome/userChrome.css" || return 1
-            ln -sfT "$theme_dir/theme" "$root/$path/chrome/theme" || return 1
-            ln -sfT "$BLUEFIN_DIR/zen/user.js" "$root/$path/user.js" || return 1
-            linked=$((linked + 1))
-        done < <(sed -n 's/^Path=//p' "$root/profiles.ini")
+# Zen was the daily browser until 2026-12-17, and Geoff asked for it gone from
+# both hosts, profile included. Firefox starts from a fresh profile. Each path
+# is Zen's alone, so a second run finds nothing to remove.
+setup_remove_zen() {
+    local path removed=0
+    for path in "$HOME/.local/zen" "$HOME/.local/bin/zen" \
+        "$HOME/.local/share/zen-gnome-theme" "$HOME/.local/share/applications/zen.desktop" \
+        "$HOME/.config/zen" "$HOME/.zen" "$HOME/.cache/zen"; do
+        if [[ -e "$path" || -L "$path" ]]; then
+            rm -rf -- "$path" || return 1
+            echo "removed $path"
+            removed=$((removed + 1))
+        fi
     done
-    if [[ $linked -eq 0 ]]; then
-        echo "Zen has no profile yet: launch it once, then rerun bootstrap.sh setup for the theme"
-    else
-        echo "Adwaita theme linked into $linked Zen profile(s); restart Zen to load it"
-    fi
+    [[ $removed -gt 0 ]] || echo "no Zen files left to remove"
 }
 
 # Prints a --schemadir option for a schema that ships inside a GNOME Shell
@@ -680,15 +633,14 @@ EOF
         "    no default-browser prompt)." \
         "  - $browser has one profile, \`Default\`, for development work. It carries" \
         "    only the Claude extension, installed by hand: policy is browser-wide and" \
-        "    would reach every test browser too. Proton Pass and Floccus are in Zen." \
-        "  - \`flatpak list | grep -i firefox\` returns nothing: the" \
-        "    preinstalled Flatpak builds are gone and $browser_source is what runs."
+        "    would reach every test browser too. Proton Pass is in Firefox." \
+        "  - $browser_source is the test browser, and the Firefox Flatpak is the" \
+        "    daily one."
     cat <<'EOF'
-  - `xdg-settings get default-web-browser` prints zen.desktop.
-  - about:policies in Zen lists the policies from bluefin/zen/policies.json
-    as active, and Proton Pass and Floccus appear in about:addons.
-  - Zen's sidebar is Adwaita gray, not near-black. If it is near-black, Zen
-    had no profile when setup ran: rerun `bootstrap.sh setup`, restart Zen.
+  - `xdg-settings get default-web-browser` prints org.mozilla.firefox.desktop.
+  - about:policies in Firefox lists the policies from
+    bluefin/firefox/policies.json as active, and Proton Pass appears in
+    about:addons. Sign in to Firefox Sync for bookmarks and history.
 
 Hylki (desktop mail client) and GNOME Online Accounts:
   - `flatpak list | grep -i thunderbird` returns nothing.
@@ -777,7 +729,7 @@ setup_steps() {
     if ! has_rpm_ostree; then
         echo chrome-setup
     fi
-    printf '%s\n' setup_kitty setup_zen setup_gnome_settings \
+    printf '%s\n' setup_kitty setup_firefox setup_gnome_settings \
         setup_verify_claude_code setup_claude_settings
     if ! has_rpm_ostree; then
         printf '%s\n' setup_claude_project_links setup_term_headless

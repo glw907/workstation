@@ -112,7 +112,7 @@ setup_git_hooks
 setup_vale_styles
 setup_upkeep_timer
 setup_kitty
-setup_zen
+setup_firefox
 setup_gnome_settings
 setup_verify_claude_code
 setup_claude_settings
@@ -189,7 +189,8 @@ assert_eq "$(sudo_calls)" "sudo mkdir -p /etc/chromium/policies/managed
 sudo install -m 0644 $(printf '%s ' "$dot"/bluefin/etc/chromium-policies/*.json)/etc/chromium/policies/managed/
 sudo install -m 0644 $dot/bluefin/etc/udev/51-android.rules /etc/udev/rules.d/51-android.rules
 sudo udevadm control --reload-rules
-sudo udevadm trigger" "Classic sudo calls are today's"
+sudo udevadm trigger
+sudo install -D -m 0644 $dot/bluefin/firefox/policies.json /var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable/policies/policies.json" "Classic sudo calls are today's"
 assert_eq "$(gsettings_calls)" \
   "$(grep -vE '^[[:space:]]*(#|$)' bluefin/gnome-settings.txt | sed 's/^/gsettings set /')" \
   "Classic gsettings get the shared lines exactly"
@@ -212,14 +213,13 @@ Browsers:
     no default-browser prompt).
   - Chromium has one profile, `Default`, for development work. It carries
     only the Claude extension, installed by hand: policy is browser-wide and
-    would reach every test browser too. Proton Pass and Floccus are in Zen.
-  - `flatpak list | grep -i firefox` returns nothing: the
-    preinstalled Flatpak builds are gone and the layered Chromium is what runs.
-  - `xdg-settings get default-web-browser` prints zen.desktop.
-  - about:policies in Zen lists the policies from bluefin/zen/policies.json
-    as active, and Proton Pass and Floccus appear in about:addons.
-  - Zen's sidebar is Adwaita gray, not near-black. If it is near-black, Zen
-    had no profile when setup ran: rerun `bootstrap.sh setup`, restart Zen.
+    would reach every test browser too. Proton Pass is in Firefox.
+  - the layered Chromium is the test browser, and the Firefox Flatpak is the
+    daily one.
+  - `xdg-settings get default-web-browser` prints org.mozilla.firefox.desktop.
+  - about:policies in Firefox lists the policies from
+    bluefin/firefox/policies.json as active, and Proton Pass appears in
+    about:addons. Sign in to Firefox Sync for bookmarks and history.
 
 Hylki (desktop mail client) and GNOME Online Accounts:
   - `flatpak list | grep -i thunderbird` returns nothing.

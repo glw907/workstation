@@ -28,3 +28,6 @@ io.gitlab.adhami3310.Impression
 it.mijorus.smile
 org.gnome.SimpleScan
 page.tesk.Refine
+# The daily browser on both hosts (bootstrap.sh setup_firefox). Classic ships it
+# and setup once removed it, so it is listed to bring it back on every host.
+org.mozilla.firefox

@@ -138,8 +138,8 @@ run() {
 }
 fresh_cache() { rm -f "$AGE_KEY_CACHE"; }
 
-# create refuses while Zen, Syncthing, or a Claude session runs.
-for p in zen syncthing claude; do
+# create refuses while Firefox, Syncthing, or a Claude session runs.
+for p in firefox syncthing claude; do
   FAKE_RUNNING="$p" run "$H" create
   assert_eq "$rc" 1 "create with $p running"
   assert_has "$root/out" "$p" "create names $p"

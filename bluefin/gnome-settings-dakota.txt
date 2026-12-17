@@ -2,5 +2,5 @@
 # A line here replaces the shared line with the same schema and key. Dakota ships Ghostty and no
 # Ptyxis, so the dock and the phone-check shortcut name Ghostty here, and pavilion's Classic image
 # keeps the shared file's Ptyxis lines.
-org.gnome.shell favorite-apps ['com.mitchellh.ghostty.desktop', 'org.gnome.Nautilus.desktop', 'zen.desktop', 'co.hyprlab.Hylki.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'app.rufin.rufin.desktop', 'com.valvesoftware.Steam.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'com.belmoussaoui.Authenticator.desktop', 'org.gnome.Settings.desktop']
+org.gnome.shell favorite-apps ['com.mitchellh.ghostty.desktop', 'org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'app.rufin.rufin.desktop', 'com.valvesoftware.Steam.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'com.belmoussaoui.Authenticator.desktop', 'org.gnome.Settings.desktop']
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ command 'xdg-terminal-exec bash -lc "phone-check --pause"'

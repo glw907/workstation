@@ -87,7 +87,7 @@ To move `thinkpad-x1` to Dakota, follow [`DAKOTA-MOVE.md`](DAKOTA-MOVE.md) inste
    ```
 7. Reboot (the layered packages need the new deployment applied).
 8. When this machine replaces another, bring its home across before setup.
-   On the old machine, with Zen, Syncthing, and Claude closed:
+   On the old machine, with Firefox, Syncthing, and Claude closed:
    ```
    ~/.dotfiles/bluefin/home-archive.sh create
    ~/.dotfiles/bluefin/home-archive.sh check-list

@@ -194,7 +194,7 @@ seal() {
 
 refuse_running() {
     local name running=()
-    for name in zen zen-bin syncthing claude; do
+    for name in firefox firefox-bin syncthing claude; do
         if pgrep -u "$(id -u)" -x "$name" >/dev/null 2>&1; then
             running+=("$name")
         fi

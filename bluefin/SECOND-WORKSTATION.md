@@ -369,8 +369,8 @@ the rest unless the step says it is a hard stop.
 2. In Chromium's `Default` profile, the one development profile, install the
    Claude extension and confirm it connects to Claude Code. Install it by
    hand: Chromium policy is browser-wide, so no extension is force-installed.
-   Chromium carries no password manager. Proton Pass and Floccus are in Zen,
-   where its policy file installs them. If the
+   Chromium carries no password manager. Proton Pass is in Firefox,
+   where its policy file installs it. If the
    Claude extension can't connect, check for
    `~/.config/chromium/NativeMessagingHosts/com.anthropic.claude_code_browser_extension.json`.
    A Claude session started without `--chrome` doesn't write it, and
@@ -521,6 +521,8 @@ flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 co.hyprlab.Hylki
 ```
 
 Remove the override once Hylki ships a fix (`flatpak override --user --unset-env=WEBKIT_DISABLE_DMABUF_RENDERER co.hyprlab.Hylki`), and keep the cap.
+
+Firefox replaced Zen as the daily browser on both hosts on 2026-12-17, so this section's Zen steps no longer apply. `bootstrap.sh setup` removes Zen and sets up Firefox (`browsers.md`). The laptop's Chromium carry-over in steps 5 to 7 below still stands.
 
 On 2026-11-21, pavilion took Zen as its daily browser with an Adwaita theme, and its Chromium went down to one development profile. Geoff wants the same on thinkpad-x1: "I'll want to follow this same process on the thinkpad." Zen is already installed there and is the default browser (pull request 260). The laptop needs these, from a session Geoff is at:
 

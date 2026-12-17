@@ -21,7 +21,6 @@ Projects
 .config/gws
 .config/google-workspace
 .config/gh/config.yml
-.config/zen
 .config/cairn
 .config/poplar
 .config/glow
