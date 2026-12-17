@@ -27,7 +27,7 @@ assert_eq() {  # assert_eq <got> <want> <label>
 # A copy of the repo's bluefin/ and the one bin script setup calls by path.
 dot="$root/dot"
 mkdir -p "$dot/bin/.local/bin"
-cp -r bluefin "$dot/bluefin"
+cp -R bluefin "$dot/bluefin"
 printf '#!/bin/sh\necho "claude-tooling-sync $*" >> "$STUB_LOG"\n' > "$dot/bin/.local/bin/claude-tooling-sync"
 chmod +x "$dot/bin/.local/bin/claude-tooling-sync"
 BOOT="$dot/bluefin/bootstrap.sh"
@@ -73,7 +73,7 @@ boot() {
   local vars=()
   while [[ "$1" != -- ]]; do vars+=("$1"); shift; done
   shift
-  rm -rf "$root/home" "$root/log"
+  rm -rf "${root:?}/home" "${root:?}/log"
   mkdir -p "$root/home"
   : > "$root/log"
   env -i HOME="$root/home" USER=tester PATH="$stubs:$core" STUB_LOG="$root/log" \
