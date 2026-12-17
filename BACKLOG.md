@@ -214,6 +214,12 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#178** Drop the relative `scripts/tech-mail.sh` allow rule `#improvement` `#workstation` *(2026-12-16)*
+  `Bash(scripts/tech-mail.sh *)` in `claude/.claude/settings.json` (beside the two absolute-path rules) matches a `scripts/tech-mail.sh` in whatever folder a session runs in. Left alone, a repo or worktree whose `scripts/tech-mail.sh` was changed runs it with no prompt. The absolute-path rules cover the real script. Found by the security review of pull request 340 (task `dakota-idiom`).
+  Placement: unplaced.
+- [ ] **#177** Use one path prefix in the room's sandbox filesystem lists `#improvement` `#workstation` *(2026-12-16)*
+  `bin/.local/share/cleanroom/settings.json` writes the whole-home `denyRead` lines and the node `allowRead` lines with one leading slash and the state folder's `denyRead` lines with two. If the sandbox reads one slash as relative to the settings file, as permission rules do, the whole-home `denyRead` points nowhere and the room can read the home in in-process mode. Check the current sandbox settings docs and use the form they name throughout. Found by the security review of pull request 340 (task `dakota-idiom`).
+  Placement: unplaced.
 - [ ] **#172** Close the clean-tree gaps in the DNS auto-mode entry `#improvement` `#workstation` *(2026-12-10)*
   The `autoMode` rule 8 in `claude/.claude/settings.json` clears a DNS publish when the tree is clean, and that test can't see a session that commits its own edits under `cloudflare/`, an ignored file, or a pull that changes `dns.sh`. The tracked rule before pull request 330 had the same gaps. Left alone, a publish can run from content the clean-tree test never checked. Found by the review of pull request 330 (task `automode-entries`).
   Placement: unplaced.

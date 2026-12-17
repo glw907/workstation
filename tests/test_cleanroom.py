@@ -253,6 +253,17 @@ def test_template_keeps_the_invariants():
     assert "//var/home/glw907/.local/state/cleanroom/**" in deny_read
 
 
+def test_template_names_each_home_path_in_both_spellings():
+    # Classic spells the home /var/home/glw907 and Dakota /home/glw907, and rules match text.
+    data = json.loads(TEMPLATE.read_text())
+    deny = data["permissions"]["deny"]
+    fs = data["sandbox"]["filesystem"]
+    for home in ("var/home", "home"):
+        assert f"Read(//{home}/glw907/.local/state/cleanroom/**)" in deny
+        assert f"//{home}/glw907/.local/state/cleanroom/**" in fs["denyRead"]
+        assert f"/{home}/glw907/.local/share/mise/installs/node" in fs["allowRead"]
+
+
 def test_a_missing_clean_user_is_a_refusal_not_a_quiet_downgrade(room, tmp_path):
     env = {**os.environ, "CLEANROOM_ROOT": str(room.root), "CLEANROOM_STATE": str(room.state),
            "CLEANROOM_USER": "nosuchuserxyz"}

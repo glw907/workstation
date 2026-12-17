@@ -11,20 +11,14 @@ brew "age"
 brew "gh"
 brew "googleworkspace-cli"   # gws: Google Docs/Drive/Sheets from Claude Code (2026-09-14)
 brew "git"
-# Extracts for the repo-organization pass keep their history (2026-10-14).
-brew "git-filter-repo"
 brew "jq"
 brew "yq"
 brew "micro"
 brew "stow"
 brew "tmux"
-brew "pandoc"
-brew "hugo"
 brew "sqlite"
 brew "imagemagick"
 brew "ffmpeg"
-brew "socat"
-brew "ttyd"
 brew "rsync"
 brew "vale"
 # Self-hosting initiative (2026-10-17): the household-it repo's gate and scripts.
@@ -45,7 +39,10 @@ brew "navidrome" if `hostname`.strip == "pavilion"
 # then taken by hand: unpin, upgrade, pin, and rerun `check-drift --proton-only`.
 brew "proton-pass-cli"
 brew "syncthing"
-brew "chafa"
+# Dakota may lack these two in the image (the Dakota laptop spec, 2026-12-14). Each installs only
+# where the image has no copy, so neither host's drift check sees a new leaf.
+brew "zenity" unless File.executable?("/usr/bin/zenity")
+brew "libsecret" unless File.executable?("/usr/bin/secret-tool")
 
 # tui-visual-verify's kitty-shot harness: it locates and focuses the kitty
 # window with xdotool and captures it with ImageMagick's `import`, both
@@ -55,7 +52,6 @@ brew "xdotool"
 
 # Go toolchain (brief: "Go via Homebrew")
 brew "go"
-brew "gofumpt"
 brew "gopls"
 brew "golangci-lint"
 brew "govulncheck"   # Go vulnerability scan; dubplate's scripts/check.sh runs it (adopted 2026-11-28)
@@ -77,12 +73,11 @@ cask "claude-code@latest" # switched from stable cask 2026-09-04: Fable 5.1 need
 # asks for, and Ptyxis (the daily terminal) uses the system monospace.
 brew "gitleaks"     # staged-secret scan in the pre-commit hook and scripts/check.sh
 brew "shellcheck"   # bash lint; adopted 2026-08-30 after check-drift flagged it installed-unmanifested
-brew "bats-core"    # bash test framework; musicbox scripts run their bats suites on this machine
 brew "baresip"      # SIP softphone for the phonebook test line (`testline`): answers the office phone's test calls
 brew "wireshark"     # packet capture for the phonebook line's SIP and RTP (household-it 2026-11-13 audio record; adopted 2026-11-28)
 brew "libarchive"   # for bsdtar: safe archive extraction in the musicbox inbox scripts
 brew "libxml2"      # xmllint for dubplate's XML contract tier; pinned (`brew pin libxml2`) so the tier's version holds.
-                    # Pinning holds its dependents too (chafa, ffmpeg, gdk-pixbuf, imagemagick, librsvg,
+                    # Pinning holds its dependents too (ffmpeg, gdk-pixbuf, imagemagick, librsvg,
                     # libxkbcommon, shared-mime-info, xdotool): a bump unpins, upgrades libxml2, then `brew upgrade` them.
 
 # Reads a QR code from a screenshot, for a phone check done without a phone (2026-10-29):

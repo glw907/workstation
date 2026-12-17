@@ -133,7 +133,7 @@ GenericName[zh_CN]=网页浏览器
 GenericName[zh_HK]=網頁瀏覽器
 GenericName[zh_TW]=網頁瀏覽器
 TryExec=/usr/bin/chromium-browser
-Exec=/var/home/glw907/.local/bin/chromium-launch %U
+Exec=/home/glw907/.local/bin/chromium-launch %U
 Terminal=false
 X-MultipleArgs=false
 Type=Application
@@ -251,7 +251,7 @@ Name[wo]=Palanteer bu bees
 Name[xh]=Ifestile entsha
 Name[zh_CN]=新建窗口
 Name[zh_TW]=開新視窗
-Exec=/var/home/glw907/.local/bin/chromium-launch %U
+Exec=/home/glw907/.local/bin/chromium-launch %U
 
 [Desktop Action new-private-window]
 Name=Open a New Private Window
@@ -359,4 +359,4 @@ Name[wo]=Panlanteeru biir bu bees
 Name[xh]=Ifestile yangasese entsha
 Name[zh_CN]=新建隐私浏览窗口
 Name[zh_TW]=新增隱私視窗
-Exec=/var/home/glw907/.local/bin/chromium-launch --incognito %U
+Exec=/home/glw907/.local/bin/chromium-launch --incognito %U
