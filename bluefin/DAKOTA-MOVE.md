@@ -8,21 +8,21 @@ Each step names who does it. "The owner" is the person whose machine this is. "C
 starts at key path step 5. `AGE_PUBKEY` is the public key `scripts/secrets/` holds. `DIR` is the archive's folder
 on the drive, and `DEVICE` is the disk `lsblk -o PATH,FSTYPE` marks `crypto_LUKS`. Every step and every miss goes
 in the log, `bluefin/dakota-move-log.md`, with no item title, no username, and no secret. If the session dies before the
-restart, the owner runs `cd ~ && claude --resume dakota-move`; after it, the same with `--chrome`. The session
+restart, the owner runs `cd ~ && claude --resume dakota-move` with step 5's `--permission-mode auto` and `--disallowedTools` flags; after it, the same with `--chrome`. The session
 reads the log first, and the restore and setup are both safe to run again.
 
 ## The key's path
 
 | Step | Where | Who | Action | If it fails |
 | --- | --- | --- | --- | --- |
-| 1 | pavilion, before the wipe | Claude, then the owner | Claude runs `shred -u /dev/shm/.age-key-$(id -u)`, so the key cache is empty, then `~/.dotfiles/bluefin/home-archive.sh verify --host thinkpad-x1`, which must fetch the key through Proton to decrypt. `ws-pass-key --status` prints `path=proton`. The owner then types the paper copy at `read -rs K`, runs `printf '%s\n' "$K" | age-keygen -y; unset K`, and sees it print `AGE_PUBKEY`'s value, so the key touches no file and no screen | Stop. The key isn't proven off the laptop |
+| 1 | pavilion, before the wipe | Claude, then the owner | Claude runs `shred -u /dev/shm/.age-key-$(id -u)`, so the key cache is empty, then `~/.dotfiles/bluefin/home-archive.sh verify --host thinkpad-x1`, which must fetch the key through Proton to decrypt. `ws-pass-key --status` prints `path=proton`. The owner then, in a plain terminal on pavilion and never the Claude session, types the paper copy at `read -rs K`, runs `printf '%s\n' "$K" | age-keygen -y; unset K`, and sees it print `AGE_PUBKEY`'s value, so the key touches no file and no screen | Stop. The key isn't proven off the laptop |
 | 2 | pavilion | The owner | Proton's second factor is a code in Authenticator, which pavilion holds since move step 1. In a private browser window on pavilion the owner signs in to Proton with the password and the code pavilion's Authenticator shows, then signs out, and unlocks Proton Pass there | Stop before the wipe. Pavilion's code isn't proven against Proton |
 | 3 | installer | The owner | Picks "With a passphrase" under "Unlock at Startup" | None |
-| 4 | installer's final page | The owner | Types the recovery key into a new Proton Pass item on pavilion, in vault `Proton recovery`, titled `thinkpad-x1 disk recovery key`, and reads it back against the screen before leaving the page. No agent opens that vault. The QR code is no use without a phone | After leaving the page the key is gone: the owner enrolls a new one with `sudo systemd-cryptenroll --recovery-key DEVICE`, in a window Claude opens as at step 6, since it prints the key |
-| 5 | first boot | The owner | Signs in, joins Wi-Fi, waits for the update `dakota-nvidia-switch.timer` starts, and restarts. In Ghostty: `brew install --cask claude-code@latest`, then `cd ~ && claude --name dakota-move --permission-mode auto --disallowedTools 'Bash(pass-cli *)' 'Bash(secret-tool lookup *)' 'Bash(secret-tool search *)' 'Bash(keyctl *)' 'Bash(wl-paste *)'`. The repo's guard hooks arrive only with step 13's setup, so these deny rules and the start prompt's rules stand in for them until the restart. Logs in to Claude and pastes the start prompt, copied from this card on the repo's GitHub page | `uupd` hasn't run: `sudo systemctl start uupd.service`. `brew` not found: wait for `brew-setup.service` and open a new window. The cask fails: stop and fix Homebrew, which setup needs too. Never the native installer, which `setup` warns against |
-| 6 | Claude session, in `~` | Claude | Checks that `echo $HOME` prints `/home/glw907`. Runs `git clone https://github.com/glw907/workstation.git ~/.dotfiles`; `brew install stow gh proton-pass-cli age`; `brew pin proton-pass-cli`, as the Brewfile's comment asks; `brew install zenity`, `brew install libsecret`, `brew install zstd`, or `brew install wl-clipboard` where `command -v zenity`, `command -v secret-tool`, `command -v zstd`, or `command -v wl-copy` finds nothing; `mkdir -p ~/.local/bin ~/.local/share`; `stow -d ~/.dotfiles -t ~ bin`. Starts the log. Its shell predates `~/.local/bin` and the stowed `.bashrc`, so every later command runs as `PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND`, or, in a call that chains commands, after `export` of both at its top. Each window it opens for the owner is opened by `D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" HISTFILE=/dev/null bash`, with a fresh `D` for each window, so the window leans on nothing a running Ghostty passes on | Each is retried alone. Nothing here takes a secret. If `echo $HOME` prints `/var/home/glw907`, the project folders already match, setup makes no link, and the log says so |
-| 7 | sitting one | The owner, at Claude's word | Claude lists the sitting's items, steps 7 to 11, then walks them in order and confirms each with a check that reads no secret. The owner plugs in the drive. Claude checks that it mounts (`findmnt -T DIR`) and that `ls DIR` lists the chunks and `manifest.txt.age`. Claude runs `claude-sudo-setup`, whose dialog takes the sudo password, and checks it with `sudo -A true` | A wrong password: the dialog again. A `sudo -A true` that fails: the owner runs `~/.dotfiles/bluefin/home-archive.sh restore --from DIR` at step 12 and `~/.dotfiles/bluefin/bootstrap.sh setup` at step 13 in a Ghostty window Claude opens as at step 6, where plain `sudo` asks the owner, and the log says so. A drive that doesn't mount or list: pavilion pushes its kept copy before the sitting ends, since the laptop's SSH key is inside the archive. The owner reads out pavilion's address from `hostname -I` on pavilion. Claude runs `sudo -A ssh-keygen -A` and `sudo -A /usr/sbin/sshd -o AllowUsers=glw907@PAVILION_IP -o PermitRootLogin=no -o PidFile=/run/sshd-move.pid`, so only pavilion may sign in, and reads out the laptop's address from `hostname -I` and its host key's fingerprint from `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. The owner, in a terminal on pavilion, runs `rsync -a ~/home-archive/ glw907@ADDRESS:home-archive/`, compares the fingerprint in its prompt with the one read out, and only then types the laptop password. Claude then runs `sudo -A kill "$(cat /run/sshd-move.pid)"`, logs that it stopped, and `DIR` becomes `~/home-archive`. If `sshd` won't start or refuses the password, step 12 reads R2. The log says which. A session resumed after this branch stops that `sshd` the same way if `/run/sshd-move.pid` exists |
-| 8 | sitting one, in a Ghostty window Claude opens and never reads | The owner | The window holds a plain shell, opened as step 6 says. After each token or key the owner pastes or selects in it, through step 11, the owner runs `wl-copy --clear; wl-copy --primary --clear`. Claude shows each command for the owner to paste and runs no `pass-cli` command itself. First `echo "$PROTON_PASS_SESSION_DIR"`, and the owner reads out the `/dev/shm` path it prints: the Proton session lives in that folder and never in the default one. Claude never lists or reads that folder. Then `pass-cli login`, with the password and the Proton code from Authenticator on pavilion. Then `pass-cli agent list`, which the owner reads: it gives the real names of the laptop's old agents, and the owner tells Claude those names for the log. Its output goes to no file | An empty path: the owner types the three lines `export PATH="$HOME/.local/bin:$PATH"`, `export SUDO_ASKPASS="$HOME/.local/bin/claude-askpass"`, and `export PROTON_PASS_SESSION_DIR="$(mktemp -d -p /dev/shm)"`, then `echo "$PROTON_PASS_SESSION_DIR"` again, and goes on. Claude removes that folder at step 11 as well as its own. A login that fails: stop. The laptop holds no credential, pavilion still works, and the age key's paper copy is the last resort |
+| 4 | installer's final page | The owner | Types the recovery key into a new Proton Pass item on pavilion, in vault `Proton recovery`, titled `thinkpad-x1 disk recovery key`, and reads it back against the screen before leaving the page. No agent opens that vault. The QR code is no use without a phone | After leaving the page the key is gone: the owner enrolls a new one with `sudo systemd-cryptenroll --wipe-slot=recovery --recovery-key DEVICE`, in a window Claude opens as at step 6, since it prints the key |
+| 5 | first boot | The owner | Signs in, joins Wi-Fi, waits for the update `dakota-nvidia-switch.timer` starts, and restarts. In Ghostty: `brew install --cask claude-code@latest`, then `cd ~ && claude --name dakota-move --permission-mode auto --disallowedTools 'Bash(pass-cli *)' 'Bash(secret-tool lookup *)' 'Bash(secret-tool search *)' 'Bash(keyctl *)' 'Bash(wl-paste *)' 'Read(//dev/shm/**)' 'Grep(//dev/shm/**)' 'Read(~/.local/share/proton-pass-cli/**)'`. The repo's guard hooks arrive only with step 13's setup. Until the restart these deny rules and the start prompt's rules are the only guard, and they catch the plain forms only; a resume drops them unless it passes the same flags. Logs in to Claude and pastes the start prompt, copied from this card on the repo's GitHub page | `uupd` hasn't run: `sudo systemctl start uupd.service`. `brew` not found: wait for `brew-setup.service` and open a new window. The cask fails: stop and fix Homebrew, which setup needs too. Never the native installer, which `setup` warns against |
+| 6 | Claude session, in `~` | Claude | Checks that `echo $HOME` prints `/home/glw907`. Runs `git clone https://github.com/glw907/workstation.git ~/.dotfiles`; `brew install stow gh proton-pass-cli age`; `brew pin proton-pass-cli`, as the Brewfile's comment asks; `brew install zenity`, `brew install libsecret`, `brew install zstd`, or `brew install wl-clipboard` where `command -v zenity`, `command -v secret-tool`, `command -v zstd`, or `command -v wl-copy` finds nothing; `mkdir -p ~/.local/bin ~/.local/share`; `stow -d ~/.dotfiles -t ~ bin`. Starts the log. Its shell predates `~/.local/bin` and the stowed `.bashrc`, so every later command runs as `PATH="$PATH:$HOME/.local/bin" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND`, or, in a call that chains commands, after `export` of both at its top. Each window it opens for the owner is opened by `D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$PATH:$HOME/.local/bin" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" HISTFILE=/dev/null bash`, with a fresh `D` for each window, so the window leans on nothing a running Ghostty passes on | Each is retried alone. Nothing here takes a secret. If `echo $HOME` prints `/var/home/glw907`, the project folders already match, setup makes no link, and the log says so |
+| 7 | sitting one | The owner, at Claude's word | Claude lists the sitting's items, steps 7 to 11, then walks them in order and confirms each with a check that reads no secret. The owner plugs in the drive. Claude checks that it mounts (`findmnt -T DIR`) and that `ls DIR` lists the chunks and `manifest.txt.age`. Claude runs `claude-sudo-setup`, whose dialog takes the sudo password, and checks it with `sudo -A true` | A wrong password: the dialog again. A `sudo -A true` that fails: the owner runs `~/.dotfiles/bluefin/home-archive.sh restore --from DIR` at step 12 and `~/.dotfiles/bluefin/bootstrap.sh setup` at step 13 in a Ghostty window Claude opens as at step 6, where plain `sudo` asks the owner, and the log says so. A drive that doesn't mount or list: pavilion pushes its kept copy before the sitting ends, since the laptop's SSH key is inside the archive. The owner reads out pavilion's address from `hostname -I` on pavilion. Claude runs `sudo -A ssh-keygen -A` and `sudo -A /usr/sbin/sshd -o AllowUsers=glw907@PAVILION_IP -o PermitRootLogin=no -o PidFile=/run/sshd-move.pid`, so only pavilion may sign in, and reads out the laptop's address from `hostname -I` and its host key's fingerprint from `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. The owner, in a terminal on pavilion, runs `ssh-keygen -R ADDRESS`, then `rsync -a -e 'ssh -o HostKeyAlgorithms=ssh-ed25519' ~/home-archive/ glw907@ADDRESS:home-archive/`, compares the fingerprint in its prompt with the one read out, and only then types the laptop password. Claude then runs `sudo -A kill "$(cat /run/sshd-move.pid)"`, logs that it stopped, and `DIR` becomes `~/home-archive`. If `sshd` won't start or refuses the password, step 12 reads R2. The log says which. A session resumed after this branch stops that `sshd` the same way if `/run/sshd-move.pid` exists |
+| 8 | sitting one, in a Ghostty window Claude opens and never reads | The owner | The window holds a plain shell, opened as step 6 says. After each token or key the owner pastes or selects in it, through step 11, the owner runs `wl-copy --clear; wl-copy --primary --clear`. Claude shows each command for the owner to paste and runs no `pass-cli` command itself. First `echo "$PROTON_PASS_SESSION_DIR"`, and the owner reads out the `/dev/shm` path it prints: the Proton session lives in that folder and never in the default one. Claude never lists or reads that folder. Then `pass-cli login`, with the password and the Proton code from Authenticator on pavilion. Then `pass-cli agent list`, which the owner reads: it gives the real names of the laptop's old agents, and the owner tells Claude those names for the log. Its output goes to no file | An empty path: the owner types the three lines `export PATH="$PATH:$HOME/.local/bin"`, `export SUDO_ASKPASS="$HOME/.local/bin/claude-askpass"`, and `export PROTON_PASS_SESSION_DIR="$(mktemp -d -p /dev/shm)"`, then `echo "$PROTON_PASS_SESSION_DIR"` again, and goes on. Claude removes that folder at step 11 as well as its own. A login that fails: stop. The laptop holds no credential, pavilion still works, and the age key's paper copy is the last resort. A Proton code lost after the wipe, because pavilion or its Authenticator fails: the export imports into Authenticator on any machine, with its password, which the owner keeps in their head for the move. Pavilion's `~/Documents` holds it, and so do both archive copies, which the paper key opens by hand without Proton: the owner types the key into a file under `/dev/shm`, then runs `mkdir -p ~/rescue && cat DIR/home.tar.zst.age.* | age -d -i KEYFILE | zstd -d | tar -x -C ~/rescue` and `shred -u KEYFILE`. Past that only Proton's own account recovery is left, so the install waits for gate 2's Authenticator row |
 | 9 | same window | The owner | If the list has no `thinkpad-x1-scripts`: `pass-cli agent create thinkpad-x1-scripts --expiration 3m --vault "Age key"`, then `ws-pass-key --store`, pasting the token into its dialog. If it has one, the grant map is its record: `pass-cli agent delete thinkpad-x1-scripts` first, then the same two commands. No agent is renewed in place. Claude checks that `ws-pass-key --status`, which reads only the keyring, prints `path=proton host=thinkpad-x1`. That shows a token is stored, and step 11's last check proves it | The token shows once. If it is lost, delete the agent and create it again |
 | 10 | same window | The owner | The same branch for `thinkpad-x1-claude`: `pass-cli agent create thinkpad-x1-claude --expiration 3m`, the name exact, since `pass-access` and `check-drift` build it from the host. Then one `pass-cli agent access grant thinkpad-x1-claude --vault-name "V" --role editor` for each of the nine vaults the grant map lists for `thinkpad-claude`: the five technical ones (`Infrastructure`, `Projects`, `ASC`, `Test accounts`, `Age key`) and four personal ones. Claude prints the nine from the map with `awk -F'\t' '$1 == "thinkpad-claude" { printf "pass-cli agent access grant thinkpad-x1-claude --vault-name \"%s\" --role editor\n", $2 }' ~/.dotfiles/secrets/proton-grants.tsv` for the owner to paste, and logs only their count. `Proton recovery` gets no grant. Then `secret-tool store --label "Proton Pass claude agent" service proton-pass-agent-claude host thinkpad-x1`, pasting the token at its prompt. The owner tells Claude the expiry date for the log. Claude checks that `claude-pass --status` prints `path=proton` | As step 9. Gate 3's `check-drift` names any vault granted wrong or missed, and a step 13 sign-in whose vault lacks its grant waits for sitting two |
 | 11 | same window, then pavilion | The owner | The recovery key's test: `sudo cryptsetup open --test-passphrase DEVICE && touch /dev/shm/luks-ok`, with `DEVICE` the path Claude reads out. The owner types the key from pavilion's Proton Pass, or copies it from this window's `pass-cli` session. Then `gh auth login --hostname github.com --git-protocol https --web --scopes workflow`, typing its one-time code at `github.com/login/device` on pavilion, where the owner is signed in. Then, in a terminal on pavilion, with `DATE` the archive's date that `upload` printed, the owner reads out four counts for gate 4: `find ~/Documents -type f \| wc -l`, `find ~/Documents -type f -newermt DATE \| wc -l`, `find ~/.claude/projects -path '*/memory/*' -type f \| wc -l`, and `find ~/.claude/projects -path '*/memory/*' -type f -newermt DATE \| wc -l`. Claude checks that `/dev/shm/luks-ok` exists and that `gh auth status` passes and names the keyring as the token's store, not a file. Then it proves both tokens while the owner's session can still mend them, since the keyring checks of steps 9 and 10 pass on a mis-pasted token: `ws-pass-key` fills the key cache, and `age-keygen -y /dev/shm/.age-key-$(id -u)` prints `AGE_PUBKEY`'s value; then `claude-pass item list --vault-name Infrastructure >/dev/null` exits 0, its titles discarded. Last, the owner types `pass-cli logout` and closes the window, and Claude runs `rm -rf` on the session folder, so no full-account session is left through the unattended steps | Each is retried alone; a `gh` sign-in that stored its token in a file runs `gh auth logout --hostname github.com` before the retry. A recovery key that fails: step 4's branch. A token that fails: its agent is deleted and made again by step 9 or 10, before the logout. A window closed before `pass-cli logout`: the owner ends that session from Proton's web session list on pavilion. Throttled: step 12's branch |
@@ -70,14 +70,14 @@ id. The secret is the printed GVariant `{'password': <'SECRET'>}` (`goa_utils_st
 addresses come from its `.well-known` redirects (RFC 6764), so the card names no server:
 
 ```bash
-set -o pipefail; cd "${S:?}" || exit 1; umask 077
+set -o pipefail; [[ ${S:?} == /dev/shm/* && -d $S && ! -L $S ]] && cd "$S" || exit 1; umask 077
 trap 'rm -f goa.json' EXIT
 field() { jq -r "[.. | objects | $1 | strings | select(length > 0)][0] // empty" goa.json 2>>err; }
 user=$(field '(.username?, .email?)'); url=$(field '.urls? | arrays | .[]')
 host=${url#*://}; host=${host%%/*}
 [[ -n $user && -n $host && -n $(field '.password?') ]] || { echo "item lacks a field: sitting two" >&2; exit 1; }
 [[ $host =~ ^[A-Za-z0-9.-]+$ ]] || { echo "odd host: sitting two" >&2; exit 1; }
-wk() { curl -s --proto =https --max-time 10 -o /dev/null -w '%{redirect_url}' "https://$host/.well-known/$1"; }
+wk() { curl -q -s --proto =https --max-time 10 -o /dev/null -w '%{redirect_url}' "https://$host/.well-known/$1"; }
 ok() {
   [[ $1 =~ ^https://([A-Za-z0-9.-]+)(:[0-9]+)?/[A-Za-z0-9._~/%-]*$ ]] || return 1
   [[ ${BASH_REMATCH[1]} == "$host" || ${BASH_REMATCH[1]} == *".$host" ]]
@@ -93,7 +93,8 @@ id=$(gdbus call --session --dest org.gnome.OnlineAccounts --object-path /org/gno
 jq -j '[.. | objects | .password? | strings | select(length > 0)][0]' goa.json 2>>err \
   | sed -e "s/[\\\\']/\\\\&/g" -e "1s/^/{'password': <'/" -e "\$s/\$/'>}/" \
   | secret-tool store --label "GOA webdav credentials for identity $id" \
-      xdg:schema org.gnome.OnlineAccounts goa-identity "webdav:gen0:$id"
+      xdg:schema org.gnome.OnlineAccounts goa-identity "webdav:gen0:$id" \
+  || { echo "store failed: sitting two" >&2; exit 1; }
 acct=/org/gnome/OnlineAccounts/Accounts/$id
 if gdbus call --session --dest org.gnome.OnlineAccounts --object-path "$acct" \
      --method org.gnome.OnlineAccounts.Account.EnsureCredentials >/dev/null 2>"$S/goa-err"; then
@@ -103,6 +104,7 @@ else
     --method org.gnome.OnlineAccounts.Account.Remove >/dev/null 2>&1
   secret-tool clear goa-identity "webdav:gen0:$id"
   echo "online accounts: refused; removed, left for sitting two" >&2
+  exit 1
 fi
 ```
 
@@ -121,7 +123,7 @@ password, under the attributes `application rust-keyring`, `service co.hyprlab.H
 no separate SMTP password, so this one entry is all it reads:
 
 ```bash
-set -o pipefail; cd "${S:?}" || exit 1; umask 077
+set -o pipefail; [[ ${S:?} == /dev/shm/* && -d $S && ! -L $S ]] && cd "$S" || exit 1; umask 077
 trap 'rm -f hylki.json' EXIT
 toml=~/.var/app/co.hyprlab.Hylki/config/hylki/accounts.toml
 [[ $(grep -c '^email *=' "$toml") == 1 ]] || { echo "not one account: sitting two" >&2; exit 1; }
@@ -148,7 +150,7 @@ The `sportsyou` window keeps its sign-in in `~/.local/share/sportsyou-chromium`,
 `--password-store=basic` is dropped, so the cookies it writes are encrypted as the window's are. The window must be closed while the browser runs:
 
 ```bash
-set -o pipefail; cd "${S:?}" || exit 1; umask 077
+set -o pipefail; [[ ${S:?} == /dev/shm/* && -d $S && ! -L $S ]] && cd "$S" || exit 1; umask 077
 trap 'rm -f "${S:?}/sy.json"' EXIT
 profile="$HOME/.local/share/sportsyou-chromium"
 pgrep -f -- "--user-data-dir=$profile" >/dev/null && { echo "the sportsyou window is open: sitting two" >&2; exit 1; }
@@ -157,7 +159,7 @@ if [[ ! -e "$profile/Default/Preferences" ]]; then
   printf '%s\n' '{"profile":{"content_settings":{"exceptions":{"notifications":{"https://sportsyou.com:443,*":{"setting":1}}}}}}' \
     > "$profile/Default/Preferences"
 fi
-mkdir sy && cd sy && mise exec node@lts -- npm install --silent --ignore-scripts playwright-core@1.66.0
+mkdir sy && cd sy && mise exec node@lts -- npm install --silent --ignore-scripts playwright-core@1.66.0 || exit 1
 cat > login.mjs <<'JS'
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
@@ -168,8 +170,8 @@ const ctx = await chromium.launchPersistentContext(process.argv[2], {
 });
 // Playwright's errors quote a filled value, so every failure prints a fixed line and nothing else.
 const onSite = (page) => {
-  const h = new URL(page.url()).hostname;
-  if (h !== 'sportsyou.com' && !h.endsWith('.sportsyou.com')) throw new Error('off site');
+  const u = new URL(page.url()), h = u.hostname;
+  if (u.protocol !== 'https:' || (h !== 'sportsyou.com' && !h.endsWith('.sportsyou.com'))) throw new Error('off site');
 };
 try {
   if (!user || !pass) throw new Error('empty field');
@@ -239,8 +241,7 @@ A fix the repo needs during move step 7 lands by "Direct changes" when it qualif
 
 ## Start prompt
 
-The owner pastes this at key path step 5, in a session started as `claude --name dakota-move --permission-mode
-auto` in `~`.
+The owner pastes this at key path step 5, in a session started in `~` with step 5's command and its deny rules.
 
 ```text
 You are the dakota-move session on thinkpad-x1, a fresh Dakota install. Follow the card bluefin/DAKOTA-MOVE.md
@@ -251,8 +252,8 @@ log is public: it holds no item title, no username, and no secret.
 Step 6: check that echo $HOME prints /home/glw907, then git clone https://github.com/glw907/workstation.git
 ~/.dotfiles, install and pin the brew formulas the card names, mkdir -p ~/.local/bin ~/.local/share, and
 stow -d ~/.dotfiles -t ~ bin. Your shell predates ~/.local/bin, so run every later command as
-PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND. Open each window for me with
-D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$HOME/.local/bin:$PATH" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" HISTFILE=/dev/null bash
+PATH="$PATH:$HOME/.local/bin" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" COMMAND. Open each window for me with
+D=$(mktemp -d -p /dev/shm) && echo "$D" && setsid -f ghostty -e env PATH="$PATH:$HOME/.local/bin" SUDO_ASKPASS="$HOME/.local/bin/claude-askpass" PROTON_PASS_SESSION_DIR="$D" HISTFILE=/dev/null bash
 and a fresh D, a new session folder, for each window.
 
 Sitting one is steps 7 to 11. List its items first, then walk them in order, each with a check that reads no
@@ -268,7 +269,7 @@ exits 0. Then I type pass-cli logout and close the window, and you remove its se
 
 Steps 12 and 13 run with nobody there: the restore, the counts, setup once, the three app sign-ins by the card's
 routes, every gate check that needs nobody, and then you ask me to restart. If this session dies before the
-restart, I run cd ~ && claude --resume dakota-move, and you read the log first.
+restart, I run cd ~ && claude --resume dakota-move with step 5's --permission-mode and --disallowedTools flags, and you read the log first.
 
 Sitting two is steps 14 and 15. After the restart I type the login keyring's password and run
 cd ~ && claude --resume dakota-move --chrome, or cd ~ && claude --continue --chrome if that finds no session.
@@ -285,6 +286,7 @@ Rules for the whole move:
 - A credential you read through claude-pass goes to a pipe or a file under /dev/shm that you remove after use,
   never to the screen, an argument, or the log. A username may go to an argument where the card's block puts it.
 - You never read the err or goa-err files in that folder; you log a block's exit status only.
+- You never run the item list without its jq filter.
 - A keyring entry's format comes from the app's source as the card gives it, never from an old entry.
 - After each token or key I paste or select, I run wl-copy --clear; wl-copy --primary --clear.
 - A step that raises a prompt mid-run, such as a second factor, a dialog, or a command the permission check
