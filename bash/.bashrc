@@ -37,7 +37,7 @@ fi
 
 # set a fancy prompt (non-color, unless we know we "want" color)
 case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
+    xterm-color|*-256color|xterm-ghostty) color_prompt=yes;;
 esac
 
 # uncomment for a colored prompt, if the terminal has the capability; turned
@@ -135,9 +135,10 @@ export SUDO_ASKPASS="$HOME/.local/bin/claude-askpass"
 claude() {
     local args=("$@")
 
-    # /home is a symlink to /var/home here, and Claude Code keys a project's
-    # memory folder by the path it starts from. Resolve the link so both
-    # spellings land in one folder.
+    # Claude Code keys a project's memory folder by the path it starts from.
+    # On Classic, /home is a symlink to /var/home, so resolving the link puts
+    # both spellings in one folder. On Dakota, /home is a bind mount, not a
+    # link, so this changes nothing there.
     cd -P .
 
     case "$1" in
