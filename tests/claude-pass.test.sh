@@ -113,6 +113,94 @@ case "$out" in *'"share_type":"Vault"'*) ;; *) echo "FAIL: share list did not pa
 grep -q '^share list --output json .*reason=claude-pass on testhost: share list' "$root/pass.log" || { echo "FAIL: share list carried no default reason: $(cat "$root/pass.log")"; fail=1; }
 assert_eq "$(sessions_left)" "0" "share list leaves no session directory"
 
+# 4c3. find signs in once, lists every vault in the agent's shares in that one session, prints
+# only the matching active rows, and logs out. A pattern that would print every title, a short
+# one, and a vault that cannot be listed are each refused or reported.
+reset; echo "$TOKEN" > "$root/token"
+echo '{"shares":[{"share_type":"Vault","name":"Alpha","share_role":"Editor"},{"share_type":"Vault","name":"Beta two","share_role":"Editor"},{"share_type":"Item","name":"x","share_role":"Viewer"}]}' > "$root/vault/_shares.json"
+echo '{"items":[{"id":"a1","state":"Active","content":{"title":"Mail (one)"}},{"id":"a2","state":"Trashed","content":{"title":"Mail (old)"}},{"id":"a3","state":"Active","content":{"title":"Other"}}]}' > "$root/vault/_items-Alpha.json"
+echo '{"items":[{"id":"b1","state":"Active","content":{"title":"SportsYou"}},{"id":"b2","state":"Active","content":{"title":"webMAIL"}}]}' > "$root/vault/_items-Beta two.json"
+out=$(helper find mail </dev/null)
+assert_eq "$?" "0" "find exits 0 with a match ($out)"
+assert_eq "$out" "$(printf 'Alpha\ta1\tMail (one)\nBeta two\tb2\twebMAIL')" "find prints the matching active rows only"
+assert_eq "$(grep -c '^login ' "$root/pass.log")" "1" "find signs in once"
+assert_eq "$(grep -c '^item list ' "$root/pass.log")" "2" "find lists each vault share, and no item share"
+assert_eq "$(grep -c "session=$root/run/pass-agent\.[A-Za-z0-9]* " "$root/pass.log")" "$(pass_calls)" "find keeps to one per-run session directory"
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: find never logged out"; fail=1; }
+assert_eq "$(sessions_left)" "0" "find leaves no session directory"
+out=$(helper find nomatchhere </dev/null); assert_eq "$?" "1" "find exits 1 with no match"
+assert_eq "$out" "" "find prints nothing with no match"
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: a find with no match never logged out"; fail=1; }
+assert_eq "$(sessions_left)" "0" "a find with no match leaves no session directory"
+for bad in "" "ab" ".*" "a*" "(unclosed"; do
+  reset; echo "$TOKEN" > "$root/token"
+  out=$(helper find "$bad" </dev/null)
+  assert_eq "$?" "2" "find refuses the pattern '$bad' with exit 2, never the no-match 1"
+  [ -s "$root/secret-tool.log" ] && { echo "FAIL: find '$bad' read the keyring"; fail=1; }
+  assert_eq "$(pass_calls)" "0" "find '$bad' makes no pass-cli call"
+done
+reset; echo "$TOKEN" > "$root/token"; rm "$root/vault/_items-Alpha.json"
+out=$(helper find sports </dev/null)
+assert_eq "$?" "2" "find exits 2 when a vault cannot be listed"
+case "$out" in *"could not read a vault: Alpha"*"SportsYou"*) ;; *) echo "FAIL: find did not name the vault and still print the other match: $out"; fail=1 ;; esac
+assert_eq "$(sessions_left)" "0" "a failed listing leaves no session directory"
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed listing never logged out"; fail=1; }
+
+# 4c4. Exit 1 means only "every vault listed, none matched": every other miss is exit 2.
+items_alpha='{"items":[{"id":"a1","state":"Active","content":{"title":"Mail (one)"}}]}'
+reset; echo "pst_wrong::KEY" > "$root/token"; echo "$items_alpha" > "$root/vault/_items-Alpha.json"
+out=$(helper find mail </dev/null)
+assert_eq "$?" "2" "find with a refused sign-in exits 2 ($out)"
+assert_eq "$(sessions_left)" "0" "find with a refused sign-in leaves no session directory"
+reset; echo "$TOKEN" > "$root/token"; mv "$root/vault/_shares.json" "$root/shares.keep"
+out=$(helper find mail </dev/null)
+assert_eq "$?" "2" "find exits 2 when the shares cannot be listed ($out)"
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed share list never logged out"; fail=1; }
+echo 'not json' > "$root/vault/_shares.json"
+out=$(helper find mail </dev/null); assert_eq "$?" "2" "find exits 2 on a share list that is not JSON"
+mv "$root/shares.keep" "$root/vault/_shares.json"
+# An earlier vault matches and a later one fails: the match prints, and the exit is 2.
+reset; echo "$TOKEN" > "$root/token"; rm -f "$root/vault/_items-Beta two.json"
+out=$(helper find mail </dev/null)
+assert_eq "$?" "2" "a match followed by a failed vault exits 2"
+case "$out" in *"Alpha	a1	Mail (one)"*) ;; *) echo "FAIL: the earlier match did not print: $out"; fail=1 ;; esac
+# A reply that is JSON but no item list is a failed vault, not an empty one.
+for reply in '{"items":null}' '{"error":"denied"}' '"text"'; do
+  reset; echo "$TOKEN" > "$root/token"; echo "$reply" > "$root/vault/_items-Beta two.json"
+  out=$(helper find nomatchhere </dev/null)
+  assert_eq "$?" "2" "a vault reply of $reply exits 2"
+done
+# A title that is no string, and a control character in one, neither break a row nor reach it raw.
+reset; echo "$TOKEN" > "$root/token"
+printf '{"items":[{"id":"b1","state":"Active","content":{"title":12345}},{"id":"b2","state":"Active","content":{"title":"web\\u001b[31mmail"}}]}' > "$root/vault/_items-Beta two.json"
+out=$(helper find 'mail|123' </dev/null)
+assert_eq "$?" "0" "odd titles still match ($out)"
+assert_eq "$out" "$(printf 'Alpha\ta1\tMail (one)\nBeta two\tb1\t12345\nBeta two\tb2\tweb [31mmail')" "a number matches as text, and an escape character prints as a space"
+# A pattern that passes the gate but matches more than 25 items prints no title and exits 2.
+reset; echo "$TOKEN" > "$root/token"
+jq -cn '{items: [range(26) | {id: "m\(.)", state: "Active", content: {title: "Mailbox \(.)"}}]}' > "$root/vault/_items-Beta two.json"
+out=$(helper find '...' </dev/null)
+assert_eq "$?" "2" "a pattern with too many matches exits 2"
+case "$out" in *"matched 27 items, over 25"*) ;; *) echo "FAIL: too many matches did not say so: $out"; fail=1 ;; esac
+case "$out" in *Mail*) echo "FAIL: too many matches still printed a title: $out"; fail=1 ;; esac
+assert_eq "$(sessions_left)" "0" "too many matches leaves no session directory"
+# The limit is a constant: a value in the environment is neither used nor evaluated.
+reset; echo "$TOKEN" > "$root/token"
+out=$(cd "$root" && env CLAUDE_PASS_FIND_MAX='BASH_VERSINFO[$(touch PROOF)0]' FIND_MAX='BASH_VERSINFO[$(touch PROOF)0]' \
+  HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/run" WS_HOST=testhost \
+  FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" bash "$HELPER" find '...' 2>&1 </dev/null)
+assert_eq "$?" "2" "a limit from the environment changes nothing ($out)"
+[ -e "$root/PROOF" ] && { echo "FAIL: a limit from the environment ran a command"; fail=1; }
+# No vault among the shares, and a session directory that cannot be made, are exit 2 too.
+reset; echo "$TOKEN" > "$root/token"; cp "$root/vault/_shares.json" "$root/shares.keep"
+echo '{"shares":[{"share_type":"Item","name":"x"}]}' > "$root/vault/_shares.json"
+out=$(helper find mail </dev/null); assert_eq "$?" "2" "find exits 2 when the shares hold no vault"
+mv "$root/shares.keep" "$root/vault/_shares.json"
+reset; echo "$TOKEN" > "$root/token"
+out=$(env HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/no-such-dir" WS_HOST=testhost \
+  FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" bash "$HELPER" find mail 2>&1 </dev/null)
+assert_eq "$?" "2" "find exits 2 when no session directory can be made ($out)"
+
 # 4d. A reason over 300 characters is refused before the token is read.
 reset; echo "$TOKEN" > "$root/token"
 long=$(printf 'x%.0s' $(seq 301))

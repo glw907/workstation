@@ -49,7 +49,7 @@ count and writes titles to a private findings file, so no title reaches a transc
 
 ## Using claude-pass
 
-- `claude-pass <pass-cli args>` runs one command as `<host>-claude`. Verbs: item (list, view,
+- `claude-pass <pass-cli args>` runs one command as `<host>-claude`. Verbs: find, item (list, view,
   create, update, trash, untrash, move), vault list, folder (list, create, update, move), share
   list, and password, totp, info, user. Anything else is refused before the token is read.
 - A value goes in on stdin (`item create login --vault-name V --from-template -`), never in argv.
@@ -60,6 +60,15 @@ count and writes titles to a private findings file, so no title reaches a transc
   from a template carrying every field, check it, then trash the old one. Read the item's
   current fields first (names and types only), so nothing is added twice (pass-cli docs,
   "Custom fields in templates"; Geoff, 2026-11-07).
+- To find an item, run `claude-pass find PATTERN` (a regex on the title, case ignored, three
+  characters or more). It signs in once, lists every vault the agent can reach, and prints
+  `vault<TAB>item id<TAB>title` for the matches only, in about 35 seconds (measured 2026-12-17);
+  nine `item list` calls were nine sign-ins and about 13 minutes under the throttle. pass-cli
+  itself has no search. Exit 0 is a match, and exit 1 means every vault was listed and none
+  matched. Exit 2 means the search is incomplete or was refused (a failed sign-in, the throttle
+  included, an unreadable vault, a refused pattern, or more than 25 matches), so never read
+  exit 2 as "no such item". Check the vault map above first: when the vault is known, one
+  `item list` or `item view --item-title` is enough.
 - Set `CLAUDE_PASS_REASON` to say why; the default names the host and verb.
 - Proton throttles an agent's logins after about four quick calls. "Agent login failed" with a
   good token is the throttle: wait 25 minutes, then space calls 150 seconds apart. Run any chain
