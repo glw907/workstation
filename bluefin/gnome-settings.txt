@@ -36,7 +36,7 @@ org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settin
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ command 'ptyxis --new-window -- bash -lc "phone-check --pause"'
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ binding '<Super><Shift>p'
 
-# Show Apps fits on one page (Geoff, 2026-11-26; six folders, 2026-12-17): three
+# Show Apps fits on one page (Geoff, 2026-11-26; six folders, 2026-12-17): nine
 # everyday apps loose, then six folders. GNOME leaves dock apps out of the
 # grid, so the folders list some apps that never show there, and each one turns
 # up in its folder if it leaves the dock. Each folder lists its apps by hand and
@@ -47,7 +47,7 @@ org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settin
 org.gnome.desktop.app-folders folder-children ['Internet', 'Media', 'Utilities', 'Development', 'System', 'Customize']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ name 'Internet'
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ translate false
-org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ apps ['google-chrome.desktop', 'chromium-browser.desktop', 'chrome-cfphpplneldjgkdkaopngiflgjapojop-Profile_1.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'org.gnome.Connections.desktop', 'org.projectbluefin.dakota.TailscaleSetup.desktop']
+org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ apps ['chromium-browser.desktop', 'chrome-cfphpplneldjgkdkaopngiflgjapojop-Profile_1.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'org.gnome.Connections.desktop', 'org.projectbluefin.dakota.TailscaleSetup.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ excluded-apps @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Media/ name 'Media'
@@ -57,7 +57,7 @@ org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Medi
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Media/ excluded-apps @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Utilities/ name 'Utilities'
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Utilities/ translate false
-org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Utilities/ apps ['org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'org.gnome.clocks.desktop', 'org.gnome.Maps.desktop', 'org.gnome.Characters.desktop', 'it.mijorus.smile.desktop', 'org.gnome.font-viewer.desktop', 'org.gnome.FileRoller.desktop', 'org.gnome.SimpleScan.desktop', 'com.belmoussaoui.Authenticator.desktop']
+org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Utilities/ apps ['org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Characters.desktop', 'it.mijorus.smile.desktop', 'org.gnome.font-viewer.desktop', 'org.gnome.FileRoller.desktop', 'org.gnome.SimpleScan.desktop', 'com.belmoussaoui.Authenticator.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Utilities/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Utilities/ excluded-apps @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Development/ name 'Development'
@@ -67,12 +67,12 @@ org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Deve
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Development/ excluded-apps @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/System/ name 'System'
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/System/ translate false
-org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/System/ apps ['io.projectbluefin.chairlift.desktop', 'io.missioncenter.MissionCenter.desktop', 'org.gnome.DiskUtility.desktop', 'org.gnome.baobab.desktop', 'org.gnome.DejaDup.desktop', 'org.gnome.Logs.desktop', 'org.gnome.Firmware.desktop', 'firewall-config.desktop', 'system-update.desktop', 'io.github.pwr_solaar.solaar.desktop', 'input-remapper-gtk.desktop', 'io.gitlab.adhami3310.Impression.desktop', 'org.freedesktop.MalcontentControl.desktop', 'com.github.Matoking.protontricks.desktop', 'io.projectbluefin.Report.desktop', 'org.gnome.Yelp.desktop', 'org.gnome.Tour.desktop', 'documentation.desktop', 'discourse.desktop']
+org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/System/ apps ['org.gnome.DiskUtility.desktop', 'org.gnome.baobab.desktop', 'org.gnome.DejaDup.desktop', 'org.gnome.Logs.desktop', 'org.gnome.Firmware.desktop', 'firewall-config.desktop', 'system-update.desktop', 'io.github.pwr_solaar.solaar.desktop', 'input-remapper-gtk.desktop', 'io.gitlab.adhami3310.Impression.desktop', 'org.freedesktop.MalcontentControl.desktop', 'com.github.Matoking.protontricks.desktop', 'io.projectbluefin.Report.desktop', 'org.gnome.Yelp.desktop', 'org.gnome.Tour.desktop', 'documentation.desktop', 'discourse.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/System/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/System/ excluded-apps @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ name 'Customize'
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ translate false
-org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ apps ['org.gnome.tweaks.desktop', 'com.mattjakeman.ExtensionManager.desktop', 'page.tesk.Refine.desktop', 'com.github.tchx84.Flatseal.desktop', 'io.github.flattool.Warehouse.desktop', 'io.github.flattool.Ignition.desktop', 'io.github.kolunmi.Bazaar.desktop']
+org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ apps ['org.gnome.tweaks.desktop', 'com.mattjakeman.ExtensionManager.desktop', 'page.tesk.Refine.desktop', 'com.github.tchx84.Flatseal.desktop', 'io.github.flattool.Warehouse.desktop', 'io.github.flattool.Ignition.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ excluded-apps @as []
-org.gnome.shell app-picker-layout [{'org.gnome.TextEditor.desktop': <{'position': <0>}>, 'org.gnome.Papers.desktop': <{'position': <1>}>, 'org.gnome.Loupe.desktop': <{'position': <2>}>, 'Internet': <{'position': <3>}>, 'Media': <{'position': <4>}>, 'Utilities': <{'position': <5>}>, 'Development': <{'position': <6>}>, 'System': <{'position': <7>}>, 'Customize': <{'position': <8>}>}]
+org.gnome.shell app-picker-layout [{'google-chrome.desktop': <{'position': <0>}>, 'org.gnome.TextEditor.desktop': <{'position': <1>}>, 'org.gnome.Papers.desktop': <{'position': <2>}>, 'org.gnome.Loupe.desktop': <{'position': <3>}>, 'org.gnome.clocks.desktop': <{'position': <4>}>, 'org.gnome.Maps.desktop': <{'position': <5>}>, 'io.missioncenter.MissionCenter.desktop': <{'position': <6>}>, 'io.projectbluefin.chairlift.desktop': <{'position': <7>}>, 'io.github.kolunmi.Bazaar.desktop': <{'position': <8>}>, 'Internet': <{'position': <9>}>, 'Media': <{'position': <10>}>, 'Utilities': <{'position': <11>}>, 'Development': <{'position': <12>}>, 'System': <{'position': <13>}>, 'Customize': <{'position': <14>}>}]
