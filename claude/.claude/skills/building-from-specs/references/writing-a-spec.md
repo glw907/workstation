@@ -63,6 +63,9 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   Parent: <the Name of the task it builds on, or none>
   ```
 
+  A `Hold:` line may follow `Parent:`, naming by their `Name:` the other tasks, comma-separated, that must merge
+  before this one launches, so two tasks that share a file never run side by side (`chains.md` "A tick" step 5).
+
   `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's
   400-line limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`. The spec's author marks `Tier: show` wherever the files allow it, and a task
   with no such line is Ask. A Show task's `Files:` line has backticked globs that cover every path it will change,

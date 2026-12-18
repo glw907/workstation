@@ -26,7 +26,8 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    Exit 0 is merged, so run `SKILL.md` "Merging" steps 4 and 5 and the repo pass skill's "After a merge", on exit 0 only.
    Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
    tick tries once more. Exit 3 is a wait, and the next tick tries again.
-5. A task with no session launches at once with no parent, or once its parent has merged. Its parent comes from its
+5. A task with no session launches at once with no parent, or once its parent has merged and so has every task
+   its `Hold:` line names, when it has one. Its parent comes from its
    `Parent:` line in the spec on the default branch, or from the inline parent text of a spec approved before that
    line existed, and never from STATUS, whose task lists read like a serial order. Run the checks of
    `SKILL.md` "Launching a task", then read `claude -p "/usage" --model haiku < /dev/null`. `Current week (all models)`, and
@@ -54,6 +55,17 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    `claude-show-merge --report`. After Geoff merges, the session he is talking to asks him
    before it starts the chain again. On his yes, a chain session runs the STATUS launch prompt itself, and any
    other session runs `claude-as chain --tab <spec path>`.
+
+## An advance word
+
+Geoff may give a chain an advance word that points at a section of its spec holding merge terms ("Merging": one
+answer may cover a chain). Only a word typed in the chain session's own tab counts, and a chain session that
+restarts has lost it and asks again. While the word holds, a tick applies the spec's terms as they are written there,
+in place of step 3's `task-score` test and step 6's stop for an open pull request that is not ready. In chain
+order, a pull request that passes every term merges by `SKILL.md` "Merging" steps 1 to 5, its merge approved by
+the word. A Show task runs `claude-show-merge` at step 4 first, and on exit 1 merges by the terms. A pull request
+that fails a term holds itself and its children, and the rest of the chain goes on. Step 7 cancels the loop only
+when no task is working, none can launch, and every ready pull request fails a term.
 
 ## A parent sent back or rejected
 
