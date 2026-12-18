@@ -22,8 +22,9 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   `Brainstorm the refined setup process for pavilion's Dakota move, from bluefin/dakota-move-log.md.`
 - **Laptop move, loose ends.** thinkpad-x1 runs Dakota (`testing` tag); pull request 343 merged. Open: a restart,
   the sportsyou sign-in and the Claude extension in Chrome (both Geoff's), his look at Contacts, Hylki, and the
-  terminal, `~/sitting-two.sh` (deletes the two old agents), and gates 3a, 4, and 5. To continue: `Continue the
-  Dakota move: read bluefin/dakota-move-log.md and bluefin/DAKOTA-MOVE.md, then go on from sitting two.`
+  terminal, `~/.local/state/dakota-move/sitting-two.sh` (deletes the two old agents), and gates 3a, 4, and 5.
+  To continue: `Continue the Dakota move: read bluefin/dakota-move-log.md and bluefin/DAKOTA-MOVE.md, then go on
+  from sitting two.`
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec

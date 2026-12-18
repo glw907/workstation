@@ -9,7 +9,7 @@
 #   home-archive.sh check-list          # every restore-list entry is in the manifest, counts equal
 #   home-archive.sh restore [--host H] [--from DIR]
 #
-# create writes two archives into ARCHIVE_DIR (default ~/home-archive): the home, and a
+# create writes two archives into ARCHIVE_DIR (default ~/.local/state/home-archive): the home, and a
 # second tar, taken through sudo, of the saved networks and the host's /etc drops. Each is
 # tar | zstd | age -r AGE_PUBKEY, split into CHUNK_SIZE chunks (default 250MB), so the
 # machine that makes it needs no private key. The manifest holds both listings, each plain
@@ -30,7 +30,7 @@ umask 077
 BLUEFIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(dirname "$BLUEFIN_DIR")"
 
-ARCHIVE_DIR="${ARCHIVE_DIR:-$HOME/home-archive}"
+ARCHIVE_DIR="${ARCHIVE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/home-archive}"
 CHUNK_SIZE="${CHUNK_SIZE:-250MB}"
 AGE_PUBKEY="${AGE_PUBKEY:-age197mcd2m3z90t49n9t5v3ujjntw7krfkw5y9sjfc545v28qvezugshg7jgk}"
 AGE_KEY_CACHE="${AGE_KEY_CACHE:-/dev/shm/.age-key-$(id -u)}"

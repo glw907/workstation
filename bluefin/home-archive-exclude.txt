@@ -11,8 +11,10 @@
 ./Android
 ./.android/avd
 ./go/pkg
+./.local/share/go/pkg
 ./Downloads
 ./home-archive
+./.local/state/dakota-move
 ./.var/app/*/cache
 ./.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common
 ./.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/shadercache

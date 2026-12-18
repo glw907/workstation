@@ -197,6 +197,9 @@ export ANDROID_HOME="$HOME/Android"
 export JAVA_HOME="/home/linuxbrew/.linuxbrew/opt/openjdk@17"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
+# Go keeps its module cache under ~/.local/share, not in a ~/go folder.
+export GOPATH="$HOME/.local/share/go"
+
 # SSH Agent (auto-start for GitHub authentication)
 if [ -z "$SSH_AUTH_SOCK" ]; then
     eval "$(ssh-agent -s)" > /dev/null
