@@ -1,0 +1,4 @@
+# Apps in flatpaks.txt that Flathub doesn't carry: the app's ID, then the address of its
+# vendor's .flatpakref file. bootstrap.sh setup_flatpaks installs each from that file, which
+# adds the vendor's own remote; flatpak update then covers it.
+co.hyprlab.Hylki https://hylki.hyprlab.co/flatpak/co.hyprlab.Hylki.flatpakref

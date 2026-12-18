@@ -301,9 +301,25 @@ setup_remove_conflicting_flatpaks() {
 
 setup_flatpaks() {
     echo "== setup: flatpak install =="
-    local apps=()
+    local apps=() rest=() app url rc=0
+    local -A refs=()
     mapfile -t apps < <(read_list "$BLUEFIN_DIR/flatpaks.txt")
-    flatpak install --or-update -y flathub "${apps[@]}"
+    # An app named in flatpakrefs.txt comes from its vendor's own remote, which its
+    # .flatpakref file adds. Adding a remote takes root, so that install runs through sudo.
+    # Every other app comes from Flathub, and one failure doesn't stop the others.
+    while read -r app url; do
+        refs[$app]="$url"
+    done < <(read_list "$BLUEFIN_DIR/flatpakrefs.txt")
+    for app in "${apps[@]}"; do
+        if [[ -n "${refs[$app]:-}" ]]; then
+            flatpak info "$app" > /dev/null 2>&1 ||
+                run_sudo flatpak install -y --system --from "${refs[$app]}" || rc=1
+        else
+            rest+=("$app")
+        fi
+    done
+    flatpak install --or-update -y flathub "${rest[@]}" || rc=1
+    return "$rc"
 }
 
 setup_brew() {
@@ -442,14 +458,44 @@ setup_kitty() {
 # file is copied, not linked, because a link into the home doesn't resolve
 # inside the sandbox.
 FIREFOX_SYSTEMCONFIG=/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable
+# Dakota's image owns that folder: /usr/lib/tmpfiles.d/firefox-flatpak-systemconfig.conf
+# links it into read-only /usr at every boot, to deliver the image's own prefs. Firefox
+# stays stock there (Geoff, 2026-12-17): no policies are installed, and Firefox Sync and
+# the owner's own settings carry the add-ons, search, and privacy choices.
+FIREFOX_IMAGE_TMPFILES="${FIREFOX_IMAGE_TMPFILES:-/usr/lib/tmpfiles.d/firefox-flatpak-systemconfig.conf}"
+# Without policies, the settings setup still owns go in user.js, the per-profile file Firefox
+# applies at every start (bluefin/firefox/user.js: the built-in password manager off). A
+# profile exists only after Firefox's first run, so a later setup run covers a new one. A
+# user.js that isn't this repo's is left alone and named.
+FIREFOX_PROFILES="${FIREFOX_PROFILES:-$HOME/.var/app/org.mozilla.firefox/config/mozilla/firefox}"
+setup_firefox_user_js() {
+    local prefs profile found=0
+    for prefs in "$FIREFOX_PROFILES"/*/prefs.js; do
+        [[ -f "$prefs" ]] || continue
+        profile="$(dirname "$prefs")"
+        found=1
+        if [[ -f "$profile/user.js" ]] && ! grep -q 'bootstrap.sh setup_firefox' "$profile/user.js"; then
+            echo "left in place: $profile/user.js is not this repo's"
+            continue
+        fi
+        cp -- "$BLUEFIN_DIR/firefox/user.js" "$profile/user.js" || return 1
+        echo "user.js installed in $(basename "$profile")"
+    done
+    [[ $found == 1 ]] || echo "note: no Firefox profile yet; run setup again after Firefox's first start"
+}
 setup_firefox() {
     echo "== setup: Firefox Flatpak (daily browser) =="
     flatpak info org.mozilla.firefox > /dev/null 2>&1 || {
         echo "Firefox Flatpak not installed; setup_flatpaks installs it" >&2
         return 1
     }
-    run_sudo install -D -m 0644 "$BLUEFIN_DIR/firefox/policies.json" \
-        "$FIREFOX_SYSTEMCONFIG/policies/policies.json" || return 1
+    if [[ -f "$FIREFOX_IMAGE_TMPFILES" ]]; then
+        echo "note: the image owns Firefox's system config, so Firefox stays stock: no policies"
+        setup_firefox_user_js || return 1
+    else
+        run_sudo install -D -m 0644 "$BLUEFIN_DIR/firefox/policies.json" \
+            "$FIREFOX_SYSTEMCONFIG/policies/policies.json" || return 1
+    fi
     xdg-settings set default-web-browser org.mozilla.firefox.desktop || return 1
     echo "default browser set to org.mozilla.firefox.desktop"
     setup_remove_zen

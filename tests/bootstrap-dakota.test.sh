@@ -79,7 +79,8 @@ boot() {
   : > "$root/log"
   env -i HOME="$root/home" USER=tester PATH="$stubs:$core" STUB_LOG="$root/log" \
     IMAGE_INFO_FILE="$root/image-info.json" GSETTINGS="$stubs/gsettings" \
-    DEV_BROWSER_CHROME="$root/no-chrome" "${vars[@]}" bash "$BOOT" "$@" 2>&1
+    DEV_BROWSER_CHROME="$root/no-chrome" FIREFOX_IMAGE_TMPFILES="$root/no-tmpfiles" \
+    "${vars[@]}" bash "$BOOT" "$@" 2>&1
 }
 log() { cat "$root/log"; }
 # The lines the checklist prints, from its heading to its last line.
@@ -180,6 +181,19 @@ boot "$dakota" SUDO_ASKPASS="$root/no-askpass" -- setup > /dev/null
 assert_lacks "$(log)" "-A" "SUDO_ASKPASS names no helper: plain sudo, no probe"
 assert_has "$(boot "$dakota" -- setup --step 2>&1; echo "exit $?")" "exit 2" "setup refuses an unknown argument"
 assert_lacks "$(log)" "sudo " "an unknown argument runs nothing"
+
+# An image that owns Firefox's config folder keeps a stock Firefox: no policies, no sudo call.
+: > "$root/ff-tmpfiles.conf"
+out=$(boot "$dakota" FIREFOX_IMAGE_TMPFILES="$root/ff-tmpfiles.conf" -- setup)
+assert_has "$out" "Firefox stays stock: no policies" "an image-owned Firefox config folder gets a note"
+assert_lacks "$(sudo_calls)" "firefox" "an image-owned Firefox config folder gets no sudo call"
+assert_has "$out" "no Firefox profile yet" "no profile: user.js waits for one"
+mkdir -p "$root/ff-profiles/abc.default" "$root/ff-profiles/own.other"
+: > "$root/ff-profiles/abc.default/prefs.js"; : > "$root/ff-profiles/own.other/prefs.js"
+echo '// mine' > "$root/ff-profiles/own.other/user.js"
+out=$(boot "$dakota" FIREFOX_IMAGE_TMPFILES="$root/ff-tmpfiles.conf" FIREFOX_PROFILES="$root/ff-profiles" -- setup)
+assert_has "$(cat "$root/ff-profiles/abc.default/user.js")" 'user_pref("signon.rememberSignons", false);' "a profile gets the repo's user.js"
+assert_eq "$(cat "$root/ff-profiles/own.other/user.js")" "// mine" "a user.js that isn't the repo's is left alone"
 
 # Classic is as it was: today's checklist, today's sudo calls, no GDM drop, the shared GNOME
 # lines exactly.
