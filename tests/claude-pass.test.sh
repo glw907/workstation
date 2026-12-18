@@ -176,14 +176,30 @@ printf '{"items":[{"id":"b1","state":"Active","content":{"title":12345}},{"id":"
 out=$(helper find 'mail|123' </dev/null)
 assert_eq "$?" "0" "odd titles still match ($out)"
 assert_eq "$out" "$(printf 'Alpha\ta1\tMail (one)\nBeta two\tb1\t12345\nBeta two\tb2\tweb [31mmail')" "a number matches as text, and an escape character prints as a space"
-# A pattern that passes the gate but matches too much prints no title and exits 2.
+# A pattern that passes the gate but matches more than 25 items prints no title and exits 2.
 reset; echo "$TOKEN" > "$root/token"
-out=$(env CLAUDE_PASS_FIND_MAX=2 HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/run" WS_HOST=testhost \
-  FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" bash "$HELPER" find '...' 2>&1 </dev/null)
+jq -cn '{items: [range(26) | {id: "m\(.)", state: "Active", content: {title: "Mailbox \(.)"}}]}' > "$root/vault/_items-Beta two.json"
+out=$(helper find '...' </dev/null)
 assert_eq "$?" "2" "a pattern with too many matches exits 2"
-case "$out" in *"matched 3 items, over 2"*) ;; *) echo "FAIL: too many matches did not say so: $out"; fail=1 ;; esac
-case "$out" in *Mail*|*12345*) echo "FAIL: too many matches still printed a title: $out"; fail=1 ;; esac
+case "$out" in *"matched 27 items, over 25"*) ;; *) echo "FAIL: too many matches did not say so: $out"; fail=1 ;; esac
+case "$out" in *Mail*) echo "FAIL: too many matches still printed a title: $out"; fail=1 ;; esac
 assert_eq "$(sessions_left)" "0" "too many matches leaves no session directory"
+# The limit is a constant: a value in the environment is neither used nor evaluated.
+reset; echo "$TOKEN" > "$root/token"
+out=$(cd "$root" && env CLAUDE_PASS_FIND_MAX='BASH_VERSINFO[$(touch PROOF)0]' FIND_MAX='BASH_VERSINFO[$(touch PROOF)0]' \
+  HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/run" WS_HOST=testhost \
+  FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" bash "$HELPER" find '...' 2>&1 </dev/null)
+assert_eq "$?" "2" "a limit from the environment changes nothing ($out)"
+[ -e "$root/PROOF" ] && { echo "FAIL: a limit from the environment ran a command"; fail=1; }
+# No vault among the shares, and a session directory that cannot be made, are exit 2 too.
+reset; echo "$TOKEN" > "$root/token"; cp "$root/vault/_shares.json" "$root/shares.keep"
+echo '{"shares":[{"share_type":"Item","name":"x"}]}' > "$root/vault/_shares.json"
+out=$(helper find mail </dev/null); assert_eq "$?" "2" "find exits 2 when the shares hold no vault"
+mv "$root/shares.keep" "$root/vault/_shares.json"
+reset; echo "$TOKEN" > "$root/token"
+out=$(env HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/no-such-dir" WS_HOST=testhost \
+  FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" bash "$HELPER" find mail 2>&1 </dev/null)
+assert_eq "$?" "2" "find exits 2 when no session directory can be made ($out)"
 
 # 4d. A reason over 300 characters is refused before the token is read.
 reset; echo "$TOKEN" > "$root/token"

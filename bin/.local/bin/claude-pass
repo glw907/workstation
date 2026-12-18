@@ -25,8 +25,9 @@
 # signs in afresh and Proton throttles sign-ins: nine listings were nine sign-ins. find makes
 # them in one session, which still ends with the run. It prints matching rows only. A pattern
 # under three characters, one that is no regex, and one that matches the empty string are
-# refused before the token is read, and a search with more than CLAUDE_PASS_FIND_MAX matches
-# (default 25) prints none of them, so no call puts a whole vault's titles in a transcript.
+# refused before the token is read, and a search with more than 25 matches prints none of
+# them, so one call can't put every vault's titles in a transcript. The limit is a constant:
+# a value from the environment would be evaluated as shell arithmetic with the session live.
 # Exit 0: every vault was listed and a row matched. Exit 1: every vault was listed and none
 # did. Exit 2: the search is incomplete or was refused (a failed sign-in, the throttle
 # included, a vault that could not be read, a refused pattern, too many matches), so exit 1
@@ -88,7 +89,7 @@ reason="${CLAUDE_PASS_REASON:-claude-pass on $HOST: ${1:-} ${2:-}}"
 token="$(lookup_token)"
 [[ -n "$token" ]] || die "no agent token for $HOST in the keyring (service proton-pass-agent-claude)"
 
-sess="$(mktemp -d "$XDG_RUNTIME_DIR/pass-agent.XXXXXX")"
+sess="$(mktemp -d "$XDG_RUNTIME_DIR/pass-agent.XXXXXX")" || die "could not make a session directory"
 export PROTON_PASS_SESSION_DIR="$sess"
 export PROTON_PASS_DISABLE_TELEMETRY=1
 trap 'pass-cli logout >/dev/null 2>&1 || true; rm -rf "$sess"' EXIT
@@ -100,7 +101,7 @@ unset token
 # find PATTERN: the vaults come from `share list`, read as pass-access reads it; each is listed
 # in this one session. The CLI's "Error opening share" line is known noise and is dropped. A
 # control character in a name or title becomes a space, so no row can drive the terminal.
-FIND_MAX="${CLAUDE_PASS_FIND_MAX:-25}"
+readonly FIND_MAX=25
 find_items() {
     local pattern="$1" shares vaults=() vault list rows out="" incomplete=0 count
     shares="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli share list --output json 2> /dev/null < /dev/null)" ||
@@ -117,7 +118,7 @@ find_items() {
                 (.items // .) | if type == "array" then . else error("not a list") end
                 | map(select((.state // "Active") == "Active")
                       | (.content.title // .title // "" | clean) as $t | select($t | test($p; "i"))
-                      | [($v | clean), (.id // .item_id | tostring), $t] | @tsv)
+                      | [($v | clean), (.id // .item_id | clean), $t] | @tsv)
                 | join("\n")' <<< "$list" 2> /dev/null)"; then
             echo "claude-pass: find could not read a vault: ${vault//[[:cntrl:]]/ }" >&2
             incomplete=1
@@ -126,13 +127,13 @@ find_items() {
         [[ -z "$rows" ]] || out+="$rows"$'\n'
     done
     count="$(grep -c . <<< "$out" || true)"
-    if (( count > FIND_MAX )); then
+    if [[ "$count" -gt "$FIND_MAX" ]]; then
         echo "claude-pass: find matched $count items, over $FIND_MAX: narrow the pattern" >&2
         return 2
     fi
     printf '%s' "$out"
-    if (( incomplete )); then return 2; fi
-    (( count > 0 ))
+    if [[ "$incomplete" == 1 ]]; then return 2; fi
+    [[ "$count" -gt 0 ]]
 }
 
 if [[ "$1" == find ]]; then
