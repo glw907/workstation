@@ -113,6 +113,36 @@ case "$out" in *'"share_type":"Vault"'*) ;; *) echo "FAIL: share list did not pa
 grep -q '^share list --output json .*reason=claude-pass on testhost: share list' "$root/pass.log" || { echo "FAIL: share list carried no default reason: $(cat "$root/pass.log")"; fail=1; }
 assert_eq "$(sessions_left)" "0" "share list leaves no session directory"
 
+# 4c3. find signs in once, lists every vault in the agent's shares in that one session, prints
+# only the matching active rows, and logs out. A pattern that would print every title, a short
+# one, and a vault that cannot be listed are each refused or reported.
+reset; echo "$TOKEN" > "$root/token"
+echo '{"shares":[{"share_type":"Vault","name":"Alpha","share_role":"Editor"},{"share_type":"Vault","name":"Beta two","share_role":"Editor"},{"share_type":"Item","name":"x","share_role":"Viewer"}]}' > "$root/vault/_shares.json"
+echo '{"items":[{"id":"a1","state":"Active","content":{"title":"Mail (one)"}},{"id":"a2","state":"Trashed","content":{"title":"Mail (old)"}},{"id":"a3","state":"Active","content":{"title":"Other"}}]}' > "$root/vault/_items-Alpha.json"
+echo '{"items":[{"id":"b1","state":"Active","content":{"title":"SportsYou"}},{"id":"b2","state":"Active","content":{"title":"webMAIL"}}]}' > "$root/vault/_items-Beta two.json"
+out=$(helper find mail </dev/null)
+assert_eq "$?" "0" "find exits 0 with a match ($out)"
+assert_eq "$out" "$(printf 'Alpha\ta1\tMail (one)\nBeta two\tb2\twebMAIL')" "find prints the matching active rows only"
+assert_eq "$(grep -c '^login ' "$root/pass.log")" "1" "find signs in once"
+assert_eq "$(grep -c '^item list ' "$root/pass.log")" "2" "find lists each vault share, and no item share"
+assert_eq "$(grep -c "session=$root/run/pass-agent\.[A-Za-z0-9]* " "$root/pass.log")" "$(pass_calls)" "find keeps to one per-run session directory"
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: find never logged out"; fail=1; }
+assert_eq "$(sessions_left)" "0" "find leaves no session directory"
+out=$(helper find nomatchhere </dev/null); assert_eq "$?" "1" "find exits 1 with no match"
+assert_eq "$out" "" "find prints nothing with no match"
+for bad in "" "ab" ".*" "a*" "(unclosed"; do
+  reset; echo "$TOKEN" > "$root/token"
+  out=$(helper find "$bad" </dev/null)
+  assert_eq "$?" "1" "find refuses the pattern '$bad'"
+  [ -s "$root/secret-tool.log" ] && { echo "FAIL: find '$bad' read the keyring"; fail=1; }
+  assert_eq "$(pass_calls)" "0" "find '$bad' makes no pass-cli call"
+done
+reset; echo "$TOKEN" > "$root/token"; rm "$root/vault/_items-Alpha.json"
+out=$(helper find sports </dev/null)
+assert_eq "$?" "2" "find exits 2 when a vault cannot be listed"
+case "$out" in *"could not list a vault: Alpha"*"SportsYou"*) ;; *) echo "FAIL: find did not name the vault and still print the other match: $out"; fail=1 ;; esac
+assert_eq "$(sessions_left)" "0" "a failed listing leaves no session directory"
+
 # 4d. A reason over 300 characters is refused before the token is read.
 reset; echo "$TOKEN" > "$root/token"
 long=$(printf 'x%.0s' $(seq 301))

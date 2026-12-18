@@ -12,11 +12,20 @@
 # Usage:
 #   claude-pass <pass-cli args...>   # e.g. claude-pass item list --vault-name Infrastructure
 #   claude-pass --status             # print "path=proton|none host=H"; runs nothing
+#   claude-pass find PATTERN         # one sign-in: print "vault<TAB>item id<TAB>title" for every
+#                                    #   active item, in any vault the agent can reach, whose
+#                                    #   title matches PATTERN (a regex, case ignored)
 #
 # Stdin passes through, so a value goes in as `item create login --from-template -` and never
 # on the command line. Environment: CLAUDE_PASS_REASON sets the audit reason (default
 # "claude-pass on <host>: <first two args>", 1 to 300 characters); WS_HOST overrides
 # `hostname -s`.
+#
+# find exists because pass-cli has no search and lists one vault per call, while each run here
+# signs in afresh and Proton throttles sign-ins: nine listings were nine sign-ins. find makes
+# them in one session, which still ends with the run. It prints matching rows only, never a
+# whole vault, so a pattern that matches the empty string or is under three characters is
+# refused. Exit 0 with a match, 1 with none, 2 when a vault could not be listed.
 #
 # Only these first arguments run: item, vault, folder, share, password, totp, info, user. Under item,
 # only list, view, create, update, trash, untrash, and move run (item share, member, delete,
@@ -44,8 +53,14 @@ case "${1:-}" in
         if [[ -n "$(lookup_token)" ]]; then echo "path=proton host=$HOST"; else echo "path=none host=$HOST"; fi
         exit 0 ;;
     -h|--help|"") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
+    find)
+        [[ $# -eq 2 ]] || die "usage: claude-pass find PATTERN"
+        (( ${#2} >= 3 )) || die "find needs a pattern of three characters or more"
+        jq -en --arg p "$2" '"" | test($p; "i") | not' > /dev/null 2>&1 ||
+            die "find refuses a pattern that is not a regex or that matches every title"
+        ;;
     item|vault|folder|share|password|totp|info|user) ;;
-    *) die "subcommand '$1' is not allowed (allowed: item vault folder share password totp info user)" ;;
+    *) die "subcommand '$1' is not allowed (allowed: find item vault folder share password totp info user)" ;;
 esac
 case "$1 ${2:-}" in
     "item list"|"item view"|"item create"|"item update"|"item trash"|"item untrash"|"item move") ;;
@@ -73,5 +88,37 @@ trap 'pass-cli logout >/dev/null 2>&1 || true; rm -rf "$sess"' EXIT
 PROTON_PASS_PERSONAL_ACCESS_TOKEN="$token" pass-cli login >/dev/null 2>&1 </dev/null ||
     die "agent login failed for $HOST (token expired or revoked?)"
 unset token
+
+# find PATTERN: the vaults come from `share list`, read as pass-access reads it; each is listed
+# in this one session. pass-cli's "Error opening share" line is known noise and is dropped.
+find_items() {
+    local pattern="$1" shares vaults=() vault list rc=1
+    shares="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli share list --output json 2> /dev/null < /dev/null)" ||
+        die "find could not list the agent's shares"
+    mapfile -t vaults < <(jq -r '(if type == "array" then . else (.shares // .) end)[]
+        | select(((.share_type // .shareType // .type // "") | ascii_downcase) == "vault")
+        | (.name // .vault_name // .vaultName // empty)' <<< "$shares" 2> /dev/null | sort -u)
+    (( ${#vaults[@]} > 0 )) || die "find saw no vault in the agent's shares"
+    for vault in "${vaults[@]}"; do
+        if ! list="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli item list --vault-name "$vault" \
+                --output json 2> /dev/null < /dev/null)" || ! jq -e . > /dev/null 2>&1 <<< "$list"; then
+            echo "claude-pass: find could not list a vault: $vault" >&2
+            rc=2
+            continue
+        fi
+        if jq -r --arg v "$vault" --arg p "$pattern" '(.items // .)[]
+                | select((.state // "Active") == "Active")
+                | (.content.title // .title // "") as $t | select($t | test($p; "i"))
+                | [$v, (.id // .item_id), $t] | @tsv' <<< "$list" | grep .; then
+            [[ $rc == 2 ]] || rc=0
+        fi
+    done
+    return "$rc"
+}
+
+if [[ "$1" == find ]]; then
+    find_items "$2"
+    exit $?
+fi
 
 PROTON_PASS_AGENT_REASON="$reason" pass-cli "$@"
