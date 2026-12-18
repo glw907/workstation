@@ -23,8 +23,7 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   flagged for Geoff). The log `bluefin/dakota-move-log.md` holds every step and the friction list for
   pavilion's move, and its last "state for the next session" row is the handoff. To continue, start Claude in
   `~/.dotfiles` and say: `Continue the Dakota move: read bluefin/dakota-move-log.md and
-  bluefin/DAKOTA-MOVE.md, then go on from sitting two.` Spec `docs/specs/2026-12-14-dakota-laptop-design.md`
-  (pull request 335); task 6 rewrites the runbook from the log.
+  bluefin/DAKOTA-MOVE.md, then go on from sitting two.` Task 6 of the spec rewrites the runbook from the log.
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
