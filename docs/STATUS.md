@@ -15,15 +15,16 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Open steps
 
-- **Dakota, laptop first.** Spec `docs/specs/2026-12-14-dakota-laptop-design.md`, approved 2026-12-16 (pull
-  request 335): six tasks move thinkpad-x1 to Bluefin Dakota as pavilion's rehearsal, Chrome replaces Chromium,
-  and the runbook is rewritten from the move. Pavilion stays on Classic. Claude's agent on thinkpad-x1 holds
-  editor on the four personal vaults for good, as does pavilion's (Geoff, 2026-12-16, pull request 336). The
-  Authenticator export is imported on pavilion; before the wipe Geoff still confirms the R2
-  `pavilion-handoff/` deletion there. Launch prompt: `Start the chain for
-  docs/specs/2026-12-14-dakota-laptop-design.md by building-from-specs "Chains": run the launch checks and the
-  usage read, then arm `/loop 15m Run one chain tick for docs/specs/2026-12-14-dakota-laptop-design.md, by
-  building-from-specs "Chains".``
+- **Dakota move, mid-flight (2026-12-17).** thinkpad-x1 runs Dakota (`testing` tag). Done: sitting one, the
+  restore from R2, `setup`, Syncthing, the Online Accounts and Hylki sign-ins, and the owner's Authenticator
+  import and Firefox Sync. Open, in order: the restart; the sportsyou sign-in and the Claude extension in
+  Chrome, both Geoff's; Geoff's look at Contacts, Hylki, and the terminal; `~/sitting-two.sh`, which deletes
+  the two old agents; gates 3a, 4, and 5; pull request 343 (setup's Dakota fixes and `claude-pass find`,
+  flagged for Geoff). The log `bluefin/dakota-move-log.md` holds every step and the friction list for
+  pavilion's move, and its last "state for the next session" row is the handoff. To continue, start Claude in
+  `~/.dotfiles` and say: `Continue the Dakota move: read bluefin/dakota-move-log.md and
+  bluefin/DAKOTA-MOVE.md, then go on from sitting two.` Spec `docs/specs/2026-12-14-dakota-laptop-design.md`
+  (pull request 335); task 6 rewrites the runbook from the log.
 - **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
   the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
 - **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
