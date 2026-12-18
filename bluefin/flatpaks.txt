@@ -10,9 +10,6 @@
 # removing an entry.
 com.belmoussaoui.Authenticator
 com.discordapp.Discord
-com.plexamp.Plexamp
-im.dino.Dino
-org.gajim.Gajim
 app.rufin.rufin
 md.obsidian.Obsidian
 org.jeffvli.feishin
