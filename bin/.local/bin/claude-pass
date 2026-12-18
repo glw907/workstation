@@ -21,13 +21,18 @@
 # "claude-pass on <host>: <first two args>", 1 to 300 characters); WS_HOST overrides
 # `hostname -s`.
 #
-# find exists because pass-cli has no search and lists one vault per call, while each run here
+# find exists because the CLI has no search and lists one vault per call, while each run here
 # signs in afresh and Proton throttles sign-ins: nine listings were nine sign-ins. find makes
-# them in one session, which still ends with the run. It prints matching rows only, never a
-# whole vault, so a pattern that matches the empty string or is under three characters is
-# refused. Exit 0 with a match, 1 with none, 2 when a vault could not be listed.
+# them in one session, which still ends with the run. It prints matching rows only. A pattern
+# under three characters, one that is no regex, and one that matches the empty string are
+# refused before the token is read, and a search with more than CLAUDE_PASS_FIND_MAX matches
+# (default 25) prints none of them, so no call puts a whole vault's titles in a transcript.
+# Exit 0: every vault was listed and a row matched. Exit 1: every vault was listed and none
+# did. Exit 2: the search is incomplete or was refused (a failed sign-in, the throttle
+# included, a vault that could not be read, a refused pattern, too many matches), so exit 1
+# alone says an item does not exist. With exit 2, any rows printed are still real matches.
 #
-# Only these first arguments run: item, vault, folder, share, password, totp, info, user. Under item,
+# Besides find, only these first arguments run: item, vault, folder, share, password, totp, info, user. Under item,
 # only list, view, create, update, trash, untrash, and move run (item share, member, delete,
 # and the rest are refused); under vault, only list runs (vault share, transfer, member,
 # create, update, and delete are refused); under folder, only list, create, update, and move
@@ -44,7 +49,9 @@ sess=""
 
 HOST="${WS_HOST:-$(hostname -s)}"
 
-die() { echo "claude-pass: $*" >&2; exit 1; }
+# DIE_RC is 2 in a find run, where exit 1 means only "searched, no match".
+DIE_RC=1
+die() { echo "claude-pass: $*" >&2; exit "$DIE_RC"; }
 
 lookup_token() { secret-tool lookup service proton-pass-agent-claude host "$HOST" 2>/dev/null || true; }
 
@@ -54,6 +61,7 @@ case "${1:-}" in
         exit 0 ;;
     -h|--help|"") awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     find)
+        DIE_RC=2
         [[ $# -eq 2 ]] || die "usage: claude-pass find PATTERN"
         (( ${#2} >= 3 )) || die "find needs a pattern of three characters or more"
         jq -en --arg p "$2" '"" | test($p; "i") | not' > /dev/null 2>&1 ||
@@ -90,9 +98,11 @@ PROTON_PASS_PERSONAL_ACCESS_TOKEN="$token" pass-cli login >/dev/null 2>&1 </dev/
 unset token
 
 # find PATTERN: the vaults come from `share list`, read as pass-access reads it; each is listed
-# in this one session. pass-cli's "Error opening share" line is known noise and is dropped.
+# in this one session. The CLI's "Error opening share" line is known noise and is dropped. A
+# control character in a name or title becomes a space, so no row can drive the terminal.
+FIND_MAX="${CLAUDE_PASS_FIND_MAX:-25}"
 find_items() {
-    local pattern="$1" shares vaults=() vault list rc=1
+    local pattern="$1" shares vaults=() vault list rows out="" incomplete=0 count
     shares="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli share list --output json 2> /dev/null < /dev/null)" ||
         die "find could not list the agent's shares"
     mapfile -t vaults < <(jq -r '(if type == "array" then . else (.shares // .) end)[]
@@ -100,20 +110,29 @@ find_items() {
         | (.name // .vault_name // .vaultName // empty)' <<< "$shares" 2> /dev/null | sort -u)
     (( ${#vaults[@]} > 0 )) || die "find saw no vault in the agent's shares"
     for vault in "${vaults[@]}"; do
-        if ! list="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli item list --vault-name "$vault" \
-                --output json 2> /dev/null < /dev/null)" || ! jq -e . > /dev/null 2>&1 <<< "$list"; then
-            echo "claude-pass: find could not list a vault: $vault" >&2
-            rc=2
+        if ! list="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli item list --vault-name="$vault" \
+                --output json 2> /dev/null < /dev/null)" ||
+            ! rows="$(jq -er --arg v "$vault" --arg p "$pattern" '
+                def clean: tostring | gsub("[\u0001-\u001f\u007f]"; " ");
+                (.items // .) | if type == "array" then . else error("not a list") end
+                | map(select((.state // "Active") == "Active")
+                      | (.content.title // .title // "" | clean) as $t | select($t | test($p; "i"))
+                      | [($v | clean), (.id // .item_id | tostring), $t] | @tsv)
+                | join("\n")' <<< "$list" 2> /dev/null)"; then
+            echo "claude-pass: find could not read a vault: ${vault//[[:cntrl:]]/ }" >&2
+            incomplete=1
             continue
         fi
-        if jq -r --arg v "$vault" --arg p "$pattern" '(.items // .)[]
-                | select((.state // "Active") == "Active")
-                | (.content.title // .title // "") as $t | select($t | test($p; "i"))
-                | [$v, (.id // .item_id), $t] | @tsv' <<< "$list" | grep .; then
-            [[ $rc == 2 ]] || rc=0
-        fi
+        [[ -z "$rows" ]] || out+="$rows"$'\n'
     done
-    return "$rc"
+    count="$(grep -c . <<< "$out" || true)"
+    if (( count > FIND_MAX )); then
+        echo "claude-pass: find matched $count items, over $FIND_MAX: narrow the pattern" >&2
+        return 2
+    fi
+    printf '%s' "$out"
+    if (( incomplete )); then return 2; fi
+    (( count > 0 ))
 }
 
 if [[ "$1" == find ]]; then
