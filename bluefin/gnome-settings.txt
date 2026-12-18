@@ -36,15 +36,17 @@ org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settin
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ command 'ptyxis --new-window -- bash -lc "phone-check --pause"'
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ binding '<Super><Shift>p'
 
-# Show Apps fits on one page (Geoff, 2026-11-26; six folders, 2026-12-17): nine
-# everyday apps loose, then six folders. GNOME leaves dock apps out of the
-# grid, so the folders list some apps that never show there, and each one turns
-# up in its folder if it leaves the dock. Each folder lists its apps by hand and
-# clears the categories and exclusions that Bluefin's defaults give Development
-# and Utilities. A new app lands loose at the end of the page, and an app that
-# one host lacks is skipped there. Bluefin's other folders are left out of
-# folder-children and no longer show.
-org.gnome.desktop.app-folders folder-children ['Internet', 'Media', 'Utilities', 'Development', 'System', 'Customize']
+# Show Apps fits on one page (Geoff, 2026-11-26; six folders and a logical
+# order, 2026-12-17). The laptop's grid is four rows of six. Row one holds
+# everyday apps, row two the six folders from general to technical, and row
+# three the system tools; a new app lands loose after them. GNOME leaves dock
+# apps out of the grid, so the folders list some apps that never show there,
+# and each one turns up in its folder if it leaves the dock. Each folder lists
+# its apps by hand and clears the categories and exclusions that Bluefin's
+# defaults give Development and Utilities. An app that one host lacks is
+# skipped there. Bluefin's other folders are left out of folder-children and
+# no longer show.
+org.gnome.desktop.app-folders folder-children ['Internet', 'Media', 'Utilities', 'Development', 'Customize', 'System']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ name 'Internet'
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ translate false
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ apps ['chromium-browser.desktop', 'chrome-cfphpplneldjgkdkaopngiflgjapojop-Profile_1.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'org.gnome.Connections.desktop', 'org.projectbluefin.dakota.TailscaleSetup.desktop']
@@ -75,4 +77,4 @@ org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Cust
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ apps ['org.gnome.tweaks.desktop', 'com.mattjakeman.ExtensionManager.desktop', 'page.tesk.Refine.desktop', 'com.github.tchx84.Flatseal.desktop', 'io.github.flattool.Warehouse.desktop', 'io.github.flattool.Ignition.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ excluded-apps @as []
-org.gnome.shell app-picker-layout [{'google-chrome.desktop': <{'position': <0>}>, 'org.gnome.TextEditor.desktop': <{'position': <1>}>, 'org.gnome.Papers.desktop': <{'position': <2>}>, 'org.gnome.Loupe.desktop': <{'position': <3>}>, 'org.gnome.clocks.desktop': <{'position': <4>}>, 'org.gnome.Maps.desktop': <{'position': <5>}>, 'io.missioncenter.MissionCenter.desktop': <{'position': <6>}>, 'io.projectbluefin.chairlift.desktop': <{'position': <7>}>, 'io.github.kolunmi.Bazaar.desktop': <{'position': <8>}>, 'Internet': <{'position': <9>}>, 'Media': <{'position': <10>}>, 'Utilities': <{'position': <11>}>, 'Development': <{'position': <12>}>, 'System': <{'position': <13>}>, 'Customize': <{'position': <14>}>}]
+org.gnome.shell app-picker-layout [{'google-chrome.desktop': <{'position': <0>}>, 'org.gnome.TextEditor.desktop': <{'position': <1>}>, 'org.gnome.Papers.desktop': <{'position': <2>}>, 'org.gnome.Loupe.desktop': <{'position': <3>}>, 'org.gnome.clocks.desktop': <{'position': <4>}>, 'org.gnome.Maps.desktop': <{'position': <5>}>, 'Internet': <{'position': <6>}>, 'Media': <{'position': <7>}>, 'Utilities': <{'position': <8>}>, 'Development': <{'position': <9>}>, 'Customize': <{'position': <10>}>, 'System': <{'position': <11>}>, 'io.projectbluefin.chairlift.desktop': <{'position': <12>}>, 'io.github.kolunmi.Bazaar.desktop': <{'position': <13>}>, 'io.missioncenter.MissionCenter.desktop': <{'position': <14>}>}]
