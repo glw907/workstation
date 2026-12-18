@@ -63,7 +63,6 @@ Projects
 .var/app/app.rufin.rufin/data
 .var/app/co.hyprlab.Hylki/config
 .var/app/co.hyprlab.Hylki/data
-.var/app/md.obsidian.Obsidian/config
 .var/app/org.jeffvli.feishin/config
 .var/app/io.github.janbar.noson/config
 .var/app/com.discordapp.Discord/config

@@ -36,7 +36,7 @@ org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settin
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ command 'ptyxis --new-window -- bash -lc "phone-check --pause"'
 org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ binding '<Super><Shift>p'
 
-# Show Apps fits on one page (Geoff, 2026-11-26; six folders, 2026-12-17): four
+# Show Apps fits on one page (Geoff, 2026-11-26; six folders, 2026-12-17): three
 # everyday apps loose, then six folders. GNOME leaves dock apps out of the
 # grid, so the folders list some apps that never show there, and each one turns
 # up in its folder if it leaves the dock. Each folder lists its apps by hand and
@@ -75,4 +75,4 @@ org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Cust
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ apps ['org.gnome.tweaks.desktop', 'com.mattjakeman.ExtensionManager.desktop', 'page.tesk.Refine.desktop', 'com.github.tchx84.Flatseal.desktop', 'io.github.flattool.Warehouse.desktop', 'io.github.flattool.Ignition.desktop', 'io.github.kolunmi.Bazaar.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Customize/ excluded-apps @as []
-org.gnome.shell app-picker-layout [{'md.obsidian.Obsidian.desktop': <{'position': <0>}>, 'org.gnome.TextEditor.desktop': <{'position': <1>}>, 'org.gnome.Papers.desktop': <{'position': <2>}>, 'org.gnome.Loupe.desktop': <{'position': <3>}>, 'Internet': <{'position': <4>}>, 'Media': <{'position': <5>}>, 'Utilities': <{'position': <6>}>, 'Development': <{'position': <7>}>, 'System': <{'position': <8>}>, 'Customize': <{'position': <9>}>}]
+org.gnome.shell app-picker-layout [{'org.gnome.TextEditor.desktop': <{'position': <0>}>, 'org.gnome.Papers.desktop': <{'position': <1>}>, 'org.gnome.Loupe.desktop': <{'position': <2>}>, 'Internet': <{'position': <3>}>, 'Media': <{'position': <4>}>, 'Utilities': <{'position': <5>}>, 'Development': <{'position': <6>}>, 'System': <{'position': <7>}>, 'Customize': <{'position': <8>}>}]
