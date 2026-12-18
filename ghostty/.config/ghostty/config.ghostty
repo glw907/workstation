@@ -3,13 +3,14 @@
 # The setting lines are Bluefin's default (/etc/skel/.config/ghostty/config.ghostty),
 # in Bluefin's order, with four values changed and one line added so the terminal
 # matches the Ptyxis setup it replaces:
-#   theme                     today's Catppuccin Dynamic palette, from ./themes
+#   theme                     the dark Catppuccin Dynamic palette, from ./themes, whatever
+#                             the desktop's light or dark setting (Geoff, 2026-12-17)
 #   window-width/-height      Ptyxis's 110 by 24 window
 #   notify-on-command-finish  off, as calm-desktop.md asks of a new app
 #   font-size                 the system monospace size (added; Ghostty's default is 12)
 # docs/research/2026-12-14-dakota-laptop.md, "The terminal", holds the reasons.
 
-theme = light:catppuccin-dynamic-light,dark:catppuccin-dynamic-dark
+theme = catppuccin-dynamic-dark
 gtk-single-instance = true
 window-theme = ghostty
 window-subtitle = working-directory
