@@ -20,6 +20,8 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   move" rows hold Geoff's rules: the fewest owner steps, all up front; Claude Code open on both hosts with
   Remote Control on; an encrypted bundle on the installer stick. To start, open Claude in `~/.dotfiles` and say:
   `Brainstorm the refined setup process for pavilion's Dakota move, from bluefin/dakota-move-log.md.`
+  Before the move, the first session on pavilion uninstalls Dino, Gajim, and Plexamp:
+  `flatpak uninstall --system im.dino.Dino org.gajim.Gajim com.plexamp.Plexamp`.
 - **Laptop move, loose ends.** thinkpad-x1 runs Dakota (`testing` tag); pull request 343 merged. Open: a restart,
   the sportsyou sign-in and the Claude extension in Chrome (both Geoff's), his look at Contacts, Hylki, and the
   terminal, `~/.local/state/dakota-move/sitting-two.sh` (deletes the two old agents), and gates 3a, 4, and 5.
