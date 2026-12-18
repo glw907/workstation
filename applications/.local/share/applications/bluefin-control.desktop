@@ -1,0 +1,15 @@
+# A short-named launcher for Bluefin's Control Center (chairlift), so its label
+# fits the app grid tile (Geoff, 2026-12-17). The cask's own launcher,
+# io.projectbluefin.chairlift.desktop, is rewritten at each upgrade, so it
+# stays unedited inside the System folder.
+[Desktop Entry]
+Name=Bluefin
+GenericName=System Management
+Comment=Keep this computer up to date and set it up your way
+TryExec=/home/linuxbrew/.linuxbrew/bin/chairlift-wrapper
+Exec="/home/linuxbrew/.linuxbrew/bin/chairlift-wrapper"
+Icon=io.projectbluefin.chairlift
+Terminal=false
+Type=Application
+Categories=Settings;GTK;
+StartupNotify=true
