@@ -94,7 +94,7 @@ token. Use an API or CLI first.
 - Changes to Claude Code tooling go through the `claude-infra` skill.
 - No human-scale time estimates in chat; a spec's tasks carry minute estimates, per `building-from-specs`.
 - Every dispatch names a model and an effort (Sonnet for reads, searches, and mechanical edits; Opus for judgment).
-- Write each dispatch brief for a reader with no context.
+- Write each dispatch brief for a reader with no context; for style it names `writing-voice`, never a rule from memory.
 - Run gates, test suites, and CI watches bare, never piped to `tail` or `head`.
 - The Workflow tool runs only on Geoff's opt-in ("use a workflow"); otherwise suggest it in one sentence with shape
   and scale.
