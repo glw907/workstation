@@ -19,8 +19,8 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   restore from R2, `setup`, Syncthing, the Online Accounts and Hylki sign-ins, and the owner's Authenticator
   import and Firefox Sync. Open, in order: the restart; the sportsyou sign-in and the Claude extension in
   Chrome, both Geoff's; Geoff's look at Contacts, Hylki, and the terminal; `~/sitting-two.sh`, which deletes
-  the two old agents; gates 3a, 4, and 5; pull request 343 (setup's Dakota fixes and `claude-pass find`,
-  flagged for Geoff). The log `bluefin/dakota-move-log.md` holds every step and the friction list for
+  the two old agents; gates 3a, 4, and 5. Pull request 343 (setup's Dakota fixes and `claude-pass find`)
+  merged on 2026-12-17. The log `bluefin/dakota-move-log.md` holds every step and the friction list for
   pavilion's move, and its last "state for the next session" row is the handoff. To continue, start Claude in
   `~/.dotfiles` and say: `Continue the Dakota move: read bluefin/dakota-move-log.md and
   bluefin/DAKOTA-MOVE.md, then go on from sitting two.` Task 6 of the spec rewrites the runbook from the log.
