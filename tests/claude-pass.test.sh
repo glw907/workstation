@@ -425,6 +425,15 @@ inv_case b1 "values holding a string on the item or beside it in the reply are d
   "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Yu6ItemLvl\", email: \"yu6toplvl@example.test\"}
    | .item.vault_extra = {Hidden: \"Yu6ItemLvl\"} | .extra_fields = [{content: {Hidden: \"Yu6TopLvl\"}}]" \
   '[.username, .email, .redacted] == [null, null, ["username", "email"]]'
+inv_case b1 "a sign-in name holding a password with Hangul fillers inside is dropped" "ab3def5ghi7j" \
+  "$b1login += {password: \"Ab3d\u3164Ef5g\u3164Hi7j\", urls: [], username: \"ab3def5ghi7j\"}" \
+  '[.username, .redacted] == [null, ["username"]]'
+inv_case b1 "a sign-in name holding the password percent-encoded is dropped" "%50%71%34" \
+  "$b1login += {password: \"Pq4Wz8Kt9\", urls: [], username: \"%50%71%34%57%7A%38%4B%74%39\"}" \
+  '[.username, .redacted] == [null, ["username"]]'
+inv_case b1 "a sign-in name holding part of the TOTP secret is dropped" "jbswy3dpeh" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"jbswy3dpeh\", totp_uri: \"otpauth://totp/x?secret=JBSWY3DPEHPK3PXP\"}" \
+  '[.username, .redacted] == [null, ["username"]]'
 inv_case b1 "a URL whose narrowed form holds the password is dropped" "ttpsxa77" \
   "$b1login += {password: \"Ttpsxa77\", urls: [\"https://u@xa77.example/\"], username: \"beta-user\"}" \
   '[.urls, .redacted] == [[], ["urls"]]'
