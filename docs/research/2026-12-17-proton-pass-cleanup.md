@@ -100,6 +100,14 @@ says. Neither login was moved, and no listing of `Private` was taken. Sign-in 8,
 again: `Test accounts` still holds 3 active and 3 trashed, `Private` 79 and 121, and both logins keep their ids
 in `Test accounts`. `Projects` went from 11 active items to 12 between the runs, a change from outside this task.
 
+A retry on 2026-12-18 at 20:08 ruled out the vault-name lookup. `claude-pass share list` showed the agent as
+`Editor` on all nine vaults, each a whole-vault share. `claude-pass item move --from-share-id <Test accounts>
+--item-id <id> --to-share-id <Private>` failed the same way, with `NotExists`. The agent has moved items only
+inside one vault: on 2026-11-07, pass C moved 11 items into `Projects` folders with `--to-folder-id`. The
+November moves between vaults ran as scripts under Geoff's own login. So the cleanup's moves stay with
+`pass-sitting`, and the before-and-after inventories around Geoff's first apply measure `create_time` and the new
+ids in place of this probe.
+
 - id: not measured. The agent's move was refused, so pass-cli printed no new id. Its docs still say a
   cross-vault move gives a new id.
 - create_time: not measured, for the same reason. Whether a move keeps `create_time` stays unproven.
