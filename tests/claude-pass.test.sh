@@ -230,7 +230,8 @@ EOF
   "content":{"Login":{"email":"","username":"fixture-user","password":"SENTINEL-PASSWORD",
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
-    "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+    "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH",
+    "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -277,7 +278,7 @@ case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) e
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
 assert_eq "$(jq -s '[.[] | select(.vault == null or .id == null or .type == null or .title == null)] | length' "$inv")" "0" "every line has a vault, id, type, and title"
 assert_eq "$(jq -c 'select(.id == "l1")' "$inv")" \
-  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://fixture.example","https://hooks.example"],"passkeys":1}' \
+  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://hooks.example"],"passkeys":1}' \
   "a login's line holds its metadata, folder, username, each URL's scheme and host or nothing, and custom field titles and types, and nothing else"
 assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("username"))]' "$inv")" '["fixture.alias@example.test","alias",null,false,false]' "an alias line carries its address"
 assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"

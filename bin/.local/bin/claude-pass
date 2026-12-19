@@ -188,11 +188,11 @@ readonly INV_VIEW_JQ='
     def count: if type == "array" then length else 0 end;
     def url: (if test("^[A-Za-z][A-Za-z0-9+.-]*://") then index("://") + 3 else 0 end) as $n
         | .[:$n] as $s | .[$n:] as $r
-        | (if ($r | test("@")) then ($r | rindex("@")) as $k
-             | if ($r[:$k] | test("[/\\\\]")) then null else $r[$k + 1:] end
-           else $r end) as $r
-        | ($r // "" | capture("^(?<h>[^/?#\\\\]*)").h) as $h
-        | if $r != null and ($h | test("^[A-Za-z0-9._-]+(:[0-9]{1,5})?$")) then $s + $h else null end;
+        | ($r | capture("^(?<a>[^/?#\\\\]*)").a) as $a
+        | if ($r[($a | length):] | test("@")) then null
+          else ($a | if test("@") then .[(rindex("@") + 1):] else . end) as $h
+            | if ($h | test("^[A-Za-z0-9._-]+(:[0-9]{1,5})?$")) then $s + $h else null end
+          end;
     [inputs] | if length == 1 then .[0] else error("not one reply") end
     | .item as $i | if ($i | type) != "object" then error("no item") else . end
     | ($i.content | obj) as $d | ($d.content | obj) as $c
@@ -215,7 +215,8 @@ inventory() {
     local dir="$HOME/.local/state/credential-hygiene" vault list rows id type folder
     local active trashed total_a=0 total_t=0 summary="" errs
     mkdir -p "$dir" && chmod 700 "$dir" || die "inventory could not make $dir"
-    find "$dir" -maxdepth 1 -name '.inventory.??????' -mmin +60 -delete
+    find "$dir" -maxdepth 1 -name '.inventory.??????' -mmin +60 -delete ||
+        die "inventory could not clear old temp files in $dir"
     inv_tmp="$(mktemp "$dir/.inventory.XXXXXX")" || die "inventory could not make a temp file in $dir"
     agent_vaults inventory
     for vault in "${vaults[@]}"; do
