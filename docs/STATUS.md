@@ -22,13 +22,16 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   `Brainstorm the refined setup process for pavilion's Dakota move, from bluefin/dakota-move-log.md.`
   Before the move, the first session on pavilion uninstalls Dino, Gajim, Plexamp, and Obsidian:
   `flatpak uninstall --system im.dino.Dino org.gajim.Gajim com.plexamp.Plexamp md.obsidian.Obsidian`.
+- **Proton Pass cleanup.** Spec `docs/specs/2026-12-17-proton-pass-cleanup-design.md`, approved 2026-12-18. Its chain starts
+  once the Dakota spec's `hp-fix` merges, with this prompt: `Start the chain for docs/specs/2026-12-17-proton-pass-cleanup-design.md by building-from-specs
+  "Chains": run the launch checks and the usage read, then arm /loop 15m Run one chain tick for
+  docs/specs/2026-12-17-proton-pass-cleanup-design.md, by building-from-specs "Chains".`
 - **Laptop move, loose ends.** thinkpad-x1 runs Dakota (`testing` tag); pull request 343 merged. Open: a restart,
   the sportsyou sign-in and the Claude extension in Chrome (both Geoff's), his look at Contacts, Hylki, and the
   terminal, `~/.local/state/dakota-move/sitting-two.sh` (deletes the two old agents), and gates 3a, 4, and 5.
   To continue: `Continue the Dakota move: read bluefin/dakota-move-log.md and bluefin/DAKOTA-MOVE.md, then go on
   from sitting two.`
-- **Process work.** The refinement of `building-from-specs` merged on 2026-11-28. A brainstorm on planning above
-  the spec runs as `system-design`; its state is in `~/Projects/initiatives/claude-config-alignment/STATUS.md`.
+- **Process work.** Planning above the spec runs as `system-design` (`~/Projects/initiatives/claude-config-alignment/STATUS.md`).
 - **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
   `docs/specs/2026-12-13-chain-tab-handoff-design.md`, record 0004). No real tab has been opened: Geoff's next
   approved spec makes the first start, which also shows whether auto mode allows the launch. Two review findings
@@ -46,18 +49,14 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   site adoptions are deferred (Geoff, 2026-12-01), and their pull requests are closed with branches kept. When a
   site adopts, launch its task from the spec, and push or drop the unpushed local commit in its main checkout
   first (backlog #132).
-- **Open pull requests.** Three wait for Geoff: 85 (manifests), 86 (tail guard), and 131 (Survey as the house
-  style).
+- **Open pull requests.** Three wait for Geoff: 85 (manifests), 86 (tail guard), and 131 (Survey).
 - **Zen and Chromium.** Pavilion's Zen theme and one-profile Chromium are on `main` (pull request 290). Left: the
   laptop's carry-over (`bluefin/SECOND-WORKSTATION.md`, its Zen entry, and BACKLOG #109), and on pavilion two
   steps for Geoff: Floccus in Zen, and the Claude extension in Chromium's `Default` profile.
-- **Google Sheets check.** `gws drive files list` should still answer without a new sign-in; if it
-  asks, move the `gws-personal` consent screen back to Testing (the 2026-11-05 check is open;
-  `docs/plans/2026-10-29-google-sheets-tooling-plan.md`).
-- **Workstation sync.** Pavilion owes its first timer start, and pairing waits on it
-  (`bluefin/SECOND-WORKSTATION.md`, "Changes to carry to thinkpad-x1", the 2026-11-01 entry).
+- **Google Sheets check.** If `gws drive files list` asks for a sign-in, move the `gws-personal` consent screen
+  back to Testing (`docs/plans/2026-10-29-google-sheets-tooling-plan.md`).
+- **Workstation sync.** Pairing waits on pavilion's first timer start (`bluefin/SECOND-WORKSTATION.md`, 2026-11-01).
 - **Poplar's tracked settings** still enable four removed plugins; that waits for poplar's next pass.
-- **Open items.** Strategic items live in `ROADMAP.md`; findings a PR lists as "Found, not done"
-  go to `BACKLOG.md` through `standards:log-issue`.
+- **Open items.** Strategic items live in `ROADMAP.md`; findings go to `BACKLOG.md` via `standards:log-issue`.
 - **Agent expiry.** Neither `<host>-claude` agent has an expiry entry, so `check-drift` will not warn
   before `pavilion-claude` lapses around 2027-01-20 or `thinkpad-claude` around 2027-02-01.
