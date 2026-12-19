@@ -387,6 +387,31 @@ inv_case b1 "a secret made only of invisible characters drops every written stri
   "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"x\u00a0\u034f\u3000y\"}
    | .item.content.extra_fields = [{name: \"N1\", content: {Hidden: \"\u00a0\u034f\u3000\"}}]" \
   '[.title, .username, .fields[0].title, .redacted] == ["", null, "", ["username", "title", "fields"]]'
+# A modifier letter (Unicode Lm) between short pieces of the password is a separator.
+inv_case b1 "a sign-in name holding the password split by modifier letters is dropped" "lmsep" \
+  "$b1login += {password: \"lmsepHorseBattery10\", urls: [], username: \"lmsep\u02bcHorse\u02bcBatte\u02bcry10\"}" \
+  '[.username, .redacted] == [null, ["username"]]'
+# A field in a shape the probe never saw: string content, or a value beside the name. Every
+# value in a field but its name is a secret.
+inv_case b1 "values holding a field value in an unexpected shape are dropped" "sentinel8" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Sentinel8FlatPw\"}
+   | .item.content.title = \"Beta Sentinel8StrPw\"
+   | .item.content.extra_fields = [{name: \"API\", content: \"Sentinel8StrPw\"}, {name: \"Key\", type: \"Hidden\", value: \"Sentinel8FlatPw\"}]" \
+  '[.title, .username, .redacted] == ["", null, ["username", "title"]]'
+# A login with no Login.password key can't be compared, so every written string is dropped.
+inv_case b1 "a login with no password key drops every written string" "sentinel9" \
+  "$b1login |= (del(.password) + {urls: [], username: \"sentinel9user\"}) | .item.content.title = \"Sentinel9 title\"
+   | .item.content.extra_fields = []" \
+  '[.title, .username, .redacted] == ["", null, ["username", "title"]]'
+# A folder name holding the item's password is dropped and named. Only l1 sits in folder f1.
+inv_reset
+jq -c '.folders[0].folder_name = "Proj Sentinel11FolderPw"' "$root/vault/_items-Alpha.json" > "$root/vault/_items-Alpha.case" &&
+  mv "$root/vault/_items-Alpha.case" "$root/vault/_items-Alpha.json"
+jq -c '.item.content.content.Login.password = "Sentinel11FolderPw"' "$root/vault/_view-l1.json" > "$root/vault/_view-l1.case" &&
+  mv "$root/vault/_view-l1.case" "$root/vault/_view-l1.json"
+inv_run; assert_eq "$? $(jq -c 'select(.id == "l1") | [.folder, (.redacted | index("folder") != null)]' "$inv")" "0 [null,true]" \
+  "a folder name holding the item's password is dropped and named"
+grep -qiF sentinel11 "$inv" "$root/inv.out" "$root/inv.err" && { echo "FAIL: a folder name holding the password reached the output"; fail=1; }
 # A TERM during a view, then a second TERM during the logout, still leaves no session or temp file.
 inv_reset
 FAKE_PASS_KILL_PARENT=1 inv_run; rc=$?
