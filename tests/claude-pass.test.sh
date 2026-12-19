@@ -224,7 +224,7 @@ EOF
   cat > "$root/vault/_view-l1.json" <<'EOF'
 {"attachments":[{"id":"x"}],"item":{"id":"l1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
  "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
- "content":{"title":"Fixture Login","note":"SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
+ "content":{"title":"Fixture\u001bLogin","note":"Codes:\nsentinel-rc-1234 and SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
   "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
    {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}},{"name":"Odd key","content":{"Hidden\n":"SENTINEL-ODD"}}],
   "content":{"Login":{"email":"  Sentinel-Hidden  ","username":"fixture-user","password":"SENTINEL.PASS.PHRASE",
@@ -234,7 +234,7 @@ EOF
     "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT",
     "SENTINEL-TOKEN","https://SENTINEL-HOSTPW","https://SENTINEL-PIN:12345","SENTINELSCHEME://fixture.example",
     "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","SENTINEL.PASS.PHRASE","https://sentinel.pass.phrase/","sentineltotp.example","https://sentinelb.example",
-    "sentinel-note-login.example","https://sentinel-odd.example"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+    "sentinel-note-login.example","sentinel-rc-1234.example","https://sentinel-odd.example"],"totp_uri":"otpauth://totp/x?issuer=a;secret=SENT%20INELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -257,7 +257,7 @@ EOF
 {"attachments":[],"item":{"id":"b1","share_id":"s2","vault_id":"v2","state":"Active","flags":[],"pinned":false,
  "create_time":"2026-03-04T05:06:07","modify_time":"2026-03-04T05:06:07","last_use_time":null,
  "content":{"title":"Beta Login","note":"","item_uuid":"u5","custom_icon":null,"platform_specific":null,"extra_fields":[],
-  "content":{"Login":{"email":"beta@example.test","username":"","password":"Sentinel.Two.Words\n","urls":["sentinel.two.words"],"totp_uri":"","passkeys":[],"autofill_urls":[]}}}}}
+  "content":{"Login":{"email":"","username":"x-Sentinel.Two . Words","password":"Sentinel.Two.Words\n","urls":["sentinel.two.words"],"totp_uri":"","passkeys":[],"autofill_urls":[]}}}}}
 EOF
 }
 inv_reset() { reset; echo "$TOKEN" > "$root/token"; inv_fixtures; }
@@ -272,6 +272,7 @@ inv_reset; mkdir -p "$inv_dir"; echo stale > "$inv_dir/.inventory.AbC123"; touch
 inv_run; rc=$?
 assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
 assert_eq "$(cat "$root/pass.log.core")" "0" "pass-cli runs with core dumps off"
+(( 16#$(cat "$root/pass.log.sigign") & 4 )) || { echo "FAIL: login does not ignore Ctrl-\\"; fail=1; }
 assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal\t5\t1')" "inventory prints vault, active, and trashed counts and a total"
 assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
 assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone, with an earlier run's temp file gone"
@@ -288,7 +289,7 @@ assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("
 assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"
 assert_eq "$(jq -c 'select(.id == "c1") | keys' "$inv")" '["attachments","created","fields","folder","id","modified","note","title","totp","type","vault"]' "an unknown type carries the common keys only"
 assert_eq "$(jq -r 'select(.id == "c1") | .type' "$inv")" "credit_card" "an unknown type is counted under its own type"
-assert_eq "$(jq -c 'select(.id == "b1") | [.vault, .username, .email, .totp]' "$inv")" '["Beta two",null,"beta@example.test",false]' "an empty username is null"
+assert_eq "$(jq -c 'select(.id == "b1") | [.vault, .username, .email, .totp]' "$inv")" '["Beta two",null,null,false]' "an empty email and a sign-in name holding the password are null"
 assert_eq "$(grep -c '^login ' "$root/pass.log")" "1" "inventory signs in once"
 assert_eq "$(grep -c '^item view ' "$root/pass.log")" "5" "inventory views the active items only"
 grep -q 'item view .*--item-id=t1' "$root/pass.log" && { echo "FAIL: inventory viewed a trashed item"; fail=1; }

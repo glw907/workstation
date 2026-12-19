@@ -58,6 +58,8 @@
 # vault, or act on Geoff's own login instead of the agent's. The folder, password, totp, and
 # user commands of pass-cli 2.7.0 carry no share, invite, transfer, or member subcommand.
 set -euo pipefail
+# A trace would print the token; an exported SHELLOPTS must not turn one on.
+set +o xtrace
 umask 077
 # A crash or a Ctrl-\ must not write a decrypted item to a core dump.
 ulimit -c 0
@@ -175,8 +177,11 @@ find_items() {
 # type is its one content key, never its value. An empty sign-in name or email becomes null. A
 # URL keeps its scheme and host alone, without the port. Only http, https, or no scheme passes,
 # and the host must be a dotted name, localhost, or an IPv4 address. A URL, sign-in name, or
-# email that holds one of the item's own secrets (its password, TOTP secret, note, or a custom
-# field's value, trimmed, ASCII case ignored) is dropped; no secret is ever written.
+# email that holds one of the item's own secrets is dropped: its password, TOTP secret, note, a
+# custom field's value, or any word of eight or more characters in one of them, compared with
+# whitespace and %20 removed and ASCII case ignored. No secret is ever written. A written string
+# has its control characters turned to spaces, and a field type outside the four known ones
+# becomes unknown.
 # A reply holding more than one JSON value fails.
 readonly INV_PACE=1
 readonly INV_LIST_JQ='
@@ -188,12 +193,14 @@ readonly INV_LIST_JQ='
        ($f[.folder_id // "" | tostring] // "" | clean)] | join("\t")'
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
-    def ftype: ((.content | if type == "object" and length == 1 then keys[0] else null end)
-        // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}\\z") then . else "unknown" end;
+    def cl: if type == "string" then gsub("[\u0000-\u001f\u007f]"; " ") else . end;
+    def sq: ascii_downcase | gsub("\\s|%20"; "");
+    def ftype: (.content | if type == "object" and length == 1 then keys[0] else null end)
+        | if IN("Text", "Hidden", "Totp", "Timestamp") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
     def own($sec): if . == null then .
-        elif (ascii_downcase as $v | any($sec[]; . as $s | $v | contains($s))) then null else . end;
+        elif (sq as $v | any($sec[]; . as $s | $v | contains($s))) then null else . end;
     def url: (if test("^[A-Za-z][A-Za-z0-9+.-]*://") then index("://") + 3 else 0 end) as $n
         | (.[:$n] | ascii_downcase) as $s | .[$n:] as $r
         | ($r | capture("^(?<a>[^/?#\\\\]*)").a) as $a
@@ -207,8 +214,8 @@ readonly INV_VIEW_JQ='
     | ($i.content | obj) as $d | ($d.content | obj) as $c
     | (($c.Login | objects) // null) as $l
     | [($d.extra_fields | if type == "array" then .[] else empty end) | objects
-       | {title: ((.name | str) // (.title | str) // ""), type: ftype}] as $fields
-    | {vault: $vault, folder: ($folder | str), id: $id, title: (($d.title | str) // ""),
+       | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
+    | {vault: $vault, folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
        type: $type, created: ($i.create_time | str), modified: ($i.modify_time | str),
        note: ($d.note | type == "string" and length > 0),
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
@@ -216,14 +223,14 @@ readonly INV_VIEW_JQ='
     + (if $l then
           ([$l.password, $l.totp_uri, $d.note,
             ($d.extra_fields | if type == "array" then .[] else empty end | objects | .content | objects | .[])]
-           | map(strings | ., (capture("[?&]secret=(?<s>[^&#]*)"; "i") | .s))
-           | map(ascii_downcase | trim | select(length > 0))) as $sec
-          | {username: ($l.username | str | own($sec)), email: ($l.email | str | own($sec)),
+           | map(strings | ., (capture("[?&;]secret=(?<s>[^&#;]*)"; "i") | .s), (splits("\\s+") | select(length >= 8)))
+           | map(sq | select(length > 0)) | unique) as $sec
+          | {username: ($l.username | str | own($sec) | cl), email: ($l.email | str | own($sec) | cl),
              urls: [($l.urls | if type == "array" then .[] else empty end) | str | values
                     | own($sec) | values | url | values],
              passkeys: ($l.passkeys | count)}
        else {} end)
-    + (if ($i.alias_email | str) then {alias: $i.alias_email} else {} end)'
+    + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)'
 
 inventory() {
     local dir="$HOME/.local/state/credential-hygiene" vault list rows id type folder

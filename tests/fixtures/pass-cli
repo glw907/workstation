@@ -6,7 +6,7 @@
 #
 # Environment (all set by the test):
 #   FAKE_PASS_LOG        file (an item create's stdin goes to $FAKE_PASS_LOG.stdin, a login's core size
-#                        limit to $FAKE_PASS_LOG.core); one line per call: "<args> | session=<dir> reason=<text> token=<set|none>"
+#                        limit to $FAKE_PASS_LOG.core, its ignored-signal mask to $FAKE_PASS_LOG.sigign); one line per call: "<args> | session=<dir> reason=<text> token=<set|none>"
 #   FAKE_PASS_FIXTURE    directory; pass://V/I/F is served from the file $FAKE_PASS_FIXTURE/V/I/F
 #   FAKE_PASS_GOOD_TOKEN the one token a login accepts (default pst_fake::KEY)
 #   FAKE_PASS_WEB_FAIL   non-empty: a web login (no token) fails
@@ -32,6 +32,7 @@ cmd="${1:-}"
 case "$cmd" in
     login)
         ulimit -c > "$log.core"
+        awk '/^SigIgn:/ { print $2 }' /proc/self/status > "$log.sigign"
         if [[ -n "$token" ]]; then
             [[ "$token" == "${FAKE_PASS_GOOD_TOKEN:-pst_fake::KEY}" ]] || { echo "fake pass-cli: token rejected" >&2; exit 1; }
             mkdir -p "$sess" && echo agent > "$sess/session"
