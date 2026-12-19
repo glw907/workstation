@@ -186,9 +186,10 @@ find_items() {
 # becomes unknown.
 # A reply holding more than one JSON value fails.
 readonly INV_PACE=1
-# The characters a written string loses to a space: C0 and C1 controls, bidi marks, zero-width
-# characters, line and paragraph separators, the byte-order mark, and Unicode tag characters.
-readonly INV_CTRL='[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff\udb40\udc00-\udb40\udc7f]'
+# The characters a written string loses to a space, before any secret compare: controls, format
+# characters (bidi marks, zero-width, the byte-order mark, Unicode tags), line and paragraph
+# separators, private use, variation selectors, and the blank Hangul fillers and Braille cell.
+readonly INV_CTRL='[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{Co}\ufe00-\ufe0f\udb40\udd00-\udb40\uddef\u115f\u1160\u3164\uffa0\u2800]'
 readonly INV_LIST_JQ='
     def clean: (if type == "string" then . else "" end) | gsub("'"$INV_CTRL"'"; " ");
     (.folders // [] | map({key: (.folder_id // "" | tostring), value: (.folder_name // "")}) | from_entries) as $f
@@ -229,12 +230,12 @@ readonly INV_VIEW_JQ='
           ([$l.password, $l.totp_uri,
             ($d.extra_fields | if type == "array" then .[] else empty end | objects | .content | objects
              | to_entries[] | select(.key != "Text") | .value)]
-           | map(strings | ., (capture("[?&;]secret=(?<s>[^&#;]*)"; "i") | .s), (splits("\\s+") | select(length >= 8)))
+           | map(strings | cl | ., (capture("[?&;]secret=(?<s>[^&#;]*)"; "i") | .s), (splits("\\s+") | select(length >= 8)))
            | map(sq | select(length > 0)) | unique) as $sec
-          | [$l.urls | if type == "array" then .[] else empty end | str | values] as $u
-          | {username: ($l.username | str | own($sec) | cl), email: ($l.email | str | own($sec) | cl),
+          | [$l.urls | if type == "array" then .[] else empty end | str | values | cl] as $u
+          | {username: ($l.username | str | cl | own($sec)), email: ($l.email | str | cl | own($sec)),
              urls: [$u[] | own($sec) | values | url | values],
-             redacted: [("username", "email") as $k | select(($l[$k] | str) != null and ($l[$k] | str | own($sec)) == null) | $k]
+             redacted: [("username", "email") as $k | select(($l[$k] | str) != null and ($l[$k] | str | cl | own($sec)) == null) | $k]
                        + (if any($u[]; own($sec) == null) then ["urls"] else [] end),
              passkeys: ($l.passkeys | count)}
        else {} end)

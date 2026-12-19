@@ -314,9 +314,12 @@ inv_reset; echo '{"items":[{"id":"b1","state":"Active"},{"id":null,"state":"Acti
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null) $(grep -c 'could not list a vault' "$root/inv.err")" "2  1" "an active item with no id fails its listing: exit 2, no file"
 grep -qi SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a listing with no id printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a listing with no id never logged out"; fail=1; }
-inv_reset; jq -c '.item.content.title = "B\u009b31mC\u202eD\u2066E\u200bF\udb40\udc41G\u2028H"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.c1"
+inv_reset; jq -c '.item.content.title = "B\u009b31mC\u202eD\u2066E\u200bF\udb40\udc41G\u2028H\ufe0fI\u2060J"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.c1"
 mv "$root/vault/_view-b1.c1" "$root/vault/_view-b1.json"
-inv_run; assert_eq "$? $(jq -r 'select(.id == "b1") | .title' "$inv")" "0 B 31mC D E F G H" "C1 controls, bidi marks, zero-width, tag, and separator characters become spaces"
+inv_run; assert_eq "$? $(jq -r 'select(.id == "b1") | .title' "$inv")" "0 B 31mC D E F G H I J" "C1 controls, bidi marks, zero-width, tag, and separator characters become spaces"
+inv_reset; jq -c '.item.content.content.Login.username = "Sentinel.Two\u200b.Words"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.zw"
+mv "$root/vault/_view-b1.zw" "$root/vault/_view-b1.json"
+inv_run; assert_eq "$? $(jq -c 'select(.id == "b1") | [.username, (.redacted | index("username") != null)]' "$inv")" "0 [null,true]" "a sign-in name hiding the password behind a zero-width space is dropped"
 inv_reset; cat "$root/vault/_view-b1.json" "$root/vault/_view-b1.json" > "$root/vault/_view-b1.two"
 mv "$root/vault/_view-b1.two" "$root/vault/_view-b1.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a view reply of two JSON values exits 2 with no file"
