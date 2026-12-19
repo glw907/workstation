@@ -355,6 +355,9 @@ inv_case n1 "a note's title holding its hidden field is blanked and named" "sent
 inv_case b1 "a sign-in name and an email holding part of the password are dropped" "sentinel4" \
   "$b1login += {password: \"Qm4-Sentinel4Kz-9Wr\", urls: [], username: \"sentinel4kz\", email: \"Kz-9Wr.Sentinel4@example.test\"}" \
   '[.username, .email, .redacted] == [null, null, ["username", "email"]]'
+inv_case b1 "a sign-in name holding part of a password that contains secret= is dropped" "sentinel4b" \
+  "$b1login += {password: \"Sentinel4bLongPw&secret=x\", urls: [], username: \"sentinel4blongpw\"}" \
+  '[.username, .redacted] == [null, ["username"]]'
 # Finding 6: a Hidden value nested inside a Text field, and one nested inside a Hidden field.
 inv_case b1 "values holding a Hidden value nested inside another field are dropped" "$(printf 'sentinel6\nkq8deep6')" \
   "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Sentinel6Wrapped\", email: \"kq8deep6value@example.test\"}

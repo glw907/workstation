@@ -239,7 +239,8 @@ readonly INV_VIEW_JQ='
 # separator, and space removed, once as is and once percent-decoded. A second fold keeps only
 # letters and digits, so a secret matches across case, Unicode form, and any visible separator.
 # A value is dropped when it holds any six-character run of a secret's fold, or the whole fold
-# when it is shorter. A TOTP URI is matched whole and its secret= part by runs. A secret that is
+# when it is shorter. A TOTP URI, one that starts otpauth:, is matched whole and its secret=
+# part by runs; any other secret is matched by runs, whatever it holds. A secret that is
 # more than ASCII spaces but folds to nothing, one made only of invisible characters, can't be
 # compared, so every one of the item's written strings is dropped. Any error exits 3.
 readonly INV_CMP_PY='
@@ -280,7 +281,7 @@ def main():
     for s in d["sec"]:
         if s.strip(BLANK):
             parts = PART.findall(s)
-            add(s, bool(parts))
+            add(s, bool(parts) and s.lstrip(BLANK).lower().startswith("otpauth:"))
             for p in parts:
                 if p.strip(BLANK):
                     add(p, False)
