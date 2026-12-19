@@ -20,17 +20,19 @@
   MCP server all start the browser through `dev-browser`. On pavilion its user data directory,
   `~/.config/chromium`, has one profile, `Default`: Geoff checks his development work there, <!-- host-ok -->
   and Claude Code drives it (the claude-in-chrome native-messaging host, chrome-devtools MCP
-  automation, and `chromium-shot`). The profile holds no password manager and none of
-  Geoff's daily sign-ins, which live in Firefox, so automation never runs beside them. Pavilion
+  automation, and `chromium-shot`). The profile holds none of Geoff's daily sign-ins,
+  which live in Firefox. Its one password manager is Proton Pass on thinkpad-x1's Chrome
+  `Default` profile (Geoff, 2026-12-18), for the mail cleanup's account moves: it fills
+  a sign-in and makes an `m.907.life` alias without a value entering a transcript. Pavilion
   has had this one profile since 2026-11-21. On thinkpad-x1 Chromium still holds one
   profile, `Profile 1` (2026-11-21), which carries the Claude extension beside Proton Pass
   and Floccus from before the move to Zen. Until it is replaced the same way (BACKLOG
   #109), a check there that needs a real Chromium click is a `[you]` step.
 - **Chromium extensions are installed by hand.** Chromium policy is browser-wide and would
   reach every Chromium on the machine, test browsers included, so no policy force-installs
-  an extension. The `Default` profile carries only the Claude extension (Chrome Web Store id
-  `fcoeoabgfenejglbffodgkkbkcdhcgfn`). Proton Pass lives in Firefox, where `policies.json`
-  installs it.
+  an extension. The `Default` profile carries the Claude extension (Chrome Web Store id
+  `fcoeoabgfenejglbffodgkkbkcdhcgfn`), and on thinkpad-x1 Proton Pass as well. Daily Proton
+  Pass lives in Firefox, where `policies.json` installs it.
   On pavilion no Chromium profile carries a password manager, and no Chromium profile on
   either host carries a 1Password extension (no workstation runs 1Password since
   2026-10-19).
