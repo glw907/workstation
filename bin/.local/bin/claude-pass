@@ -183,7 +183,8 @@ find_items() {
 # ones becomes unknown. A reply holding more than one JSON value fails.
 #
 # INV_VIEW_JQ hands INV_CMP_PY the line, each URL whole and narrowed, and the item's secrets: its
-# password, its TOTP URI, and every string or number in a custom field but the name it is written under, at any
+# Login values but the ones it writes, any key beside the Login object or on the item it does not
+# know, and every string or number in a custom field but the name it is written under, at any
 # depth and in any shape, except a Text field's plain string. The note and Text values stay
 # out, because they often repeat the sign-in email or the site. A login with no Login.password
 # key is marked blind, since its secrets can't be found. INV_CMP_PY writes the line alone, with
@@ -227,7 +228,8 @@ readonly INV_VIEW_JQ='
             | .content |= (if type == "object"
             then with_entries(select(.key != "Text" or (.value | type) != "string")) else . end)),
         ($d.extra_fields | if type == "array" then .[] | select(type != "object") else values end),
-        (if $l then $l.password, $l.totp_uri else empty end)]
+        (if $l then ($l | del(.username, .email, .urls, .passkeys, .autofill_urls)), ($c | del(.Login)) else empty end),
+        ($d | del(.title, .note, .item_uuid, .custom_icon, .platform_specific, .extra_fields, .content))]
        | [.. | select(type == "string" or type == "number") | tostring]) as $sec
     | {line: ({vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
           type: $type, created: ($i.create_time | str | cl), modified: ($i.modify_time | str | cl),
@@ -237,7 +239,7 @@ readonly INV_VIEW_JQ='
         + (if $l then {username: ($l.username | str | cl), email: ($l.email | str | cl), urls: [], redacted: [],
                        passkeys: ($l.passkeys | count)} else {} end)
         + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)),
-       sec: $sec, blind: (($type | ascii_downcase) == "login" and (($l | not) or ($l | has("password") | not)))}
+       sec: $sec, blind: ((($type | ascii_downcase) == "login" or ($c | keys | any(ascii_downcase == "login"))) and (($l | not) or ($l | has("password") | not)))}
     + (if $l then {urls: [$l.urls | if type == "array" then .[] else empty end | str | values | cl | [., url]]} else {} end)'
 # INV_CMP_PY reads INV_VIEW_JQ's one object and writes its line. Both sides of the compare are
 # folded the same way: NFKD, case folded, NFKD again, with every mark, control, format,
@@ -309,7 +311,7 @@ def main():
     drop("username", None)
     drop("email", None)
     if "urls" in d:
-        flags = [hit(full) for full, _ in d["urls"]]
+        flags = [hit(full) or (n is not None and hit(n)) for full, n in d["urls"]]
         line["urls"] = [n for (_, n), h in zip(d["urls"], flags) if n is not None and not h]
         if any(flags):
             red.append("urls")
@@ -363,6 +365,7 @@ inventory() {
         summary+="$vname"$'\t'"$active"$'\t'"$trashed"$'\n'
         total_a=$((total_a + active)); total_t=$((total_t + trashed))
     done
+    [[ "$(grep -c '' "$inv_tmp")" == "$total_a" ]] || die "inventory wrote a line count unlike its reads; no file written"
     mv -f "$inv_tmp" "$dir/inventory.jsonl" || die "inventory could not write $dir/inventory.jsonl"
     inv_tmp=""
     errs="$(grep -c '' "$sess/stderr" 2> /dev/null || true)"

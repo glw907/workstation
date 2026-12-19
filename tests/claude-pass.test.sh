@@ -416,6 +416,14 @@ inv_case b1 "a sign-in name holding a field's unwritten title is dropped" "zq9ti
   "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Zq9TitleKey77\"}
    | .item.content.extra_fields = [{name: \"N\", title: \"Zq9TitleKey77\", content: {Text: \"x\"}}]" \
   '[.username, .redacted, [.fields[].title]] == [null, ["username"], ["N"]]'
+inv_case b1 "values holding a Login value, item key, or content key it does not know are dropped" "$(printf 'wv3login\nwv3item\nwv3side')" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Wv3LoginVal\", email: \"wv3sideval@example.test\", totp: \"Wv3LoginVal\"}
+   | .item.content.title = \"Beta Wv3ItemVal\" | .item.content.extra = {k: \"Wv3ItemVal\"}
+   | .item.content.content.sections = [{v: \"Wv3SideVal\"}]" \
+  '[.title, .username, .email, .redacted] == ["", null, null, ["username", "email", "title"]]'
+inv_case b1 "a URL whose narrowed form holds the password is dropped" "ttpsxa77" \
+  "$b1login += {password: \"Ttpsxa77\", urls: [\"https://u@xa77.example/\"], username: \"beta-user\"}" \
+  '[.urls, .redacted] == [[], ["urls"]]'
 inv_case b1 "a login with no password key drops every written string" "sentinel9" \
   "$b1login |= (del(.password) + {urls: [], username: \"sentinel9user\"}) | .item.content.title = \"Sentinel9 title\"
    | .item.content.extra_fields = []" \
