@@ -93,7 +93,8 @@ assert_eq "$(sessions_left)" "0" "a failing command leaves no session directory"
 for sub in run login agent ssh-agent invite export \
     "share delete" "share leave" "share create" \
     "vault share" "vault transfer" "vault member" "vault delete" "vault create" \
-    "item share" "item member" "item delete" "folder delete"; do
+    "item share" "item member" "item delete" "folder delete" \
+    "item alias delete" "item alias update"; do
   reset; echo "$TOKEN" > "$root/token"
   read -ra words <<< "$sub"
   out=$(helper "${words[@]}" -- true </dev/null)
@@ -102,6 +103,13 @@ for sub in run login agent ssh-agent invite export \
   [ -s "$root/secret-tool.log" ] && { echo "FAIL: '$sub' read the keyring"; fail=1; }
   assert_eq "$(pass_calls)" "0" "'$sub' makes no pass-cli call"
 done
+
+# 4c1. `item alias create` is the one alias verb that runs, and it reaches the fake with a reason.
+reset; echo "$TOKEN" > "$root/token"
+out=$(helper item alias create --prefix site --vault-name Private </dev/null)
+assert_eq "$?" "0" "item alias create exits 0 ($out)"
+grep -q '^item alias create --prefix site --vault-name Private .*reason=claude-pass on testhost: item alias' "$root/pass.log" || { echo "FAIL: item alias create did not reach pass-cli with a reason: $(cat "$root/pass.log")"; fail=1; }
+assert_eq "$(sessions_left)" "0" "item alias create leaves no session directory"
 
 # 4c2. `share list` is the one share verb that runs: it lists what the agent can reach and
 # reaches the fake with a reason. The synthetic reply comes from the fixture's _shares.json.
