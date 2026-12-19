@@ -9,6 +9,7 @@
 #   FAKE_PASS_FIXTURE    directory; pass://V/I/F is served from the file $FAKE_PASS_FIXTURE/V/I/F
 #   FAKE_PASS_GOOD_TOKEN the one token a login accepts (default pst_fake::KEY)
 #   FAKE_PASS_WEB_FAIL   non-empty: a web login (no token) fails
+#   FAKE_PASS_VIEW_STDERR a line an `item view --item-id=` call writes to stderr
 set -uo pipefail
 
 log="${FAKE_PASS_LOG:?FAKE_PASS_LOG is not set}"
@@ -99,7 +100,10 @@ case "$cmd" in
             exit 0
         fi
         if [[ "${1:-}" == view && "$*" == *--item-id* ]]; then
+            # The reply is $FAKE_PASS_FIXTURE/_view-<id>.json; FAKE_PASS_VIEW_STDERR, when set, is
+            # written to stderr first, for a test that the caller never prints it.
             [[ -f "$sess/session" ]] || { echo "fake pass-cli: not logged in" >&2; exit 1; }
+            [[ -z "${FAKE_PASS_VIEW_STDERR:-}" ]] || echo "$FAKE_PASS_VIEW_STDERR" >&2
             id=""
             for a in "$@"; do case "$a" in --item-id=*) id="${a#*=}" ;; esac; done
             cat "${FAKE_PASS_FIXTURE:?FAKE_PASS_FIXTURE is not set}/_view-$id.json"

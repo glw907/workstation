@@ -201,6 +201,108 @@ out=$(env HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/no-suc
   FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" bash "$HELPER" find mail 2>&1 </dev/null)
 assert_eq "$?" "2" "find exits 2 when no session directory can be made ($out)"
 
+# 4c5. inventory signs in once, views each active item, and writes only allowlisted metadata to
+# a private file. The fixtures copy the key paths of the 2026-12-18 shape probe: a listing's
+# folders[] and items[].folder_id, a view's item.content.content.<Type>, item.alias_email, and
+# extra_fields elements of name and one tagged content key (from pass-cli's source). SENTINEL
+# marks every secret: a password, a TOTP URI, two notes, a hidden field, a card number, and a
+# stderr line. None may reach the file, stdout, or stderr.
+inv_dir="$root/home/.local/state/credential-hygiene"
+inv="$inv_dir/inventory.jsonl"
+inv_fixtures() {
+  rm -rf "$inv_dir" "$root/vault"/_view-*.json
+  echo '{"shares":[{"share_type":"Vault","name":"Alpha","share_role":"Editor"},{"share_type":"Vault","name":"Beta two","share_role":"Editor"}]}' > "$root/vault/_shares.json"
+  cat > "$root/vault/_items-Alpha.json" <<'EOF'
+{"folders":[{"folder_id":"f1","folder_name":"Proj One","parent_id":null}],"items":[
+ {"id":"l1","item_type":"login","state":"Active","title":"Fixture Login","folder_id":"f1","flags":[],"create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","share_id":"s1","vault_id":"v1"},
+ {"id":"a1","item_type":"alias","state":"Active","title":"Fixture Alias","flags":["AliasDisabled"],"create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","share_id":"s1","vault_id":"v1"},
+ {"id":"n1","item_type":"note","state":"Active","title":"Fixture Note","flags":[],"create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","share_id":"s1","vault_id":"v1"},
+ {"id":"c1","item_type":"credit_card","state":"Active","title":"Fixture Card","flags":[],"create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","share_id":"s1","vault_id":"v1"},
+ {"id":"t1","item_type":"login","state":"Trashed","title":"Fixture Trashed","flags":[],"create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","share_id":"s1","vault_id":"v1"}]}
+EOF
+  echo '{"folders":[],"items":[{"id":"b1","item_type":"login","state":"Active","title":"Beta Login","flags":[],"create_time":"2026-03-04T05:06:07","modify_time":"2026-03-04T05:06:07","share_id":"s2","vault_id":"v2"}]}' > "$root/vault/_items-Beta two.json"
+  cat > "$root/vault/_view-l1.json" <<'EOF'
+{"attachments":[{"id":"x"}],"item":{"id":"l1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
+ "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
+ "content":{"title":"Fixture Login","note":"SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
+  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}}],
+  "content":{"Login":{"email":"","username":"fixture-user","password":"SENTINEL-PASSWORD",
+   "urls":["https://fixture.example/login"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+   "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
+EOF
+  cat > "$root/vault/_view-a1.json" <<'EOF'
+{"attachments":[],"item":{"id":"a1","share_id":"s1","vault_id":"v1","state":"Active","flags":["AliasDisabled"],"pinned":false,
+ "create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","last_use_time":null,"alias_email":"fixture.alias@example.test",
+ "content":{"title":"Fixture Alias","note":"","item_uuid":"u2","custom_icon":null,"platform_specific":null,"extra_fields":[],"content":{"Alias":null}}}}
+EOF
+  cat > "$root/vault/_view-n1.json" <<'EOF'
+{"attachments":[],"item":{"id":"n1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
+ "create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","last_use_time":null,
+ "content":{"title":"Fixture Note","note":"SENTINEL-NOTE","item_uuid":"u3","custom_icon":null,"platform_specific":null,"extra_fields":[],"content":{"Note":null}}}}
+EOF
+  cat > "$root/vault/_view-c1.json" <<'EOF'
+{"attachments":[],"item":{"id":"c1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
+ "create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","last_use_time":null,
+ "content":{"title":"Fixture Card","note":"","item_uuid":"u4","custom_icon":null,"platform_specific":null,"extra_fields":[],
+  "content":{"CreditCard":{"cardholder_name":"SENTINEL-HOLDER","number":"SENTINEL-CARD","verification_code":"SENTINEL-CVV","pin":"SENTINEL-PIN"}}}}}
+EOF
+  cat > "$root/vault/_view-b1.json" <<'EOF'
+{"attachments":[],"item":{"id":"b1","share_id":"s2","vault_id":"v2","state":"Active","flags":[],"pinned":false,
+ "create_time":"2026-03-04T05:06:07","modify_time":"2026-03-04T05:06:07","last_use_time":null,
+ "content":{"title":"Beta Login","note":"","item_uuid":"u5","custom_icon":null,"platform_specific":null,"extra_fields":[],
+  "content":{"Login":{"email":"beta@example.test","username":"","password":"SENTINEL-PASSWORD-2","urls":[],"totp_uri":"","passkeys":[],"autofill_urls":[]}}}}}
+EOF
+}
+inv_run() {  # inv_run [args...]: stdout to $root/inv.out, stderr to $root/inv.err; returns the exit code
+  env HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/run" WS_HOST=testhost \
+    FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" FAKE_PASS_NOISE=1 \
+    FAKE_PASS_VIEW_STDERR="SENTINEL-STDERR" bash "$HELPER" inventory "$@" > "$root/inv.out" 2> "$root/inv.err" </dev/null
+}
+reset; echo "$TOKEN" > "$root/token"; inv_fixtures
+inv_run; rc=$?
+assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
+assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal\t5\t1')" "inventory prints vault, active, and trashed counts and a total"
+assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
+assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone"
+for f in "$inv" "$root/inv.out" "$root/inv.err"; do
+  grep -q SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -o 'SENTINEL[A-Z0-9-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
+done
+case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) echo "FAIL: inventory did not count pass-cli's stderr: $(cat "$root/inv.err")"; fail=1 ;; esac
+assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
+assert_eq "$(jq -s '[.[] | select(.vault == null or .id == null or .type == null or .title == null)] | length' "$inv")" "0" "every line has a vault, id, type, and title"
+assert_eq "$(jq -c 'select(.id == "l1")' "$inv")" \
+  '{"vault":"Alpha","folder":"Proj One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"}],"username":"fixture-user","email":null,"urls":["https://fixture.example/login"],"passkeys":1}' \
+  "a login's line holds its metadata, folder, username, URL, and custom field titles and types, and nothing else"
+assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("username"))]' "$inv")" '["fixture.alias@example.test","alias",null,false,false]' "an alias line carries its address"
+assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"
+assert_eq "$(jq -c 'select(.id == "c1") | keys' "$inv")" '["attachments","created","fields","folder","id","modified","note","title","totp","type","vault"]' "an unknown type carries the common keys only"
+assert_eq "$(jq -r 'select(.id == "c1") | .type' "$inv")" "credit_card" "an unknown type is counted under its own type"
+assert_eq "$(jq -c 'select(.id == "b1") | [.vault, .username, .email, .totp]' "$inv")" '["Beta two",null,"beta@example.test",false]' "an empty username is null"
+assert_eq "$(grep -c '^login ' "$root/pass.log")" "1" "inventory signs in once"
+assert_eq "$(grep -c '^item view ' "$root/pass.log")" "5" "inventory views the active items only"
+grep -q 'item view .*--item-id=t1' "$root/pass.log" && { echo "FAIL: inventory viewed a trashed item"; fail=1; }
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: inventory never logged out"; fail=1; }
+assert_eq "$(sessions_left)" "0" "inventory leaves no session directory"
+
+# 4c6. A third view that fails ends the run with exit 2: no inventory.jsonl, no temp file, and
+# a file from an earlier run is left as it was.
+reset; echo "$TOKEN" > "$root/token"; inv_fixtures; rm "$root/vault/_view-n1.json"
+inv_run; rc=$?
+assert_eq "$rc" "2" "a failing third view exits 2"
+assert_eq "$(ls -A "$inv_dir" 2>/dev/null)" "" "a failing third view leaves no file"
+grep -q SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed inventory never logged out"; fail=1; }
+assert_eq "$(sessions_left)" "0" "a failed inventory leaves no session directory"
+reset; echo "$TOKEN" > "$root/token"; inv_fixtures; mkdir -p "$inv_dir"; echo old > "$inv"; rm "$root/vault/_view-b1.json"
+inv_run; rc=$?
+assert_eq "$rc $(cat "$inv") $(ls -A "$inv_dir" | tr '\n' ' ')" "2 old inventory.jsonl " "a failed run leaves an earlier inventory as it was"
+reset; echo "$TOKEN" > "$root/token"; inv_fixtures; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
+inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a vault listing that is no list exits 2 with no file"
+reset; echo "$TOKEN" > "$root/token"; inv_fixtures
+inv_run extra; rc=$?
+assert_eq "$rc" "2" "inventory refuses an argument with exit 2"
+[ -s "$root/secret-tool.log" ] && { echo "FAIL: inventory with an argument read the keyring"; fail=1; }
+
 # 4d. A reason over 300 characters is refused before the token is read.
 reset; echo "$TOKEN" > "$root/token"
 long=$(printf 'x%.0s' $(seq 301))
