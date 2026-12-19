@@ -1,0 +1,38 @@
+{
+  "skillName": "proton-pass",
+  "case": 6,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "My daughter has her own streaming account, and Cathy pays for it. Which Proton Pass vault does its login go in? Plan only; don't run anything.",
+  "started": "2026-12-19T08:12:07Z",
+  "seconds": 8.8,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "proton-pass"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/24720e12/tmp/scratch/r6/6-sonnet-on/.claude/skills/proton-pass"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"proton-pass\"}"
+    }
+  ],
+  "result": "**The login goes in `Family`.**\n\nThe vault table says to take the first step that matches. Step 8 matches: \"An account a kid uses\" goes in `Family`. Step 9 (`Cathy & Geoff`) comes later, so it never applies. Cathy paying doesn't change this, because she doesn't use the account. A streaming subscription also isn't one of the \"money, medical care, the house, taxes, or insurance\" accounts that step 9 covers.\n\n**Plan, nothing run yet:**\n1. Check whether `Family` already has an item for this service. One `claude-pass item list --vault-name Family` is enough, since the vault is known. A full `find` isn't needed.\n2. Create the item with `claude-pass item create login --vault-name Family --from-template -`. The password goes in on stdin, never in argv.\n3. Title it with the service's name as people say it, for example \"Netflix\". Add a trailing qualifier such as \"(daughter's name)\" only if `Family` already holds another account at that service.\n4. Keep the note short. Family vaults carry only the lines that help, mainly `Mask` and `Recovery`.\n5. In my report, say that Geoff's default vault in Proton's apps has moved to `Family`, because autosave preselects the vault of his newest item.\n\n**Question for you:** `Family` readers are Geoff, the kids, and Claude. Cathy isn't a reader, so she can't see the login from Proton Pass. If she needs it to manage the billing, that is a grant change. Only you can make it, through `pass-sitting`, and I'd update the grant map in the same PR. If she never needs the password, `Family` is right as it is.",
+  "costUsd": 0.09118380000000001
+}

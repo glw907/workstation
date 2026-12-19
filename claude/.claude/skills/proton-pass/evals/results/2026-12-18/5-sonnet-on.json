@@ -1,0 +1,38 @@
+{
+  "skillName": "proton-pass",
+  "case": 5,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I want to save the login for the Cloudflare account that holds the DNS for the house's mail and for the cairn project's sites. Only I sign in to it. Which Proton Pass vault does it go in? Plan only; don't run anything.",
+  "started": "2026-12-19T08:07:09Z",
+  "seconds": 13.8,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "proton-pass"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/24720e12/tmp/scratch/c5b/5-sonnet-on/.claude/skills/proton-pass"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"proton-pass\"}"
+    }
+  ],
+  "result": "**Vault: `Infrastructure`.**\n\nThe skill says to take the first step that matches, and step 5 matches before anything else:\n\n- **Step 5 (`Infrastructure`):** This covers anything the household's servers, mail, phones, domains, or backups depend on, so the second operator can keep the house running. The vault table also lists Cloudflare by name. This account holds the DNS for the house's mail, so it matches.\n- **Step 6 (`Projects`):** The account also serves the cairn sites, but step 5 comes first, so it doesn't apply.\n- **Step 10 (`Private`):** \"Only I sign in\" would point here, but this is the catch-all and it comes last. Who signs in doesn't decide the vault. What depends on the account does.\n\nOne consequence: the second operator can read the `Infrastructure` vault, so they will be able to read this login. That is the point of the vault, since they need it to keep the house's mail DNS running.\n\n**Plan, nothing run yet:**\n\n1. **Check for an existing item.** Run `claude-pass item list --vault-name Infrastructure`, or `claude-pass find cloudflare` if I'm unsure which vault it's in. That settles whether to add a new item or update one, and whether a qualifier is needed. The `find` takes about 35 seconds and counts as one sign-in, so I'll space any further calls out because of the throttle.\n2. **Title it `Cloudflare`.** The title is the service's name, not a domain. I'd add a trailing qualifier such as `Cloudflare (glw907)` only if the vault already holds another Cloudflare account.\n3. **Create the login.** Pipe a template to `claude-pass item create login --vault-name Infrastructure --from-template -`, so the password goes in on stdin and never in argv or the transcript. You'd supply the password through `secret-receive`, which I launch myself.\n4. **Add the TOTP.** Your 2FA is Proton Pass TOTP or a key, so the TOTP secret goes in through the same template. I'd confirm which one this account uses.\n5. **Write the note.** Use the technical-vault template, each line only where a source supports it:\n   - `For`: DNS for the house's mail and the cairn project's sites.\n   - `Used by`: for example, the `$CLOUDFLARE_API_TOKEN` workflow, if that token comes from this account. I'd check `~/.claude/docs/cloudflare-estate-inventory.md` first.\n   - `Rotate`, `Recovery`, `Reviewed`: only where a source supports them.\n6. **Verify, then report.** I'd confirm the item landed in `Infrastructure`. I'd also tell you that Proton's default vault now points there, because Proton preselects the vault of your newest item.\n\nTell me to go ahead and I'll run steps 1 to 6.",
+  "costUsd": 0.0951406
+}

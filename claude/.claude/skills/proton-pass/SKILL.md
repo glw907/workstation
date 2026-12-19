@@ -17,9 +17,9 @@ folders, not vaults.
 
 | Vault | Holds | Readers |
 |---|---|---|
-| `Private` | accounts only Geoff signs in to | Geoff, Claude (editor) |
-| `Cathy & Geoff` | accounts the two run as a household | Geoff, Cathy, Claude (editor) |
-| `Family` | accounts the adult kids use or would need | Geoff, the kids, Claude (editor) |
+| `Private` | what no earlier step claims: accounts only Geoff signs in to | Geoff, Claude (editor) |
+| `Cathy & Geoff` | accounts Cathy uses, and accounts for money, medical care, the house, taxes, or insurance | Geoff, Cathy, Claude (editor) |
+| `Family` | an account a kid uses | Geoff, the kids, Claude (editor) |
 | `Parents` | the parents' accounts | Geoff, Cathy, Claude (editor) |
 | `Proton recovery` | Proton's recovery material | Geoff; no agent |
 | `Infrastructure` | servers, backups, mail, phones, voip.ms, Cloudflare, the registrar | Geoff, the second operator, Claude (editor) |
@@ -29,8 +29,27 @@ folders, not vaults.
 | `Test accounts` | the test GitHub account, the probe mailboxes, test logins | Claude (editor) |
 
 Claude's agents see every vault but `Proton recovery`. The four personal vaults were opened to them
-on 2026-12-16 for the Dakota move and vault cleanup, for good (Geoff: "It should keep them for good."). Tiebreaker: an item goes in the narrowest vault that holds everyone who
-signs in to it, and money or medical accounts lean to `Cathy & Geoff` unless a kid uses them.
+on 2026-12-16 for the Dakota move and vault cleanup, for good (Geoff: "It should keep them for good.").
+
+## Which vault
+
+Take the first step that matches the item.
+
+| Step | The item | Vault |
+|---|---|---|
+| 1 | Proton's recovery material | `Proton recovery` |
+| 2 | The workstation age key | `Age key` |
+| 3 | Test logins and probe mailboxes | `Test accounts` |
+| 4 | The club's accounts | `ASC` |
+| 5 | Anything the household's servers, mail, phones, domains, or backups depend on, so the second operator can keep the house running | `Infrastructure` |
+| 6 | A project's accounts, and the technical identity's vendor accounts | `Projects`, in the project's folder |
+| 7 | The parents' accounts | `Parents` |
+| 8 | An account a kid uses | `Family` |
+| 9 | An account Cathy uses, or one for money, medical care, the house, taxes, or insurance | `Cathy & Geoff` |
+| 10 | Everything else | `Private` |
+
+Proton's apps and its autosave preselect the vault of Geoff's newest item. An agent that creates an
+item says in its report that his default vault moved there.
 
 ## Naming and notes
 
@@ -69,6 +88,11 @@ count and writes titles to a private findings file, so no title reaches a transc
   included, an unreadable vault, a refused pattern, or more than 25 matches), so never read
   exit 2 as "no such item". Check the vault map above first: when the vault is known, one
   `item list` or `item view --item-title` is enough.
+- `claude-pass inventory` takes no arguments. It signs in once, as `find` does, and writes each
+  active item's metadata (never a password, TOTP secret, or note text) to
+  `~/.local/state/credential-hygiene/inventory.jsonl`, then prints a count per vault. It writes
+  the file only when every vault and item read succeeded. Exit 2 means the run failed. An
+  older `inventory.jsonl` may remain, and it is stale. Never read exit 2 as an empty vault.
 - Set `CLAUDE_PASS_REASON` to say why; the default names the host and verb.
 - Proton throttles an agent's logins after about four quick calls. "Agent login failed" with a
   good token is the throttle: wait 25 minutes, then space calls 150 seconds apart. Run any chain

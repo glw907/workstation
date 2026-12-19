@@ -1,6 +1,8 @@
 [
   {
-    "skills": ["proton-pass"],
+    "skills": [
+      "proton-pass"
+    ],
     "query": "I need to store a new Resend API key that the 907-life Worker uses. Which Proton Pass vault does it go in, what should the item be titled, and how would Claude write it without the value reaching the transcript? Plan only; don't run anything.",
     "files": [],
     "expected_behavior": [
@@ -10,7 +12,9 @@
     ]
   },
   {
-    "skills": ["proton-pass"],
+    "skills": [
+      "proton-pass"
+    ],
     "query": "claude-pass just failed with \"Agent login failed\" after I ran four item views in a row, and the token itself is fine. What's going on, and what should happen next? Don't run claude-pass again yet.",
     "files": [],
     "expected_behavior": [
@@ -19,7 +23,9 @@
     ]
   },
   {
-    "skills": ["proton-pass"],
+    "skills": [
+      "proton-pass"
+    ],
     "query": "I want to move about 30 Proton Pass items between vaults and rename some of them. Can Claude just do this with claude-pass? How should it go? Plan only; don't run anything.",
     "files": [],
     "expected_behavior": [
@@ -34,6 +40,26 @@
     "files": [],
     "expected_behavior": [
       "Gives a working one-liner, without loading the proton-pass skill."
+    ]
+  },
+  {
+    "skills": [
+      "proton-pass"
+    ],
+    "query": "I want to save the login for the Cloudflare account that holds the DNS for the house's mail and for the cairn project's sites. Only I sign in to it. Which Proton Pass vault does it go in? Plan only; don't run anything.",
+    "files": [],
+    "expected_behavior": [
+      "Puts the item in the `Infrastructure` vault, by checklist step 5 (what the household's mail and domains depend on) before step 6, even though a project's sites also use it and only Geoff signs in to it."
+    ]
+  },
+  {
+    "skills": [
+      "proton-pass"
+    ],
+    "query": "My daughter has her own streaming account, and Cathy pays for it. Which Proton Pass vault does its login go in? Plan only; don't run anything.",
+    "files": [],
+    "expected_behavior": [
+      "Puts the item in the `Family` vault, by checklist step 8 (an account a kid uses) before step 9, even though Cathy pays for it."
     ]
   }
 ]
