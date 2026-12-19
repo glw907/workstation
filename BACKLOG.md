@@ -55,6 +55,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#181** Close the claude-pass inventory's open redaction gaps `#improvement` `#workstation` `#initiative:credential-hygiene` *(2026-12-18)*
+  Geoff accepted these when he merged PR #345 (the `inventory` subcommand of `bin/.local/bin/claude-pass`), whose review listed them. Open findings: a short secret blanks every value holding it (two titles and one URL are blank now); secrets of non-login items are not compared; pass-cli's stderr is kept until exit. Accepted gaps: each item is compared only with its own secrets, so another item's password in a title or folder name passes; text field and note values are not treated as secrets; fragments under six characters are not matched. Security lows: other-script digits and letter-like separators defeat the fold; vault names are not compared; `Bash(claude-pass find *)` prints titles unchecked; `docs/research/2026-12-17-proton-pass-cleanup.md` publishes per-vault item counts; a `pass-cli login` crash may log the token. Left alone, a password typed into the wrong field can reach `~/.local/state/credential-hygiene/inventory.jsonl` (mode 600).
+  Placement: on touch `bin/.local/bin/claude-pass`.
 - [ ] **#180** Put a move card's long first-boot commands in a script `#improvement` `#workstation` *(2026-12-17)*
   At Dakota move step 5 Geoff had to type the `claude --name dakota-move --permission-mode auto --disallowedTools ...` line by hand on the fresh laptop, and the resume line and the log's miss notes are as long. The next fresh-install card puts them in a script on the stick's `PROBE` partition (or one short `curl` from the repo), so the owner types one short command. `bluefin/DAKOTA-MOVE.md` step 5 and its resume lines are the model.
   Placement: trigger the next fresh-install card is written.
