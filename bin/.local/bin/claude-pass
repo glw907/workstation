@@ -39,7 +39,7 @@
 # inventory exists for the vault cleanup (docs/decisions/0013): it lists every vault the agent
 # reaches and views each active item in one session, one view a second. Each view goes
 # straight through one jq allowlist, so the file holds vault, folder, id, title, type, sign-in
-# name, email, URLs, alias address, created and modified times, whether a note and a TOTP
+# name, email, each URL's scheme and host, alias address, created and modified times, whether a note and a TOTP
 # exist, passkey and attachment counts, and each custom field's title and type. No password,
 # TOTP secret, note text, or field value is copied, and pass-cli's stderr is counted, never
 # kept. The lines build in a temp file in the private folder (mode 700, the file 600), which
@@ -170,10 +170,11 @@ find_items() {
 # reply, the key paths read by the 2026-12-18 shape probe (docs/research/
 # 2026-12-17-proton-pass-cleanup.md). Every key it writes is named here, and a custom field's
 # type is its one content key, never its value. An empty sign-in name or email becomes null. A
-# URL keeps no user, password, query, or fragment. A reply holding more than one JSON value fails.
+# URL keeps its scheme and host alone, and one whose host is unclear is dropped. A reply holding
+# more than one JSON value fails.
 readonly INV_PACE=1
 readonly INV_LIST_JQ='
-    def clean: tostring | gsub("[\u0000-\u001f\u007f]"; " ");
+    def clean: (if type == "string" then . else "" end) | gsub("[\u0000-\u001f\u007f]"; " ");
     (.folders // [] | map({key: (.folder_id // "" | tostring), value: (.folder_name // "")}) | from_entries) as $f
     | (.items // .) | if type == "array" then . else error("not a list") end
     | .[] | select((.state // "Active") == "Active")
@@ -185,7 +186,13 @@ readonly INV_VIEW_JQ='
         // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}$") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
-    def url: sub("[?#].*$"; "") | if test("://") then sub("://[^/]*@"; "://") else sub("^[^/]*@"; "") end;
+    def url: (if test("^[A-Za-z][A-Za-z0-9+.-]*://") then index("://") + 3 else 0 end) as $n
+        | .[:$n] as $s | .[$n:] as $r
+        | (if ($r | test("@")) then ($r | rindex("@")) as $k
+             | if ($r[:$k] | test("[/\\\\]")) then null else $r[$k + 1:] end
+           else $r end) as $r
+        | ($r // "" | capture("^(?<h>[^/?#\\\\]*)").h) as $h
+        | if $r != null and ($h | test("^[A-Za-z0-9._-]+(:[0-9]{1,5})?$")) then $s + $h else null end;
     [inputs] | if length == 1 then .[0] else error("not one reply") end
     | .item as $i | if ($i | type) != "object" then error("no item") else . end
     | ($i.content | obj) as $d | ($d.content | obj) as $c
@@ -199,7 +206,7 @@ readonly INV_VIEW_JQ='
        attachments: (.attachments | count), fields: $fields}
     + (if $l then
           {username: ($l.username | str), email: ($l.email | str),
-           urls: [($l.urls | if type == "array" then .[] else empty end) | str | values | url],
+           urls: [($l.urls | if type == "array" then .[] else empty end) | str | values | url | values],
            passkeys: ($l.passkeys | count)}
        else {} end)
     + (if ($i.alias_email | str) then {alias: $i.alias_email} else {} end)'
@@ -208,7 +215,7 @@ inventory() {
     local dir="$HOME/.local/state/credential-hygiene" vault list rows id type folder
     local active trashed total_a=0 total_t=0 summary="" errs
     mkdir -p "$dir" && chmod 700 "$dir" || die "inventory could not make $dir"
-    rm -f "$dir"/.inventory.??????
+    find "$dir" -maxdepth 1 -name '.inventory.??????' -mmin +60 -delete
     inv_tmp="$(mktemp "$dir/.inventory.XXXXXX")" || die "inventory could not make a temp file in $dir"
     agent_vaults inventory
     for vault in "${vaults[@]}"; do

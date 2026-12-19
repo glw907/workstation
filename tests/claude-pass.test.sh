@@ -228,7 +228,9 @@ EOF
   "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
    {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}}],
   "content":{"Login":{"email":"","username":"fixture-user","password":"SENTINEL-PASSWORD",
-   "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+   "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
+    "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
+    "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -262,7 +264,7 @@ inv_run() {  # inv_run [args...]: stdout to $root/inv.out, stderr to $root/inv.e
     FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" FAKE_PASS_NOISE=1 \
     FAKE_PASS_VIEW_STDERR="SENTINEL-STDERR" bash "$HELPER" inventory "$@" > "$root/inv.out" 2> "$root/inv.err" </dev/null
 }
-inv_reset; mkdir -p "$inv_dir"; echo stale > "$inv_dir/.inventory.AbC123"
+inv_reset; mkdir -p "$inv_dir"; echo stale > "$inv_dir/.inventory.AbC123"; touch -d '2 hours ago' "$inv_dir/.inventory.AbC123"
 inv_run; rc=$?
 assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
 assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal\t5\t1')" "inventory prints vault, active, and trashed counts and a total"
@@ -275,8 +277,8 @@ case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) e
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
 assert_eq "$(jq -s '[.[] | select(.vault == null or .id == null or .type == null or .title == null)] | length' "$inv")" "0" "every line has a vault, id, type, and title"
 assert_eq "$(jq -c 'select(.id == "l1")' "$inv")" \
-  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"}],"username":"fixture-user","email":null,"urls":["https://fixture.example/login","https://fixture.example/next","bare.example/p"],"passkeys":1}' \
-  "a login's line holds its metadata, folder, username, URLs with no user, password, query, or fragment, and custom field titles and types, and nothing else"
+  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://fixture.example","https://hooks.example"],"passkeys":1}' \
+  "a login's line holds its metadata, folder, username, each URL's scheme and host or nothing, and custom field titles and types, and nothing else"
 assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("username"))]' "$inv")" '["fixture.alias@example.test","alias",null,false,false]' "an alias line carries its address"
 assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"
 assert_eq "$(jq -c 'select(.id == "c1") | keys' "$inv")" '["attachments","created","fields","folder","id","modified","note","title","totp","type","vault"]' "an unknown type carries the common keys only"
