@@ -48,8 +48,9 @@
 # removed, an older inventory.jsonl is left as it was, and the exit is 2.
 #
 # Besides find and inventory, only these first arguments run: item, vault, folder, share, password, totp, info, user. Under item,
-# only list, view, create, update, trash, untrash, and move run (item share, member, delete,
-# and the rest are refused); under vault, only list runs (vault share, transfer, member,
+# only list, view, create, update, trash, untrash, move, and alias create run (item share,
+# member, delete, the other alias verbs, and the rest are refused; Geoff allowed alias create on
+# 2026-12-18 so Claude can make the m.907.life alias for each account the mail cleanup moves); under vault, only list runs (vault share, transfer, member,
 # create, update, and delete are refused); under folder, only list, create, update, and move
 # run (folder delete is refused); under share, only list runs (it prints what the agent can
 # reach, which pass-access compares with the grant map; share delete and leave are refused).
@@ -98,7 +99,9 @@ case "${1:-}" in
 esac
 case "$1 ${2:-}" in
     "item list"|"item view"|"item create"|"item update"|"item trash"|"item untrash"|"item move") ;;
-    item\ *) die "subcommand '$1 ${2:-}' is not allowed (item allows: list view create update trash untrash move)" ;;
+    "item alias")
+        [[ "${3:-}" == create ]] || die "subcommand 'item alias ${3:-}' is not allowed (item alias allows: create)" ;;
+    item\ *) die "subcommand '$1 ${2:-}' is not allowed (item allows: list view create update trash untrash move alias create)" ;;
     "vault list") ;;
     vault\ *) die "subcommand '$1 ${2:-}' is not allowed (vault allows: list)" ;;
     "share list") ;;

@@ -121,6 +121,10 @@ case "$cmd" in
             cat > "$log.stdin"
             exit 0
         fi
+        if [[ "${1:-} ${2:-}" == "alias create" ]]; then
+            [[ -f "$sess/session" && -n "${PROTON_PASS_AGENT_REASON:-}" ]] || { echo "fake pass-cli: alias create needs a session and a reason" >&2; exit 1; }
+            exit 0
+        fi
         [[ "${1:-}" == view ]] || { echo "fake pass-cli: unsupported: item ${1:-}" >&2; exit 2; }
         shift
         [[ -f "$sess/session" ]] || { echo "fake pass-cli: not logged in" >&2; exit 1; }
