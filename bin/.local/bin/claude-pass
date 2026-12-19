@@ -171,7 +171,7 @@ find_items() {
 }
 
 # inventory: the allowlists. INV_LIST_JQ turns a vault listing into "id<TAB>type<TAB>folder"
-# rows for its active items, with no title. INV_VIEW_JQ builds one line from an `item view`
+# rows for its active items, with no title, and fails on an item with no id. INV_VIEW_JQ builds one line from an `item view`
 # reply, the key paths read by the 2026-12-18 shape probe (docs/research/
 # 2026-12-17-proton-pass-cleanup.md). Every key it writes is named here, and a custom field's
 # type is its one content key, never its value. An empty sign-in name or email becomes null. A
@@ -182,20 +182,20 @@ find_items() {
 # characters in one of them, compared with whitespace and %20 removed and ASCII case ignored.
 # The note and Text values are left out, because they often repeat the sign-in email or the
 # site. No secret is ever written. A written string
-# has its control characters turned to spaces, and a field type outside the four known ones
+# has its control characters and bidi marks turned to spaces, and a field type outside the four known ones
 # becomes unknown.
 # A reply holding more than one JSON value fails.
 readonly INV_PACE=1
 readonly INV_LIST_JQ='
-    def clean: (if type == "string" then . else "" end) | gsub("[\u0000-\u001f\u007f]"; " ");
+    def clean: (if type == "string" then . else "" end) | gsub("[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]"; " ");
     (.folders // [] | map({key: (.folder_id // "" | tostring), value: (.folder_name // "")}) | from_entries) as $f
     | (.items // .) | if type == "array" then . else error("not a list") end
     | .[] | select((.state // "Active") == "Active")
-    | [(.id // .item_id | clean), (.item_type // "" | clean | if . == "" then "unknown" else . end),
+    | [(.id // .item_id | clean | if test("^\\s*$") then error("no id") else . end), (.item_type // "" | clean | if . == "" then "unknown" else . end),
        ($f[.folder_id // "" | tostring] // "" | clean)] | join("\t")'
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
-    def cl: if type == "string" then gsub("[\u0000-\u001f\u007f]"; " ") else . end;
+    def cl: if type == "string" then gsub("[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]"; " ") else . end;
     def sq: ascii_downcase | gsub("\\s|%20"; "");
     def ftype: (.content | if type == "object" and length == 1 then keys[0] else null end)
         | if IN("Text", "Hidden", "Totp", "Timestamp") then . else "unknown" end;
