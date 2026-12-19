@@ -225,7 +225,7 @@ readonly INV_VIEW_JQ='
     | [$x[] | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
     | ([($x[] | del(.name, .title) | .content |= (if type == "object"
             then with_entries(select(.key != "Text" or (.value | type) != "string")) else . end)),
-        ($d.extra_fields | arrays | .[] | select(type != "object")),
+        ($d.extra_fields | if type == "array" then .[] | select(type != "object") else values end),
         (if $l then $l.password, $l.totp_uri else empty end)]
        | [.. | select(type == "string" or type == "number") | tostring]) as $sec
     | {line: ({vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
@@ -236,7 +236,7 @@ readonly INV_VIEW_JQ='
         + (if $l then {username: ($l.username | str | cl), email: ($l.email | str | cl), urls: [], redacted: [],
                        passkeys: ($l.passkeys | count)} else {} end)
         + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)),
-       sec: $sec, blind: ($type == "login" and (($l | not) or ($l | has("password") | not)))}
+       sec: $sec, blind: (($type | ascii_downcase) == "login" and (($l | not) or ($l | has("password") | not)))}
     + (if $l then {urls: [$l.urls | if type == "array" then .[] else empty end | str | values | cl | [., url]]} else {} end)'
 # INV_CMP_PY reads INV_VIEW_JQ's one object and writes its line. Both sides of the compare are
 # folded the same way: NFKD, case folded, NFKD again, with every mark, control, format,
@@ -350,7 +350,7 @@ inventory() {
         active=0
         while IFS=$'\t' read -r id type folder; do
             [[ -n "$id" ]] || continue
-            if (( total_a + active > 0 )); then sleep "$INV_PACE"; fi
+            if (( total_a + active > 0 )); then sleep "$INV_PACE" || die "inventory could not pace its reads"; fi
             PROTON_PASS_AGENT_REASON="$reason" pass-cli item view --vault-name="$vault" --item-id="$id" \
                 --output json 2>> "$sess/stderr" < /dev/null |
                 jq -nce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \

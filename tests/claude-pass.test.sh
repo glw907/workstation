@@ -403,6 +403,11 @@ inv_case b1 "values holding a field value in an unexpected shape are dropped" "$
        \"Qx7BareVal5\"] | $b1login.email = \"qx7bareval5@example.test\"" \
   '[.title, .username, .email, .redacted] == ["", null, null, ["username", "email", "title"]]'
 # A login with no Login.password key can't be compared, so every written string is dropped.
+inv_case b1 "values holding a field value in a list that is not an array are dropped" "zv4mapval" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Zv4MapVal88\"}
+   | .item.content.title = \"Beta zv4mapval88\"
+   | .item.content.extra_fields = {API: {Hidden: \"Zv4MapVal88\"}}" \
+  '[.title, .username, .redacted] == ["", null, ["username", "title"]]'
 inv_case b1 "a login with no password key drops every written string" "sentinel9" \
   "$b1login |= (del(.password) + {urls: [], username: \"sentinel9user\"}) | .item.content.title = \"Sentinel9 title\"
    | .item.content.extra_fields = []" \
