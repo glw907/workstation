@@ -226,14 +226,15 @@ EOF
  "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
  "content":{"title":"Fixture Login","note":"SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
   "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
-   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}}],
-  "content":{"Login":{"email":"Sentinel.Pass.Phrase","username":"fixture-user","password":"SENTINEL.PASS.PHRASE",
+   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}},{"name":"Odd key","content":{"Hidden\n":"SENTINEL-ODD"}}],
+  "content":{"Login":{"email":"  Sentinel-Hidden  ","username":"fixture-user","password":"SENTINEL.PASS.PHRASE",
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
     "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH",
     "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT",
     "SENTINEL-TOKEN","https://SENTINEL-HOSTPW","https://SENTINEL-PIN:12345","SENTINELSCHEME://fixture.example",
-    "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","SENTINEL.PASS.PHRASE","https://sentinel.pass.phrase/"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+    "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","SENTINEL.PASS.PHRASE","https://sentinel.pass.phrase/","sentineltotp.example","https://sentinelb.example",
+    "sentinel-note-login.example","https://sentinel-odd.example"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -256,7 +257,7 @@ EOF
 {"attachments":[],"item":{"id":"b1","share_id":"s2","vault_id":"v2","state":"Active","flags":[],"pinned":false,
  "create_time":"2026-03-04T05:06:07","modify_time":"2026-03-04T05:06:07","last_use_time":null,
  "content":{"title":"Beta Login","note":"","item_uuid":"u5","custom_icon":null,"platform_specific":null,"extra_fields":[],
-  "content":{"Login":{"email":"beta@example.test","username":"","password":"SENTINEL-PASSWORD-2","urls":[],"totp_uri":"","passkeys":[],"autofill_urls":[]}}}}}
+  "content":{"Login":{"email":"beta@example.test","username":"","password":"Sentinel.Two.Words\n","urls":["sentinel.two.words"],"totp_uri":"","passkeys":[],"autofill_urls":[]}}}}}
 EOF
 }
 inv_reset() { reset; echo "$TOKEN" > "$root/token"; inv_fixtures; }
@@ -270,17 +271,18 @@ inv_run() {  # inv_run [args...]: stdout to $root/inv.out, stderr to $root/inv.e
 inv_reset; mkdir -p "$inv_dir"; echo stale > "$inv_dir/.inventory.AbC123"; touch -d '2 hours ago' "$inv_dir/.inventory.AbC123"
 inv_run; rc=$?
 assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
+assert_eq "$(cat "$root/pass.log.core")" "0" "pass-cli runs with core dumps off"
 assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal\t5\t1')" "inventory prints vault, active, and trashed counts and a total"
 assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
 assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone, with an earlier run's temp file gone"
 for f in "$inv" "$root/inv.out" "$root/inv.err"; do
-  grep -qi SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -o 'SENTINEL[A-Z0-9-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
+  grep -qi SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -oi 'SENTINEL[A-Z0-9.-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
 done
 case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) echo "FAIL: inventory did not count pass-cli's stderr: $(cat "$root/inv.err")"; fail=1 ;; esac
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
 assert_eq "$(jq -s '[.[] | select(.vault == null or .id == null or .type == null or .title == null)] | length' "$inv")" "0" "every line has a vault, id, type, and title"
 assert_eq "$(jq -c 'select(.id == "l1")' "$inv")" \
-  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://hooks.example"],"passkeys":1}' \
+  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"},{"title":"Odd key","type":"unknown"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://hooks.example"],"passkeys":1}' \
   "a login's line holds its metadata, folder, username, each URL's scheme and host or nothing, and custom field titles and types, and nothing else"
 assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("username"))]' "$inv")" '["fixture.alias@example.test","alias",null,false,false]' "an alias line carries its address"
 assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"

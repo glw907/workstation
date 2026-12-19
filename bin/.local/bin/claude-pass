@@ -117,7 +117,8 @@ trap 'trap : INT TERM HUP QUIT; [[ -z "$inv_tmp" ]] || rm -f "$inv_tmp" || true;
 # and a Ctrl-C still ends a hung logout.
 trap 'exit 2' INT TERM HUP QUIT
 
-PROTON_PASS_PERSONAL_ACCESS_TOKEN="$token" pass-cli login >/dev/null 2>&1 </dev/null ||
+# Login runs with Ctrl-\ ignored, so a crash record in the journal can't carry the token.
+( trap '' QUIT; PROTON_PASS_PERSONAL_ACCESS_TOKEN="$token" exec pass-cli login >/dev/null 2>&1 </dev/null ) ||
     die "agent login failed for $HOST (token expired or revoked?)"
 unset token
 
@@ -174,7 +175,8 @@ find_items() {
 # type is its one content key, never its value. An empty sign-in name or email becomes null. A
 # URL keeps its scheme and host alone, without the port. Only http, https, or no scheme passes,
 # and the host must be a dotted name, localhost, or an IPv4 address. A URL, sign-in name, or
-# email that holds the item's own password is dropped; the password itself is never written.
+# email that holds one of the item's own secrets (its password, TOTP secret, note, or a custom
+# field's value, trimmed, ASCII case ignored) is dropped; no secret is ever written.
 # A reply holding more than one JSON value fails.
 readonly INV_PACE=1
 readonly INV_LIST_JQ='
@@ -190,7 +192,8 @@ readonly INV_VIEW_JQ='
         // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}\\z") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
-    def own($pw): if . == null or $pw == null then . elif ascii_downcase | contains($pw) then null else . end;
+    def own($sec): if . == null then .
+        elif (ascii_downcase as $v | any($sec[]; . as $s | $v | contains($s))) then null else . end;
     def url: (if test("^[A-Za-z][A-Za-z0-9+.-]*://") then index("://") + 3 else 0 end) as $n
         | (.[:$n] | ascii_downcase) as $s | .[$n:] as $r
         | ($r | capture("^(?<a>[^/?#\\\\]*)").a) as $a
@@ -211,10 +214,13 @@ readonly INV_VIEW_JQ='
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
        attachments: (.attachments | count), fields: $fields}
     + (if $l then
-          (($l.password | str | values | ascii_downcase) // null) as $pw
-          | {username: ($l.username | str | own($pw)), email: ($l.email | str | own($pw)),
+          ([$l.password, $l.totp_uri, $d.note,
+            ($d.extra_fields | if type == "array" then .[] else empty end | objects | .content | objects | .[])]
+           | map(strings | ., (capture("[?&]secret=(?<s>[^&#]*)"; "i") | .s))
+           | map(ascii_downcase | trim | select(length > 0))) as $sec
+          | {username: ($l.username | str | own($sec)), email: ($l.email | str | own($sec)),
              urls: [($l.urls | if type == "array" then .[] else empty end) | str | values
-                    | own($pw) | values | url | values],
+                    | own($sec) | values | url | values],
              passkeys: ($l.passkeys | count)}
        else {} end)
     + (if ($i.alias_email | str) then {alias: $i.alias_email} else {} end)'
