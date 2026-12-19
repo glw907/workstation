@@ -66,6 +66,35 @@ that help, chiefly `Mask` and `Recovery`. A new note goes above an existing one,
 `check-drift --titles` lints the five technical vaults monthly (the model review runs it); it prints a
 count and writes titles to a private findings file, so no title reaches a transcript.
 
+## Periodic cleanup
+
+Run this when Geoff asks for a Proton Pass cleanup. Settle everything a record answers, and put only
+the rest in front of Geoff (Geoff, 2026-12-19).
+
+1. Rebuild the inventory with `claude-pass inventory`, and work from its private file. Print only
+   item id prefixes, vaults, types, hosts, and yes-or-no checks, never a title.
+2. Trash the clear cases with `claude-pass item trash`, one change per sign-in:
+   - The copy of a duplicate pair that is empty, stale, or signs in with an address on a closed
+     domain. Check the live evidence first, such as an app's local config (Steam's
+     `loginusers.vdf`), before calling either copy the live one.
+   - A mask no login uses.
+   - A login with no web address, no note, and no mention in household-it's docs.
+3. Rename each title that breaks "Naming and notes". Take the service's name from the item's site,
+   and title a mask `<Service> (mask)`. Never rename a title that a doc quotes or a script looks up,
+   so grep household-it and the dotfiles for it first. Rename a mask that shares its login's title
+   by id before any sitting file runs.
+4. Place each item with "Which vault". A mask goes in the vault of the login that uses it.
+5. Settle every remaining question from household-it's docs, its address table, and the initiative
+   records. Only what no record answers goes to Geoff, as a short list or a review page that keeps
+   titles in his browser.
+6. Write the moves and the renames that match by title into a sitting file. Check that each line
+   still matches exactly one item after the lines before it run, then give Geoff the two commands.
+7. Rebuild the inventory and confirm the counts. Delete the private working files when Geoff says
+   he's done.
+
+Keep until a record says otherwise: the workstation age key's backup copy in Private, and every
+1Password login until the 1Password account is closed.
+
 ## Using claude-pass
 
 - `claude-pass <pass-cli args>` runs one command as `<host>-claude`. Verbs: find, inventory, item (list,
@@ -100,6 +129,8 @@ count and writes titles to a private findings file, so no title reaches a transc
 - Proton throttles an agent's logins after about four quick calls. "Agent login failed" with a
   good token is the throttle: wait 25 minutes, then space calls 150 seconds apart. Run any chain
   longer than a few minutes in the background, and write output to a file.
+- Pass an item id as `--item-id=ID`. An id that starts with `-` passed as a separate argument is
+  read as a flag, and the call exits 2.
 - A value Geoff must supply arrives through `secret-receive NAME` (or `secret-receive --pass` for
   a vault the agent cannot reach), which Claude launches; it is never pasted into chat.
 - `pass-cli agent renew` keeps the agent's grants (pass-cli docs, "agent"), so a renewed token
