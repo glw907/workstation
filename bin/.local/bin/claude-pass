@@ -177,9 +177,11 @@ find_items() {
 # type is its one content key, never its value. An empty sign-in name or email becomes null. A
 # URL keeps its scheme and host alone, without the port. Only http, https, or no scheme passes,
 # and the host must be a dotted name, localhost, or an IPv4 address. A URL, sign-in name, or
-# email that holds one of the item's own secrets is dropped: its password, TOTP secret, note, a
-# custom field's value, or any word of eight or more characters in one of them, compared with
-# whitespace and %20 removed and ASCII case ignored. No secret is ever written. A written string
+# email that holds one of the item's own secrets is dropped and named in "redacted": its
+# password, TOTP secret, or a custom field's value other than Text, or any word of eight or more
+# characters in one of them, compared with whitespace and %20 removed and ASCII case ignored.
+# The note and Text values are left out, because they often repeat the sign-in email or the
+# site. No secret is ever written. A written string
 # has its control characters turned to spaces, and a field type outside the four known ones
 # becomes unknown.
 # A reply holding more than one JSON value fails.
@@ -221,13 +223,16 @@ readonly INV_VIEW_JQ='
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
        attachments: (.attachments | count), fields: $fields}
     + (if $l then
-          ([$l.password, $l.totp_uri, $d.note,
-            ($d.extra_fields | if type == "array" then .[] else empty end | objects | .content | objects | .[])]
+          ([$l.password, $l.totp_uri,
+            ($d.extra_fields | if type == "array" then .[] else empty end | objects | .content | objects
+             | to_entries[] | select(.key != "Text") | .value)]
            | map(strings | ., (capture("[?&;]secret=(?<s>[^&#;]*)"; "i") | .s), (splits("\\s+") | select(length >= 8)))
            | map(sq | select(length > 0)) | unique) as $sec
+          | [$l.urls | if type == "array" then .[] else empty end | str | values] as $u
           | {username: ($l.username | str | own($sec) | cl), email: ($l.email | str | own($sec) | cl),
-             urls: [($l.urls | if type == "array" then .[] else empty end) | str | values
-                    | own($sec) | values | url | values],
+             urls: [$u[] | own($sec) | values | url | values],
+             redacted: [("username", "email") as $k | select(($l[$k] | str) != null and ($l[$k] | str | own($sec)) == null) | $k]
+                       + (if any($u[]; own($sec) == null) then ["urls"] else [] end),
              passkeys: ($l.passkeys | count)}
        else {} end)
     + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)'

@@ -224,9 +224,9 @@ EOF
   cat > "$root/vault/_view-l1.json" <<'EOF'
 {"attachments":[{"id":"x"}],"item":{"id":"l1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
  "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
- "content":{"title":"Fixture\u001bLogin","note":"Codes:\nsentinel-rc-1234 and SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
-  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
-   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}},{"name":"Odd key","content":{"Hidden\n":"SENTINEL-ODD"}}],
+ "content":{"title":"Fixture\u001bLogin","note":"Sign in as fixture-user\nSENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
+  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN sentinel-hw-5678"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
+   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT for bare.example"}},{"name":"Odd key","content":{"Hidden\n":"SENTINEL-ODD"}}],
   "content":{"Login":{"email":"  Sentinel-Hidden  ","username":"fixture-user","password":"SENTINEL.PASS.PHRASE",
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
@@ -234,7 +234,7 @@ EOF
     "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT",
     "SENTINEL-TOKEN","https://SENTINEL-HOSTPW","https://SENTINEL-PIN:12345","SENTINELSCHEME://fixture.example",
     "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","SENTINEL.PASS.PHRASE","https://sentinel.pass.phrase/","sentineltotp.example","https://sentinelb.example",
-    "sentinel-note-login.example","sentinel-rc-1234.example","https://sentinel-odd.example"],"totp_uri":"otpauth://totp/x?issuer=a;secret=SENT%20INELTOTP",
+    "sentinel-hw-5678.example","https://sentinel-odd.example"],"totp_uri":"otpauth://totp/x?issuer=a;secret=SENT%20INELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -283,13 +283,13 @@ case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) e
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
 assert_eq "$(jq -s '[.[] | select(.vault == null or .id == null or .type == null or .title == null)] | length' "$inv")" "0" "every line has a vault, id, type, and title"
 assert_eq "$(jq -c 'select(.id == "l1")' "$inv")" \
-  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"},{"title":"Odd key","type":"unknown"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://hooks.example"],"passkeys":1}' \
+  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"},{"title":"Odd key","type":"unknown"}],"username":"fixture-user","email":null,"urls":["https://fixture.example","https://fixture.example","bare.example","https://fixture.example","https://hooks.example"],"redacted":["email","urls"],"passkeys":1}' \
   "a login's line holds its metadata, folder, username, each URL's scheme and host or nothing, and custom field titles and types, and nothing else"
 assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("username"))]' "$inv")" '["fixture.alias@example.test","alias",null,false,false]' "an alias line carries its address"
 assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"
 assert_eq "$(jq -c 'select(.id == "c1") | keys' "$inv")" '["attachments","created","fields","folder","id","modified","note","title","totp","type","vault"]' "an unknown type carries the common keys only"
 assert_eq "$(jq -r 'select(.id == "c1") | .type' "$inv")" "credit_card" "an unknown type is counted under its own type"
-assert_eq "$(jq -c 'select(.id == "b1") | [.vault, .username, .email, .totp]' "$inv")" '["Beta two",null,null,false]' "an empty email and a sign-in name holding the password are null"
+assert_eq "$(jq -c 'select(.id == "b1") | [.vault, .username, .email, .totp, .redacted]' "$inv")" '["Beta two",null,null,false,["username","urls"]]' "an empty email is null, and a sign-in name holding the password is dropped and named"
 assert_eq "$(grep -c '^login ' "$root/pass.log")" "1" "inventory signs in once"
 assert_eq "$(grep -c '^item view ' "$root/pass.log")" "5" "inventory views the active items only"
 grep -q 'item view .*--item-id=t1' "$root/pass.log" && { echo "FAIL: inventory viewed a trashed item"; fail=1; }
