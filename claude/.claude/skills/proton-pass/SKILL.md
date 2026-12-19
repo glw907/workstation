@@ -68,8 +68,8 @@ count and writes titles to a private findings file, so no title reaches a transc
 
 ## Using claude-pass
 
-- `claude-pass <pass-cli args>` runs one command as `<host>-claude`. Verbs: find, item (list, view,
-  create, update, trash, untrash, move), vault list, folder (list, create, update, move), share
+- `claude-pass <pass-cli args>` runs one command as `<host>-claude`. Verbs: find, inventory, item (list,
+  view, create, update, trash, untrash, move, alias create), vault list, folder (list, create, update, move), share
   list, and password, totp, info, user. Anything else is refused before the token is read.
 - A value goes in on stdin (`item create login --vault-name V --from-template -`), never in argv.
   A secret read with `item view` goes to a file or a pipe, never the transcript. A custom field
@@ -89,10 +89,13 @@ count and writes titles to a private findings file, so no title reaches a transc
   exit 2 as "no such item". Check the vault map above first: when the vault is known, one
   `item list` or `item view --item-title` is enough.
 - `claude-pass inventory` takes no arguments. It signs in once, as `find` does, and writes each
-  active item's metadata (never a password, TOTP secret, or note text) to
+  active item's metadata to
   `~/.local/state/credential-hygiene/inventory.jsonl`, then prints a count per vault. It writes
   the file only when every vault and item read succeeded. Exit 2 means the run failed. An
   older `inventory.jsonl` may remain, and it is stale. Never read exit 2 as an empty vault.
+  It copies no password, TOTP secret, or note text, and blanks a written string that holds one
+  of the item's own secrets, but backlog #181 lists the gaps (another item's secret, a fragment
+  under six characters), so read the file only through projections that print no title or name.
 - Set `CLAUDE_PASS_REASON` to say why; the default names the host and verb.
 - Proton throttles an agent's logins after about four quick calls. "Agent login failed" with a
   good token is the throttle: wait 25 minutes, then space calls 150 seconds apart. Run any chain
