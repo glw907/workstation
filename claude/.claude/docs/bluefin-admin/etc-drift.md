@@ -5,7 +5,7 @@ onto the live system from there. Never edit a file under `/etc` ad hoc, even for
 one-line fix — write the change into the dotfiles copy, then apply it, so the repo
 stays the record of what's actually on disk. Current captured files:
 
-- `bluefin/etc/chromium-policies/*.json` → `/etc/chromium/policies/managed/` (includes `kagi-search.json`: Kagi as the default search engine and homepage, Geoff 2026-10-13, moved from Firefox 2026-10-18)
+- `bluefin/etc/chromium-policies/*.json` → `/etc/chromium/policies/managed/` (includes `kagi-search.json`: Kagi as the default search engine and homepage, Geoff 2026-10-13, moved from Firefox 2026-10-18) <!-- host-ok -->
 - `bluefin/etc/udev/51-android.rules` → `/etc/udev/rules.d/`
 - `bluefin/etc/systemd/logind.conf.d/10-lid-ignore.conf` → `/etc/systemd/logind.conf.d/` (thinkpad-x1 only; pavilion has no lid and never installs it; lid close never suspends, Geoff 2026-09-12; after a change: `sudo -A systemctl kill -s HUP systemd-logind`) <!-- host-ok -->
 - `bluefin/etc/systemd/user.conf.d/10-oom-continue.conf`,
@@ -28,7 +28,7 @@ stays the record of what's actually on disk. Current captured files:
   `bluefin/etc/modprobe.d/btusb-no-autosuspend.conf` → `/etc/modprobe.d/` (pavilion only,
   Geoff 2026-10-17): `FastConnectable` and no adapter autosuspend, so the Keychron K3
   reconnects quickly after its idle sleep. The main.conf is a whole copy of the stock file;
-  diff it against `/usr/etc/bluetooth/main.conf` after a BlueZ upgrade. After a change:
+  diff it against `/usr/etc/bluetooth/main.conf` after a BlueZ upgrade. After a change: <!-- host-ok -->
   `sudo -A btmgmt fast-conn on` applies the first live, the second takes effect at boot <!-- host-ok -->
 - `bluefin/etc/systemd/system/phonebook-nightly.{timer,service}` and
   `phonebook-gate.{timer,service}` → `/etc/systemd/system/` (pavilion only, phonebook automation
@@ -44,7 +44,7 @@ stays the record of what's actually on disk. Current captured files:
   change set off a false host name conflict, so Avahi renamed pavilion `pavilion-3.local` and the
   iPad's music client lost the server (avahi bug, Launchpad 831022). On IPv4 alone, Avahi
   publishes `pavilion.local` at the fixed lease `192.168.1.159`. Diff it against
-  `/usr/etc/avahi/avahi-daemon.conf` after an Avahi upgrade. After a change:
+  `/usr/etc/avahi/avahi-daemon.conf` after an Avahi upgrade. After a change: <!-- host-ok -->
   `sudo -A systemctl restart avahi-daemon`, then `avahi-resolve -n pavilion.local`
 - `bluefin/etc/samba/smb.conf.pavilion` → `/etc/samba/smb.conf` and <!-- host-ok -->
   `bluefin/etc/sysusers.d/music-share.conf` → `/etc/sysusers.d/` (pavilion only, Geoff <!-- host-ok -->

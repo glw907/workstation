@@ -5,11 +5,9 @@ reports: `hinged_pair_share` and `short_sentence_share`. It exists so a second
 implementation, or a reviewer reading a number, has one place to check against instead of
 reverse-engineering the scanner's regexes.
 
-`~/Projects/cairn-cms/scripts/checks/measure-prose.mjs` is a consumer, not a second
-definition. Where it diverges from this document, this document is the reference, and
-cairn's own pass conforms `measure-prose.mjs` to it or retires the script in favor of
-`tellgrader`. Every known divergence is named in "Divergences from cairn's
-measure-prose.mjs" below.
+cairn-cms's `measure-prose.mjs` was a consumer, not a second definition. cairn-cms removed it
+on 2026-11-02 (commit `8269cfaa4`), so `tellgrader` is the only implementation. The
+divergences it had stay below as a record, in "Divergences from cairn's measure-prose.mjs".
 
 ## The sentence splitter
 
@@ -88,9 +86,8 @@ This section compares the measured *pipeline*, `Scan`'s prose-preparation steps 
 `measureShares`, against `measure-prose.mjs` end to end, not either implementation's
 individual functions in isolation.
 
-`measure-prose.mjs` (`/var/home/glw907/Projects/cairn-cms/scripts/checks/measure-prose.mjs`)
-is a separate implementation, not generated from this one. Every place it diverges from the
-definition above:
+`measure-prose.mjs` was a separate implementation, not generated from this one. Every place
+it diverged from the definition above, in the present tense it was written in:
 
 - **Unit.** `measure-prose.mjs` emits integer percentages (`hingePct: 31`, `shortPct: 12`),
   rounded from `100 * count / n`. `tellgrader` emits fractions in `[0, 1]`

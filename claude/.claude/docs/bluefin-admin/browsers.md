@@ -18,7 +18,7 @@
   once `bluefin/chrome-setup.sh` has made the folder; Chromium is the layered RPM on Classic
   (record 0006 in `docs/decisions`). `chromium-launch`, `chromium-shot`, and the Playwright
   MCP server all start the browser through `dev-browser`. On pavilion its user data directory,
-  `~/.config/chromium`, has one profile, `Default`: Geoff checks his development work there,
+  `~/.config/chromium`, has one profile, `Default`: Geoff checks his development work there, <!-- host-ok -->
   and Claude Code drives it (the claude-in-chrome native-messaging host, chrome-devtools MCP
   automation, and `chromium-shot`). The profile holds no password manager and none of
   Geoff's daily sign-ins, which live in Firefox, so automation never runs beside them. Pavilion
@@ -56,7 +56,7 @@ tab is being dragged; retry it alone.
 Chromium policy files (Kagi search and homepage, the built-in password manager and
 autofill turned off, telemetry, and no default-browser prompt, since Firefox is the default) are
 captured at
-`bluefin/etc/chromium-policies/` and installed to `/etc/chromium/policies/managed/` for
+`bluefin/etc/chromium-policies/` and installed to `/etc/chromium/policies/managed/` for <!-- host-ok -->
 Chromium, and by `bluefin/chrome-setup.sh` to `/etc/opt/chrome/policies/managed/` for Chrome. <!-- host-ok -->
 Verify on first boot: `chrome://policy` in the layered Chromium lists all
 managed policies as active. (The retired Mint-era `chromium-browser.md` carried

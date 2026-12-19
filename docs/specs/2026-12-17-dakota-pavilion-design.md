@@ -167,8 +167,8 @@ directory cleanup", and pull request 342 changes how a chain merges; a builder r
 first. Every task touches `bluefin/**` or another Ask-only path, so every task is Ask. Tasks build on either
 host and run no `sudo`, and a done item is one the builder can run before the merge. Every check that needs a
 merge, a host, or `sudo` sits in the gates and the move's steps: the session Geoff is talking to runs those,
-writes the log's rows, and lands them by "Direct changes". On thinkpad-x1 the gate exits 1 today, on the
-`claude-refs` leg alone, and task 1 mends it. A fix the repo needs mid-move lands as a direct change when it
+writes the log's rows, and lands them by "Direct changes". The gate's `claude-refs` leg, which failed on Dakota, was
+mended on 2026-12-18 by a direct change Geoff asked for, so the gate passes on either host. A fix the repo needs mid-move lands as a direct change when it
 qualifies, and otherwise joins task 9. In this file's tables, `\|` inside a command is a plain `|`.
 
 Three denial classes apply to builders: running a probe script from a scratch folder, editing the live
@@ -177,8 +177,7 @@ Three denial classes apply to builders: running a probe script from a scratch fo
 
 The laptop spec's task 6 hasn't run, and it shares `claude/.claude/docs/**`, `CLAUDE.md`,
 `secrets/proton-grants.tsv`, and `BACKLOG.md` with tasks here. `hp-fix` merges first: it changes two of that
-task's lines, so that task leaves the card alone, and it mends the gate, which that task's last done item reads
-as `gate exit: 0`. That task should merge before the wipe, because its fourth done item wants a line that calls
+task's lines, so that task leaves the card alone. That task should merge before the wipe, because its fourth done item wants a line that calls
 pavilion Classic. After the wipe that item is void, and `classic-retire` covers the same docs.
 
 ## The owner's steps
@@ -265,7 +264,7 @@ the session Geoff is talking to runs the rest. `DEVICE` in gates 3 and 4 is the 
 
 | Step | Who | What |
 | --- | --- | --- |
-| 1 | Chain start A | `hp-fix`, then `move-resume` and `ghostty-chain-tab` |
+| 1 | Chain start A | `hp-fix` and `ghostty-chain-tab`, then `move-resume` |
 | 2 | The laptop's session, after `hp-fix` merges | `sudo -A bash bluefin/hp-fix.sh stick DEVICE ISO`, with the stick in the laptop. Then the marker test begins, once `sudo -A bootc status` shows nothing staged: `sudo -A env HP_FIX_ARGS=dakota.marker=1 bash bluefin/hp-fix.sh staged` writes the marker into the booted entry |
 | 3 | Geoff, then pavilion's Classic session | Owner steps 1 and 2, then gate 1 |
 | 4 | The laptop's session, after `move-resume` merges | The rehearsal: `bash bluefin/move-resume.sh arm NAME DIR --from-sudo-cache`, then the laptop's next restart, which takes Geoff's disk passphrase as every laptop boot does. `T-restart` reads `pass` when the session came back under its name, `sudo -A true` exits 0, the `busctl` line of task 2 prints `b false`, and Remote Control lists the session |
@@ -281,7 +280,7 @@ the session Geoff is talking to runs the rest. `DEVICE` in gates 3 and 4 is the 
 
 ## Tasks
 
-Stops: start A opens on approval: `hp-fix`, Geoff's merge, which `move-resume` and `ghostty-chain-tab` wait on; `move-resume`, which nothing waits on; `ghostty-chain-tab`, which nothing waits on, and start A ends. Start B opens once the log's `G1` and `T-restart` rows read `pass`: `home-survey`, which `move-bundle` waits on; `move-bundle`, which `pavilion-etc` waits on; `pavilion-etc`, which `move-card` waits on; `move-card`, which `music-retire` waits on; `music-retire`, merged last at gate 2, before the wipe, which nothing waits on, and start B ends. Start C opens once `G7` reads `pass`: `classic-retire`, which nothing waits on.
+Stops: start A opens on approval: `hp-fix`, Geoff's merge, which `move-resume` waits on; `ghostty-chain-tab`, beside it, which nothing waits on; `move-resume`, which nothing waits on, and start A ends. Start B opens once the log's `G1` and `T-restart` rows read `pass`: `home-survey`, which `move-bundle` waits on; `move-bundle`, which `pavilion-etc` waits on; `pavilion-etc`, which `move-card` waits on; `move-card`, which `music-retire` waits on; `music-retire`, merged last at gate 2, before the wipe, which nothing waits on, and start B ends. Start C opens once `G7` reads `pass`: `classic-retire`, which nothing waits on.
 
 | Start | Opens when | May launch | Opened with |
 | --- | --- | --- | --- |
@@ -304,11 +303,10 @@ live and R2 holds the library.
 
 Name: hp-fix
 Tier: ask
-Files: `docs/decisions/00*.md`, `bluefin/hp-fix.sh`, `bluefin/probe-pavilion.sh`, `bluefin/dakota-pavilion-log.md`, `tests/hp-fix.test.sh`, `scripts/check.sh`, `docs/specs/2026-12-14-dakota-laptop-design.md`, `claude/.claude/docs/**`, `claude/.claude/skills/writing-voice/evals/tellgrader/MEASURES.md`
+Files: `docs/decisions/00*.md`, `bluefin/hp-fix.sh`, `bluefin/probe-pavilion.sh`, `bluefin/dakota-pavilion-log.md`, `tests/hp-fix.test.sh`, `scripts/check.sh`, `docs/specs/2026-12-14-dakota-laptop-design.md`
 Parent: none
 
-It goes first because it carries the least-proven assumption, the one with no fallback, and because no later
-task can pass the gate on a Dakota host until change 9 lands.
+It goes first because it carries the least-proven assumption, the one with no fallback.
 
 | Change | What it does |
 | --- | --- |
@@ -320,8 +318,7 @@ task can pass the gate on a Dakota host until change 9 lands.
 | 6 `check` | Prints whether each argument is in `/proc/cmdline`, that line's `composefs.digest=` value, the counts of `SOD3`, `ACPI Error`, and `kernel BUG` lines in `journalctl -k -b`, and whether `/sys/bus/pci/drivers/intel-lpss` exists, which covers the driver as a module or built in. It exits 2 when the kernel log holds no `Linux version` line, since it can't read the log; and 1 on a missing argument, a `SOD3` line, a `kernel BUG` line, or the driver. `--digest VALUE` adds an exit 1 when the booted digest differs |
 | 7 `probe-pavilion.sh` | Written from the evidence file's list of what the stick's `probe.sh` records. It adds `check`'s lines, `lsblk -o NAME,SIZE,TYPE,FSTYPE,MODEL`, and the lines `avahi:`, `firewall zone:`, `nvidia:`, and `installer marker:`, the last from a grep of the live installer. It writes `PROBE/probe-out/pavilion-<time>/`. `verdict DIR` reads that folder and ends `summary.txt` with `gate 1: pass` or `gate 1: fail` and the reasons. A pass needs `check` at exit 0 and the SSD listed as a `disk` with no RAID or Optane volume over it |
 | 8 The log | `bluefin/dakota-pavilion-log.md`: one table with the header `\| Key \| Verdict \| Value \| Notes \|`. Keys are `G1` to `G7`, `O1` to `O20`, `T-marker`, `T-restart`, `T-solasta`, and `X` for an owner action outside the count. A verdict is `pass` or `fail`; an `X` row reads `fail` |
-| 9 The gate on Dakota | The `claude-refs` leg prints 13 dead references on Dakota, as the laptop's log row 13 records. Twelve cite a path only Classic has, on ten lines, and each line takes the check's `host-ok` marker: `browsers.md` 21 and 59; `etc-drift.md` 8, 31, and 47; `oom-defense.md` 91, 106, 118, 144, and 164. The thirteenth is `MEASURES.md`'s absolute home path, which becomes the `~/Projects/` form the check skips. Task 9 removes the lines whose subject retires |
-| 10 The laptop spec | Its task 6, step 2 (lines 412 to 415), becomes: "Leave `DAKOTA-MOVE.md` and `README.md`'s quick card as the laptop's record. Pavilion's spec, `2026-12-17-dakota-pavilion-design.md`, rewrites both in its task `move-card`." Its done item 2 (line 428) reads the log's rows against that spec's evidence file |
+| 9 The laptop spec | Its task 6, step 2 (lines 412 to 415), becomes: "Leave `DAKOTA-MOVE.md` and `README.md`'s quick card as the laptop's record. Pavilion's spec, `2026-12-17-dakota-pavilion-design.md`, rewrites both in its task `move-card`." Its done item 2 (line 428) reads the log's rows against that spec's evidence file |
 
 | Item | Command | Today | After |
 | --- | --- | --- | --- |
@@ -329,8 +326,7 @@ task can pass the gate on a Dakota host until change 9 lands.
 | 2 | `bash tests/hp-fix.test.sh` | `No such file or directory` | `hp-fix: OK`, on fixture ESPs, a stub `bootc`, and a stub `bootctl` that fails the test if called. `stick` leaves the plain entry byte for byte, writes `dakota-live-hp.conf` with every word of the constant, sets `default` in the fixture `loader.conf`, and writes the five facts. `installed`, on a fixture with two ESPs, a stale entry, and a marker that appears after two polls, edits only the ESP whose disk isn't the stick's, leaves the stale entry alone, removes the copied live entry, and prints the safe line only after the read-back; with no marker it exits 1 at the timeout. `staged` changes an entry that lacks the arguments, changes nothing on a second run, prints `kept` for a staged entry that holds them and `added` for one that doesn't, and exits 1 when no staged entry matches the stub's digest or an entry can't be written. `check` exits 0 on a clean fixture; 1 with an argument gone, one `SOD3` line, one `kernel BUG` line, the driver's folder, or a wrong `--digest`; and 2 on an empty log. `probe-pavilion.sh verdict` on a fixture folder with one `SOD3` line ends `gate 1: fail`, and on a clean one `gate 1: pass`. With `HP_FIX_ARGS=dakota.marker=1`, `staged` writes that argument and no other, and `remove` then leaves the entry byte for byte as it began |
 | 3 | `bash -n bluefin/probe-pavilion.sh`, then `grep -c -F '\| Key \| Verdict \| Value \| Notes \|' bluefin/dakota-pavilion-log.md` | `No such file or directory`, twice | exit 0, then `1` |
 | 4 | `grep -c 'with roles swapped' docs/specs/2026-12-14-dakota-laptop-design.md`, then `grep -c 'rewrites both in its task' ` on the same file | `1`, then `0` | `0`, then `1` |
-| 5 | On thinkpad-x1: `python3 scripts/check-claude-refs.py check --root . 2>&1 \| grep -c dead-reference`, then `git diff origin/main...HEAD -- claude/.claude/docs \| grep -c '^+.*host-ok'` | `13`, then `0` | `0`, then `10` |
-| 6 | `bash scripts/check.sh --plan \| grep -x hp-fix`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 1` on thinkpad-x1, where only the `claude-refs` leg fails | `hp-fix`, then `gate exit: 0` on either host |
+| 5 | `bash scripts/check.sh --plan \| grep -x hp-fix`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 0` | `hp-fix`, then `gate exit: 0` on either host |
 
 Reviewer: `standards:diff-reviewer`. Minutes: 90. Time clause: 180. Model: Opus at medium. No outside input.
 
@@ -354,7 +350,7 @@ state, so the commands below are a design, and the rehearsal in move step 4 sett
 | Item | Command | Today | After |
 | --- | --- | --- | --- |
 | 1 | `bash tests/move-resume.test.sh` | `No such file or directory` | `move-resume: OK`, on a fixture home and stubs that record their arguments. `arm NAME DIR` leaves a 0600 file in a 0700 folder, the copy, and an autostart entry whose `Exec` names the copy. `login` gives the stub `oo7-daemon` the password on stdin with `--login`, writes the cache at 0600, waits through two `b true` answers from the stub `busctl`, and starts the stub `ghostty` with `--resume NAME`, `--remote-control NAME`, and each of the ten rules as the exact string the evidence file lists. With a `busctl` that never prints `b false` and a timeout of 2, it exits 1 and starts no terminal. The fixture password is in no stub's recorded arguments, no output, the desktop file, or the name file. `end` leaves nothing, and exits 1 when a stub `rm` fails |
-| 2 | `bash scripts/check.sh --plan \| grep -x move-resume`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `move-resume`, then `gate exit: 0` |
+| 2 | `bash scripts/check.sh --plan \| grep -x move-resume`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 0` | `move-resume`, then `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer` for the password's handling.
 Minutes: 45. Time clause: 90. Model: Opus at medium. No outside input.
@@ -364,10 +360,9 @@ Minutes: 45. Time clause: 90. Model: Opus at medium. No outside input.
 Name: ghostty-chain-tab
 Tier: ask
 Files: `bin/.local/bin/claude-as`, `bin/.local/bin/claude-kill`, `systemd/.config/systemd/user/app-ghostty-surface-transient-.scope.d/10-memory-cap.conf`, `tests/claude-as.test.sh`, `tests/test_claude_kill.py`, `claude/.claude/docs/oom-defense.md`
-Parent: hp-fix
+Parent: none
 
-The laptop already lacks these, so the task waits only on `hp-fix`, which mends the gate and edits
-`oom-defense.md` first. It builds beside `move-resume`. Both terminals work until task 9 retires Ptyxis. The
+The laptop already lacks these, so the task waits on nothing and builds beside `hp-fix`. Both terminals work until task 9 retires Ptyxis. The
 cap is checked on a live tab in move step 5, and the tab itself when start C opens.
 
 | Change | What it does |
@@ -383,7 +378,7 @@ cap is checked on a live tab in move step 5, and the tab itself when start C ope
 | 2 | `uv run --with pytest --no-project python -m pytest tests/test_claude_kill.py -q` | passes in the gate's `pytest` leg | passes, with two cases: rule 5 fires on `app-ghostty-surface-transient-123.scope` over 8 GiB, and doesn't on `app-com.mitchellh.ghostty.service` at the same size |
 | 3 | `grep -v '^ *#' bin/.local/bin/claude-as \| grep -c ghostty`, then the same on `claude-kill` | `0`, then `0` | at least `1` each, in code |
 | 4 | `grep -c -x -E 'Memory(Max=18G\|SwapMax=4G)'` on the new drop-in | `No such file or directory` | `2` |
-| 5 | `bash scripts/gate.sh` | `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `gate exit: 0` |
+| 5 | `bash scripts/gate.sh` | `gate exit: 0` | `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`. Minutes: 45. Time clause: 90. Model: Opus at medium, since one fact is
 unread. No outside input.
@@ -411,7 +406,7 @@ disk, and a delete in a synced folder would reach the laptop.
 | 1 | `bash tests/home-survey.test.sh` | `No such file or directory` | `home-survey: OK`. On a fixture home, `list` prints each top-level entry once: `keep` for a restore-list entry, `drop` for `.cache` and `Music`, `decide` for an unknown folder. `apply` refuses an unanswered entry and a line whose second field is neither word. `solasta-mods.sh save` then `place` on fixture trees leaves each piece at the path the fixture `libraryfolders.vdf` names, for the native layout and for the Flatpak one, and `check` then exits 0. `check` exits 1 with a piece removed, `place` exits 1 on a tree without the game, and `place --wait` with a timeout of 1 exits 1 on a manifest that never reads `StateFlags` `4` |
 | 2 | `bash tests/home-archive.test.sh` | exit 0 | exit 0, with new cases. With an answers file, `create` leaves a `drop` entry out and lists the file in the manifest, and `restore` brings a `keep` entry back. `restore` and `check-list` each exit 1 when the manifest names the file and it is missing, and `restore` when its hash differs. Without an answers file, each verb acts as today |
 | 3 | `grep -c -x '.local/share/beets' bluefin/home-restore-list.txt`, then `grep -c -x '.local/state/solasta-mods' bluefin/home-restore-list.txt` | `1`, then `0` | `0`, then `1` |
-| 4 | `bash scripts/check.sh --plan \| grep -x home-survey`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `home-survey`, then `gate exit: 0` |
+| 4 | `bash scripts/check.sh --plan \| grep -x home-survey`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 0` | `home-survey`, then `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer`, since the archive is the data
 path. Minutes: 60. Time clause: 120. Model: Opus at medium. Outside input: the log's `G1` row, which the
@@ -444,7 +439,7 @@ itself. The evidence file holds what the page said on 2026-12-17, and both facts
 | 1 | `bash tests/move-kit.test.sh` | `No such file or directory` | `move-kit: OK`, on fixtures and stubs. `survey` refuses without answers. `archive` refuses while the stub reports a dubplate session. `stick` refuses on a wrong serial, a wrong size, or a checksum that differs from the fixture log's `G1` row. `sitting` refuses without `stick`, and while the R2 stub's object for `thinkpad-x1` is missing or holds another hash, and makes no `pass-cli` call when it refuses. Otherwise the stub `pass-cli` gets `agent renew` for both names and no `create`, `delete`, or `grant` call; a failed proof read stops it before the stub `age` runs; and the stub `age` gets `--passphrase`. A second run skips each finished stage, and `sitting --again` renews both again. No fixture secret appears in any output, any stub's arguments, or any file but the bundle. `check` exits 1 with any one of its facts broken. `wipe` without `--go` writes nothing, and `--go` on a fixture file with a wrong serial refuses. `start.sh` gives the stub `secret-tool` three `store` calls with the value on stdin, makes no `gh` call, gives the stub `git` an HTTPS clone, calls `hostnamectl hostname pavilion`, enables `sshd`, leaves the fixture key in `authorized_keys`, installs the GDM file, calls `move-resume.sh arm pavilion-move`, starts the stub `claude` with `--remote-control` and each of the ten rules, leaves nothing in the fixture `/dev/shm`, and exits 1 when the fixture `brew` never appears within a timeout of 1 |
 | 2 | `bash tests/home-archive.test.sh` | exit 0 | exit 0, with new cases: `verify` on OK writes the marker with the manifest's hash and the public key, on a bad hash writes none, and `upload` removes an older marker |
 | 3 | `grep -c -F '#180' BACKLOG.md`, then `grep -c -F -e '- [x] **#180**' BACKLOG-ARCHIVE.md` | `1`, then `0` | `0`, then `1` |
-| 4 | `bash scripts/check.sh --plan \| grep -x move-kit`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `move-kit`, then `gate exit: 0` |
+| 4 | `bash scripts/check.sh --plan \| grep -x move-kit`, then `bash scripts/gate.sh` | nothing and exit 1, then `gate exit: 0` | `move-kit`, then `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer`. Minutes: 90. Time clause: 180.
 Model: Opus at medium. Outside input: the log's `T-restart` row, which start B waits on, and pass-cli's docs
@@ -482,7 +477,7 @@ task this spec gains by amendment, only on `fail`.
 | 6 | `bash tests/disk-key.test.sh` | `No such file or directory` | `disk-key: OK`, on stubs: `enroll` gives the stub `claude-pass` the key on stdin and prints none of it; `test` gives the stub `cryptsetup` the same key on stdin; `drop-installer` makes no wipe call when `test` fails, and exits 1 when the stub listing shows a `password` slot afterwards |
 | 7 | `grep -c avahi bin/.local/bin/check-drift`, and the pull request quotes the `G1` row's Avahi line | `2` | `0` with `bluefin/etc/avahi` gone if the line reads `absent`; otherwise `2` |
 | 8 | `grep -c -E '^(ConditionHost=pavilion\|After=bootc-finalize-staged.service\|ExecStop=.*hp-fix.* staged)$' bluefin/etc/systemd/system/hp-fix-staged.service` | `No such file or directory` | `3` if `T-marker` reads `fail`. The same error if it reads `pass` or is empty, and the pull request says which |
-| 9 | `bash scripts/gate.sh` | `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `gate exit: 0` |
+| 9 | `bash scripts/gate.sh` | `gate exit: 0` | `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer`, since `check-drift` is a
 secrets path, the sudoers rule grants root, and `disk-key.sh` handles a key. Minutes: 75. Time clause: 150.
@@ -513,7 +508,7 @@ This rewrite stands in for the laptop spec's task 6, step 2. The card follows
 | 3 | For each of these strings, `grep -q -F` on `bluefin/move-instructions.md`, printing the string on a miss: `hp-fix.sh check`, `hp-fix.sh staged`, `check --digest`, `bootc status`, `bootc switch`, `bootc rollback`, `bootc upgrade`, `disk-key.sh enroll`, `disk-key.sh test`, `disk-key.sh drop-installer`, `falling back`, `1660 super`, `restore --host pavilion`, `BOOTSTRAP_HOLD_GDM=1`, `solasta-mods.sh place --wait`, `solasta-mods.sh check`, `gh auth status`, `check-drift`, `move-kit.sh wipe`, `move-resume.sh end`, `pavilion/$DATE/ --expire-days 30` | every string | nothing |
 | 4 | `grep -E 'lifecycle (add\|set)' bluefin/move-instructions.md \| grep -c -v -F 'pavilion/$DATE/'`, then `grep -c -F -e 'rclone check' -e 'move-kit.sh check' -e 'verify --host pavilion' bluefin/move-helper-brief.md` | `No such file or directory`, twice | `0`, then at least `3` |
 | 5 | The reviewer reads each row of the evidence file's lessons table against the three files | not run | Each has its line, or the table's reason for leaving it out |
-| 6 | `bash scripts/gate.sh` | `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `gate exit: 0` |
+| 6 | `bash scripts/gate.sh` | `gate exit: 0` | `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer` for the sign-in lines.
 Minutes: 75. Time clause: 150. Model: Opus at medium. No outside input.
@@ -549,7 +544,7 @@ clones `main` after the merge, so the new pavilion never builds them.
 | 3 | `grep -c -i -E 'music\|samba\|fresh tracks' bin/.local/bin/check-drift` | `10` | `0` |
 | 4 | `grep -c -i -E 'navidrome\|beets' bluefin/Brewfile bluefin/uv-tools.txt bluefin/stow-packages.txt`, then `grep -c libarchive bluefin/Brewfile` | `2`, `2`, `1`, then `1` | `0` each, then `1` |
 | 5 | `{ git grep -il -E 'fresh-tracks\|navidrome\|music-backup\|beets\|samba\|smb\.conf\|shanling-sync\|artist-photos' -- . EXCLUDES; git grep -lw Music -- . EXCLUDES; } \| sort -u`, where `EXCLUDES` is `':!docs/specs' ':!docs/plans' ':!docs/research' ':!docs/decisions' ':!docs/HISTORY.md' ':!BACKLOG-ARCHIVE.md' ':!claude/.claude/skills/*/evals' ':!docs/model-review'` | 34 files | No file outside this list: `secrets/registry.md` and `api-tokens.md` (the tokens' rows), `vps-conventions/SKILL.md` (the retired music box), and what tasks 4 to 7 added that names `~/Music` or `music-backup`: `bluefin/home-archive-exclude.txt`, `bluefin/home-survey.sh`, `tests/home-survey.test.sh`, `bluefin/move-kit.sh`, `tests/move-kit.test.sh`, `bluefin/DAKOTA-MOVE.md`, `bluefin/README.md`, `bluefin/move-helper-brief.md`, `bluefin/move-instructions.md`, `bluefin/dakota-pavilion-log.md` |
-| 6 | `bash scripts/gate.sh` | `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `gate exit: 0` |
+| 6 | `bash scripts/gate.sh` | `gate exit: 0` | `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer`, since `check-drift` and
 `secrets/**` are secrets paths. Minutes: 60. Time clause: 120. Model: Opus at medium. No outside input.
@@ -582,7 +577,7 @@ Start C's only task. Task 3 added a second terminal, and this task retires the f
 | 6 | `grep -c 'Fedora 45' claude/.claude/CLAUDE.md`, then `grep -c Ptyxis claude/.claude/CLAUDE.md` | `1`, then `1` | `0`, then `0` |
 | 7 | `check-drift` on each host, with the pull request quoting both outputs | Unread from the laptop for pavilion | No `x` line on either, the sudoers pair included, which #174's fix in task 6 makes readable |
 | 8 | `D=$(grep -F '\| O5 \|' bluefin/dakota-pavilion-log.md \| cut -d'\|' -f4 \| tr -d ' '); [ -n "$D" ] && grep '^pavilion-claude' secrets/proton-grants.tsv \| grep -c -F "$D"` | exit 1 with nothing printed | `9`: every `pavilion-claude` row carries the logged date, which is the whole of the `O5` row's value |
-| 9 | `bash scripts/gate.sh` | `gate exit: 1` on thinkpad-x1, until `hp-fix` merges | `gate exit: 0` |
+| 9 | `bash scripts/gate.sh` | `gate exit: 0` | `gate exit: 0` |
 
 Reviewer: `standards:diff-reviewer`, then `standards:web-auth-security-reviewer` for `check-drift` and the
 grants row. Minutes: 90. Time clause: 180. Model: Opus at medium. Outside input: the filled log, whose `G7`
@@ -641,7 +636,7 @@ row the builder reads as `pass` before it starts.
 | `shanling-sync` goes with the music pieces, and `rufin-awake` stays | The first mirrors `~/Music`, which no host will hold. The second reads nothing under it |
 | The music bucket and its tokens are left to dubplate | The bucket is its library's offsite copy |
 | `chromium-launch` and `chromium-shot` keep their names | Both already start whatever `dev-browser` picks |
-| The Ghostty port waits only on `hp-fix`, beside `move-resume` | The laptop lacks the chain tab and the memory cap today, and the two tasks share no file |
-| Task 1 mends the gate's `claude-refs` leg with the check's `host-ok` marker | The gate exits 1 on Dakota today, so no builder there could finish. The laptop's log row 13 left the fix open, and a host-aware check would be new machinery |
+| The Ghostty port waits on nothing and builds beside `hp-fix` | The laptop lacks the chain tab and the memory cap today, and the two tasks share no file |
+| The gate's `claude-refs` leg was mended before the build, with the check's `host-ok` marker on ten lines and `MEASURES.md`'s dead path rewritten | Geoff asked for it on 2026-12-18. The gate exited 1 on Dakota, so no builder there could finish, and a host-aware check would be new machinery |
 | Synced Claude memory folders keep their `-var-home-` names, and pavilion gets the laptop's local links | `setup_claude_project_links` already does this on Dakota |
 | The four Flatpaks `docs/STATUS.md` lists are removed by the instructions | They are already out of the manifest |
