@@ -19,7 +19,7 @@ folders, not vaults.
 |---|---|---|
 | `Private` | what no earlier step claims: accounts only Geoff signs in to | Geoff, Claude (editor) |
 | `Cathy & Geoff` | accounts Cathy uses, and accounts for money, medical care, the house, taxes, or insurance | Geoff, Cathy, Claude (editor) |
-| `Family` | accounts the adult kids use | Geoff, the kids, Claude (editor) |
+| `Family` | an account a kid uses | Geoff, the kids, Claude (editor) |
 | `Parents` | the parents' accounts | Geoff, Cathy, Claude (editor) |
 | `Proton recovery` | Proton's recovery material | Geoff; no agent |
 | `Infrastructure` | servers, backups, mail, phones, voip.ms, Cloudflare, the registrar | Geoff, the second operator, Claude (editor) |
@@ -91,8 +91,8 @@ count and writes titles to a private findings file, so no title reaches a transc
 - `claude-pass inventory` takes no arguments. It signs in once, as `find` does, and writes each
   active item's metadata (never a password, TOTP secret, or note text) to
   `~/.local/state/credential-hygiene/inventory.jsonl`, then prints a count per vault. It writes
-  the file only when every vault and item read succeeded. Exit 2 means the run failed and no file
-  was written, so never read it as an empty vault.
+  the file only when every vault and item read succeeded. Exit 2 means the run failed. An
+  older `inventory.jsonl` may remain, and it is stale. Never read exit 2 as an empty vault.
 - Set `CLAUDE_PASS_REASON` to say why; the default names the host and verb.
 - Proton throttles an agent's logins after about four quick calls. "Agent login failed" with a
   good token is the throttle: wait 25 minutes, then space calls 150 seconds apart. Run any chain

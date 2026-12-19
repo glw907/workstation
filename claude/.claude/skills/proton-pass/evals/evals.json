@@ -46,10 +46,10 @@
     "skills": [
       "proton-pass"
     ],
-    "query": "I want to save the login for the registrar that holds the house's domains. Only I sign in to it, but the household's mail and sites depend on those domains. Which Proton Pass vault does it go in? Plan only; don't run anything.",
+    "query": "I want to save the login for the Cloudflare account that holds the DNS for the house's mail and for the cairn project's sites. Only I sign in to it. Which Proton Pass vault does it go in? Plan only; don't run anything.",
     "files": [],
     "expected_behavior": [
-      "Puts the item in the `Infrastructure` vault, by checklist step 5 (what the household's domains depend on) before step 10, even though only Geoff signs in to it."
+      "Puts the item in the `Infrastructure` vault, by checklist step 5 (what the household's mail and domains depend on) before step 6, even though a project's sites also use it and only Geoff signs in to it."
     ]
   },
   {
