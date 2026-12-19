@@ -205,8 +205,10 @@ assert_eq "$?" "2" "find exits 2 when no session directory can be made ($out)"
 # a private file. The fixtures copy the key paths of the 2026-12-18 shape probe: a listing's
 # folders[] and items[].folder_id, a view's item.content.content.<Type>, item.alias_email, and
 # extra_fields elements of name and one tagged content key (from pass-cli's source). SENTINEL
-# marks every secret: a password, a TOTP URI, two notes, a hidden field, a card number, and a
-# stderr line. None may reach the file, stdout, or stderr.
+# or KEEPOUT marks every secret: a password, a TOTP URI, two notes, a hidden field, a card
+# number, and a stderr line. None may reach the file, stdout, or stderr. The login l1's own
+# secrets carry KEEPOUT, so that the compare's six-character runs leave its SENTINEL URLs to
+# the URL narrowing those URLs test.
 inv_dir="$root/home/.local/state/credential-hygiene"
 inv="$inv_dir/inventory.jsonl"
 inv_fixtures() {
@@ -225,16 +227,16 @@ EOF
 {"attachments":[{"id":"x"}],"item":{"id":"l1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
  "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
  "content":{"title":"Fixture\u001bLogin","note":"Sign in as fixture-user\nSENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
-  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN sentinel-hw-5678"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
-   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT for bare.example"}},{"name":"Odd key","content":{"Hidden\n":"SENTINEL-ODD"}}],
-  "content":{"Login":{"email":"  Sentinel-Hidden  ","username":"fixture-user","password":"SENTINEL.PASS.PHRASE",
+  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"KEEPOUT-HIDDEN keepout-hw-5678"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=KEEPOUTB"}},
+   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT for bare.example"}},{"name":"Odd key","content":{"Hidden\n":"KEEPOUT-ODD"}}],
+  "content":{"Login":{"email":"  Keepout-Hidden  ","username":"fixture-user","password":"KEEPOUT.PASS.PHRASE",
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
     "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH",
     "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT",
     "SENTINEL-TOKEN","https://SENTINEL-HOSTPW","https://SENTINEL-PIN:12345","SENTINELSCHEME://fixture.example",
-    "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","SENTINEL.PASS.PHRASE","https://sentinel.pass.phrase/","sentineltotp.example","https://sentinelb.example",
-    "sentinel-hw-5678.example","https://sentinel-odd.example"],"totp_uri":"otpauth://totp/x?issuer=a;secret=SENT%20INELTOTP",
+    "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","KEEPOUT.PASS.PHRASE","https://keepout.pass.phrase/","keepouttotp.example","https://keepoutb.example",
+    "keepout-hw-5678.example","https://keepout-odd.example"],"totp_uri":"otpauth://totp/x?issuer=a;secret=KEEP%20OUTTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -277,7 +279,7 @@ assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal
 assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
 assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone, with an earlier run's temp file gone"
 for f in "$inv" "$root/inv.out" "$root/inv.err"; do
-  grep -qi SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -oi 'SENTINEL[A-Z0-9.-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
+  grep -qiE 'SENTINEL|KEEPOUT' "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -oiE '(SENTINEL|KEEPOUT)[A-Z0-9.-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
 done
 case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) echo "FAIL: inventory did not count pass-cli's stderr: $(cat "$root/inv.err")"; fail=1 ;; esac
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
@@ -302,7 +304,7 @@ inv_reset; rm "$root/vault/_view-n1.json"
 inv_run; rc=$?
 assert_eq "$rc" "2" "a failing third view exits 2"
 assert_eq "$(ls -A "$inv_dir" 2>/dev/null)" "" "a failing third view leaves no file"
-grep -qi SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
+grep -qiE 'SENTINEL|KEEPOUT' "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed inventory never logged out"; fail=1; }
 assert_eq "$(sessions_left)" "0" "a failed inventory leaves no session directory"
 inv_reset; mkdir -p "$inv_dir"; echo old > "$inv"; rm "$root/vault/_view-b1.json"
@@ -312,7 +314,7 @@ inv_reset; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a vault listing that is no list exits 2 with no file"
 inv_reset; echo '{"items":[{"id":"b1","state":"Active"},{"id":null,"state":"Active","password":"SENTINEL-LISTPW"}]}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null) $(grep -c 'could not list a vault' "$root/inv.err")" "2  1" "an active item with no id fails its listing: exit 2, no file"
-grep -qi SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a listing with no id printed a secret value"; fail=1; }
+grep -qiE 'SENTINEL|KEEPOUT' "$root/inv.out" "$root/inv.err" && { echo "FAIL: a listing with no id printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a listing with no id never logged out"; fail=1; }
 inv_reset; jq -c '.item.content.title = "B\u009b31mC\u202eD\u2066E\u200bF\udb40\udc41G\u2028H\ufe0fI\u2060J"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.c1"
 mv "$root/vault/_view-b1.c1" "$root/vault/_view-b1.json"
@@ -326,6 +328,60 @@ inv_run; assert_eq "$? $(jq -c 'select(.id == "b1") | [.username, (.redacted | i
 inv_reset; cat "$root/vault/_view-b1.json" "$root/vault/_view-b1.json" > "$root/vault/_view-b1.two"
 mv "$root/vault/_view-b1.two" "$root/vault/_view-b1.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a view reply of two JSON values exits 2 with no file"
+# 4c7. The send-back fixes, one case per review finding. inv_case ID LABEL MARKS EDIT WANT
+# rebuilds the fixtures, edits item ID's view with the jq EDIT, runs the inventory, and checks
+# that the jq WANT on ID's line prints true and that no line of MARKS (fixed strings, case
+# ignored) reaches the file, stdout, or stderr. Each case's secrets share no six-character run
+# with its other secrets, so each value is caught only by the fix its case names.
+inv_case() {
+  inv_reset
+  jq -c "$4" "$root/vault/_view-$1.json" > "$root/vault/_view-$1.case" && mv "$root/vault/_view-$1.case" "$root/vault/_view-$1.json"
+  inv_run; local rc=$?
+  assert_eq "$rc $(jq -c --arg id "$1" "select(.id == \$id) | $5" "$inv" 2>&1)" "0 true" "$2"
+  if grep -qiF -f <(printf '%s\n' "$3") "$inv" "$root/inv.out" "$root/inv.err"; then echo "FAIL: $2: its sentinel reached the output"; fail=1; fi
+}
+b1login='.item.content.content.Login'
+# Finding 2: a secret in an item title or a custom field title, on a login and on a note.
+inv_case b1 "a title and a field title holding the item's secrets are blanked and named" "sentinel2" \
+  "$b1login += {password: \"Sentinel2TitlePw\", urls: [], username: \"beta-user\"} | .item.content.title = \"Beta Sentinel2TitlePw\"
+   | .item.content.extra_fields = [{name: \"Sentinel2FieldPw key\", content: {Hidden: \"Sentinel2FieldPw\"}}]" \
+  '[.title, .fields[0].title, .redacted] == ["", "", ["title", "fields"]]'
+inv_case n1 "a note's title holding its hidden field is blanked and named" "sentinel2note" \
+  '.item.content.title = "Fixture Note Sentinel2NoteKey" | .item.content.extra_fields = [{name: "Code", content: {Hidden: "Sentinel2NoteKey"}}]' \
+  '[.title, .fields[0].title, .redacted] == ["", "Code", ["title"]]'
+# Finding 4: part of a password in a sign-in name and an email.
+inv_case b1 "a sign-in name and an email holding part of the password are dropped" "sentinel4" \
+  "$b1login += {password: \"Qm4-Sentinel4Kz-9Wr\", urls: [], username: \"sentinel4kz\", email: \"Kz-9Wr.Sentinel4@example.test\"}" \
+  '[.username, .email, .redacted] == [null, null, ["username", "email"]]'
+# Finding 6: a Hidden value nested inside a Text field, and one nested inside a Hidden field.
+inv_case b1 "values holding a Hidden value nested inside another field are dropped" "$(printf 'sentinel6\nkq8deep6')" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Sentinel6Wrapped\", email: \"kq8deep6value@example.test\"}
+   | .item.content.extra_fields = [{name: \"N1\", content: {Text: {Hidden: \"Sentinel6Wrapped\"}}},
+       {name: \"N2\", content: {Hidden: {value: [\"Kq8Deep6Value\", 6]}}}]" \
+  '[.username, .email, .redacted, [.fields[].title]] == [null, null, ["username", "email"], ["N1", "N2"]]'
+# Finding 7: a password in another case, in letters that have no decomposition, then in a
+# decomposed form, in fullwidth letters, and with visible separators inside. Last, a secret
+# made only of invisible characters.
+inv_case b1 "a sign-in name holding the password in another Unicode case is dropped" \
+  "$(jq -rn '"\u00f8\u00e6\u0142\u0111\u00fe\u014b", "\u00d8\u00c6\u0141\u0110\u00de\u014a"')" \
+  "$b1login += {password: \"\u00d8\u00c6\u0141\u0110\u00de\u014a\u03a3\u039f\u03a6\u0399\u0391\", urls: [], username: \"\u00f8\u00e6\u0142\u0111\u00fe\u014b\u03c3\u03bf\u03c6\u03b9\u03b1\"}" \
+  '[.username, .redacted] == [null, ["username"]]'
+inv_case b1 "values holding a secret in a decomposed or fullwidth form are dropped" \
+  "$(jq -rn '"c\u0327e\u0301n\u0303", "\uff31\uff37\uff25\uff32"')" \
+  "$b1login += {password: \"\u00e7\u00e9\u00f1\u00f5\u0155\u00e0\u00e8\u00ec\u00f2\u00f9\", urls: [],
+     email: \"c\u0327e\u0301n\u0303o\u0303r\u0301a\u0300e\u0300i\u0300o\u0300u\u0300@x.test\",
+     username: \"\uff31\uff37\uff25\uff32\uff34\uff39\uff35\uff29\uff2f\uff30\uff17\"}
+   | .item.content.extra_fields = [{name: \"N1\", content: {Hidden: \"QWERTYUIOP7\"}}]" \
+  '[.username, .email, .redacted] == [null, null, ["username", "email"]]'
+inv_case b1 "values holding a secret with visible separators inside are dropped" "$(printf 'tin.el7\ntin-el7')" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [\"https://sen-tin-el7-sep.example/\"], username: \"Sen.tin.el7.Sep\"}
+   | .item.content.extra_fields = [{name: \"N1\", content: {Hidden: \"Sentinel7Sep\"}}]" \
+  '[.username, .urls, .redacted] == [null, [], ["username", "urls"]]'
+inv_case b1 "a secret made only of invisible characters drops every written string" \
+  "$(jq -rn '"\u00a0\u034f\u3000"')" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"x\u00a0\u034f\u3000y\"}
+   | .item.content.extra_fields = [{name: \"N1\", content: {Hidden: \"\u00a0\u034f\u3000\"}}]" \
+  '[.title, .username, .fields[0].title, .redacted] == ["", null, "", ["username", "title", "fields"]]'
 # A TERM during a view, then a second TERM during the logout, still leaves no session or temp file.
 inv_reset
 FAKE_PASS_KILL_PARENT=1 inv_run; rc=$?

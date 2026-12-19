@@ -39,12 +39,13 @@
 # inventory exists for the vault cleanup (docs/decisions/0013): it lists every vault the agent
 # reaches and views each active item in one session, one view a second. Each view goes
 # straight through one jq allowlist, so the file holds vault, folder, id, title, type, sign-in
-# name, email, each URL's scheme and host, alias address, created and modified times, whether a note and a TOTP
-# exist, passkey and attachment counts, and each custom field's title and type. No password,
-# TOTP secret, note text, or field value is copied, and pass-cli's stderr is counted, never
-# kept. The lines build in a temp file in the private folder (mode 700, the file 600), which
-# becomes inventory.jsonl only when every vault and view succeeded. On any failure the temp
-# file is removed, an older inventory.jsonl is left as it was, and the exit is 2.
+# name, email, each URL's scheme and host, alias address, created and modified times, whether a
+# note and a TOTP exist, passkey and attachment counts, and each custom field's title and type.
+# No password, TOTP secret, note text, or field value is copied. A written string that holds
+# one of the item's secrets is blanked, and pass-cli's stderr is counted, never kept. The lines
+# build in a temp file in the private folder (mode 700, the file 600), which becomes
+# inventory.jsonl only when every vault and view succeeded. On any failure the temp file is
+# removed, an older inventory.jsonl is left as it was, and the exit is 2.
 #
 # Besides find and inventory, only these first arguments run: item, vault, folder, share, password, totp, info, user. Under item,
 # only list, view, create, update, trash, untrash, and move run (item share, member, delete,
@@ -89,6 +90,7 @@ case "${1:-}" in
     inventory)
         DIE_RC=2
         [[ $# -eq 1 ]] || die "usage: claude-pass inventory (it takes no arguments)"
+        command -v python3 > /dev/null || die "inventory needs python3 for its secret compare"
         ;;
     item|vault|folder|share|password|totp|info|user) ;;
     *) die "subcommand '$1' is not allowed (allowed: find inventory item vault folder share password totp info user)" ;;
@@ -171,20 +173,21 @@ find_items() {
 }
 
 # inventory: the allowlists. INV_LIST_JQ turns a vault listing into "id<TAB>type<TAB>folder"
-# rows for its active items, with no title, and fails on an item with no id. INV_VIEW_JQ builds one line from an `item view`
-# reply, the key paths read by the 2026-12-18 shape probe (docs/research/
-# 2026-12-17-proton-pass-cleanup.md). Every key it writes is named here, and a custom field's
-# type is its one content key, never its value. An empty sign-in name or email becomes null. A
-# URL keeps its scheme and host alone, without the port. Only http, https, or no scheme passes,
-# and the host must be a dotted name, localhost, or an IPv4 address. A URL, sign-in name, or
-# email that holds one of the item's own secrets is dropped and named in "redacted": its
-# password, TOTP secret, or a custom field's value other than Text, or any word of eight or more
-# characters in one of them, compared with whitespace and %20 removed and ASCII case ignored.
-# The note and Text values are left out, because they often repeat the sign-in email or the
-# site. No secret is ever written. A written string
-# has the characters in INV_CTRL turned to spaces, and a field type outside the four known ones
-# becomes unknown.
-# A reply holding more than one JSON value fails.
+# rows for its active items, with no title, and fails on an item with no id. INV_VIEW_JQ builds
+# one line from an `item view` reply, the key paths read by the 2026-12-18 shape probe
+# (docs/research/2026-12-17-proton-pass-cleanup.md). Every key it writes is named here, and a
+# custom field's type is its one content key, never its value. An empty sign-in name or email
+# becomes null. A URL keeps its scheme and host alone, without the port. Only http, https, or no
+# scheme passes, and the host must be a dotted name, localhost, or an IPv4 address. A written
+# string has the characters in INV_CTRL turned to spaces, and a field type outside the four known
+# ones becomes unknown. A reply holding more than one JSON value fails.
+#
+# INV_VIEW_JQ hands INV_CMP_PY the line, each URL whole and narrowed, and the item's secrets: its
+# password, its TOTP URI, and every string or number inside a custom field's content at any
+# depth, except a Text field's plain string. The note and Text values stay out, because they
+# often repeat the sign-in email or the site. INV_CMP_PY writes the line alone, with every
+# title, field title, sign-in name, email, alias address, and URL that holds one of those
+# secrets blanked and named in "redacted". The secrets pass through a pipe and are never written.
 readonly INV_PACE=1
 # The characters a written string loses to a space, before any secret compare: controls, format
 # characters (bidi marks, zero-width, the byte-order mark, Unicode tags), line and paragraph
@@ -200,13 +203,10 @@ readonly INV_LIST_JQ='
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
     def cl: if type == "string" then gsub("'"$INV_CTRL"'"; " ") else . end;
-    def sq: ascii_downcase | gsub("[\\p{M}\\p{C}\\p{Z}\u115f\u1160\u3164\uffa0\u2800]|\\s|%20"; "");
     def ftype: (.content | if type == "object" and length == 1 then keys[0] else null end)
         | if IN("Text", "Hidden", "Totp", "Timestamp") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
-    def own($sec): if . == null then .
-        elif (sq as $v | any($sec[]; . as $s | $v | contains($s))) then null else . end;
     def url: (if test("^[A-Za-z][A-Za-z0-9+.-]*://") then index("://") + 3 else 0 end) as $n
         | (.[:$n] | ascii_downcase) as $s | .[$n:] as $r
         | ($r | capture("^(?<a>[^/?#\\\\]*)").a) as $a
@@ -219,27 +219,106 @@ readonly INV_VIEW_JQ='
     | .item as $i | if ($i | type) != "object" then error("no item") else . end
     | ($i.content | obj) as $d | ($d.content | obj) as $c
     | (($c.Login | objects) // null) as $l
-    | [($d.extra_fields | if type == "array" then .[] else empty end) | objects
-       | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
-    | {vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
-       type: $type, created: ($i.create_time | str | cl), modified: ($i.modify_time | str | cl),
-       note: ($d.note | type == "string" and length > 0),
-       totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
-       attachments: (.attachments | count), fields: $fields}
-    + (if $l then
-          ([$l.password, $l.totp_uri,
-            ($d.extra_fields | if type == "array" then .[] else empty end | objects | .content | objects
-             | to_entries[] | select(.key != "Text") | .value)]
-           | map(strings | cl | ., (capture("[?&;]secret=(?<s>[^&#;]*)"; "i") | .s), (splits("\\s+") | select(length >= 8)))
-           | map(sq | select(length > 0)) | unique) as $sec
-          | [$l.urls | if type == "array" then .[] else empty end | str | values | cl] as $u
-          | {username: ($l.username | str | cl | own($sec)), email: ($l.email | str | cl | own($sec)),
-             urls: [$u[] | own($sec) | values | url | values],
-             redacted: [("username", "email") as $k | select(($l[$k] | str) != null and ($l[$k] | str | cl | own($sec)) == null) | $k]
-                       + (if any($u[]; own($sec) == null) then ["urls"] else [] end),
-             passkeys: ($l.passkeys | count)}
-       else {} end)
-    + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)'
+    | ($d.extra_fields | if type == "array" then [.[] | objects] else [] end) as $x
+    | [$x[] | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
+    | ([($x[] | .content | objects | to_entries[] | if .key == "Text" and (.value | type) == "string" then empty else .value end),
+        (if $l then $l.password, $l.totp_uri else empty end)]
+       | [.. | select(type == "string" or type == "number") | tostring]) as $sec
+    | {line: ({vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
+          type: $type, created: ($i.create_time | str | cl), modified: ($i.modify_time | str | cl),
+          note: ($d.note | type == "string" and length > 0),
+          totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
+          attachments: (.attachments | count), fields: $fields}
+        + (if $l then {username: ($l.username | str | cl), email: ($l.email | str | cl), urls: [], redacted: [],
+                       passkeys: ($l.passkeys | count)} else {} end)
+        + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)),
+       sec: $sec}
+    + (if $l then {urls: [$l.urls | if type == "array" then .[] else empty end | str | values | cl | [., url]]} else {} end)'
+# INV_CMP_PY reads INV_VIEW_JQ's one object and writes its line. Both sides of the compare are
+# folded the same way: NFKD, case folded, NFKD again, with every mark, control, format,
+# separator, and space removed, once as is and once percent-decoded. A second fold keeps only
+# letters and digits, so a secret matches across case, Unicode form, and any visible separator.
+# A value is dropped when it holds any six-character run of a secret's fold, or the whole fold
+# when it is shorter. A TOTP URI is matched whole and its secret= part by runs. A secret that is
+# more than ASCII spaces but folds to nothing, one made only of invisible characters, can't be
+# compared, so every one of the item's written strings is dropped. Any error exits 3.
+readonly INV_CMP_PY='
+import json, re, sys, unicodedata as ud
+from urllib.parse import unquote
+
+RUN = 6
+FILL = set("\u115f\u1160\u3164\uffa0\u2800")
+PART = re.compile(r"[?&;]secret=([^&#;]*)", re.I)
+BLANK = " \t\n\r\f\v"
+
+
+def folds(s):
+    """Return (visible fold, letters-and-digits fold) pairs for s and for s percent-decoded."""
+    out = set()
+    for t in {s, unquote(s)}:
+        t = ud.normalize("NFKD", ud.normalize("NFKD", t).casefold())
+        v = "".join(c for c in t if c not in FILL and ud.category(c)[0] not in "CZM" and not c.isspace())
+        out.add((v, "".join(c for c in v if ud.category(c)[0] in "LN")))
+    return out
+
+
+def main():
+    d = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    line, needles, blind = d["line"], (set(), set()), False
+
+    def add(s, whole):
+        nonlocal blind
+        fs = folds(s)
+        if not any(v for v, _ in fs):
+            blind = True
+        for pair in fs:
+            for side, f in zip(needles, pair):
+                if f:
+                    side.update({f} if whole or len(f) <= RUN else {f[i:i + RUN] for i in range(len(f) - RUN + 1)})
+
+    for s in d["sec"]:
+        if s.strip(BLANK):
+            parts = PART.findall(s)
+            add(s, bool(parts))
+            for p in parts:
+                if p.strip(BLANK):
+                    add(p, False)
+
+    def hit(x):
+        if not isinstance(x, str) or not x:
+            return False
+        return blind or any(n in f for pair in folds(x) for side, f in zip(needles, pair) for n in side)
+
+    red = []
+    for k in ("username", "email"):
+        if hit(line.get(k)):
+            line[k] = None
+            red.append(k)
+    if "urls" in d:
+        line["urls"] = [n for full, n in d["urls"] if n is not None and not hit(full)]
+        if any(hit(full) for full, _ in d["urls"]):
+            red.append("urls")
+    if hit(line["title"]):
+        line["title"] = ""
+        red.append("title")
+    hits = [f for f in line["fields"] if hit(f["title"])]
+    for f in hits:
+        f["title"] = ""
+    if hits:
+        red.append("fields")
+    if hit(line.get("alias")):
+        line["alias"] = None
+        red.append("alias")
+    if red or "redacted" in line:
+        line["redacted"] = red
+    sys.stdout.buffer.write((json.dumps(line, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
+
+
+try:
+    main()
+except Exception:
+    sys.exit(3)
+'
 
 inventory() {
     local dir="$HOME/.local/state/credential-hygiene" vault vname list rows id type folder
@@ -265,7 +344,8 @@ inventory() {
             PROTON_PASS_AGENT_REASON="$reason" pass-cli item view --vault-name="$vault" --item-id="$id" \
                 --output json 2>> "$sess/stderr" < /dev/null |
                 jq -nce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \
-                    "$INV_VIEW_JQ" 2> /dev/null >> "$inv_tmp" ||
+                    "$INV_VIEW_JQ" 2> /dev/null |
+                python3 -I -c "$INV_CMP_PY" 2> /dev/null >> "$inv_tmp" ||
                 die "inventory could not read an item in $vname; no file written"
             active=$((active + 1))
         done <<< "$rows"
