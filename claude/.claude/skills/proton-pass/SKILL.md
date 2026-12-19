@@ -92,7 +92,7 @@ Moves, renames, notes, trashes, grants, revokes, and the grant audit run through
 under Geoff's login after a dry run. Claude never runs it (`claude-block-pass` refuses every
 form). Claude writes the JSON-lines sitting file (the header of `bin/.local/bin/pass-sitting` shows
 the shape) and tells Geoff the two commands: `pass-sitting FILE`, then `pass-sitting --apply FILE`,
-in a Ptyxis terminal, not through `!`.
+in a terminal window of his own, never through `!`, since it prompts for his Proton password.
 
 A `revoke` line carries the agent-side `share_id`, read from that agent's `vault list --output
 json`. The owner's share id for the same vault is rejected by `agent access revoke`.
