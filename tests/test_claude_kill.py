@@ -169,7 +169,7 @@ def test_large_process_in_a_test_scope_is_another_tab():
     assert v.code == "other-tab"
 
 
-APP_SLICE = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/"
+APP_SLICE = TAB.rsplit("/", 1)[0] + "/"
 
 
 def in_unit(unit, *extra):

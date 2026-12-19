@@ -45,16 +45,20 @@ chain_tab() {
     prompt="Start the chain for $rel by building-from-specs \"Chains\": run the launch checks and the usage read, then arm \`/loop 15m Run one chain tick for $rel, by building-from-specs \"Chains\".\`"
 
     # The tab's command runs without .bashrc's PATH, so a login shell finds claude-as.
-    local cmd=(bash -lic 'exec claude-as chain --name "$1" "$2"' _ "$name" "$prompt")
-    if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
-        if command -v ptyxis >/dev/null; then
-            ptyxis --tab -T "$name" -d "$main" -- "${cmd[@]}" >&2 && { printf '%s\n' "$name"; exit 0; }
-        elif command -v ghostty >/dev/null; then
-            # ghostty +new-tab takes --working-directory and --title, and every argument after -e
-            # becomes the tab's command (ghostty +new-tab's help text, Ghostty 1.4.0).
-            ghostty +new-tab --working-directory="$main" --title="$name" -e "${cmd[@]}" >&2 &&
-                { printf '%s\n' "$name"; exit 0; }
-        fi
+    local opener=()
+    if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+        :
+    elif command -v ptyxis >/dev/null; then
+        opener=(ptyxis --tab -T "$name" -d "$main" --)
+    elif command -v ghostty >/dev/null; then
+        # ghostty +new-tab takes --working-directory and --title, and every argument after -e
+        # becomes the tab's command (ghostty +new-tab's help text, Ghostty 1.4.0).
+        opener=(ghostty +new-tab --working-directory="$main" --title="$name" -e)
+    fi
+    if [ ${#opener[@]} -gt 0 ] &&
+        "${opener[@]}" bash -lic 'exec claude-as chain --name "$1" "$2"' _ "$name" "$prompt" >&2; then
+        printf '%s\n' "$name"
+        exit 0
     fi
     printf 'cd %q && claude-as chain --name %q %q\n' "$main" "$name" "$prompt" >&2
     exit 1

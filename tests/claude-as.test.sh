@@ -144,14 +144,8 @@ status=$?
 
 # A terminal whose call exits 1 gives exit 1 and the command to run, for each terminal.
 printf '#!/usr/bin/env bash\nexit 1\n' >"$ghost/ptyxis"
-fails() { # fails <label>
-    out=$(cd "$tree" && env WAYLAND_DISPLAY=wayland-0 PATH="$ghost" "$launcher" chain --tab "$spec" 2>"$dir/err")
-    status=$?
-    [ "$status" = 1 ] && [ -z "$out" ] && [ "$(cat "$dir/err")" = "$fallback" ] ||
-        { echo "FAIL: $1: status $status, stdout $out, stderr $(cat "$dir/err")"; exit 1; }
-}
-fails "a failing ptyxis"
+no_tab "a failing ptyxis" WAYLAND_DISPLAY=wayland-0 PATH="$ghost"
 rm "$ghost/ptyxis"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$ghost/ghostty"
-fails "a failing ghostty"
+no_tab "a failing ghostty" WAYLAND_DISPLAY=wayland-0 PATH="$ghost"
 echo "claude-as: OK"
