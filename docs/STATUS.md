@@ -15,13 +15,13 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Open steps
 
-- **Pavilion's move: brainstorm next (Geoff, 2026-12-17).** Refine the setup process through
-  `standards:brainstorming`. The input is the friction list in `bluefin/dakota-move-log.md`; its "for the next
-  move" rows hold Geoff's rules: the fewest owner steps, all up front; Claude Code open on both hosts with
-  Remote Control on; an encrypted bundle on the installer stick. To start, open Claude in `~/.dotfiles` and say:
-  `Brainstorm the refined setup process for pavilion's Dakota move, from bluefin/dakota-move-log.md.`
-  Before the move, the first session on pavilion uninstalls Dino, Gajim, Plexamp, and Obsidian:
-  `flatpak uninstall --system im.dino.Dino org.gajim.Gajim com.plexamp.Plexamp md.obsidian.Obsidian`.
+- **Pavilion's move to Dakota.** Spec `docs/specs/2026-12-17-dakota-pavilion-design.md`, approved 2026-12-18; three
+  chain starts, Geoff asked before each. Start A opens now, from `~/.dotfiles`, as `claude-as chain --name
+  dakota-pavilion-a` with this prompt: Start the chain for docs/specs/2026-12-17-dakota-pavilion-design.md by
+  building-from-specs "Chains": run the launch checks and the usage read, then arm `/loop 15m Run one chain tick
+  for docs/specs/2026-12-17-dakota-pavilion-design.md, by building-from-specs "Chains". Launch only these tasks:
+  hp-fix, move-resume, ghostty-chain-tab.` Start B waits for log rows `G1` (the test boot, runnable now) and
+  `T-restart`; C waits for `G7`. Pavilion drops four Flatpaks first (Dino, Gajim, Plexamp, Obsidian).
 - **Proton Pass cleanup.** Spec `docs/specs/2026-12-17-proton-pass-cleanup-design.md`, approved 2026-12-18. Its chain starts
   once the Dakota spec's `hp-fix` merges, with this prompt: `Start the chain for docs/specs/2026-12-17-proton-pass-cleanup-design.md by building-from-specs
   "Chains": run the launch checks and the usage read, then arm /loop 15m Run one chain tick for
@@ -32,11 +32,9 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   To continue: `Continue the Dakota move: read bluefin/dakota-move-log.md and bluefin/DAKOTA-MOVE.md, then go on
   from sitting two.`
 - **Process work.** Planning above the spec runs as `system-design` (`~/Projects/initiatives/claude-config-alignment/STATUS.md`).
-- **Chain tab handoff.** `claude-as chain --tab <spec path>` merged on 2026-12-13 (pull request 332, spec
-  `docs/specs/2026-12-13-chain-tab-handoff-design.md`, record 0004). No real tab has been opened: Geoff's next
-  approved spec makes the first start, which also shows whether auto mode allows the launch. Two review findings
-  are unfixed: a failing `ptyxis` prints no fallback command, and `Status: approvedish` passes as approved.
-  Pull request 325 has chains run in a background session, which the spec rules out.
+- **Chain tab handoff.** `claude-as chain --tab` (pull request 332, record 0004) has never opened a real tab, and it
+  calls `ptyxis`, which Dakota lacks; the Dakota spec's `ghostty-chain-tab` fixes that. Unfixed: `Status:
+  approvedish` passes as approved. Pull request 325 has chains run in a background session, which 332 rules out.
 - **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`: all six tasks
   merged and installed on pavilion on 2026-12-10 (`claude-kill`, the 03:00 respawn timer, the restart order,
   the standards kill line, `claude-deny-guard`, and the new `autoMode` block). #39, #106, and #107 are closed. Still
