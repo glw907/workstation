@@ -228,7 +228,7 @@ EOF
  "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
  "content":{"title":"Fixture\u001bLogin","note":"Sign in as fixture-user\nSENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
   "extra_fields":[{"name":"Recovery field","content":{"Hidden":"KEEPOUT-HIDDEN keepout-hw-5678"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=KEEPOUTB"}},
-   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT for bare.example"}},{"name":"Odd key","content":{"Hidden\n":"KEEPOUT-ODD"}}],
+   {"name":{"x":"KEEPOUT-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT for bare.example"}},{"name":"Odd key","content":{"Hidden\n":"KEEPOUT-ODD"}}],
   "content":{"Login":{"email":"  Keepout-Hidden  ","username":"fixture-user","password":"KEEPOUT.PASS.PHRASE",
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
@@ -408,6 +408,14 @@ inv_case b1 "values holding a field value in a list that is not an array are dro
    | .item.content.title = \"Beta zv4mapval88\"
    | .item.content.extra_fields = {API: {Hidden: \"Zv4MapVal88\"}}" \
   '[.title, .username, .redacted] == ["", null, ["username", "title"]]'
+inv_case b1 "a sign-in name holding a Hidden value nested in a field's name is dropped" "zq9nameobj" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Zq9NameObj77\"}
+   | .item.content.extra_fields = [{name: {Hidden: \"Zq9NameObj77\"}, content: {Text: \"x\"}}]" \
+  '[.username, .redacted] == [null, ["username"]]'
+inv_case b1 "a sign-in name holding a field's unwritten title is dropped" "zq9titlekey" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Zq9TitleKey77\"}
+   | .item.content.extra_fields = [{name: \"N\", title: \"Zq9TitleKey77\", content: {Text: \"x\"}}]" \
+  '[.username, .redacted, [.fields[].title]] == [null, ["username"], ["N"]]'
 inv_case b1 "a login with no password key drops every written string" "sentinel9" \
   "$b1login |= (del(.password) + {urls: [], username: \"sentinel9user\"}) | .item.content.title = \"Sentinel9 title\"
    | .item.content.extra_fields = []" \

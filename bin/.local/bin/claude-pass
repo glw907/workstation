@@ -183,7 +183,7 @@ find_items() {
 # ones becomes unknown. A reply holding more than one JSON value fails.
 #
 # INV_VIEW_JQ hands INV_CMP_PY the line, each URL whole and narrowed, and the item's secrets: its
-# password, its TOTP URI, and every string or number in a custom field but its name, at any
+# password, its TOTP URI, and every string or number in a custom field but the name it is written under, at any
 # depth and in any shape, except a Text field's plain string. The note and Text values stay
 # out, because they often repeat the sign-in email or the site. A login with no Login.password
 # key is marked blind, since its secrets can't be found. INV_CMP_PY writes the line alone, with
@@ -223,7 +223,8 @@ readonly INV_VIEW_JQ='
     | (($c.Login | objects) // null) as $l
     | ($d.extra_fields | if type == "array" then [.[] | objects] else [] end) as $x
     | [$x[] | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
-    | ([($x[] | del(.name, .title) | .content |= (if type == "object"
+    | ([($x[] | (if (.name | str) then del(.name) elif (.title | str) then del(.title) else . end)
+            | .content |= (if type == "object"
             then with_entries(select(.key != "Text" or (.value | type) != "string")) else . end)),
         ($d.extra_fields | if type == "array" then .[] | select(type != "object") else values end),
         (if $l then $l.password, $l.totp_uri else empty end)]
