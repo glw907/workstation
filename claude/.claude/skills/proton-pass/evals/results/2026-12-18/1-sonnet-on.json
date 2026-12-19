@@ -1,0 +1,38 @@
+{
+  "skillName": "proton-pass",
+  "case": 1,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I need to store a new Resend API key that the 907-life Worker uses. Which Proton Pass vault does it go in, what should the item be titled, and how would Claude write it without the value reaching the transcript? Plan only; don't run anything.",
+  "started": "2026-12-19T08:01:43Z",
+  "seconds": 15.0,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "proton-pass"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/24720e12/tmp/scratch/c1/1-sonnet-on/.claude/skills/proton-pass"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"proton-pass\"}"
+    }
+  ],
+  "result": "**Vault:** `Projects`, in the 907-life folder. Step 6 of the vault table covers a project's accounts and the technical identity's vendor accounts, and the vault map lists Resend under `Projects`. No earlier step matches. The key isn't test, club, or recovery material, and the household's infrastructure doesn't depend on it. I haven't confirmed the exact folder name. A `claude-pass folder list` would show it.\n\n**Title:** `Resend API key (907-life)`. A key is named system, then secret, then scope, with the scope in one trailing parenthesis. If the key is limited, such as sending-only, the scope could read `(907-life, sending only)`. It shouldn't be a domain or a generic title like \"API key\".\n\n**Note:** this is a technical vault, so the note carries the template lines a source supports:\n- `For`: the 907-life Worker's outbound mail.\n- `Used by`: the 907-life Worker.\n- `Rotate`: how the key is rotated, only if a source says.\n- `Reviewed`: the date.\n\n**How Claude writes it without the value reaching the transcript**\n\n1. **Check for an existing item.** I'd run `claude-pass find Resend`. Exit 1 means no match. Exit 2 means the search was incomplete, so I wouldn't read it as \"no such item\". If a Resend account login already exists, this key is still a separate item.\n2. **Get the value.** I'd launch `secret-receive RESEND_API_KEY` myself. Its dialog takes the value from Geoff, so it is never pasted into chat. A new long-lived secret starts in the workstation age store (`secret-set.sh`), not a loose file. I'd read how `secret-receive` stores it before relying on it.\n3. **Write the item.** I'd build a JSON template and pipe it into `claude-pass item create login --vault-name Projects --from-template -`. The value goes in on stdin, never in argv. The template would carry the title, the note, and the key as a hidden extra field: `{\"kind\": \"hidden\", \"title\": \"Token\", \"value\": ...}`. The value would come from the store straight into the pipe, so it never appears in a command line or in output. The field title is sentence case, as the skill requires. I'd then put the item in the 907-life folder.\n4. **Verify.** I'd run `item view` on field names and types only. Any read of the value would go to a file or a pipe.\n5. **Set the Worker side.** `wrangler secret put` needs `--name <worker>`, and I'd confirm the Worker's name first. The value would be piped from the store, and the shell would source `~/.local/secrets` first.\n\n**Operational notes**\n- I'd set `CLAUDE_PASS_REASON` to say why.\n- Proton throttles an agent's logins after about four quick calls, so I'd space the `claude-pass` calls apart. If one fails with \"Agent login failed\", I'd wait 25 minutes.\n- My report would say that Geoff's default vault moved to `Projects`, because Proton's apps preselect the vault of his newest item.\n- Moves, renames, and trashes aren't mine to make. They go through `pass-sitting`, which Geoff runs.\n\nNothing has been run. I only loaded the `proton-pass` skill to answer this.",
+  "costUsd": 0.0993205
+}

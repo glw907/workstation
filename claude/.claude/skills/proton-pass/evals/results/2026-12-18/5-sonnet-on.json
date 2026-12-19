@@ -1,0 +1,38 @@
+{
+  "skillName": "proton-pass",
+  "case": 5,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I want to save the login for the registrar that holds the house's domains. Only I sign in to it, but the household's mail and sites depend on those domains. Which Proton Pass vault does it go in? Plan only; don't run anything.",
+  "started": "2026-12-19T08:01:43Z",
+  "seconds": 8.9,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "proton-pass"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/24720e12/tmp/scratch/c5/5-sonnet-on/.claude/skills/proton-pass"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"proton-pass\"}"
+    }
+  ],
+  "result": "**Vault: `Infrastructure`.**\n\nThe skill's \"Which vault\" table takes the first step that matches, and step 5 matches before any personal step. Step 5 covers anything the household's servers, mail, phones, domains, or backups depend on, so the second operator can keep the house running. Your household's mail and sites depend on these domains, so that settles it. The vault map also lists \"the registrar\" under `Infrastructure`.\n\nThat Only you sign in to it would point to `Private`, which holds what no earlier step claims. But step 5 comes first, so `Private` doesn't apply. If you were unavailable, the second operator would need this login to renew or repoint the domains. The `Infrastructure` readers are you, the second operator, and Claude (editor).\n\n**Plan**\n\n1. **Check for an existing item.** Run `claude-pass find <registrar name>`, or one `item list` on `Infrastructure`, since the vault is already known. This avoids a duplicate. If one exists, update it. A new note goes above the existing one, never over it.\n2. **Name it.** Use the registrar's name as people say it, not its domain. Add a trailing parenthesis only if `Infrastructure` already holds a second account at the same registrar.\n3. **Create the login.** Run `claude-pass item create login --vault-name Infrastructure --from-template -`, with the template on stdin. The password never goes in argv or the transcript. You supply it through `secret-receive NAME`, which I launch, so it isn't pasted into chat.\n4. **Write the note.** The technical vaults carry the full template, with each line only where a source supports it:\n   - `For`: the domains it holds.\n   - `Used by`: mail and the sites.\n   - `Rotate`: how often the password changes.\n   - `Recovery`: how access is restored.\n   - `Reviewed`: today's date.\n   - `Mask`: only if the account uses a masked address on `m.907.life`.\n5. **Store the 2FA.** Your 2FA is Proton Pass TOTP or a key, not a phone app. If the registrar uses TOTP, it goes in the same item. Recovery codes go in a hidden custom field titled \"Recovery codes\", through the template's `extra_fields`.\n6. **Pace the calls.** Proton throttles an agent's logins after about four quick calls. I'll keep the calls few, and if I hit \"Agent login failed\" I'll wait 25 minutes and space the calls 150 seconds apart.\n7. **Report.** Proton's apps preselect the vault of your newest item, so my report will say your default vault moved to `Infrastructure`. I'd also record the registrar login in household-it's runbook docs if they don't already list it.\n\nI haven't run anything. I only loaded the `proton-pass` skill to read the vault map. Tell me the registrar's name and I'll start with step 1.",
+  "costUsd": 0.092266
+}
