@@ -12,7 +12,8 @@ failure:
 4. The caller started the tree: every process carries the caller's CLAUDE_CODE_SESSION_ID. The caller's id is read
    from the environ of the Bash shell that a Claude process started (the nearest such ancestor, else the parent),
    never from this script's own environment, so a prefix assignment can't spoof it.
-5. Otherwise the whole tree sits in the caller's ptyxis-spawn-*.scope and sums more than 8 GiB of VmRSS plus VmSwap.
+5. Otherwise the whole tree sits in the caller's terminal tab scope (ptyxis-spawn-*.scope for Ptyxis,
+   app-ghostty-surface-transient-*.scope for Ghostty) and sums more than 8 GiB of VmRSS plus VmSwap.
 
 A refusal prints `refused: <code>`, stops no target of the call, and exits 1. A cleared tree gets TERM, then KILL after 5 seconds for whatever is
 left. --dry-run prints the verdict and sends nothing. Every call appends one row per target to
@@ -33,7 +34,7 @@ LIMIT_KB = 8 * 1024 * 1024
 GRACE_SECONDS = 5.0
 ANCESTOR_HOPS = 64
 PROC = Path("/proc")
-TAB_SCOPE = re.compile(r"/(ptyxis-spawn-[^/]*\.scope)(?:/|$)")
+TAB_SCOPE = re.compile(r"/((?:ptyxis-spawn|app-ghostty-surface-transient)-[^/]*\.scope)(?:/|$)")
 GATE_SCOPE = re.compile(r"/run-[^/]*\.scope(?:/|$)")
 
 

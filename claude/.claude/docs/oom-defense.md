@@ -53,12 +53,17 @@ Two fixes:
   A contained test (a 600 MB hog in a test slice under a 5% pressure rule) went from never killed
   to killed in 8 seconds. Drop the module once Fedora's policy grants this itself; test with the
   same hog before removing it.
-- `systemd/.config/systemd/user/ptyxis-spawn-.scope.d/10-memory-cap.conf` caps every Ptyxis tab
-  at `MemoryMax=18G` and `MemorySwapMax=4G`. The Claude daemon and its background sessions share
-  the tab that started them, so a runaway now meets the kernel's cgroup OOM killer, which does
-  not depend on oomd or SELinux. The drop-in directory must be a real directory with the file
-  linked inside it (`stow --no-folding`, or create the directory first). systemd ignores a
-  drop-in directory that is itself a symlink.
+- Two drop-ins cap every terminal tab at `MemoryMax=18G` and `MemorySwapMax=4G`:
+  `systemd/.config/systemd/user/ptyxis-spawn-.scope.d/10-memory-cap.conf` for Ptyxis tabs
+  (`ptyxis-spawn-*.scope`), and
+  `systemd/.config/systemd/user/app-ghostty-surface-transient-.scope.d/10-memory-cap.conf` for
+  Ghostty tabs (`app-ghostty-surface-transient-*.scope`). Ghostty's main unit,
+  `app-com.mitchellh.ghostty.service`, stays uncapped. The Claude daemon and its background
+  sessions share the tab that started them, so a runaway now meets the kernel's cgroup OOM
+  killer, which does not depend on oomd or SELinux. Each drop-in directory must be a real
+  directory with the file linked inside it (`stow --no-folding`, or create the directory
+  first). systemd ignores a drop-in directory that is itself a symlink. `claude-kill` treats
+  both scopes as a tab for its rule 5.
 
 The daemon's tab still grows over days, so `claude-respawn-idle.timer` runs `claude-respawn-idle`
 at 03:00 to learn whether a respawn gives memory back. It respawns each idle background session

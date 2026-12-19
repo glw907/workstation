@@ -13,13 +13,16 @@ usage() {
     cat <<'EOF'
 usage: claude-as brainstorm [topic...]     Opus at high with a Fable advisor, in the brainstorming skill
        claude-as chain [claude args...]    Sonnet at medium in auto mode
-       claude-as chain --tab <spec path>   the chain seat in a new Ptyxis tab, started on the spec
+       claude-as chain --tab <spec path>   the chain seat in a new terminal tab (Ptyxis, else Ghostty),
+                                           started on the spec
 EOF
 }
 
-# Opens the chain seat in a new Ptyxis tab, on an approved spec, in the repo's main checkout
-# (building-from-specs "After Geoff approves a spec"). Prints the session's name. Exit 2 refuses
-# the arguments or the spec. Exit 1 means no tab can open here, and stderr holds the command to run.
+# Opens the chain seat in a new terminal tab, on an approved spec, in the repo's main checkout
+# (building-from-specs "After Geoff approves a spec"). Ptyxis opens the tab where it is installed,
+# and Ghostty's +new-tab (Ghostty 1.4.0 and later) everywhere else. Prints the session's name.
+# Exit 2 refuses the arguments or the spec. Exit 1 means no tab opened here, because there is no
+# display, no terminal, or the terminal's call failed, and stderr holds the command to run.
 chain_tab() {
     [ $# -eq 1 ] || { usage >&2; exit 2; }
     local path dir top main rel name prompt
@@ -41,14 +44,20 @@ chain_tab() {
     # The line in building-from-specs "Chains"; tests/claude-as.test.sh holds the two equal.
     prompt="Start the chain for $rel by building-from-specs \"Chains\": run the launch checks and the usage read, then arm \`/loop 15m Run one chain tick for $rel, by building-from-specs \"Chains\".\`"
 
-    if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || ! command -v ptyxis >/dev/null; then
-        printf 'cd %q && claude-as chain --name %q %q\n' "$main" "$name" "$prompt" >&2
-        exit 1
+    # The tab's command runs without .bashrc's PATH, so a login shell finds claude-as.
+    local cmd=(bash -lic 'exec claude-as chain --name "$1" "$2"' _ "$name" "$prompt")
+    if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+        if command -v ptyxis >/dev/null; then
+            ptyxis --tab -T "$name" -d "$main" -- "${cmd[@]}" >&2 && { printf '%s\n' "$name"; exit 0; }
+        elif command -v ghostty >/dev/null; then
+            # ghostty +new-tab takes --working-directory and --title, and every argument after -e
+            # becomes the tab's command (ghostty +new-tab's help text, Ghostty 1.4.0).
+            ghostty +new-tab --working-directory="$main" --title="$name" -e "${cmd[@]}" >&2 &&
+                { printf '%s\n' "$name"; exit 0; }
+        fi
     fi
-    # A Ptyxis command runs without .bashrc's PATH, so a login shell finds claude-as.
-    ptyxis --tab -T "$name" -d "$main" -- \
-        bash -lic 'exec claude-as chain --name "$1" "$2"' _ "$name" "$prompt" >&2
-    printf '%s\n' "$name"
+    printf 'cd %q && claude-as chain --name %q %q\n' "$main" "$name" "$prompt" >&2
+    exit 1
 }
 
 refuse() {

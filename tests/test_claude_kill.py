@@ -169,6 +169,27 @@ def test_large_process_in_a_test_scope_is_another_tab():
     assert v.code == "other-tab"
 
 
+APP_SLICE = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/"
+
+
+def in_unit(unit, *extra):
+    """Return world(*extra) with every process moved into one unit of the user's app.slice."""
+    procs = world(*extra)
+    for p in procs.values():
+        p.cgroup = APP_SLICE + unit
+    return procs
+
+
+def test_large_tree_in_the_callers_ghostty_tab_is_stopped_by_check_5():
+    v = decide(in_unit("app-ghostty-surface-transient-123.scope", proc(100, session=OTHER, rss_gib=8.5)), 100)
+    assert (v.ok, v.check) == (True, 5)
+
+
+def test_large_tree_in_ghosttys_main_service_is_another_tab():
+    v = decide(in_unit("app-com.mitchellh.ghostty.service", proc(100, session=OTHER, rss_gib=8.5)), 100)
+    assert (v.ok, v.code) == (False, "other-tab")
+
+
 def test_own_process_in_another_tab_is_stopped_by_check_4():
     v = decide(world(proc(100, cgroup=TAB2)), 100)
     assert (v.ok, v.check) == (True, 4)

@@ -116,4 +116,42 @@ no_tab() { # no_tab <label> <env args...>
 }
 no_tab "no display" -u WAYLAND_DISPLAY -u DISPLAY PATH="$dir:$PATH"
 no_tab "no ptyxis" DISPLAY=:0 PATH="$bare"
+
+# Ghostty, where Ptyxis is absent. The spelling is the one ghostty +new-tab's help text gives
+# (Ghostty 1.4.0): --working-directory=<directory>, --title, and -e, after which every argument is
+# the tab's command. The fake fails unless its arguments are that spelling, word for word.
+ghost=$dir/ghost
+mkdir "$ghost"
+for tool in "$bare"/*; do ln -s "$(readlink "$tool")" "$ghost/"; done
+printf '%s\0' +new-tab --working-directory="$repo" --title=foo-chain \
+    -e bash -lic 'exec claude-as chain --name "$1" "$2"' _ foo-chain "$(prompt_for "$spec")" >"$dir/ghostty-want"
+printf '#!/usr/bin/env bash\necho call >>"%s"\nprintf "%%s\\0" "$@" | %s -s - "%s"\n' \
+    "$dir/ghostty-calls" "$(type -P cmp)" "$dir/ghostty-want" >"$ghost/ghostty"
+chmod +x "$ghost/ghostty"
+rm -f "$dir/ghostty-calls"
+out=$(cd "$tree" && env WAYLAND_DISPLAY=wayland-0 PATH="$ghost" "$launcher" chain --tab "$spec" 2>"$dir/err")
+status=$?
+[ "$status" = 0 ] && [ "$out" = foo-chain ] && [ "$(wc -l <"$dir/ghostty-calls")" = 1 ] ||
+    { echo "FAIL: ghostty alone: status $status, stdout $out, stderr $(cat "$dir/err")"; exit 1; }
+
+# With both terminals, Ptyxis opens the tab and Ghostty is never called.
+cp "$dir/ptyxis" "$ghost/ptyxis"
+rm -f "$dir/argv" "$dir/ghostty-calls"
+out=$(cd "$repo" && env WAYLAND_DISPLAY=wayland-0 PATH="$ghost" "$launcher" chain --tab "$spec" 2>"$dir/err")
+status=$?
+[ "$status" = 0 ] && [ "$out" = foo-chain ] && [ -e "$dir/argv" ] && [ ! -e "$dir/ghostty-calls" ] ||
+    { echo "FAIL: both terminals: status $status, stdout $out"; exit 1; }
+
+# A terminal whose call exits 1 gives exit 1 and the command to run, for each terminal.
+printf '#!/usr/bin/env bash\nexit 1\n' >"$ghost/ptyxis"
+fails() { # fails <label>
+    out=$(cd "$tree" && env WAYLAND_DISPLAY=wayland-0 PATH="$ghost" "$launcher" chain --tab "$spec" 2>"$dir/err")
+    status=$?
+    [ "$status" = 1 ] && [ -z "$out" ] && [ "$(cat "$dir/err")" = "$fallback" ] ||
+        { echo "FAIL: $1: status $status, stdout $out, stderr $(cat "$dir/err")"; exit 1; }
+}
+fails "a failing ptyxis"
+rm "$ghost/ptyxis"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$ghost/ghostty"
+fails "a failing ghostty"
 echo "claude-as: OK"
