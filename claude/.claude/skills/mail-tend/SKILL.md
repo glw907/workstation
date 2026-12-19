@@ -30,9 +30,12 @@ the rules and the query that rebuilds the mask list. End each session with a row
 Keep mask addresses out of the doc, and change nothing in Fastmail without his go-ahead for each
 batch.
 
-While Geoff moves accounts, keep a Monitor running from the session's start. It polls ward
-(`mail-filters export`, headers only) and Fastmail (JMAP `Email/query`) every few minutes, and
-reports each new message, so every change notice updates its row's Status as it lands. Re-arm the
+While Geoff moves accounts, keep a Monitor running from the session's start. It polls every 15
+seconds, since Geoff needs a code moments after it lands: his ward mailbox through JMAP
+(`Email/query` with an `after` filter, signed in as `geoff@907.life` with
+`STALWART_PASSWORD_GEOFF`), and the technical mailbox through `scripts/tech-mail.sh list 1`. An
+`m.907.life` alias reaches his ward mailbox through Proton, while `cloudflare@` and
+`hetzner@907.life` reach the technical mailbox. It reports each new message, so every change notice updates its row's Status as it lands. Re-arm the
 Monitor when it expires. Answer every verification mail at once, without asking, and watch for
 confirmation codes the same way: read the code from that one message and give it to Geoff in
 chat (Geoff, 2026-12-18). Check that the link's host belongs to the service, then follow it: with curl, or in
