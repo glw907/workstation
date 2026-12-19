@@ -59,8 +59,9 @@
 # vault, or act on Geoff's own login instead of the agent's. The folder, password, totp, and
 # user commands of pass-cli 2.7.0 carry no share, invite, transfer, or member subcommand.
 set -euo pipefail
-# A trace would print the token; an exported SHELLOPTS must not turn one on.
-set +o xtrace
+# A trace would print the token, and allexport would export it; an exported SHELLOPTS must not
+# turn either on.
+set +o xtrace +o allexport
 umask 077
 # A crash or a Ctrl-\ must not write a decrypted item to a core dump.
 ulimit -c 0
@@ -183,8 +184,8 @@ find_items() {
 # ones becomes unknown. A reply holding more than one JSON value fails.
 #
 # INV_VIEW_JQ hands INV_CMP_PY the line, each URL whole and narrowed, and the item's secrets: its
-# Login values but the ones it writes, any key beside the Login object or on the item it does not
-# know, and every string or number in a custom field but the name it is written under, at any
+# Login values but the ones it writes, any key it does not know beside the Login object, in the
+# item's content, on the item, or beside the item in the reply, and every string or number in a custom field but the name it is written under, at any
 # depth and in any shape, except a Text field's plain string. The note and Text values stay
 # out, because they often repeat the sign-in email or the site. A login with no Login.password
 # key is marked blind, since its secrets can't be found. INV_CMP_PY writes the line alone, with
@@ -229,9 +230,12 @@ readonly INV_VIEW_JQ='
             then with_entries(select(.key != "Text" or (.value | type) != "string")) else . end)),
         ($d.extra_fields | if type == "array" then .[] | select(type != "object") else values end),
         (if $l then ($l | del(.username, .email, .urls, .passkeys, .autofill_urls)), ($c | del(.Login)) else empty end),
-        ($d | del(.title, .note, .item_uuid, .custom_icon, .platform_specific, .extra_fields, .content))]
+        ($d | del(.title, .note, .item_uuid, .custom_icon, .platform_specific, .extra_fields, .content)),
+        ($i | del(.id, .share_id, .vault_id, .state, .flags, .pinned, .create_time, .modify_time, .last_use_time,
+            .folder_id, .alias_email, .content) | .. | strings),
+        (del(.item, .attachments) | .. | strings)]
        | [.. | select(type == "string" or type == "number") | tostring]) as $sec
-    | {line: ({vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
+    | {line: ({vault: ($vault | cl), folder: ($ENV.INV_FOLDER | str), id: $id, title: (($d.title | str) // "" | cl),
           type: $type, created: ($i.create_time | str | cl), modified: ($i.modify_time | str | cl),
           note: ($d.note | type == "string" and length > 0),
           totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
@@ -356,7 +360,7 @@ inventory() {
             if (( total_a + active > 0 )); then sleep "$INV_PACE" || die "inventory could not pace its reads"; fi
             PROTON_PASS_AGENT_REASON="$reason" pass-cli item view --vault-name="$vault" --item-id="$id" \
                 --output json 2>> "$sess/stderr" < /dev/null |
-                jq -nce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \
+                INV_FOLDER="$folder" jq -nce --arg vault "$vault" --arg type "$type" --arg id "$id" \
                     "$INV_VIEW_JQ" 2> /dev/null |
                 python3 -I -c "$INV_CMP_PY" 2> /dev/null >> "$inv_tmp" ||
                 die "inventory could not read an item in $vname; no file written"

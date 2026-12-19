@@ -421,6 +421,10 @@ inv_case b1 "values holding a Login value, item key, or content key it does not 
    | .item.content.title = \"Beta Wv3ItemVal\" | .item.content.extra = {k: \"Wv3ItemVal\"}
    | .item.content.content.sections = [{v: \"Wv3SideVal\"}]" \
   '[.title, .username, .email, .redacted] == ["", null, null, ["username", "email", "title"]]'
+inv_case b1 "values holding a string on the item or beside it in the reply are dropped" "$(printf 'yu6itemlvl\nyu6toplvl')" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Yu6ItemLvl\", email: \"yu6toplvl@example.test\"}
+   | .item.vault_extra = {Hidden: \"Yu6ItemLvl\"} | .extra_fields = [{content: {Hidden: \"Yu6TopLvl\"}}]" \
+  '[.username, .email, .redacted] == [null, null, ["username", "email"]]'
 inv_case b1 "a URL whose narrowed form holds the password is dropped" "ttpsxa77" \
   "$b1login += {password: \"Ttpsxa77\", urls: [\"https://u@xa77.example/\"], username: \"beta-user\"}" \
   '[.urls, .redacted] == [[], ["urls"]]'
