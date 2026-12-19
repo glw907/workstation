@@ -359,11 +359,14 @@ inv_case b1 "a sign-in name holding part of a password that contains secret= is 
   "$b1login += {password: \"Sentinel4bLongPw&secret=x\", urls: [], username: \"sentinel4blongpw\"}" \
   '[.username, .redacted] == [null, ["username"]]'
 # Finding 6: a Hidden value nested inside a Text field, and one nested inside a Hidden field.
-inv_case b1 "values holding a Hidden value nested inside another field are dropped" "$(printf 'sentinel6\nkq8deep6')" \
-  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Sentinel6Wrapped\", email: \"kq8deep6value@example.test\"}
-   | .item.content.extra_fields = [{name: \"N1\", content: {Text: {Hidden: \"Sentinel6Wrapped\"}}},
-       {name: \"N2\", content: {Hidden: {value: [\"Kq8Deep6Value\", 6]}}}]" \
-  '[.username, .email, .redacted, [.fields[].title]] == [null, null, ["username", "email"], ["N1", "N2"]]'
+inv_case b1 "a sign-in name holding a Hidden value nested inside a Text field is dropped" "sentinel6" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Sentinel6Wrapped\"}
+   | .item.content.extra_fields = [{name: \"N1\", content: {Text: {Hidden: \"Sentinel6Wrapped\"}}}]" \
+  '[.username, .redacted, [.fields[].title]] == [null, ["username"], ["N1"]]'
+inv_case b1 "values holding a string or number nested inside a Hidden field are dropped" "$(printf 'kq8deep6\n913757')" \
+  "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"user-913757\", email: \"kq8deep6value@example.test\"}
+   | .item.content.extra_fields = [{name: \"N2\", content: {Hidden: {value: [\"Kq8Deep6Value\", 913757]}}}]" \
+  '[.username, .email, .redacted, [.fields[].title]] == [null, null, ["username", "email"], ["N2"]]'
 # Finding 7: a password in another case, in letters that have no decomposition, then in a
 # decomposed form, in fullwidth letters, and with visible separators inside. Last, a secret
 # made only of invisible characters.
@@ -393,11 +396,12 @@ inv_case b1 "a sign-in name holding the password split by modifier letters is dr
   '[.username, .redacted] == [null, ["username"]]'
 # A field in a shape the probe never saw: string content, or a value beside the name. Every
 # value in a field but its name is a secret.
-inv_case b1 "values holding a field value in an unexpected shape are dropped" "sentinel8" \
+inv_case b1 "values holding a field value in an unexpected shape are dropped" "$(printf 'sentinel8\nqx7bare')" \
   "$b1login += {password: \"Plain-Pw-01\", urls: [], username: \"Sentinel8FlatPw\"}
    | .item.content.title = \"Beta Sentinel8StrPw\"
-   | .item.content.extra_fields = [{name: \"API\", content: \"Sentinel8StrPw\"}, {name: \"Key\", type: \"Hidden\", value: \"Sentinel8FlatPw\"}]" \
-  '[.title, .username, .redacted] == ["", null, ["username", "title"]]'
+   | .item.content.extra_fields = [{name: \"API\", content: \"Sentinel8StrPw\"}, {name: \"Key\", type: \"Hidden\", value: \"Sentinel8FlatPw\"},
+       \"Qx7BareVal5\"] | $b1login.email = \"qx7bareval5@example.test\"" \
+  '[.title, .username, .email, .redacted] == ["", null, null, ["username", "email", "title"]]'
 # A login with no Login.password key can't be compared, so every written string is dropped.
 inv_case b1 "a login with no password key drops every written string" "sentinel9" \
   "$b1login |= (del(.password) + {urls: [], username: \"sentinel9user\"}) | .item.content.title = \"Sentinel9 title\"

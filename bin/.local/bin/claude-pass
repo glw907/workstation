@@ -225,6 +225,7 @@ readonly INV_VIEW_JQ='
     | [$x[] | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
     | ([($x[] | del(.name, .title) | .content |= (if type == "object"
             then with_entries(select(.key != "Text" or (.value | type) != "string")) else . end)),
+        ($d.extra_fields | arrays | .[] | select(type != "object")),
         (if $l then $l.password, $l.totp_uri else empty end)]
        | [.. | select(type == "string" or type == "number") | tostring]) as $sec
     | {line: ({vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
