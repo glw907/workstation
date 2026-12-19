@@ -200,7 +200,7 @@ readonly INV_LIST_JQ='
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
     def cl: if type == "string" then gsub("'"$INV_CTRL"'"; " ") else . end;
-    def sq: ascii_downcase | gsub("\\s|%20"; "");
+    def sq: ascii_downcase | gsub("[\\p{M}\\p{C}\\p{Z}\u115f\u1160\u3164\uffa0\u2800]|\\s|%20"; "");
     def ftype: (.content | if type == "object" and length == 1 then keys[0] else null end)
         | if IN("Text", "Hidden", "Totp", "Timestamp") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
