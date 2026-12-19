@@ -227,13 +227,13 @@ EOF
  "content":{"title":"Fixture Login","note":"SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
   "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
    {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}}],
-  "content":{"Login":{"email":"","username":"fixture-user","password":"SENTINEL-PASSWORD",
+  "content":{"Login":{"email":"Sentinel.Pass.Phrase","username":"fixture-user","password":"SENTINEL.PASS.PHRASE",
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
     "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH",
     "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT",
     "SENTINEL-TOKEN","https://SENTINEL-HOSTPW","https://SENTINEL-PIN:12345","SENTINELSCHEME://fixture.example",
-    "https://fixture.example\nSENTINEL-NL2"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+    "https://fixture.example\nSENTINEL-NL2","https://fixture.example\n","SENTINEL.PASS.PHRASE","https://sentinel.pass.phrase/"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -274,7 +274,7 @@ assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal
 assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
 assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone, with an earlier run's temp file gone"
 for f in "$inv" "$root/inv.out" "$root/inv.err"; do
-  grep -q SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -o 'SENTINEL[A-Z0-9-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
+  grep -qi SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -o 'SENTINEL[A-Z0-9-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
 done
 case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) echo "FAIL: inventory did not count pass-cli's stderr: $(cat "$root/inv.err")"; fail=1 ;; esac
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
@@ -299,7 +299,7 @@ inv_reset; rm "$root/vault/_view-n1.json"
 inv_run; rc=$?
 assert_eq "$rc" "2" "a failing third view exits 2"
 assert_eq "$(ls -A "$inv_dir" 2>/dev/null)" "" "a failing third view leaves no file"
-grep -q SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
+grep -qi SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed inventory never logged out"; fail=1; }
 assert_eq "$(sessions_left)" "0" "a failed inventory leaves no session directory"
 inv_reset; mkdir -p "$inv_dir"; echo old > "$inv"; rm "$root/vault/_view-b1.json"

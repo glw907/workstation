@@ -59,6 +59,8 @@
 # user commands of pass-cli 2.7.0 carry no share, invite, transfer, or member subcommand.
 set -euo pipefail
 umask 077
+# A crash or a Ctrl-\ must not write a decrypted item to a core dump.
+ulimit -c 0
 sess=""
 inv_tmp=""
 
@@ -111,8 +113,8 @@ sess="$(mktemp -d "$XDG_RUNTIME_DIR/pass-agent.XXXXXX")" || die "could not make 
 export PROTON_PASS_SESSION_DIR="$sess"
 export PROTON_PASS_DISABLE_TELEMETRY=1
 trap 'trap : INT TERM HUP QUIT; [[ -z "$inv_tmp" ]] || rm -f "$inv_tmp" || true; pass-cli logout >/dev/null 2>&1 || true; rm -rf "$sess"' EXIT
-# A signal still ends through the EXIT trap. There a second signal waits for the step in hand,
-# so no session or partial inventory is left, and a hung logout still takes Ctrl-C.
+# A signal still ends through the EXIT trap. There a second signal no longer skips the cleanup,
+# and a Ctrl-C still ends a hung logout.
 trap 'exit 2' INT TERM HUP QUIT
 
 PROTON_PASS_PERSONAL_ACCESS_TOKEN="$token" pass-cli login >/dev/null 2>&1 </dev/null ||
@@ -171,8 +173,9 @@ find_items() {
 # 2026-12-17-proton-pass-cleanup.md). Every key it writes is named here, and a custom field's
 # type is its one content key, never its value. An empty sign-in name or email becomes null. A
 # URL keeps its scheme and host alone, without the port. Only http, https, or no scheme passes,
-# and the host must be a dotted name, localhost, or an IPv4 address, so a password pasted into a
-# website field is dropped. A reply holding more than one JSON value fails.
+# and the host must be a dotted name, localhost, or an IPv4 address. A URL, sign-in name, or
+# email that holds the item's own password is dropped; the password itself is never written.
+# A reply holding more than one JSON value fails.
 readonly INV_PACE=1
 readonly INV_LIST_JQ='
     def clean: (if type == "string" then . else "" end) | gsub("[\u0000-\u001f\u007f]"; " ");
@@ -184,9 +187,10 @@ readonly INV_LIST_JQ='
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
     def ftype: ((.content | if type == "object" and length == 1 then keys[0] else null end)
-        // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}$") then . else "unknown" end;
+        // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}\\z") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
+    def own($pw): if . == null or $pw == null then . elif ascii_downcase | contains($pw) then null else . end;
     def url: (if test("^[A-Za-z][A-Za-z0-9+.-]*://") then index("://") + 3 else 0 end) as $n
         | (.[:$n] | ascii_downcase) as $s | .[$n:] as $r
         | ($r | capture("^(?<a>[^/?#\\\\]*)").a) as $a
@@ -207,9 +211,11 @@ readonly INV_VIEW_JQ='
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
        attachments: (.attachments | count), fields: $fields}
     + (if $l then
-          {username: ($l.username | str), email: ($l.email | str),
-           urls: [($l.urls | if type == "array" then .[] else empty end) | str | values | url | values],
-           passkeys: ($l.passkeys | count)}
+          (($l.password | str | values | ascii_downcase) // null) as $pw
+          | {username: ($l.username | str | own($pw)), email: ($l.email | str | own($pw)),
+             urls: [($l.urls | if type == "array" then .[] else empty end) | str | values
+                    | own($pw) | values | url | values],
+             passkeys: ($l.passkeys | count)}
        else {} end)
     + (if ($i.alias_email | str) then {alias: $i.alias_email} else {} end)'
 
