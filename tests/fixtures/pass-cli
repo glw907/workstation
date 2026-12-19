@@ -5,10 +5,14 @@
 # a bad token fails the login. It touches no network and no real Proton session.
 #
 # Environment (all set by the test):
-#   FAKE_PASS_LOG        file (an item create's stdin goes to $FAKE_PASS_LOG.stdin); one line per call: "<args> | session=<dir> reason=<text> token=<set|none>"
+#   FAKE_PASS_LOG        file (an item create's stdin goes to $FAKE_PASS_LOG.stdin, a login's core size
+#                        limit to $FAKE_PASS_LOG.core, its ignored-signal mask to $FAKE_PASS_LOG.sigign); one line per call: "<args> | session=<dir> reason=<text> token=<set|none>"
 #   FAKE_PASS_FIXTURE    directory; pass://V/I/F is served from the file $FAKE_PASS_FIXTURE/V/I/F
 #   FAKE_PASS_GOOD_TOKEN the one token a login accepts (default pst_fake::KEY)
 #   FAKE_PASS_WEB_FAIL   non-empty: a web login (no token) fails
+#   FAKE_PASS_VIEW_STDERR a line an `item view --item-id=` call writes to stderr
+#   FAKE_PASS_KILL_PARENT non-empty: an `item view --item-id=` call and a logout each send TERM to
+#                        the caller, as a second Ctrl-C during cleanup would
 set -uo pipefail
 
 log="${FAKE_PASS_LOG:?FAKE_PASS_LOG is not set}"
@@ -27,6 +31,8 @@ cmd="${1:-}"
 [[ $# -gt 0 ]] && shift
 case "$cmd" in
     login)
+        ulimit -c > "$log.core"
+        awk '/^SigIgn:/ { print $2 }' /proc/self/status > "$log.sigign"
         if [[ -n "$token" ]]; then
             [[ "$token" == "${FAKE_PASS_GOOD_TOKEN:-pst_fake::KEY}" ]] || { echo "fake pass-cli: token rejected" >&2; exit 1; }
             mkdir -p "$sess" && echo agent > "$sess/session"
@@ -39,6 +45,7 @@ case "$cmd" in
         [[ -f "$sess/session" ]] || { echo "fake pass-cli: not logged in" >&2; exit 1; }
         ;;
     logout)
+        [[ -z "${FAKE_PASS_KILL_PARENT:-}" ]] || kill -TERM "$PPID"
         rm -f "$sess/session"
         ;;
     vault)
@@ -99,7 +106,11 @@ case "$cmd" in
             exit 0
         fi
         if [[ "${1:-}" == view && "$*" == *--item-id* ]]; then
+            # The reply is $FAKE_PASS_FIXTURE/_view-<id>.json; FAKE_PASS_VIEW_STDERR, when set, is
+            # written to stderr first, for a test that the caller never prints it.
             [[ -f "$sess/session" ]] || { echo "fake pass-cli: not logged in" >&2; exit 1; }
+            [[ -z "${FAKE_PASS_VIEW_STDERR:-}" ]] || echo "$FAKE_PASS_VIEW_STDERR" >&2
+            [[ -z "${FAKE_PASS_KILL_PARENT:-}" ]] || kill -TERM "$PPID"
             id=""
             for a in "$@"; do case "$a" in --item-id=*) id="${a#*=}" ;; esac; done
             cat "${FAKE_PASS_FIXTURE:?FAKE_PASS_FIXTURE is not set}/_view-$id.json"

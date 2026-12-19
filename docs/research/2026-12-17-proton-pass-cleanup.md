@@ -71,6 +71,49 @@ printed five keys: `https://www.fastmail.com/dev/maskedemail`, `urn:ietf:params:
 folder share password totp info user)` and exits 1, before any token is read. `grep -c inventory
 bin/.local/bin/claude-pass` prints `0`.
 
+### Shape probe for `inventory` (task 1)
+
+Four sign-ins on 2026-12-18, 16:43 to 16:51, each exit 0 with no stderr line, ran `item list` and `item view
+--output json` and kept key paths and counts only. The probe files sat in the private folder and were deleted;
+the folder was empty after.
+
+- `Test accounts` lists alias 1, login 4, and note 1. Two logins and the note are `Trashed`. `folders` is empty
+  there, and `flags` holds only `AliasDisabled`.
+- `Projects` lists 12 items in three folders. Each folder is `{folder_id, folder_name, parent_id}` with no
+  nesting, and every item carries a string `folder_id`, so the inventory keeps its folder column. A view carries
+  `item.folder_id` when the item sits in a folder.
+- An alias view holds its address at `item.alias_email`, and `item.content.content.Alias` is null.
+- A note view has `item.content.content.Note` null and its text at `item.content.note`.
+- No probed item had a custom field. pass-cli's source (`protonpass/pass-cli`, read with `gh api`) gives each
+  element of `item.content.extra_fields` as `{name, content}`, where `content` holds one key: `Text`, `Hidden`,
+  `Totp`, or `Timestamp`. The inventory copies `name` and that key, never the value.
+
+## Move probe
+
+Task 1, 2026-12-18. The first live inventory (sign-in 5, 16:56 to 17:11, exit 0) printed nine vault lines and
+`total 223 142`. Sign-in 6 at 17:19 ran `claude-pass item move --from-vault-name "Test accounts" --item-id=<id>
+--to-vault-name Private` on one active login. pass-cli exited 1 with `Error moving item`, caused by `Could not
+perform operation. Reason: NotExists`, Proton's API code 2501, which pass-cli passes through from the server
+(`pass-cli/src/commands/item/move.rs`, `pass/src/item/move.rs`, `pass/src/error.rs`). Sign-in 7 at 17:21 tried
+the vault's other active login and failed the same way, so the probe step ended there, as the spec's refusal rule
+says. Neither login was moved, and no listing of `Private` was taken. Sign-in 8, 17:23 to 17:38, ran the inventory
+again: `Test accounts` still holds 3 active and 3 trashed, `Private` 79 and 121, and both logins keep their ids
+in `Test accounts`. `Projects` went from 11 active items to 12 between the runs, a change from outside this task.
+
+A retry on 2026-12-18 at 20:08 ruled out the vault-name lookup. `claude-pass share list` showed the agent as
+`Editor` on all nine vaults, each a whole-vault share. `claude-pass item move --from-share-id <Test accounts>
+--item-id <id> --to-share-id <Private>` failed the same way, with `NotExists`. The agent has moved items only
+inside one vault: on 2026-11-07, pass C moved 11 items into `Projects` folders with `--to-folder-id`. The
+November moves between vaults ran as scripts under Geoff's own login. So the cleanup's moves stay with
+`pass-sitting`, and the before-and-after inventories around Geoff's first apply measure `create_time` and the new
+ids in place of this probe.
+
+- id: not measured. The agent's move was refused, so pass-cli printed no new id. Its docs still say a
+  cross-vault move gives a new id.
+- create_time: not measured, for the same reason. Whether a move keeps `create_time` stays unproven.
+- passkey count: not measured. Both active logins in `Test accounts` hold 0 passkeys, so this vault can't show
+  a passkey surviving a move even once moves work.
+
 ## Vendor docs and source
 
 - pass-cli `settings` (<https://protonpass.github.io/pass-cli/commands/settings/>): `settings set default-vault
