@@ -20,8 +20,11 @@ inventory in one session. Option 1 is the plainest but costs a sign-in per item 
 `claude-pass inventory` signs in once and passes each `item view` through one `jq` allowlist. It writes one
 JSON line per active item to `~/.local/state/credential-hygiene/inventory.jsonl`, mode 600 in a folder of mode
 700, on the host that runs it. Note text and field values are never written, and a written string that holds
-one of the item's secrets is blanked. Two gaps stay open: a type-specific secret, such as a card number, is
-not compared, and pass-cli's error output stays in the session folder until the command exits. The full JSON
+one of the item's own secrets is blanked. Five gaps stay open. A type-specific secret, such as a card number,
+is not compared. Text field and note values are not treated as secrets, so a title that repeats one is
+written. Each item is compared only against its own secrets, so another item's title, or a folder name its
+neighbors share, can still hold one. A fragment under six characters is not matched. pass-cli's error output
+stays in the session folder until the command exits. The full JSON
 never reaches a file. The file never enters a repo or an artifact. A session that reads it prints no
 line whole, only the columns its step needs.
 
