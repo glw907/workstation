@@ -284,7 +284,7 @@ Stops: start A opens on approval: `hp-fix`, Geoff's merge, which `move-resume` w
 
 | Start | Opens when | May launch | Opened with |
 | --- | --- | --- | --- |
-| A | Geoff approves this spec | `hp-fix`, `move-resume`, `ghostty-chain-tab` | `claude-as chain --name dakota-pavilion-a PROMPT` |
+| A | Geoff asks for it | `hp-fix`, `move-resume` (`ghostty-chain-tab` merged ahead of the chain on 2026-12-18, pull request 344, at Geoff's request) | `claude-as chain --name dakota-pavilion-a PROMPT` |
 | B | `G1` and `T-restart` read `pass` | `home-survey`, `move-bundle`, `pavilion-etc`, `move-card`, `music-retire` | `claude-as chain --name dakota-pavilion-b PROMPT` |
 | C | `G7` reads `pass` | `classic-retire` | `claude-as chain --tab` with this spec's path. This is the tab tool's live check on Ghostty: a tab opens in the main checkout |
 
