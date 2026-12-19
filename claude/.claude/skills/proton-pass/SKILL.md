@@ -77,11 +77,14 @@ the rest in front of Geoff (Geoff, 2026-12-19).
    - The copy of a duplicate pair that is empty, stale, or signs in with an address on a closed
      domain. Check the live evidence first, such as an app's local config (Steam's
      `loginusers.vdf`), before calling either copy the live one.
-   - A mask no login uses.
-   - A login with no web address, no note, and no mention in household-it's docs.
+   - A mask no login uses and no mail reaches. A mask with no login can still take a newsletter
+     or a store's mail, so check the mail filters and household-it's plans for its sender first.
+   - A login with no web address, no note, and no mention in household-it's docs or the secrets
+     registry (`~/.dotfiles/secrets/registry.md`). A token stored as a login often has no web
+     address, and the registry names it.
 3. Rename each title that breaks "Naming and notes". Take the service's name from the item's site,
-   and title a mask `<Service> (mask)`. Never rename a title that a doc quotes or a script looks up,
-   so grep household-it and the dotfiles for it first. Rename a mask that shares its login's title
+   and title a mask `<Service> (mask)`. Never rename or trash a title that a doc quotes or a script looks up,
+   so grep household-it, the dotfiles, and the secrets registry for it first. Rename a mask that shares its login's title
    by id before any sitting file runs.
 4. Place each item with "Which vault". A mask goes in the vault of the login that uses it.
 5. Settle every remaining question from household-it's docs, its address table, and the initiative
