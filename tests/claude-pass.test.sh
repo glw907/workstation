@@ -253,12 +253,15 @@ EOF
   "content":{"Login":{"email":"beta@example.test","username":"","password":"SENTINEL-PASSWORD-2","urls":[],"totp_uri":"","passkeys":[],"autofill_urls":[]}}}}}
 EOF
 }
+inv_reset() { reset; echo "$TOKEN" > "$root/token"; inv_fixtures; }
+# The inventory paces its views with sleep; a no-op sleep first on PATH keeps the suite fast.
+mkdir -p "$root/invbin"; printf '#!/usr/bin/env bash\nexit 0\n' > "$root/invbin/sleep"; chmod +x "$root/invbin/sleep"
 inv_run() {  # inv_run [args...]: stdout to $root/inv.out, stderr to $root/inv.err; returns the exit code
-  env HOME="$root/home" PATH="$root/bin:$PATH" XDG_RUNTIME_DIR="$root/run" WS_HOST=testhost \
+  env HOME="$root/home" PATH="$root/invbin:$root/bin:$PATH" XDG_RUNTIME_DIR="$root/run" WS_HOST=testhost \
     FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" FAKE_PASS_NOISE=1 \
     FAKE_PASS_VIEW_STDERR="SENTINEL-STDERR" bash "$HELPER" inventory "$@" > "$root/inv.out" 2> "$root/inv.err" </dev/null
 }
-reset; echo "$TOKEN" > "$root/token"; inv_fixtures
+inv_reset
 inv_run; rc=$?
 assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
 assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal\t5\t1')" "inventory prints vault, active, and trashed counts and a total"
@@ -286,19 +289,19 @@ assert_eq "$(sessions_left)" "0" "inventory leaves no session directory"
 
 # 4c6. A third view that fails ends the run with exit 2: no inventory.jsonl, no temp file, and
 # a file from an earlier run is left as it was.
-reset; echo "$TOKEN" > "$root/token"; inv_fixtures; rm "$root/vault/_view-n1.json"
+inv_reset; rm "$root/vault/_view-n1.json"
 inv_run; rc=$?
 assert_eq "$rc" "2" "a failing third view exits 2"
 assert_eq "$(ls -A "$inv_dir" 2>/dev/null)" "" "a failing third view leaves no file"
 grep -q SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed inventory never logged out"; fail=1; }
 assert_eq "$(sessions_left)" "0" "a failed inventory leaves no session directory"
-reset; echo "$TOKEN" > "$root/token"; inv_fixtures; mkdir -p "$inv_dir"; echo old > "$inv"; rm "$root/vault/_view-b1.json"
+inv_reset; mkdir -p "$inv_dir"; echo old > "$inv"; rm "$root/vault/_view-b1.json"
 inv_run; rc=$?
 assert_eq "$rc $(cat "$inv") $(ls -A "$inv_dir" | tr '\n' ' ')" "2 old inventory.jsonl " "a failed run leaves an earlier inventory as it was"
-reset; echo "$TOKEN" > "$root/token"; inv_fixtures; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
+inv_reset; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a vault listing that is no list exits 2 with no file"
-reset; echo "$TOKEN" > "$root/token"; inv_fixtures
+inv_reset
 inv_run extra; rc=$?
 assert_eq "$rc" "2" "inventory refuses an argument with exit 2"
 [ -s "$root/secret-tool.log" ] && { echo "FAIL: inventory with an argument read the keyring"; fail=1; }

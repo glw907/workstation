@@ -180,15 +180,15 @@ readonly INV_LIST_JQ='
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
     def ftype: ((.content | if type == "object" and length == 1 then keys[0] else null end)
-        // .type // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}$") then . else "unknown" end;
+        // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}$") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
     .item as $i | if ($i | type) != "object" then error("no item") else . end
     | ($i.content | obj) as $d | ($d.content | obj) as $c
-    | ($c.Login | if type == "object" then . else null end) as $l
+    | (($c.Login | objects) // null) as $l
     | [($d.extra_fields | if type == "array" then .[] else empty end) | objects
        | {title: (.name // .title // "" | tostring), type: ftype}] as $fields
-    | {vault: $vault, folder: ($folder | str), id: ($i.id // $id | tostring), title: ($d.title // "" | tostring),
+    | {vault: $vault, folder: ($folder | str), id: $id, title: ($d.title // "" | tostring),
        type: $type, created: ($i.create_time | str), modified: ($i.modify_time | str),
        note: ($d.note | type == "string" and length > 0),
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
@@ -202,7 +202,7 @@ readonly INV_VIEW_JQ='
 
 inventory() {
     local dir="$HOME/.local/state/credential-hygiene" vault list rows id type folder
-    local active trashed total_a=0 total_t=0 summary="" views=0 errs
+    local active trashed total_a=0 total_t=0 summary="" errs
     mkdir -p "$dir" && chmod 700 "$dir" || die "inventory could not make $dir"
     inv_tmp="$(mktemp "$dir/.inventory.XXXXXX")" || die "inventory could not make a temp file in $dir"
     agent_vaults inventory
@@ -215,8 +215,7 @@ inventory() {
         active=0
         while IFS=$'\t' read -r id type folder; do
             [[ -n "$id" ]] || continue
-            if (( views > 0 )); then sleep "$INV_PACE"; fi
-            views=$((views + 1))
+            if (( total_a + active > 0 )); then sleep "$INV_PACE"; fi
             PROTON_PASS_AGENT_REASON="$reason" pass-cli item view --vault-name="$vault" --item-id="$id" \
                 --output json 2>> "$sess/stderr" < /dev/null |
                 jq -ce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \
