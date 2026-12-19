@@ -310,11 +310,13 @@ inv_run; rc=$?
 assert_eq "$rc $(cat "$inv") $(ls -A "$inv_dir" | tr '\n' ' ')" "2 old inventory.jsonl " "a failed run leaves an earlier inventory as it was"
 inv_reset; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a vault listing that is no list exits 2 with no file"
-inv_reset; echo '{"items":[{"id":"","state":"Active"},{"id":"b1","state":"Active"}]}' > "$root/vault/_items-Beta two.json"
+inv_reset; echo '{"items":[{"id":"b1","state":"Active"},{"id":null,"state":"Active","password":"SENTINEL-LISTPW"}]}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null) $(grep -c 'could not list a vault' "$root/inv.err")" "2  1" "an active item with no id fails its listing: exit 2, no file"
-inv_reset; jq -c '.item.content.title = "B\u009b31mC\u202eD\u2066E"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.c1"
+grep -qi SENTINEL "$root/inv.out" "$root/inv.err" && { echo "FAIL: a listing with no id printed a secret value"; fail=1; }
+grep -q 'logout' "$root/pass.log" || { echo "FAIL: a listing with no id never logged out"; fail=1; }
+inv_reset; jq -c '.item.content.title = "B\u009b31mC\u202eD\u2066E\u200bF\udb40\udc41G\u2028H"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.c1"
 mv "$root/vault/_view-b1.c1" "$root/vault/_view-b1.json"
-inv_run; assert_eq "$? $(jq -r 'select(.id == "b1") | .title' "$inv")" "0 B 31mC D E" "C1 controls and bidi marks become spaces"
+inv_run; assert_eq "$? $(jq -r 'select(.id == "b1") | .title' "$inv")" "0 B 31mC D E F G H" "C1 controls, bidi marks, zero-width, tag, and separator characters become spaces"
 inv_reset; cat "$root/vault/_view-b1.json" "$root/vault/_view-b1.json" > "$root/vault/_view-b1.two"
 mv "$root/vault/_view-b1.two" "$root/vault/_view-b1.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a view reply of two JSON values exits 2 with no file"

@@ -182,12 +182,15 @@ find_items() {
 # characters in one of them, compared with whitespace and %20 removed and ASCII case ignored.
 # The note and Text values are left out, because they often repeat the sign-in email or the
 # site. No secret is ever written. A written string
-# has its control characters and bidi marks turned to spaces, and a field type outside the four known ones
+# has the characters in INV_CTRL turned to spaces, and a field type outside the four known ones
 # becomes unknown.
 # A reply holding more than one JSON value fails.
 readonly INV_PACE=1
+# The characters a written string loses to a space: C0 and C1 controls, bidi marks, zero-width
+# characters, line and paragraph separators, the byte-order mark, and Unicode tag characters.
+readonly INV_CTRL='[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff\udb40\udc00-\udb40\udc7f]'
 readonly INV_LIST_JQ='
-    def clean: (if type == "string" then . else "" end) | gsub("[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]"; " ");
+    def clean: (if type == "string" then . else "" end) | gsub("'"$INV_CTRL"'"; " ");
     (.folders // [] | map({key: (.folder_id // "" | tostring), value: (.folder_name // "")}) | from_entries) as $f
     | (.items // .) | if type == "array" then . else error("not a list") end
     | .[] | select((.state // "Active") == "Active")
@@ -195,7 +198,7 @@ readonly INV_LIST_JQ='
        ($f[.folder_id // "" | tostring] // "" | clean)] | join("\t")'
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
-    def cl: if type == "string" then gsub("[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]"; " ") else . end;
+    def cl: if type == "string" then gsub("'"$INV_CTRL"'"; " ") else . end;
     def sq: ascii_downcase | gsub("\\s|%20"; "");
     def ftype: (.content | if type == "object" and length == 1 then keys[0] else null end)
         | if IN("Text", "Hidden", "Totp", "Timestamp") then . else "unknown" end;
@@ -217,8 +220,8 @@ readonly INV_VIEW_JQ='
     | (($c.Login | objects) // null) as $l
     | [($d.extra_fields | if type == "array" then .[] else empty end) | objects
        | {title: ((.name | str) // (.title | str) // "" | cl), type: ftype}] as $fields
-    | {vault: $vault, folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
-       type: $type, created: ($i.create_time | str), modified: ($i.modify_time | str),
+    | {vault: ($vault | cl), folder: ($folder | str), id: $id, title: (($d.title | str) // "" | cl),
+       type: $type, created: ($i.create_time | str | cl), modified: ($i.modify_time | str | cl),
        note: ($d.note | type == "string" and length > 0),
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
        attachments: (.attachments | count), fields: $fields}
@@ -238,7 +241,7 @@ readonly INV_VIEW_JQ='
     + (if ($i.alias_email | str) then {alias: ($i.alias_email | cl)} else {} end)'
 
 inventory() {
-    local dir="$HOME/.local/state/credential-hygiene" vault list rows id type folder
+    local dir="$HOME/.local/state/credential-hygiene" vault vname list rows id type folder
     local active trashed total_a=0 total_t=0 summary="" errs
     mkdir -p "$dir" && chmod 700 "$dir" || die "inventory could not make $dir"
     find "$dir" -maxdepth 1 -name '.inventory.??????' -mmin +60 -delete ||
@@ -246,12 +249,14 @@ inventory() {
     inv_tmp="$(mktemp "$dir/.inventory.XXXXXX")" || die "inventory could not make a temp file in $dir"
     agent_vaults inventory
     for vault in "${vaults[@]}"; do
+        vname="$(jq -rn --arg v "$vault" '$v | gsub("'"$INV_CTRL"'"; " ")')" ||
+            die "inventory could not read a vault name"
         list="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli item list --vault-name="$vault" \
             --output json 2>> "$sess/stderr" < /dev/null)" &&
             rows="$(jq -r "$INV_LIST_JQ" <<< "$list" 2> /dev/null)" &&
             trashed="$(jq -r '[(.items // .)[] | select(.state == "Trashed")] | length' <<< "$list" 2> /dev/null)" &&
             [[ "$trashed" =~ ^[0-9]+$ ]] ||
-            die "inventory could not list a vault: ${vault//[[:cntrl:]]/ }"
+            die "inventory could not list a vault: $vname"
         active=0
         while IFS=$'\t' read -r id type folder; do
             [[ -n "$id" ]] || continue
@@ -260,10 +265,10 @@ inventory() {
                 --output json 2>> "$sess/stderr" < /dev/null |
                 jq -nce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \
                     "$INV_VIEW_JQ" 2> /dev/null >> "$inv_tmp" ||
-                die "inventory could not read an item in ${vault//[[:cntrl:]]/ }; no file written"
+                die "inventory could not read an item in $vname; no file written"
             active=$((active + 1))
         done <<< "$rows"
-        summary+="${vault//[[:cntrl:]]/ }"$'\t'"$active"$'\t'"$trashed"$'\n'
+        summary+="$vname"$'\t'"$active"$'\t'"$trashed"$'\n'
         total_a=$((total_a + active)); total_t=$((total_t + trashed))
     done
     mv -f "$inv_tmp" "$dir/inventory.jsonl" || die "inventory could not write $dir/inventory.jsonl"
