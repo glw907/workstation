@@ -213,7 +213,7 @@ inv_fixtures() {
   rm -rf "$inv_dir" "$root/vault"/_view-*.json
   echo '{"shares":[{"share_type":"Vault","name":"Alpha","share_role":"Editor"},{"share_type":"Vault","name":"Beta two","share_role":"Editor"}]}' > "$root/vault/_shares.json"
   cat > "$root/vault/_items-Alpha.json" <<'EOF'
-{"folders":[{"folder_id":"f1","folder_name":"Proj One","parent_id":null}],"items":[
+{"folders":[{"folder_id":"f1","folder_name":"Proj\\One","parent_id":null}],"items":[
  {"id":"l1","item_type":"login","state":"Active","title":"Fixture Login","folder_id":"f1","flags":[],"create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","share_id":"s1","vault_id":"v1"},
  {"id":"a1","item_type":"alias","state":"Active","title":"Fixture Alias","flags":["AliasDisabled"],"create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","share_id":"s1","vault_id":"v1"},
  {"id":"n1","item_type":"note","state":"Active","title":"Fixture Note","flags":[],"create_time":"2026-01-02T03:04:05","modify_time":"2026-01-02T03:04:05","share_id":"s1","vault_id":"v1"},
@@ -225,9 +225,10 @@ EOF
 {"attachments":[{"id":"x"}],"item":{"id":"l1","share_id":"s1","vault_id":"v1","state":"Active","flags":[],"pinned":false,
  "create_time":"2026-01-02T03:04:05","modify_time":"2026-02-03T04:05:06","last_use_time":null,"folder_id":"f1",
  "content":{"title":"Fixture Login","note":"SENTINEL-NOTE-LOGIN","item_uuid":"u1","custom_icon":null,"platform_specific":null,
-  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}}],
+  "extra_fields":[{"name":"Recovery field","content":{"Hidden":"SENTINEL-HIDDEN"}},{"name":"Backup 2FA","content":{"Totp":"otpauth://totp/x?secret=SENTINELB"}},
+   {"name":{"x":"SENTINEL-OBJTITLE"},"content":{"Text":"SENTINEL-TEXT"}}],
   "content":{"Login":{"email":"","username":"fixture-user","password":"SENTINEL-PASSWORD",
-   "urls":["https://fixture.example/login"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+   "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
@@ -261,12 +262,12 @@ inv_run() {  # inv_run [args...]: stdout to $root/inv.out, stderr to $root/inv.e
     FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" FAKE_PASS_NOISE=1 \
     FAKE_PASS_VIEW_STDERR="SENTINEL-STDERR" bash "$HELPER" inventory "$@" > "$root/inv.out" 2> "$root/inv.err" </dev/null
 }
-inv_reset
+inv_reset; mkdir -p "$inv_dir"; echo stale > "$inv_dir/.inventory.AbC123"
 inv_run; rc=$?
 assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
 assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal\t5\t1')" "inventory prints vault, active, and trashed counts and a total"
 assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
-assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone"
+assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone, with an earlier run's temp file gone"
 for f in "$inv" "$root/inv.out" "$root/inv.err"; do
   grep -q SENTINEL "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -o 'SENTINEL[A-Z0-9-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
 done
@@ -274,8 +275,8 @@ case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) e
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
 assert_eq "$(jq -s '[.[] | select(.vault == null or .id == null or .type == null or .title == null)] | length' "$inv")" "0" "every line has a vault, id, type, and title"
 assert_eq "$(jq -c 'select(.id == "l1")' "$inv")" \
-  '{"vault":"Alpha","folder":"Proj One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"}],"username":"fixture-user","email":null,"urls":["https://fixture.example/login"],"passkeys":1}' \
-  "a login's line holds its metadata, folder, username, URL, and custom field titles and types, and nothing else"
+  '{"vault":"Alpha","folder":"Proj\\One","id":"l1","title":"Fixture Login","type":"login","created":"2026-01-02T03:04:05","modified":"2026-02-03T04:05:06","note":true,"totp":true,"attachments":1,"fields":[{"title":"Recovery field","type":"Hidden"},{"title":"Backup 2FA","type":"Totp"},{"title":"","type":"Text"}],"username":"fixture-user","email":null,"urls":["https://fixture.example/login","https://fixture.example/next","bare.example/p"],"passkeys":1}' \
+  "a login's line holds its metadata, folder, username, URLs with no user, password, query, or fragment, and custom field titles and types, and nothing else"
 assert_eq "$(jq -c 'select(.id == "a1") | [.alias, .type, .folder, .note, (has("username"))]' "$inv")" '["fixture.alias@example.test","alias",null,false,false]' "an alias line carries its address"
 assert_eq "$(jq -c 'select(.id == "n1") | [.type, .note, .totp]' "$inv")" '["note",true,false]' "a note line says a note exists"
 assert_eq "$(jq -c 'select(.id == "c1") | keys' "$inv")" '["attachments","created","fields","folder","id","modified","note","title","totp","type","vault"]' "an unknown type carries the common keys only"
@@ -301,6 +302,14 @@ inv_run; rc=$?
 assert_eq "$rc $(cat "$inv") $(ls -A "$inv_dir" | tr '\n' ' ')" "2 old inventory.jsonl " "a failed run leaves an earlier inventory as it was"
 inv_reset; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a vault listing that is no list exits 2 with no file"
+inv_reset; cat "$root/vault/_view-b1.json" "$root/vault/_view-b1.json" > "$root/vault/_view-b1.two"
+mv "$root/vault/_view-b1.two" "$root/vault/_view-b1.json"
+inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a view reply of two JSON values exits 2 with no file"
+# A TERM during a view, then a second TERM during the logout, still leaves no session or temp file.
+inv_reset
+FAKE_PASS_KILL_PARENT=1 inv_run; rc=$?
+assert_eq "$rc $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a TERM during a view, then another during logout, exits 2 with no file"
+assert_eq "$(sessions_left)" "0" "a second TERM during logout leaves no session directory"
 inv_reset
 inv_run extra; rc=$?
 assert_eq "$rc" "2" "inventory refuses an argument with exit 2"

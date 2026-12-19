@@ -110,8 +110,9 @@ token="$(lookup_token)"
 sess="$(mktemp -d "$XDG_RUNTIME_DIR/pass-agent.XXXXXX")" || die "could not make a session directory"
 export PROTON_PASS_SESSION_DIR="$sess"
 export PROTON_PASS_DISABLE_TELEMETRY=1
-trap 'pass-cli logout >/dev/null 2>&1 || true; rm -rf "$sess"; [[ -z "$inv_tmp" ]] || rm -f "$inv_tmp"' EXIT
-# A signal still ends through the EXIT trap, so no session or partial inventory is left.
+trap 'trap "" INT TERM HUP; [[ -z "$inv_tmp" ]] || rm -f "$inv_tmp"; pass-cli logout >/dev/null 2>&1 || true; rm -rf "$sess"' EXIT
+# A signal still ends through the EXIT trap, which ignores a second signal, so no session or
+# partial inventory is left.
 trap 'exit 2' INT TERM HUP
 
 PROTON_PASS_PERSONAL_ACCESS_TOKEN="$token" pass-cli login >/dev/null 2>&1 </dev/null ||
@@ -168,7 +169,8 @@ find_items() {
 # rows for its active items, with no title. INV_VIEW_JQ builds one line from an `item view`
 # reply, the key paths read by the 2026-12-18 shape probe (docs/research/
 # 2026-12-17-proton-pass-cleanup.md). Every key it writes is named here, and a custom field's
-# type is its one content key, never its value. An empty sign-in name or email becomes null.
+# type is its one content key, never its value. An empty sign-in name or email becomes null. A
+# URL keeps no user, password, query, or fragment. A reply holding more than one JSON value fails.
 readonly INV_PACE=1
 readonly INV_LIST_JQ='
     def clean: tostring | gsub("[\u0000-\u001f\u007f]"; " ");
@@ -176,26 +178,28 @@ readonly INV_LIST_JQ='
     | (.items // .) | if type == "array" then . else error("not a list") end
     | .[] | select((.state // "Active") == "Active")
     | [(.id // .item_id | clean), (.item_type // "" | clean | if . == "" then "unknown" else . end),
-       ($f[.folder_id // "" | tostring] // "" | clean)] | @tsv'
+       ($f[.folder_id // "" | tostring] // "" | clean)] | join("\t")'
 readonly INV_VIEW_JQ='
     def str: if type == "string" and . != "" then . else null end;
     def ftype: ((.content | if type == "object" and length == 1 then keys[0] else null end)
         // "unknown") | if type == "string" and test("^[A-Za-z_]{1,24}$") then . else "unknown" end;
     def obj: if type == "object" then . else {} end;
     def count: if type == "array" then length else 0 end;
-    .item as $i | if ($i | type) != "object" then error("no item") else . end
+    def url: sub("[?#].*$"; "") | if test("://") then sub("://[^/]*@"; "://") else sub("^[^/]*@"; "") end;
+    [inputs] | if length == 1 then .[0] else error("not one reply") end
+    | .item as $i | if ($i | type) != "object" then error("no item") else . end
     | ($i.content | obj) as $d | ($d.content | obj) as $c
     | (($c.Login | objects) // null) as $l
     | [($d.extra_fields | if type == "array" then .[] else empty end) | objects
-       | {title: (.name // .title // "" | tostring), type: ftype}] as $fields
-    | {vault: $vault, folder: ($folder | str), id: $id, title: ($d.title // "" | tostring),
+       | {title: ((.name | str) // (.title | str) // ""), type: ftype}] as $fields
+    | {vault: $vault, folder: ($folder | str), id: $id, title: (($d.title | str) // ""),
        type: $type, created: ($i.create_time | str), modified: ($i.modify_time | str),
        note: ($d.note | type == "string" and length > 0),
        totp: (($l.totp_uri | type == "string" and length > 0) or any($fields[]; .type | ascii_downcase == "totp")),
        attachments: (.attachments | count), fields: $fields}
     + (if $l then
           {username: ($l.username | str), email: ($l.email | str),
-           urls: [($l.urls | if type == "array" then .[] else empty end) | str | values],
+           urls: [($l.urls | if type == "array" then .[] else empty end) | str | values | url],
            passkeys: ($l.passkeys | count)}
        else {} end)
     + (if ($i.alias_email | str) then {alias: $i.alias_email} else {} end)'
@@ -204,13 +208,15 @@ inventory() {
     local dir="$HOME/.local/state/credential-hygiene" vault list rows id type folder
     local active trashed total_a=0 total_t=0 summary="" errs
     mkdir -p "$dir" && chmod 700 "$dir" || die "inventory could not make $dir"
+    rm -f "$dir"/.inventory.??????
     inv_tmp="$(mktemp "$dir/.inventory.XXXXXX")" || die "inventory could not make a temp file in $dir"
     agent_vaults inventory
     for vault in "${vaults[@]}"; do
         list="$(PROTON_PASS_AGENT_REASON="$reason" pass-cli item list --vault-name="$vault" \
             --output json 2>> "$sess/stderr" < /dev/null)" &&
             rows="$(jq -r "$INV_LIST_JQ" <<< "$list" 2> /dev/null)" &&
-            trashed="$(jq -r '[(.items // .)[] | select(.state == "Trashed")] | length' <<< "$list" 2> /dev/null)" ||
+            trashed="$(jq -r '[(.items // .)[] | select(.state == "Trashed")] | length' <<< "$list" 2> /dev/null)" &&
+            [[ "$trashed" =~ ^[0-9]+$ ]] ||
             die "inventory could not list a vault: ${vault//[[:cntrl:]]/ }"
         active=0
         while IFS=$'\t' read -r id type folder; do
@@ -218,7 +224,7 @@ inventory() {
             if (( total_a + active > 0 )); then sleep "$INV_PACE"; fi
             PROTON_PASS_AGENT_REASON="$reason" pass-cli item view --vault-name="$vault" --item-id="$id" \
                 --output json 2>> "$sess/stderr" < /dev/null |
-                jq -ce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \
+                jq -nce --arg vault "$vault" --arg folder "$folder" --arg type "$type" --arg id "$id" \
                     "$INV_VIEW_JQ" 2> /dev/null >> "$inv_tmp" ||
                 die "inventory could not read an item in ${vault//[[:cntrl:]]/ }; no file written"
             active=$((active + 1))

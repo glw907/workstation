@@ -20,7 +20,8 @@ inventory in one session. Option 1 is the plainest but costs a sign-in per item 
 `claude-pass inventory` signs in once and passes each `item view` through one `jq` allowlist. It writes one
 JSON line per active item to `~/.local/state/credential-hygiene/inventory.jsonl`, mode 600 in a folder of mode
 700, on the host that runs it. No password, TOTP secret, note text, or field value is written, and the full
-JSON never reaches a file. The file never enters a repo, a transcript, or an artifact.
+JSON never reaches a file. The file never enters a repo or an artifact. A session that reads it prints no
+line whole, only the columns its step needs.
 
 ## Consequences
 
