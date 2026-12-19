@@ -231,7 +231,9 @@ EOF
    "urls":["https://fixture.example/login","https://u:SENTINEL-URLPW@fixture.example/next?token=SENTINEL-Q#SENTINEL-F","u:SENTINEL-BARE@bare.example/p",
     "https://fixture.example/x?t=SENTINEL-NL\nmore","https://u:p?SENTINEL-QPW@fixture.example/","https://u:pa/SENTINEL-SLASHPW@fixture.example/",
     "//u:SENTINEL-NOSCHEME@fixture.example/x","https://hooks.example/services/SENTINEL-PATH",
-    "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
+    "https://fixture.example?key=me@SENTINEL-QAT","https://fixture.example#x@SENTINEL-FAT",
+    "SENTINEL-TOKEN","https://SENTINEL-HOSTPW","https://SENTINEL-PIN:12345","SENTINELSCHEME://fixture.example",
+    "https://fixture.example\nSENTINEL-NL2"],"totp_uri":"otpauth://totp/x?secret=SENTINELTOTP",
    "passkeys":[{"key_id":"SENTINEL-PASSKEY"}],"autofill_urls":[{"mode":"x","url":"https://fixture.example/login"}]}}}}}
 EOF
   cat > "$root/vault/_view-a1.json" <<'EOF'
