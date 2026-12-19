@@ -247,6 +247,7 @@ import json, re, sys, unicodedata as ud
 from urllib.parse import unquote
 
 RUN = 6
+# The blank Hangul fillers and Braille cell, as INV_CTRL lists them: letters that show nothing.
 FILL = set("\u115f\u1160\u3164\uffa0\u2800")
 PART = re.compile(r"[?&;]secret=([^&#;]*)", re.I)
 BLANK = " \t\n\r\f\v"
@@ -257,13 +258,13 @@ def folds(s):
     out = set()
     for t in {s, unquote(s)}:
         t = ud.normalize("NFKD", ud.normalize("NFKD", t).casefold())
-        v = "".join(c for c in t if c not in FILL and ud.category(c)[0] not in "CZM" and not c.isspace())
+        v = "".join(c for c in t if c not in FILL and ud.category(c)[0] not in "CZM")
         out.add((v, "".join(c for c in v if ud.category(c)[0] in "LN")))
     return out
 
 
 def main():
-    d = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    d = json.load(sys.stdin.buffer)
     line, needles, blind = d["line"], (set(), set()), False
 
     def add(s, whole):
@@ -290,25 +291,26 @@ def main():
         return blind or any(n in f for pair in folds(x) for side, f in zip(needles, pair) for n in side)
 
     red = []
-    for k in ("username", "email"):
+
+    def drop(k, empty):
         if hit(line.get(k)):
-            line[k] = None
+            line[k] = empty
             red.append(k)
+
+    drop("username", None)
+    drop("email", None)
     if "urls" in d:
-        line["urls"] = [n for full, n in d["urls"] if n is not None and not hit(full)]
-        if any(hit(full) for full, _ in d["urls"]):
+        flags = [hit(full) for full, _ in d["urls"]]
+        line["urls"] = [n for (_, n), h in zip(d["urls"], flags) if n is not None and not h]
+        if any(flags):
             red.append("urls")
-    if hit(line["title"]):
-        line["title"] = ""
-        red.append("title")
+    drop("title", "")
     hits = [f for f in line["fields"] if hit(f["title"])]
     for f in hits:
         f["title"] = ""
     if hits:
         red.append("fields")
-    if hit(line.get("alias")):
-        line["alias"] = None
-        red.append("alias")
+    drop("alias", None)
     if red or "redacted" in line:
         line["redacted"] = red
     sys.stdout.buffer.write((json.dumps(line, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))

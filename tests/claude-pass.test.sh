@@ -270,6 +270,8 @@ inv_run() {  # inv_run [args...]: stdout to $root/inv.out, stderr to $root/inv.e
     FAKE_PASS_LOG="$root/pass.log" FAKE_PASS_FIXTURE="$root/vault" FAKE_PASS_NOISE=1 \
     FAKE_PASS_VIEW_STDERR="SENTINEL-STDERR" bash "$HELPER" inventory "$@" > "$root/inv.out" 2> "$root/inv.err" </dev/null
 }
+# Every secret in the fixture carries one of these marks, so a hit on either is a leak.
+leak='SENTINEL|KEEPOUT'
 inv_reset; mkdir -p "$inv_dir"; echo stale > "$inv_dir/.inventory.AbC123"; touch -d '2 hours ago' "$inv_dir/.inventory.AbC123"
 inv_run; rc=$?
 assert_eq "$rc" "0" "inventory exits 0 ($(cat "$root/inv.err"))"
@@ -279,7 +281,7 @@ assert_eq "$(cat "$root/inv.out")" "$(printf 'Alpha\t4\t1\nBeta two\t1\t0\ntotal
 assert_eq "$(stat -c %a "$inv_dir") $(stat -c %a "$inv" 2>/dev/null)" "700 600" "the folder is 700 and the file 600"
 assert_eq "$(ls -A "$inv_dir")" "inventory.jsonl" "the folder holds inventory.jsonl alone, with an earlier run's temp file gone"
 for f in "$inv" "$root/inv.out" "$root/inv.err"; do
-  grep -qiE 'SENTINEL|KEEPOUT' "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -oiE '(SENTINEL|KEEPOUT)[A-Z0-9.-]*' "$f" | sort -u | tr '\n' ' ')"; fail=1; }
+  grep -qiE "$leak" "$f" && { echo "FAIL: a secret value reached $(basename "$f"): $(grep -oiE "($leak)[A-Z0-9.-]*" "$f" | sort -u | tr '\n' ' ')"; fail=1; }
 done
 case "$(cat "$root/inv.err")" in *"stderr lines, counted and not kept"*) ;; *) echo "FAIL: inventory did not count pass-cli's stderr: $(cat "$root/inv.err")"; fail=1 ;; esac
 assert_eq "$(wc -l < "$inv")" "5" "one line per active item"
@@ -304,7 +306,7 @@ inv_reset; rm "$root/vault/_view-n1.json"
 inv_run; rc=$?
 assert_eq "$rc" "2" "a failing third view exits 2"
 assert_eq "$(ls -A "$inv_dir" 2>/dev/null)" "" "a failing third view leaves no file"
-grep -qiE 'SENTINEL|KEEPOUT' "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
+grep -qiE "$leak" "$root/inv.out" "$root/inv.err" && { echo "FAIL: a failed run printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a failed inventory never logged out"; fail=1; }
 assert_eq "$(sessions_left)" "0" "a failed inventory leaves no session directory"
 inv_reset; mkdir -p "$inv_dir"; echo old > "$inv"; rm "$root/vault/_view-b1.json"
@@ -314,7 +316,7 @@ inv_reset; echo '{"items":null}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null)" "2 " "a vault listing that is no list exits 2 with no file"
 inv_reset; echo '{"items":[{"id":"b1","state":"Active"},{"id":null,"state":"Active","password":"SENTINEL-LISTPW"}]}' > "$root/vault/_items-Beta two.json"
 inv_run; assert_eq "$? $(ls -A "$inv_dir" 2>/dev/null) $(grep -c 'could not list a vault' "$root/inv.err")" "2  1" "an active item with no id fails its listing: exit 2, no file"
-grep -qiE 'SENTINEL|KEEPOUT' "$root/inv.out" "$root/inv.err" && { echo "FAIL: a listing with no id printed a secret value"; fail=1; }
+grep -qiE "$leak" "$root/inv.out" "$root/inv.err" && { echo "FAIL: a listing with no id printed a secret value"; fail=1; }
 grep -q 'logout' "$root/pass.log" || { echo "FAIL: a listing with no id never logged out"; fail=1; }
 inv_reset; jq -c '.item.content.title = "B\u009b31mC\u202eD\u2066E\u200bF\udb40\udc41G\u2028H\ufe0fI\u2060J"' "$root/vault/_view-b1.json" > "$root/vault/_view-b1.c1"
 mv "$root/vault/_view-b1.c1" "$root/vault/_view-b1.json"
