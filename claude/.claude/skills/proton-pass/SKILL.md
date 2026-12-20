@@ -168,6 +168,8 @@ A cleanup lists the logins that share one of his 907.life addresses for him to c
 and leaves these off the list:
 
 - Cloudflare and Hetzner, which use `cloudflare@907.life` and `hetzner@907.life`.
+- Protective, the life insurer, which uses `protective@907.life`: its site refuses an address on a
+  subdomain, so it can't take an `m.907.life` mask.
 - Accounts on the household's own servers and devices.
 - Identity accounts: Apple ID, Google, and GitHub (glw907). They keep his real address, since a
   change there can break device sign-in and account recovery.
