@@ -162,12 +162,9 @@ of truth; a mismatch between this table and that table is a bug in whichever cha
 | STALWART_PASSWORD_PHONEBOOK | ✓ | — | — |
 | STALWART_PASSWORD_CAIRN_GATE | ✓ | — | — |
 | STALWART_PASSWORD_TECH | ✓ | — | — |
+| STALWART_PASSWORD_DUBPLATE | ✓ | — | — |
 | TECH_MAIL_APP_PASSWORD | ✓ | — | — |
 | SPORTSYOU_NOTIFY_JMAP_PASSWORD | ✓ | — | — |
-| FASTMAIL_API_TOKEN  | ✓     | —    | —        |
-| FASTMAIL_DAV_PASSWORD | ✓   | —    | —        |
-| FASTMAIL_OPERATOR2_PASSWORD | ✓ | — | — |
-| FASTMAIL_OPERATOR2_API_TOKEN | ✓ | — | — |
 | SPAMHAUS_DQS_KEY | ✓ | — | — |
 | TEST_YAHOO_ADDRESS | ✓ | — | — |
 | TEST_YAHOO_PASSWORD | ✓ | — | — |
@@ -213,9 +210,11 @@ of truth; a mismatch between this table and that table is a bug in whichever cha
 > name for the overlap window (the count doubles during rotation), deploy, then drop `_PREVIOUS`.
 > Rotating the session key signs every member out.
 
-> `DUBPLATE_SMTP_PASSWORD` (Fastmail app password, SMTP scope, minted 2026-08-31) is canonical
-> and rendered into dubplate-server's `/etc/dubplate/server.env`. Rotation: Fastmail
-> app-passwords page + secret-receive + deploy.
+> `DUBPLATE_SMTP_PASSWORD` holds the same value as `STALWART_PASSWORD_DUBPLATE`, and the two
+> rotate together. It is the password of the `dubplate@907.life` login on ward's Stalwart,
+> minted 2026-12-19, and is rendered into dubplate-server's `/etc/dubplate/server.env`.
+> dubplate sends through `mail.907.life` on port 587 as `dubplate@907.life`, set in
+> `DUBPLATE_SMTP_HOST`, `_PORT`, `_USER`, and `_FROM`. Rotation: see `STALWART_PASSWORD_DUBPLATE`.
 
 > **The musicbox stack is retired (Geoff, 2026-10-05).** Navidrome, the cloudflared tunnel,
 > the box's beets, and the old `dubplate` binary's units are gone from the box, and 42 names
@@ -502,6 +501,13 @@ tmpfs cache; no password manager holds it for scripts.
 - **Status**: set 2026-11-07 by the setup script's first run. The Proton Pass item is in `Private`.
 - **Rotate**: change the Proton Pass item and the store name together (`secret-set.sh`), then apply ward (`scripts/apply.sh ward --apply` in household-it).
 
+### STALWART_PASSWORD_DUBPLATE
+- **Grants**: sign-in to the `dubplate@907.life` login on ward, which may only send. Its permissions refuse IMAP and other mail reads, and mail to the address is refused after DATA.
+- **Used by**: household-it's `roles/stalwart` (the plan sets the login's password) and, as `DUBPLATE_SMTP_PASSWORD` (the same value), dubplate's server, which sends sign-in links through `mail.907.life` on port 587.
+- **Generated 2026-12-19** on thinkpad-x1 (32 random alphanumerics), stored under both names with `secret-set.sh --stdin`.
+- **Status**: household-it's `account` task (spec `2026-12-19-dubplate-sender-spec.md`) makes the login. Until ward applies it, the password signs in nowhere.
+- **Rotate**: store one new value under both names, re-render ward's secrets and apply the Stalwart role (`scripts/apply.sh ward --apply` in household-it), then redeploy dubplate.
+
 ### TECH_MAIL_APP_PASSWORD
 - **Grants**: a read-only Stalwart app password on the technical mailbox, described `claude-reader`. Its permissions are `authenticate`, `jmapEmailGet`, `jmapEmailQuery`, `jmapEmailChanges`, `jmapMailboxGet`, and `jmapMailboxQuery`: it reads and cannot send, delete, or change a filter. The setup script proves that on every run.
 - **Used by**: household-it's `scripts/tech-mail.sh`, which reads one `export` line of `~/.local/secrets`. Workstation only: it is never in the servers store.
@@ -628,45 +634,6 @@ tmpfs cache; no password manager holds it for scripts.
 - **Scope note**: a shared low-stakes passcode that coaches hold; ten wrong tries lock the page
   for ten minutes
 - **Rotate at**: change Settings!B3 on the team sheet, then update this store
-
-### FASTMAIL_API_TOKEN
-- **Grants**: Full Fastmail JMAP access (mail, contacts, calendars, files, settings)
-- **Domain**: 907.life (business plan)
-- **Used by**: aerc, Claude Code JMAP scripting (via env var), poplar
-  corpus harvest
-- **Rotate at**: Fastmail > Settings > Privacy & Security > App Passwords
-- **History**: 2026-07-19 the stored value had gone stale (JMAP 401); re-anchored from the
-  1Password Fastmail item's `api access` field via secret-set.sh (1Password has since left
-  the workstations). If it goes stale again, re-anchor after any Fastmail-side rotation.
-
-### FASTMAIL_DAV_PASSWORD
-- **Grants**: Fastmail app password with mail, calendar, and contacts access (IMAP, SMTP,
-  CalDAV, CardDAV)
-- **Used by**: household-it's Fastmail reads (`scripts/vandelay-run.sh`, `scripts/imap-sweep.sh`,
-  `scripts/dry-run.sh`) until Fastmail closes; vdirsyncer and its `fastmail-dav-password` helper are
-  retired (2026-10-22)
-- **Rotate at**: Fastmail > Settings > Privacy & Security > App Passwords
-- **History**: minted 2026-10-13 and received on pavilion, replacing the loose
-  `~/.config/fastmail/fastmail-dav-token.age` the helper read before. Revoke the old app
-  password and delete that loose file once thinkpad-x1 pulls this and runs
-  `sync.sh --local`.
-
-### FASTMAIL_OPERATOR2_PASSWORD
-- **Grants**: the second operator's Fastmail app password "Migration", with IMAP and DAV
-  access to his mailbox, contacts, and calendars
-- **Used by**: the self-hosting mail migration (Pass 5's rehearsal import, Pass 6's sweeps)
-- **Rotate at**: created by Geoff as the account's admin, in the member's own Fastmail
-  settings (Privacy & Security). Revoke it once the Fastmail account closes after cutover
-- **History**: received on pavilion 2026-10-20; IMAP, CalDAV, and CardDAV logins pass
-
-### FASTMAIL_OPERATOR2_API_TOKEN
-- **Grants**: the second operator's Fastmail API token "Migration": JMAP read and write on
-  his mail, contacts, and masked email, plus sending (`submission`); not read-only
-- **Used by**: the self-hosting mail migration (Pass 5's size and mask counts) and, later,
-  his masked-address work
-- **Rotate at**: created by Geoff as the account's admin, in the member's own Fastmail
-  settings (Privacy & Security). Revoke it once the Fastmail account closes after cutover
-- **History**: received on pavilion 2026-10-20; its JMAP session is his account
 
 ### SPAMHAUS_DQS_KEY
 - **Grants**: queries to Spamhaus's free Data Query Service (the `zen` and `dbl` blocklists
