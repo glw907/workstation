@@ -211,8 +211,8 @@ of truth; a mismatch between this table and that table is a bug in whichever cha
 > Rotating the session key signs every member out.
 
 > `DUBPLATE_SMTP_PASSWORD` holds the same value as `STALWART_PASSWORD_DUBPLATE`, rotated
-> together, and is rendered into dubplate-server's `/etc/dubplate/server.env`. That section
-> has the rest.
+> together, and is rendered into dubplate-server's `/etc/dubplate/server.env`. The
+> `STALWART_PASSWORD_DUBPLATE` section has the rest.
 
 > **The musicbox stack is retired (Geoff, 2026-10-05).** Navidrome, the cloudflared tunnel,
 > the box's beets, and the old `dubplate` binary's units are gone from the box, and 42 names
