@@ -22,3 +22,11 @@ Hylki (Flatpak `co.hyprlab.Hylki`) is the desktop mail client
 Contacts and GNOME Calendar, fed by a CalDAV/CardDAV account for ward (`https://mail.907.life`, user
 `geoff@907.life`) in GNOME Online Accounts, since 2026-10-22; vdirsyncer and khard are retired;
 Hylki reads the Evolution Data Server address books and adds invitations to the calendar.
+
+Ward's script files Geoff's mail to four folders: the Inbox for mail from people, `Lists` for
+discussion lists, newsletters, and club mail, `Records` for receipts, statements, account notices,
+and unknown bulk mail (it arrives read), and `Dev` for technical notices, GitHub's included. Light
+Phone mail lands in the Inbox (Geoff, 2026-12-19). Hylki's `privacy.toml` sets `seen_counts = true`,
+which greys a folder's count once Geoff opens it, and `offline_mail = "all"` (Geoff, 2026-12-19),
+which keeps all mail available offline. Only an Inbox arrival notifies. The folders'
+rules are in `~/Projects/household-it/docs/systems/mail.md#mail-filters`.
