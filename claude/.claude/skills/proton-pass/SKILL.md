@@ -163,5 +163,18 @@ json`. The owner's share id for the same vault is rejected by `agent access revo
 Masked and alias addresses use `m.907.life` (backlog #45, Geoff 2026-10-28). household-it's decisions file
 (`~/Projects/household-it/docs/reference/decisions.md#rulings-of-2026-10-24`) spells it `me.907.life`; this skill follows the ruling.
 
+Every service Geoff signs in to gets its own mask, so mail from it can be filtered (Geoff, 2026-12-19).
+A cleanup lists the logins that share one of his 907.life addresses for him to change at each site,
+and leaves these off the list:
+
+- Cloudflare and Hetzner, which use `cloudflare@907.life` and `hetzner@907.life`.
+- Accounts on the household's own servers and devices.
+- Identity accounts: Apple ID, Google, and GitHub (glw907). They keep his real address, since a
+  change there can break device sign-in and account recovery.
+- Accounts that sign in with someone else's address or an organization's, such as Cathy's, the
+  club's, or a work address.
+- SportsYou, which has a notifier with its own app password, and MembershipWorks, a club account.
+- Logins with no email address.
+
 Claude creates an alias with `claude-pass item alias create`, the one alias verb the wrapper allows (Geoff,
 2026-12-18). Run `claude-pass item alias create --help` for its flags before the first use in a session.
