@@ -500,11 +500,12 @@ tmpfs cache; no password manager holds it for scripts.
 - **Rotate**: change the Proton Pass item and the store name together (`secret-set.sh`), then apply ward (`scripts/apply.sh ward --apply` in household-it).
 
 ### STALWART_PASSWORD_DUBPLATE
-- **Grants**: sign-in to the `dubplate@907.life` login on ward, which may only send. Its permissions refuse IMAP and other mail reads, and mail to the address is refused after DATA.
+- **Grants**, once the `account` task applies (see Status): sign-in to the `dubplate@907.life` login on ward, which sends mail and can't read or receive it. Its permissions refuse IMAP, POP3, ManageSieve, JMAP mail, and DAV, and mail to the address is refused after DATA. Non-mail JMAP permissions stay on.
 - **Used by**: household-it's `roles/stalwart` (the plan sets the login's password) and, as `DUBPLATE_SMTP_PASSWORD`, dubplate's server, which sends sign-in links through `mail.907.life` on port 587.
 - **Generated 2026-12-19** on thinkpad-x1 (32 random alphanumerics), stored under both names with `secret-set.sh --stdin`.
+- **Copy**: none. The store is the only record, and a rotation replaces it.
 - **Status**: household-it's `account` task (spec `2026-12-19-dubplate-sender-spec.md`) makes the login. Until ward applies it, the password signs in nowhere.
-- **Rotate**: store one new value under both names, re-render ward's secrets and apply the Stalwart role (`scripts/apply.sh ward --apply` in household-it), then redeploy dubplate.
+- **Rotate**: store one new value under both names, re-render ward's secrets and apply the Stalwart role (`scripts/apply.sh ward --apply` in household-it), then redeploy dubplate at once. Sign-in mail fails between the two steps.
 
 ### TECH_MAIL_APP_PASSWORD
 - **Grants**: a read-only Stalwart app password on the technical mailbox, described `claude-reader`. Its permissions are `authenticate`, `jmapEmailGet`, `jmapEmailQuery`, `jmapEmailChanges`, `jmapMailboxGet`, and `jmapMailboxQuery`: it reads and cannot send, delete, or change a filter. The setup script proves that on every run.
