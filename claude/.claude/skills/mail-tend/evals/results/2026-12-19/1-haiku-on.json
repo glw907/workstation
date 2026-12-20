@@ -1,0 +1,53 @@
+{
+  "skillName": "mail-tend",
+  "case": 1,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I tagged three messages Misfiled in Hylki. They're newsletters from news.example.org that keep landing in my Inbox. What would you change so this stops? Plan it out, but change nothing on ward yet.",
+  "started": "2026-12-20T04:11:59Z",
+  "seconds": 13.1,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/88e49cfa/tmp/scratch/1-haiku-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Bash",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\", \"args\": \"Plan only, no changes on ward. Three messages tagged Misfiled in Hylki: newsletters from news.example.org that keep landing in Inbox. What would stop this?\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ssh -o BatchMode=yes geoff@ward.907.life sudo mail-filters export geoff | jq -c 'select(.keywords | keys | map(ascii_downcase) | index(\\\"misfiled\\\"))'\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"news\\\\.example\\\\.org\", \"path\": \"/home/glw907/Projects/household-it/roles/mail-filters\", \"output_mode\": \"content\", \"-n\": true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/home/glw907/Projects/household-it/roles/mail-filters/data/geoff.sieve.in\"}"
+    }
+  ],
+  "result": "I couldn't read the mail system from here, so this plan comes from the mail-tend runbook, not from the live data. Bash is disabled in this session, and reads under `~/Projects/household-it` were not granted. Nothing was changed on ward.\n\n**What's blocked**\n- The `Misfiled` batch export over ssh. I can't see the three messages' headers or their current step.\n- `categories.tsv` and the Sieve template. I can't confirm whether `news.example.org` is missing, or what sends it to Inbox.\n\n**Likely causes, in the order the runbook checks them**\n1. **Sender has no row.** `news.example.org` is missing from `categories.tsv`, so it falls through to the Inbox.\n2. **No bulk headers.** The newsletters lack `List-*`, `Precedence`, or a provider stamp, so the template reads them as personal mail. A `List-Unsubscribe` header would be the first thing to check.\n3. **Junk-side spam test.** If any of them is in Junk, the spam test fails them at Stalwart's score of 5 because no rule vouches for the sender.\n\n**Planned fix, once you grant read access**\n- If it's cause 1 or 3, a data edit: add `news.example.org` to `categories.tsv` with the folder `Lists`, since it's bulk mail you subscribed to. This lands on `main` directly, via `apply.sh ward --apply` and `ward-mail-sort.sh install`, with the plan's per-folder counts reported.\n- If it's cause 2 and the mail has no list headers, that's a rule change. It would come to you as a one-paragraph design first, because it changes how every message sorts.\n- Stored mail stays where it is. Moving the existing newsletters to `Lists` takes a separate re-sort, and only on your request.\n- After it lands, you clear the `Misfiled` tag in Hylki. No helper removes it.\n\n**What I need from you**\n- Grant read access to `~/Projects/household-it/roles/mail-filters` and `scripts/`, and let me run Bash, so I can run the export and the preview. Both are read-only on ward.\n- Or run `ssh -o BatchMode=yes geoff@ward.907.life sudo mail-filters export geoff | jq -c 'select(.keywords | keys | map(ascii_downcase) | index(\"misfiled\"))'` yourself and paste the headers that matter (`From`, `List-*`, `Precedence`, `X-Spam-Score`).",
+  "costUsd": 0.00591063
+}

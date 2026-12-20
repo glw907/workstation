@@ -1,6 +1,6 @@
 ---
 name: mail-tend
-description: Use when Geoff says a message landed in the wrong folder ("this made it to my inbox", "why is this in Notifications"), tagged messages Misfiled, or asks to file a sender, keep or drop a list folder, change how his mail is sorted, or re-sort or undo a re-sort. Also use to continue the mail cleanup (accounts off Fastmail masks, notification noise, closing Fastmail). Covers the mail-filters script on ward, data edits and rule changes, the quick lane, and ward-mail-sort.sh.
+description: Use when Geoff says a message landed in the wrong folder ("this made it to my inbox", "why is this in Records"), tagged messages Misfiled, or asks to file a sender, keep or drop a list folder, change how his mail is sorted, or re-sort or undo a re-sort. Also use to continue the mail cleanup (accounts off Fastmail masks, notification noise, closing Fastmail). Covers the mail-filters script on ward, data edits and rule changes, the quick lane, and ward-mail-sort.sh.
 ---
 
 # Mail tend
@@ -60,7 +60,7 @@ Geoff clears the tag in Hylki, whether or not a re-sort moves them.
    the same way. Put any jq program in a file and
    `scp` it over, since nested quoting through ssh breaks.
 2. Run `scripts/mail-filters.sh preview`. Its `verdicts.jsonl` gives the script's step and folder
-   for every message, and `report.md` groups them. The template's nine steps are in
+   for every message, and `report.md` groups them. The template's steps are in
    `data/geoff.sieve.in`. The usual causes are a sender domain missing from `categories.tsv`,
    bulk mail with no `List-*`, `Precedence`, or provider stamp header, so it reads as personal,
    and a correspondent's automated mail.
@@ -78,11 +78,13 @@ Geoff clears the tag in Hylki, whether or not a re-sort moves them.
 
 ## 2. Choose the fix
 
-- **A data edit** fixes one sender, address, or list name: a row in `categories.tsv` (a domain, or
+- **A data edit** fixes one sender, address, or subject: a row in `categories.tsv` (a domain, or
   one address for a machine sender on a domain that also sends personal mail, such as
-  `phonebook@907.life`),
-  `always-inbox.txt`, `never-inbox.txt`, `list-names.tsv`, `security-senders.txt`, or
-  `delete-senders.txt`. It lands on `main` directly.
+  `phonebook@907.life`, with the folder `Inbox`, `Lists`, `Records`, or `Dev`),
+  `always-inbox.txt`, `never-inbox.txt`, `subject-folders.tsv` (a sender, a subject piece, and a
+  folder, for one sender's mail that splits by subject), `security-senders.txt`, or
+  `delete-senders.txt`. It lands on `main` directly. Light Phone mail lands in the Inbox
+  (Geoff, 2026-12-19).
 - **A rule change** touches `geoff.sieve.in`, the ward helper `roles/mail-filters/mail-filters`,
   or the preview's mapping in `scripts/mail-filters.sh`. It takes a branch, tests in
   `tests/mail-filters*.test.sh`, and CI, and you merge it yourself once CI is green. A template or
@@ -146,8 +148,8 @@ moves only when the current script files it somewhere else.
 - Run the repo gate as `bash scripts/check.sh </dev/null`. A gate moved to the background with an
   open stdin hangs in `apply.test.sh`. A fresh worktree needs `npm ci` in `cloudflare/monitor`
   and `cloudflare/mta-sts` for the workers leg.
-- A message in two folders never moves. `move` adds only the tags the script sets, never removes a
-  keyword, and `undo` takes off the tags its manifest records it added.
+- A message in two folders never moves. The script sets no tags. `move` never removes a keyword,
+  and a move into `Records` marks an unread message read, which `undo` takes off.
 - In sieve-rs 0.7.3 a `string` test with a list of keys matches only its last key. Test a list of
   senders with `address` or `header`, which match any key (`~/Projects/household-it/docs/reference/decisions.md#rulings-and-decisions-from-the-mail-filters-pass`, fact 12).
 - The probe set can't test the spam step: Stalwart scores only unauthenticated mail. The sieve-run
