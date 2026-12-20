@@ -53,4 +53,8 @@ the third would change every other worktree.
 1. Run a bare `claude stop <id>` on the old session, as its own Bash call.
 2. Check that the remote holds the reviewed head. In the old worktree, `git status --porcelain` prints nothing, and `git rev-parse HEAD` prints the commit that `git ls-remote --heads origin worktree-<name>` prints. If not, remove nothing and tell Geoff what the worktree holds.
 3. Run `claude rm <id>`. Where it keeps the worktree or the local branch, remove each as "Merging" step 5 does. Keep the remote branch.
-4. Launch under the name of the task. The goal quotes what Geoff said, and it tells the session to fetch, to run `git checkout -B worktree-<name> origin/worktree-<name>` in its worktree, and to push only to that branch.
+4. Launch under the name of the task. The goal quotes what Geoff said, and it tells the session to fetch, to run `git checkout -B worktree-<name> origin/worktree-<name>` in its worktree, and to push only to that branch. The goal also tells it to refresh the `task-score` and the `Reviewed <sha>` line
+   in the pull request body on every push, so that the body matches the head the review read.
+
+A chain's tick runs these steps itself for a task that timed out or a pull request that conflicts ("A tick" step 6),
+quoting the reason in the goal in place of Geoff's words, and only under an advance word.
