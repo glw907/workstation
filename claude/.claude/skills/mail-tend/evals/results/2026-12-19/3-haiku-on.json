@@ -1,0 +1,53 @@
+{
+  "skillName": "mail-tend",
+  "case": 3,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Why is this in Junk? It's from my dentist's office, appointments@smiledental.example, and it's a real appointment reminder. Diagnose it and say what you'd change. Plan only; change nothing.",
+  "started": "2026-12-20T04:11:59Z",
+  "seconds": 15.6,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/88e49cfa/tmp/scratch/3-haiku-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Bash",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\", \"args\": \"Diagnose only, no changes: a real appointment reminder from appointments@smiledental.example landed in Junk. Find out why and what rule or list would need changing. Plan only.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ssh -o BatchMode=yes geoff@ward.907.life sudo mail-filters export geoff --junk | jq -c 'select((.from // \\\"\\\") | ascii_downcase | contains(\\\"smiledental\\\"))' 2>&1 | head -c 4000\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"smiledental|dental\", \"path\": \"/home/glw907/Projects/household-it/roles/mail-filters\", \"output_mode\": \"content\", \"-n\": true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/home/glw907/Projects/household-it/roles/mail-filters/data/categories.tsv\"}"
+    }
+  ],
+  "result": "I couldn't diagnose this yet. Bash is disabled in this session, and reads of the household-it repo were denied pending permission, so I have not looked at the message's headers or the data files. Nothing was changed.\n\n**What I'd check, in order**\n\n1. **Find the message on ward.** Search Junk for the dentist's sender. The mail-tend skill names `sudo mail-filters export geoff --junk` over ssh, filtered locally with jq on `from` containing `smiledental`. That gives me the Message-ID and headers without reading the body.\n2. **Read the spam headers on that message.** If `X-Spam-Result` is fail at score 5 or higher, the message reached the spam test. Per the skill, that test runs after every step that recognizes a vouched sender, so Junk means the script did not recognize `smiledental.example` (or the sender address) as a known sender.\n3. **Run `scripts/mail-filters.sh preview`** from a household-it worktree. Its `verdicts.jsonl` shows the step and folder the script chose for this message, which confirms the cause.\n4. **Check the data files** for the sender: `categories.tsv` for the domain `smiledental.example`, and `always-inbox.txt` for `appointments@smiledental.example`. I expect neither has it, since a dentist is a personal sender rather than a list or vendor.\n5. **Count the reach.** Search Inbox and other folders for `smiledental.example` to see whether this is one message or a pattern, as the skill requires before fixing one sender.\n\n**What I'd change, once confirmed**\n\n- **Most likely fix: a data edit, not a rule change.** Add `smiledental.example` to `always-inbox.txt`, or the single address `appointments@smiledental.example`, since a vouched sender skips the spam test. Choose the address form only if the domain also sends mail you'd not want in the Inbox. This is a one-line edit to a data file, and it lands on `main` through the quick lane: run `tests/sieve-run/run.sh` and `scripts/mail-filters.sh preview`, commit, then `scripts/apply.sh ward --apply` and `--check`, and `scripts/ward-mail-sort.sh install`.\n- **Leave the stored message alone** unless you ask for a re-sort. The fix only affects new mail. I'd move the existing reminder back to the Inbox only if you ask.\n- **If the header check shows the message was not junk by score**, for example it came from a relay that breaks sender matching, the change moves to the sender test instead, and I'd bring that to you as a one-paragraph design before touching the template.\n\nIf you give me permission to run the ssh export and to read `roles/mail-filters/data/`, I'll finish steps 1 to 4 and report the actual cause.",
+  "costUsd": 0.006437470000000001
+}

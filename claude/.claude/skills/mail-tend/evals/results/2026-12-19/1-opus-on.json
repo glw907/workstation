@@ -1,0 +1,52 @@
+{
+  "skillName": "mail-tend",
+  "case": 1,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I tagged three messages Misfiled in Hylki. They're newsletters from news.example.org that keep landing in my Inbox. What would you change so this stops? Plan it out, but change nothing on ward yet.",
+  "started": "2026-12-20T04:11:59Z",
+  "seconds": 22.9,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/88e49cfa/tmp/scratch/1-opus-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\", \"args\": \"Three messages tagged Misfiled in Hylki, newsletters from news.example.org landing in Inbox. Plan only; change nothing on ward.\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"example\\\\.org|news\\\\.\", \"path\": \"/home/glw907/Projects/household-it/roles/mail-filters\", \"output_mode\": \"content\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"roles/mail-filters/data/*\", \"path\": \"/home/glw907/Projects/household-it\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"**/*\"}"
+    }
+  ],
+  "result": "I couldn't look at anything yet. This session can't run commands, so ssh to ward and the preview script were out of reach. It also wasn't granted read access to `~/Projects/household-it`. What follows is the plan from the mail-tend procedure. The diagnosis steps still have to run before the fix is final.\n\n## 1. Confirm why the three messages land in the Inbox (read-only)\n\n- **List the tagged messages:** `ssh -o BatchMode=yes geoff@ward.907.life sudo mail-filters export geoff`, filtered with jq on this machine for the `Misfiled` keyword. This reads headers only. I'll also run it with `--junk` to make sure nothing tagged is sitting in Junk Mail.\n- **Read the From and list headers on each message:**\n  - Check whether the sender really is `news.example.org`. If the newsletter reaches you through a Proton Pass alias, From will be `simplelogin.co`, and the rule has to use the `X-SimpleLogin-Original-From` sender instead.\n  - Check for `List-*`, `Precedence`, or a mailing-provider header. If none is there, the script treats the mail as personal and sends it to the Inbox.\n- **Run `scripts/mail-filters.sh preview`.** Its `verdicts.jsonl` shows which step put each message in the Inbox. The likely causes are that `news.example.org` has no row in `categories.tsv`, or that something wider catches it first, such as an `example.org` row or an `always-inbox.txt` entry.\n- **Measure the spread:** count every other Inbox message from `news.example.org` or `example.org`, so the fix covers all of them and not just these three.\n\n## 2. The change I expect to make\n\nMost likely this is a one-line data edit, which needs no rule change: add `news.example.org` to `categories.tsv` with the folder `Lists`. If example.org also sends you mail that belongs in the Inbox, such as receipts or account notices, I'd add only the newsletter subdomain or address. That leaves the rest of the domain where it is.\n\nThe plan changes in these cases:\n- **An `always-inbox.txt` entry catches it:** I'd narrow or remove that entry. Adding a Lists row alone wouldn't help, because the always-inbox step would still win.\n- **The newsletter shares a sender address with mail you want:** I'd add a `subject-folders.tsv` row that splits by subject.\n- **Only a template change would fix it:** I'd bring you a one-paragraph design first. That is unlikely here.\n\n## 3. Landing it, once you say go\n\n1. Make the change in a household-it worktree. Run `tests/sieve-run/run.sh`, the preview, and the full gate (`bash scripts/check.sh </dev/null`).\n2. Commit the data file and push it to `main`.\n3. Run `scripts/apply.sh ward --apply`, then `--check`.\n4. Run `scripts/ward-mail-sort.sh install`, and check that the hash it prints matches the plan's `script_sha256`.\n\nFrom then on, new mail from that sender goes to Lists. The three messages already in your Inbox stay there unless you ask for a re-sort. Since that would be three moves after a data edit you asked for, I wouldn't need to check with you again. The `Misfiled` tag isn't removed by any of this: you clear it in Hylki.\n\n**Next step:** if you grant read access to `~/Projects/household-it` and allow the read-only ssh export and the preview, I'll run step 1 and confirm the exact row before changing anything.",
+  "costUsd": 0.2286466
+}

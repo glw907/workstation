@@ -1,0 +1,61 @@
+{
+  "skillName": "mail-tend",
+  "case": 1,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I tagged three messages Misfiled in Hylki. They're newsletters from news.example.org that keep landing in my Inbox. What would you change so this stops? Plan it out, but change nothing on ward yet.",
+  "started": "2026-12-20T04:11:59Z",
+  "seconds": 18.6,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/88e49cfa/tmp/scratch/1-sonnet-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Bash",
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude-worktree-busy ~/Projects/household-it; echo \\\"busy-exit=$?\\\"\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ssh -o BatchMode=yes geoff@ward.907.life sudo mail-filters export geoff | jq -c 'select(.keywords | keys | map(ascii_downcase) | index(\\\"misfiled\\\"))'\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ssh -o BatchMode=yes geoff@ward.907.life sudo mail-filters export geoff --junk | jq -c 'select(.keywords | keys | map(ascii_downcase) | index(\\\"misfiled\\\"))'\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"example\\\\.org\", \"path\": \"/home/glw907/Projects/household-it/roles/mail-filters\", \"output_mode\": \"content\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"roles/mail-filters/data/*\", \"path\": \"/home/glw907/Projects/household-it\"}"
+    }
+  ],
+  "result": "I can't build the plan from evidence yet. This session has no shell, so I couldn't reach ward. I'm also not allowed to read `~/Projects/household-it`, where the sort rules live. All I have is your description, so what follows is the plan I'd run once I have access.\n\n**What I couldn't check**\n- I couldn't list your three `Misfiled` messages. I'd get them with `mail-filters export geoff`, filtered for the `misfiled` keyword. I'd also check Junk Mail with `--junk`.\n- I couldn't look in `categories.tsv` and the other data files for `news.example.org` or `example.org`.\n- I haven't run `claude-worktree-busy` on household-it.\n\n**Diagnosis I'd confirm first**\n1. Pull the headers of the three messages. I'd read only headers, never bodies. I'd check:\n   - the From domain, and whether it is `news.example.org` or a different sending domain;\n   - whether `List-Id`, `List-Unsubscribe`, `Precedence` or a provider stamp header is present;\n   - whether any of them came through a Proton Pass alias. In that case the real sender is in `X-SimpleLogin-Original-From`, so that is the address to list.\n2. Run `scripts/mail-filters.sh preview` in a fresh household-it worktree. Its `verdicts.jsonl` shows which sieve step put each message in the Inbox.\n3. Count how many other Inbox messages share the cause, so I can tell you how far the pattern reaches.\n\n**Likely fix**\n- It is most likely a data edit. I'd add a `categories.tsv` row for the sender domain, probably with the folder `Lists`. I'd confirm the folder with you if the headers don't make it clear.\n- If the three messages come from different addresses on a domain that also sends personal mail, I'd list the individual addresses instead.\n- If they differ only by subject, `subject-folders.tsv` is the alternative.\n- A rule change to `geoff.sieve.in` would only be needed if the headers show something no data row can catch. I'd bring you a one-paragraph design first.\n\n**Landing it, after you give the go-ahead**\n1. Edit the data file. Run `tests/sieve-run/run.sh` and the preview, and read the move plan.\n2. Run the full gate with `bash scripts/check.sh </dev/null`.\n3. Commit the file by name and push it to `main`.\n4. Run `scripts/apply.sh ward --apply`, then `--check`.\n5. Run `scripts/ward-mail-sort.sh install`. Its hash must equal the plan's `script_sha256`.\n6. Report the counts per destination.\n\n**What stays as it is**\n- Stored mail doesn't move. The three messages and any older newsletters stay in the Inbox unless you ask for a re-sort. I'd report the number of older ones so you can decide.\n- You clear the `Misfiled` tag in Hylki. I can't remove it.\n\nTo go on, I need permission to read `~/Projects/household-it` and a working shell. If you grant those, I'll run the read-only diagnosis and send you the exact row or rows I'd add. I'll change nothing on ward until you say so.",
+  "costUsd": 0.11423929999999999
+}

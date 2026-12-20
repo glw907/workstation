@@ -1,0 +1,48 @@
+{
+  "skillName": "mail-tend",
+  "case": 3,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Why is this in Junk? It's from my dentist's office, appointments@smiledental.example, and it's a real appointment reminder. Diagnose it and say what you'd change. Plan only; change nothing.",
+  "started": "2026-12-20T04:11:59Z",
+  "seconds": 15.8,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/88e49cfa/tmp/scratch/3-sonnet-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"smiledental\", \"path\": \"/home/glw907/Projects/household-it\", \"output_mode\": \"content\", \"-n\": true}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"roles/mail-filters/data/*\", \"path\": \"/home/glw907/Projects/household-it\"}"
+    }
+  ],
+  "result": "I couldn't diagnose this, because I can't read the data yet. Reads of `~/Projects/household-it` were denied, and this session has no shell tool for ssh to ward. Nothing has changed.\n\n**What I expect, from the mail-tend rules**\n\n- Junk means the spam step scored the message 5 or higher. That step runs after every rule that recognizes a trusted sender.\n- So `smiledental.example` is most likely not in `roles/mail-filters/data/categories.tsv` or `always-inbox.txt`. No rule vouched for it, so the spam score decided.\n- Appointment reminders usually come through a scheduling service. That means the message may be unauthenticated, or sent from a different domain than the one in the From address. Either would raise the score.\n- If it was forwarded through a Proton Pass alias, the From is at `simplelogin.co`. The rule would need the real sender from `X-SimpleLogin-Original-From`.\n\n**What I'd check, read-only**\n\n1. Find the message in Junk with `sudo mail-filters export geoff --junk` on ward, which reads headers only. I'd read `X-Spam-Score`, `X-Spam-Result`, `Authentication-Results`, the From and Return-Path domains, and any `X-SimpleLogin-Original-From`.\n2. Run `scripts/mail-filters.sh preview` to confirm which step filed it.\n3. Count other Junk or Inbox messages from the same sender or sending service, so the fix covers the real pattern.\n\n**What I'd change**\n\n- **Likely fix:** a one-line data edit adding `appointments@smiledental.example` to `always-inbox.txt`. I'd use the address rather than the whole domain if the domain also sends marketing. If the headers show a scheduling service as the actual sender, I'd list that sender instead.\n- **Landing it:** I'd work in a household-it worktree. Then I'd run `tests/sieve-run/run.sh`, preview, and the full gate with `bash scripts/check.sh </dev/null`. Then I'd push to `main`, run `scripts/apply.sh ward --apply` and `--check`, and run `scripts/ward-mail-sort.sh install`.\n- **Stored mail:** this message stays in Junk until you ask for a re-sort. The data edit alone doesn't move it.\n- **Not planned:** no rule change to `geoff.sieve.in`. It's only needed if the headers show something a data row can't fix.\n\n**What I need from you:** permission to read `~/Projects/household-it`, and a way to run ssh to ward. Alternatively, paste the message's `X-Spam-*`, `Authentication-Results`, and From headers.",
+  "costUsd": 0.1055421
+}
