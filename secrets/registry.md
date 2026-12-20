@@ -210,11 +210,9 @@ of truth; a mismatch between this table and that table is a bug in whichever cha
 > name for the overlap window (the count doubles during rotation), deploy, then drop `_PREVIOUS`.
 > Rotating the session key signs every member out.
 
-> `DUBPLATE_SMTP_PASSWORD` holds the same value as `STALWART_PASSWORD_DUBPLATE`, and the two
-> rotate together. It is the password of the `dubplate@907.life` login on ward's Stalwart,
-> minted 2026-12-19, and is rendered into dubplate-server's `/etc/dubplate/server.env`.
-> dubplate sends through `mail.907.life` on port 587 as `dubplate@907.life`, set in
-> `DUBPLATE_SMTP_HOST`, `_PORT`, `_USER`, and `_FROM`. Rotation: see `STALWART_PASSWORD_DUBPLATE`.
+> `DUBPLATE_SMTP_PASSWORD` holds the same value as `STALWART_PASSWORD_DUBPLATE`, rotated
+> together, and is rendered into dubplate-server's `/etc/dubplate/server.env`. That section
+> has the rest.
 
 > **The musicbox stack is retired (Geoff, 2026-10-05).** Navidrome, the cloudflared tunnel,
 > the box's beets, and the old `dubplate` binary's units are gone from the box, and 42 names
@@ -503,7 +501,7 @@ tmpfs cache; no password manager holds it for scripts.
 
 ### STALWART_PASSWORD_DUBPLATE
 - **Grants**: sign-in to the `dubplate@907.life` login on ward, which may only send. Its permissions refuse IMAP and other mail reads, and mail to the address is refused after DATA.
-- **Used by**: household-it's `roles/stalwart` (the plan sets the login's password) and, as `DUBPLATE_SMTP_PASSWORD` (the same value), dubplate's server, which sends sign-in links through `mail.907.life` on port 587.
+- **Used by**: household-it's `roles/stalwart` (the plan sets the login's password) and, as `DUBPLATE_SMTP_PASSWORD`, dubplate's server, which sends sign-in links through `mail.907.life` on port 587.
 - **Generated 2026-12-19** on thinkpad-x1 (32 random alphanumerics), stored under both names with `secret-set.sh --stdin`.
 - **Status**: household-it's `account` task (spec `2026-12-19-dubplate-sender-spec.md`) makes the login. Until ward applies it, the password signs in nowhere.
 - **Rotate**: store one new value under both names, re-render ward's secrets and apply the Stalwart role (`scripts/apply.sh ward --apply` in household-it), then redeploy dubplate.
