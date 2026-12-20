@@ -121,8 +121,8 @@ Keep until a record says otherwise: the workstation age key's backup copy in Pri
   exit 2 as "no such item". Check the vault map above first: when the vault is known, one
   `item list` or `item view --item-title` is enough.
 - `claude-pass inventory` takes no arguments. It signs in once, as `find` does, and writes each
-  active item's metadata to
-  `~/.local/state/credential-hygiene/inventory.jsonl`, then prints a count per vault. It writes
+  active item's metadata to `inventory.jsonl` in the credential-hygiene folder of the user state
+  directory, then prints a count per vault. It writes
   the file only when every vault and item read succeeded. Exit 2 means the run failed. An
   older `inventory.jsonl` may remain, and it is stale. Never read exit 2 as an empty vault.
   It copies no password, TOTP secret, or note text, and blanks a written string that holds one

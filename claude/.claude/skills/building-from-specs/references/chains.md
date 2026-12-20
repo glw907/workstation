@@ -49,6 +49,15 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    task not resumed this tick that reads `failed` or `stopped`, reads `done` or `blocked` with no pull request, or
    with an open one that is neither ready nor waiting on a pending run, ended with a draft or a short `task-score`,
    or whose pull request closed unmerged, stops its branch. The rest of the chain goes on.
+
+   Two cases are sent back once before they stop a branch, when Geoff has given the chain an advance word that
+   covers it ("An advance word"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
+   `blocked` with a draft pull request whose body holds no `## For Geoff` stop, is relaunched on its branch by
+   `launching.md` "A send-back launch", with the remaining items in the pull request body as its goal. A ready
+   pull request that GitHub calls conflicting is sent back the same way: the session merges the default branch
+   into the branch, reruns the gate, has the new head reviewed again, refreshes the `task-score` and the
+   `Reviewed <sha>` line, and pushes only that branch. A pull request that comes back stopped, or conflicting
+   again, stops its branch.
 7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
    exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
    order, each stop and why, each task waiting on a merge, each usage figure, and the output of

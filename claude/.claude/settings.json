@@ -150,7 +150,9 @@
       "Bash(claude-show-merge *)",
       "Bash(claude stop *)",
       "Bash(claude rm *)",
-      "Bash(claude --bg --resume *)"
+      "Bash(claude --bg --resume *)",
+      "Bash(claude --bg --name *)",
+      "Bash(gh pr merge * --repo glw907/dubplate --merge)"
     ],
     "deny": [
       "Bash(claude rm *--discard-unpushed*)",

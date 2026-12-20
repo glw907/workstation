@@ -15,8 +15,8 @@ never-commit rules and a pointer here.
   subcommands item, vault, folder, share, password, totp, info, and user. `find PATTERN` lists
   every reachable vault in one sign-in and prints the matching titles, 25 at most. `inventory`
   signs in once and writes each active item's metadata, never a password, TOTP secret, note,
-  or field value, to `~/.local/state/credential-hygiene/inventory.jsonl` (mode 600, folder
-  700); it prints counts per vault, and exit 2 means no file was written
+  or field value, to `inventory.jsonl` in the credential-hygiene folder of the user state directory
+  (mode 600, folder 700); it prints counts per vault, and exit 2 means no file was written
   (`docs/decisions/0013`). Under `item` it allows
   list, view, create, update, trash, untrash, and move, so `item share`, `item member`, and
   `item delete` are refused. Under `vault` it allows only list, so `vault share`, `vault
