@@ -918,8 +918,8 @@ tmpfs cache; no password manager holds it for scripts.
 ### ROUTER_MONITOR_TOKEN
 - **Grants**: the right to post reports to the monitor Worker's `/router/report` route. The home
   router sends it as a header from its upkeep job. Minted 2026-11-14 by the router-upkeep pass:
-  32 random bytes in hex (`openssl rand -hex 32`). The vault item is `Router (Flint 2) monitor
-  token` in `Infrastructure`.
+  32 random bytes in hex (`openssl rand -hex 32`). The vault item is
+  `Router monitor token (Flint 2)` in `Infrastructure`.
 - **Rotate**: store a new value with `secret-set.sh`, update the vault item, run
   `scripts/router/apply.sh --apply` in household-it, then `cloudflare/deploy.sh monitor`.
 
