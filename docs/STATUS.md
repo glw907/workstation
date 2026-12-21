@@ -6,8 +6,8 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 
 ## Current state
 
-- **Stow packages** (`bluefin/stow-packages.txt`): `bash beets bin claude contacts git kitty mise
-  upkeep vale`. The one layered RPM is `chromium` (`docs/MIGRATION-BRIEF.md`).
+- **Stow packages** (`bluefin/stow-packages.txt`): `applications bash beets bin claude environment
+  git ghostty icons kitty mise systemd upkeep vale`. The one layered RPM is `chromium` (`docs/MIGRATION-BRIEF.md`).
 - **CLI tools**: Homebrew (`bluefin/Brewfile`), `uv tool` for Python, `mise` for Node. **Flatpaks**:
   `bluefin/flatpaks.txt`. **Secrets**: `secrets/values.age`, inventory in `secrets/registry.md`.
 - **Gate**: `bash scripts/gate.sh`. Work is built by the `building-from-specs` skill

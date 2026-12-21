@@ -8,6 +8,8 @@ bash
 beets
 bin
 claude
+# environment: systemd environment.d drops, read by every process in the session.
+environment
 git
 # ghostty: the terminal config and today's palette, read on Dakota, where Ghostty replaces Ptyxis.
 ghostty
