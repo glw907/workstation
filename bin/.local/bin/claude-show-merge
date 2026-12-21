@@ -103,7 +103,8 @@ DUBPLATE = [
     "internal/config/**", "internal/settings/**", "web/src/lib/api/auth.ts",
     "web/src/lib/auth/link-token.ts", "env/**", "cloud-init/**", "Makefile", ".gitleaks.toml",
     ".gitleaksignore", "internal/subsonic/**", "internal/apppass/**", "internal/copies/**",
-    "internal/volume/**", "internal/share/**",
+    "internal/volume/**", "internal/share/**", "internal/stars/**", "internal/plays/**",
+    "internal/playlist/**", "internal/playqueue/**", "internal/notes/**",
 ]
 # household-it: the gate and every script that reaches a server, the secrets and host records, the
 # server base (keys, sshd, sudoers), provisioning, Cloudflare (DNS, Access, R2, the monitor
