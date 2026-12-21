@@ -59,3 +59,6 @@ icons/.local/share/icons/hicolor/*/apps/chrome-*
 
 # Laptop probe reports, which name the host and its network
 bluefin/probe-out/
+
+# Playwright MCP writes page snapshots and console logs here.
+.playwright-mcp/
