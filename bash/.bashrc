@@ -226,3 +226,8 @@ export DUBPLATE_HARNESS_CONTACT="glw@907.life"
 
 # mise (Bluefin DX Node/tool version manager)
 command -v mise > /dev/null 2>&1 && eval "$(mise activate bash)"
+# Bluefin's shell extras: the Starship prompt, eza, bat, and ugrep aliases, and the direnv
+# and zoxide hooks. ujust writes this block; its markers let it find the block again.
+### bling.sh source start
+test -f /usr/share/ublue-os/bling/bling.sh && source /usr/share/ublue-os/bling/bling.sh
+### bling.sh source end
