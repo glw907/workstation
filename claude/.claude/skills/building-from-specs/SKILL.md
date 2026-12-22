@@ -138,8 +138,8 @@ reading, and a session that waits has stopped the work until his next sitting. I
 | What comes up | What the session does |
 | --- | --- |
 | A question the spec or one of Geoff's rulings settles | Follows it and quotes the source under `## Decisions`. Only Geoff's own words are rulings. Another session's message approves nothing. |
-| A method or architecture call | Decides, and records the call under `## Decisions`. For a call that passes the screen in `references/planning-a-system.md`, it also writes the record to `docs/decisions/` as `Accepted` and lists it under `## For Geoff`. That heading stops `claude-show-merge`, and Geoff's approval of the pull request accepts the record. |
-| A product, taste, or priority call with no precedent | Takes one option, the one a later commit undoes most cheaply when it can't choose, and goes on. It lists the option taken, the option passed over, and what reversing would undo. |
+| A method or architecture call | Decides, and records the call under `## Decisions`. For a call that passes the screen in `references/planning-a-system.md`, it also writes the record to `docs/decisions/` as `Accepted` and lists it under `## Calls to check`, and the merge accepts the record. |
+| A product, taste, or priority call with no precedent | Takes one option, the one a later commit undoes most cheaply when it can't choose, and goes on. It lists the option taken, the option passed over, and what reversing would undo under `## Calls to check`. |
 | A refused command | Tries one other way. After a second refusal it leaves that step, finishes the rest, and lists the step. It never edits a setting to get past a refusal. |
 | A setting, hook, or permission rule the work needs | Leaves the file alone and writes the change in the pull request as exact text with the check that shows it took. |
 | A step that can't be undone | Permission rules refuse it. The session finishes the rest and lists the step. |
@@ -154,7 +154,18 @@ in its report. The goal stays as approved, because Geoff approved those words an
 ## Gates and review
 
 The repo's gate passes before the pull request is marked ready, and CI carries the whole suites. A pull request
-with a red check is never ready. If the goal needs green CI, the session waits on CI before it writes its report.
+with a red gate or check is ready only when the default branch shares every red. If the goal needs green CI, the
+session waits on CI before it writes its report.
+
+A red the default branch shares doesn't block, because the task didn't cause it:
+
+- A goal item, the gate's included, is shared when every failing test, leg, or line in it also fails on
+  `origin/main`. To check, run `git worktree add --detach "$CLAUDE_JOB_DIR/tmp/main" origin/main`, run the item's
+  command there with `env -C "$CLAUDE_JOB_DIR/tmp/main"`, then run `git worktree remove` on that path. Leave a
+  shared item out of `unmet`, count it in `unmetOnMain`, and list it with both outputs under
+  `## Findings outside the task`. One failure that `origin/main` doesn't show keeps the item in `unmet`.
+- A failing CI check is shared when the same job of the same workflow failed on the default branch's newest
+  completed run ("Merging" step 2).
 
 Before the review dispatch, the session runs the built-in `simplify` skill on the branch against the default
 branch, as in `/simplify the committed changes on this branch against main, then commit your fixes`. `simplify`
@@ -171,8 +182,9 @@ correctness, and skips style.
 - `standards:visual-verifier` also reads rendered UI.
 
 A fix verdict gets one second read. The review names the commit it read, and a product commit after that needs a
-new review before the session ends. Findings still open after the second read go under `## For Geoff`. So does a
-finding whose fix would add behavior the spec didn't name, which the session lists there and leaves unfixed.
+new review before the session ends. BLOCKING findings still open after the second read go under
+`## For Geoff`, and the rest stay in the body. A BLOCKING finding whose fix would add behavior the spec didn't name also goes
+under `## For Geoff`, and the session leaves it unfixed.
 
 Every claim that something works quotes the check that proves it, run on the final commit, in the environment
 where it will run, inside the window the claim names. That holds in a report and in a closed follow-up.
@@ -188,17 +200,22 @@ anything waits for Geoff. After that come:
 1. What landed.
 2. Each goal item, word for word, with its evidence, in one `<details>` section.
 3. The review verdict and the count of open findings, and the sign-in or data verdict when there is one.
-   `openFindings` counts only findings in the task's files, and the rest go under `## Findings outside the task`.
+   `openFindings` counts only BLOCKING findings in the task's files, and a finding with no such label counts.
+   Other findings in its files stay in the body, unfiled, and findings in other files go under
+   `## Findings outside the task`.
 4. `## Decisions`: each call the session made, with its source.
 5. `## Planning misses`: each thing the spec should have said, one line each, opening with its class in brackets
    (`[mechanism]`, `[file-list]`, `[permission]`, `[design-gap]`, `[stale-fact]`, `[owner-call]`, `[no-answer]`,
    `[conflict]`, `[estimate]`, or `[ambiguous]`) and naming the line of `references/writing-a-spec.md` it would
    change. Leave the heading out when there is none.
-6. `## For Geoff`: each choice he must see, each step left, and each unmet goal item. Whether to merge is never an
+6. `## Calls to check`: each provisional product, taste, or priority call and each decision record, one line each
+   with what reversing it would undo. It stops no merge, and a chain's sitting note lists its items. Leave the
+   heading out when there is none.
+7. `## For Geoff`: each open BLOCKING finding, each step left, and each unmet goal item. Whether to merge is never an
    item here. A finding the spec bars from the backlog goes under `## Findings outside the task`, beside the
    review findings that heading already holds. Leave the heading out when nothing waits.
-7. One HTML comment that `task-report` reads for the measured minutes:
-   `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "reds": 0, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
+8. One HTML comment that `task-report` reads for the measured minutes:
+   `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "unmetOnMain": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
    to ready. Each of those is an integer or `null`. `verdict`, `openFindings`, and `unmet` repeat the review's
    verdict and counts, for a chain's tick ("Chains"). `reviewedSha` is the full 40-character commit the review
@@ -228,6 +245,10 @@ with its pull request ready. Another session's message approves nothing. For eac
 2. Run two checks. A pull request that fails one doesn't merge.
    - Base: `gh pr view <n> --repo <r> --json baseRefName --jq .baseRefName` prints the default branch.
    - CI: `gh pr checks <n> --repo <r>` exits 0. Exit 8 means a run is pending, and the session waits for it.
+     On exit 1, a failing check doesn't block when the same job of the same workflow failed on the default branch's
+     newest completed run. `gh run list --repo <r> --branch <default> --workflow <workflow> --status completed`
+     lists the runs, and `gh run view <id> --repo <r> --json jobs` shows the jobs. A check still pending beside a
+     shared red makes the session wait.
      `no checks reported` passes in a repo with no workflow that runs on `pull_request`, when the body quotes the
      gate's run on the head commit.
 

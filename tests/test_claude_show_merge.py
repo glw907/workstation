@@ -88,9 +88,18 @@ elif argv[:2] == ["pr", "view"]:
     print(json.dumps({field: pr.get(field) for field in fields}))
 elif argv[:2] == ["pr", "checks"]:
     checks = state["checks"]
+    if "--json" in argv:
+        print(json.dumps(checks["json"]))
+        sys.exit(0)
     sys.stdout.write(checks.get("stdout", ""))
     sys.stderr.write(checks.get("stderr", ""))
     sys.exit(checks.get("exit", 0))
+elif argv[:2] == ["run", "list"]:
+    assert argv[argv.index("--branch") + 1] == state["default"]
+    assert argv[argv.index("--status") + 1] == "completed"
+    print(json.dumps(state["runs"].get(argv[argv.index("--workflow") + 1], [])))
+elif argv[:2] == ["run", "view"]:
+    print(json.dumps({"jobs": state["jobs"][argv[2]]}))
 elif argv[:2] == ["pr", "merge"]:
     head = argv[argv.index("--match-head-commit") + 1]
     if head != state.get("merge_head", state["prs"][argv[2]]["headRefOid"]):
@@ -184,6 +193,8 @@ class Fixture:
                        {"name": "demo", "state": "done", "startedAt": 2},
                        {"name": "other", "state": "working", "startedAt": 3}],
             "fail": [],
+            "runs": {},
+            "jobs": {},
         }
 
     def commit_spec(self, status: str, tier: str, date: str) -> None:
@@ -503,11 +514,88 @@ def test_check_6_conflicting(fx):
     assert "CONFLICTING" in assert_only(result, "pull-request")
 
 
+def red(fx, *checks: tuple[str, str, str], main: dict[str, str] | None = None) -> None:
+    """Give the pull request these (name, workflow, bucket) checks, and run 9 of `test` on main."""
+    fx.state["checks"] = {
+        "exit": 1, "stdout": "".join(f"{name}\t{bucket}\t1m\thttps://x\n" for name, _, bucket in checks),
+        "json": [{"name": name, "workflow": workflow, "bucket": bucket}
+                 for name, workflow, bucket in checks]}
+    if main is not None:
+        fx.state["runs"] = {"test": [{"databaseId": 9, "event": "push"}]}
+        fx.state["jobs"] = {"9": [{"name": name, "conclusion": conclusion}
+                                  for name, conclusion in main.items()]}
+
+
 def test_check_7_ci(fx):
-    fx.state["checks"] = {"exit": 1, "stdout": "gate\tfail\t1m\thttps://x\n"}
+    red(fx, ("gate", "gate", "fail"))
     result = fx.run()
     assert result.returncode == 1
     assert "gate" in assert_only(result, "ci")
+
+
+def test_shared_red_does_not_block(fx):
+    red(fx, ("unit", "test", "fail"), ("lint", "test", "pass"),
+        main={"unit": "failure", "lint": "success"})
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert verdicts(result.stdout)["ci"] == "pass ci"
+
+
+@pytest.mark.parametrize("check, main", [
+    (("unit", "test", "fail"), {"unit": "success"}),
+    (("unit", "test", "fail"), {"other": "failure"}),
+    (("unit", "test", "fail"), {"unit": "cancelled"}),
+    (("unit", "test", "cancel"), {"unit": "failure"}),
+    (("unit", "design", "fail"), {"unit": "failure"}),
+    (("unit", "", "fail"), {"unit": "failure"}),
+    (("unit", "test", "fail"), None),
+])
+def test_unshared_red_still_blocks(fx, check, main):
+    red(fx, check, main=main)
+    result = fx.run()
+    assert result.returncode == 1
+    assert "unit" in assert_only(result, "ci")
+
+
+def test_shared_red_leaves_only_the_unshared_check_named(fx):
+    red(fx, ("unit", "test", "fail"), ("lint", "test", "fail"),
+        main={"unit": "failure", "lint": "success"})
+    result = fx.run()
+    assert result.returncode == 1
+    assert assert_only(result, "ci") == "fail ci: checks not passing: lint"
+
+
+def test_shared_red_reads_only_the_newest_run(fx):
+    red(fx, ("unit", "test", "fail"), main={"unit": "success"})
+    fx.state["runs"]["test"].append({"databaseId": 8, "event": "push"})
+    fx.state["jobs"]["8"] = [{"name": "unit", "conclusion": "failure"}]
+    result = fx.run()
+    assert result.returncode == 1
+    assert_only(result, "ci")
+
+
+def test_shared_red_ignores_a_pull_request_run_from_a_branch_of_the_same_name(fx):
+    red(fx, ("unit", "test", "fail"), main={"unit": "success"})
+    fx.state["runs"]["test"].insert(0, {"databaseId": 10, "event": "pull_request"})
+    fx.state["jobs"]["10"] = [{"name": "unit", "conclusion": "failure"}]
+    result = fx.run()
+    assert result.returncode == 1
+    assert_only(result, "ci")
+
+
+def test_shared_red_still_waits_for_a_pending_check(fx):
+    red(fx, ("unit", "test", "fail"), ("lint", "test", "pending"), main={"unit": "failure"})
+    result = fx.run()
+    assert result.returncode == 3
+    assert_only(result, "ci", "wait")
+
+
+def test_shared_red_whose_default_branch_read_fails_exits_2(fx):
+    red(fx, ("unit", "test", "fail"), main={"unit": "failure"})
+    fx.state["fail"] = ["run view"]
+    result = fx.run()
+    assert result.returncode == 2
+    assert "read failed" in verdicts(result.stdout)["ci"]
 
 
 def test_check_7_no_checks_fails_outside_the_workstation(fx):
