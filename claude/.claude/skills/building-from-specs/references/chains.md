@@ -15,7 +15,8 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    --show-current`, its number `<n>` with `gh pr list --repo <r> --head <branch> --state all --json number`,
    then `gh pr view <n> --repo <r> --json number,isDraft,state,body,comments`.
 3. A task is ready when its `state` is `done` or `blocked`, `isDraft` is `false`, the pull request `state` is
-   `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait.
+   `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait
+   and a failing check that the default branch's newest completed run shares doesn't block.
    The body's `task-score` comment, parsed as JSON since sessions write it with or without spaces, must read
    `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
 4. In chain order, a ready task that `claude-waiting` prints as `tier show`, and whose pull request has no `ask`
@@ -60,9 +61,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    again, stops its branch.
 7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
    exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
-   order, each stop and why, each task waiting on a merge, each usage figure, and the output of
-   `claude-show-merge --report`. After Geoff merges, the session he is talking to asks him
-   before it starts the chain again. On his yes, a chain session runs the STATUS launch prompt itself, and any
+   order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
+   waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. After Geoff merges, the
+   session he is talking to asks him before it starts the chain again. On his yes, a chain session runs the STATUS launch prompt itself, and any
    other session runs `claude-as chain --tab <spec path>`.
 
 ## An advance word

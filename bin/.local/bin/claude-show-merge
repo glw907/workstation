@@ -24,6 +24,8 @@ hold the counted and exempt changed lines, or null when the files read failed or
 most. Its `head` is the commit the checks read, and an ask row blocks a later run only at that commit.
 `--report` prints each merged and ask row written since the last report, then stores its
 start time in claude-show-merge.reported.
+A failing CI check whose same workflow job also failed on the default branch's newest completed run
+doesn't block, because the pull request didn't cause it.
 `--ask-only <owner/repo>` prints the repo's Ask-only globs, one per line, and exits 1 for a repo with
 no list. The script runs `gh` and `git` from PATH, and the `claude-sessions` beside it, which runs
 `claude`.
@@ -634,12 +636,56 @@ class Run:
             if self.repo in NO_CI_PASSES:
                 return "pass", ""
             return "fail", f"no checks reported, and {self.repo} needs green PR CI for Show"
-        rows = [line.split("\t") for line in result.stdout.splitlines() if "\t" in line]
-        if result.returncode == 1 and rows:
-            failing = [row[0] for row in rows if len(row) > 1 and row[1] not in ("pass", "skipping")]
-            return "fail", f"checks not passing: {', '.join(failing) or 'see gh pr checks'}"
+        if result.returncode == 1 and "\t" in result.stdout:
+            return self.weigh_red_checks()
         raise ReadError(f"`gh pr checks` exited {result.returncode}: "
                         f"{last_line(result.stderr or result.stdout)}")
+
+    def weigh_red_checks(self) -> tuple[str, str]:
+        """Return the CI result, leaving out each failing check the default branch shares."""
+        checks = read_json(["gh", "pr", "checks", str(self.number), "--repo", self.repo,
+                            "--json", "name,workflow,bucket"], list)
+        if not checks:
+            raise ReadError("`gh pr checks --json` listed no checks")
+        shared: dict[str, set[str]] = {}
+        blocking, pending = [], False
+        for check in checks:
+            if not isinstance(check, dict):
+                raise ReadError("`gh pr checks --json` listed a check that is not an object")
+            name, workflow, bucket = (check.get(key) for key in ("name", "workflow", "bucket"))
+            if bucket in ("pass", "skipping"):
+                continue
+            if bucket == "pending":
+                pending = True
+                continue
+            # A check from outside Actions has no workflow, so no run can show it is shared.
+            if bucket == "fail" and workflow:
+                if workflow not in shared:
+                    shared[workflow] = self.default_branch_failures(workflow)
+                if name in shared[workflow]:
+                    continue
+            blocking.append(str(name))
+        if blocking:
+            return "fail", f"checks not passing: {', '.join(blocking)}"
+        # `gh pr checks` exits 1 for a red even while another check runs.
+        return ("wait", "checks are still running") if pending else ("pass", "")
+
+    def default_branch_failures(self, workflow: str) -> set[str]:
+        """Return the jobs that failed in a workflow's newest completed default-branch run."""
+        runs = read_json(["gh", "run", "list", "--repo", self.repo, "--branch",
+                          self.default_branch(), "--workflow", workflow, "--status", "completed",
+                          "--limit", "20", "--json", "databaseId,event"], list)
+        # A fork's pull request can come from a branch with the default branch's name.
+        own = [run for run in runs if isinstance(run, dict)
+               and not str(run.get("event")).startswith("pull_request")]
+        if not own:
+            return set()
+        jobs = read_json(["gh", "run", "view", str(own[0].get("databaseId")), "--repo", self.repo,
+                          "--json", "jobs"]).get("jobs")
+        if not isinstance(jobs, list):
+            raise ReadError("`gh run view` gave no jobs list")
+        return {job.get("name") for job in jobs
+                if isinstance(job, dict) and job.get("conclusion") == "failure"}
 
     def check_review(self):
         found = TASK_SCORE.search(self.pr().get("body") or "")
