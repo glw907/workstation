@@ -959,14 +959,43 @@ def test_before_infer_from_counts_a_copied_spec_from_the_original(fx, original):
     assert "first committed before 2026-12-21" in assert_only(result, "spec")
 
 
-def test_inferred_show_yields_to_a_tier_line_above_the_name_heading(fx):
+@pytest.mark.parametrize("layout", [
+    "Tier: ask\n\n#### Lines\n\nName: demo\n",
+    "Tier: ask\n\n### Phase\n\n#### Lines\n\nName: demo\n",
+    "#### Merge\n\nTier: ask\n\n#### Lines\n\nName: demo\n",
+    "#### Lines\n\nName: demo\n\n#### Merge\n\nTier: ask\n",
+    "1. Tier: ask\n\n#### Lines\n\nName: demo\n",
+    "| Tier | ask |\n\n#### Lines\n\nName: demo\n",
+], ids=["parent", "grandparent", "earlier-sibling", "later-sibling", "numbered", "table"])
+def test_inferred_show_yields_to_a_tier_line_outside_every_section(fx, layout):
     recent_spec(fx)
     text = fx.spec.read_text()
-    fx.commit_text(text.replace("Name: demo\n", "Tier: ask\n\n#### Lines\n\nName: demo\n", 1),
-                   "2026-12-22T00:00:00Z")
+    fx.commit_text(text.replace("Name: demo\n", layout, 1), "2026-12-22T00:00:00Z")
     result = fx.run()
     assert result.returncode == 1
-    assert "sits above the heading" in assert_only(result, "spec")
+    assert "outside every task's section" in assert_only(result, "spec")
+
+
+@pytest.mark.parametrize("quote", [
+    "````text\n```\n# c\n```\n````\n",
+    "```text\n~~~\n# c\n```\n",
+    "```text\n```python\n# c\n```\n",
+], ids=["longer", "other-character", "info-string"])
+def test_inferred_show_yields_to_a_tier_line_after_a_nested_fence(fx, quote):
+    recent_spec(fx, tier=quote + "Tier: ask\n")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "reads `Tier: ask`" in assert_only(result, "spec")
+
+
+@pytest.mark.parametrize("line", ["The tier is ask.", "<b>Tier:</b> ask", "Tier - Geoff merges",
+                                  "| Tier |\n| --- |\n| ask |", "```text\n1. Tier: ask\n```"],
+                         ids=["prose", "html", "dash", "table", "fenced"])
+def test_inferred_show_yields_to_any_mention_of_a_tier(fx, line):
+    recent_spec(fx, tier=line + "\n")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "has no Tier line but says" in assert_only(result, "spec")
 
 
 def test_declared_show_needs_no_files_line(fx):

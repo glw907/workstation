@@ -161,9 +161,10 @@ NO_CI_PASSES = {"glw907/workstation"}
 # no such line was Ask.
 INFER_FROM = "2026-12-21"
 INITIATIVES = Path.home() / "Projects/initiatives"
-FENCE = re.compile(r"\s*(```|~~~)")
+FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})")
 HEADING = re.compile(r"(#{1,6})\s")
 TASK_SCORE = re.compile(r"<!--\s*task-score\s*(\{.*?\})\s*-->", re.DOTALL)
+TIER_WORD = re.compile(r"(?<![a-z])tier(?![a-z])", re.IGNORECASE)
 # A line that says Ask in a form `labelled` doesn't read, such as a table cell or a numbered item.
 SAYS_ASK = re.compile(r"\btier\b\W*(\([^)]*\)\W*)?ask\b", re.IGNORECASE)
 BACKTICKED = re.compile(r"`([^`]+)`")
@@ -303,6 +304,34 @@ def labelled(lines: list[str], label: str) -> list[str]:
     return [line for line in lines if re.match(rf"[\W_]*{label}[\W_]*:", line, re.IGNORECASE)]
 
 
+def split_fences(lines: list[str]) -> tuple[list, list]:
+    """Return the numbered lines outside and inside fenced blocks.
+
+    As in CommonMark, only a bare run of the opening character, at least as long, closes a block, so
+    a block quoted inside another stays quoted.
+    """
+    live, quoted, opened = [], [], ""
+    for index, line in enumerate(lines):
+        fence = FENCE.match(line)
+        if opened:
+            if fence and fence.group(1).startswith(opened) and line.strip() == fence.group(1):
+                opened = ""
+            else:
+                quoted.append((index, line.strip()))
+        elif fence:
+            opened = fence.group(1)
+        else:
+            live.append((index, line))
+    return live, quoted
+
+
+def section_bounds(headings: list[tuple[int, int]], name: int, last: int) -> tuple[int, int]:
+    """Return the first line of the section that holds line `name`, and the line after its end."""
+    start, level = next((heading for heading in reversed(headings) if heading[0] < name), (0, 0))
+    end = next((index for index, depth in headings if index > start and depth <= level), last)
+    return start, end
+
+
 def task_section(text: str, task: str) -> dict:
     """Read a spec's Status line and the task's Tier, Files, and Exempt lines.
 
@@ -310,18 +339,11 @@ def task_section(text: str, task: str) -> dict:
     same or higher level. Lines inside a fenced block count for nothing, and a problem says so
     when the task's Name, Tier, or Files line sits only there. An Exempt line is optional and
     exempts nothing from a fence. So are the Tier and Files lines, and `tier` is empty with no Tier
-    line. The result holds `problems`, a list that is empty when nothing in the section makes the
+    line. Since that can mean Show, a tier named in any other form or place is a problem. The result holds `problems`, a list that is empty when nothing in the section makes the
     task Ask, and `named`, true when exactly one section has the name.
     """
     lines = text.splitlines()
-    live, quoted, fenced = [], [], False
-    for index, line in enumerate(lines):
-        if FENCE.match(line):
-            fenced = not fenced
-        elif fenced:
-            quoted.append((index, line.strip()))
-        else:
-            live.append((index, line))
+    live, quoted = split_fences(lines)
     status = next((line.strip() for _, line in live if line.startswith("Status:")), "")
     headings = [(index, len(found.group(1))) for index, line in live
                 if (found := HEADING.match(line))]
@@ -338,9 +360,7 @@ def task_section(text: str, task: str) -> dict:
     if len(names) > 1:
         found["problems"].append(f"{len(names)} lines read `Name: {task}`")
         return found
-    above = [heading for heading in headings if heading[0] < names[0]]
-    start, level = above[-1] if above else (0, 0)
-    end = next((index for index, depth in headings if index > start and depth <= level), len(lines))
+    start, end = section_bounds(headings, names[0], len(lines))
     section = [line.strip() for index, line in live if start <= index < end]
     tiers, files = labelled(section, "Tier"), labelled(section, "Files")
     exempts = [line for line in section if line.startswith("Exempt:")]
@@ -351,15 +371,18 @@ def task_section(text: str, task: str) -> dict:
     if tiers and tiers != ["Tier: show"]:
         found["problems"].append(f"the `Name: {task}` section reads "
                                  f"{', '.join(f'`{tier}`' for tier in tiers)}, not `Tier: show`")
-    if not tiers and (asks := [line for line in section if SAYS_ASK.search(line)]):
-        found["problems"].append(f"the `Name: {task}` section says Ask in `{asks[0]}`, "
-                                 "not `Tier: show`")
-    outer = next((index for index, depth in reversed(above) if depth < level), None)
-    if not tiers and outer is not None:
-        until = next(index for index, _ in headings if index > outer)
-        if labelled([line for index, line in live if outer < index < until], "Tier"):
-            found["problems"].append(f"a Tier line sits above the heading of the `Name: {task}` "
-                                     "section, outside it")
+    if not tiers and (said := [line for line in section + hidden if TIER_WORD.search(line)]):
+        found["problems"].append(f"the `Name: {task}` section has no Tier line but says "
+                                 f"`{said[0]}`, not `Tier: show`")
+    if not tiers:
+        sections = [section_bounds(headings, index, len(lines)) for index, line in live
+                    if line.strip().startswith("Name:")]
+        others = [(first, last) for first, last in sections if not first <= names[0] < last]
+        stray = [line.strip() for index, line in live if not start <= index < end
+                 and not any(first <= index < last for first, last in others)]
+        if said := [line for line in stray if labelled([line], "Tier") or SAYS_ASK.search(line)]:
+            found["problems"].append(f"`{said[0]}` sits outside every task's section, and "
+                                     f"`Name: {task}` has no Tier line")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
                                  "and a Files line needs one with a backticked glob")

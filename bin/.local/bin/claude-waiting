@@ -182,7 +182,8 @@ def pull_request(pr):
     headings = [h for h in HEADINGS if re.search(rf"^{re.escape(h)}\s*$", body, re.MULTILINE)]
     return {"repo": repo, "number": number, "title": pr.get("title", ""), "url": pr.get("url", ""),
             "draft": draft, "branch": detail.get("headRefName", ""),
-            "ci": ci_result(detail.get("statusCheckRollup")), # A draft is never listed, and its tier would cost an API read.
+            "ci": ci_result(detail.get("statusCheckRollup")),
+            # A draft is never listed, and its tier would cost an API read.
             "tier": "" if draft else tier(repo, number, detail),
             "headings": headings}
 
