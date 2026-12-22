@@ -4,8 +4,7 @@ The checks `SKILL.md` "Launching a task" points to, and what the launch line's `
 session Geoff is talking to runs checks 1 and 2 before a launch, and `claude-task-launch` runs checks 3 to 6. A
 session that meets one of them mid-run can only end early.
 
-When a check fails, the script launches nothing, prints `check <number>:` with what it read, and exits 1. Its
-`--print` runs the same checks and prints the launch line, for a launch that a refusal blocks.
+When a check fails, the script launches nothing, prints `check <number>:` with what it read, and exits 1.
 
 ## Before a launch
 
@@ -39,9 +38,8 @@ the third would change every other worktree.
 
 "Send back" (`SKILL.md` "Merging") launches a fresh session on the branch of the task, `worktree-<name>`. The launch line starts its worktree from the default branch, and the old worktree still holds the branch, so the session Geoff is talking to frees it first.
 
-1. Run `claude-task-close <r> <n> --send-back` as its own Bash call. It checks that the worktree is clean and the
-   remote holds its head, then removes the old session, its worktree, and the local branch, and keeps the remote
-   branch. When it prints `nothing was removed`, remove nothing and tell Geoff what it printed. When a step is
+1. Run `claude-task-close <r> <n> --send-back` as its own Bash call. It keeps the remote branch, and refuses when
+   the worktree holds work the remote lacks. When it prints `nothing was removed`, remove nothing and tell Geoff what it printed. When a step is
    refused, run the steps it printed as "Merging" step 5 says.
 2. Launch under the name of the task. The goal quotes what Geoff said, and it tells the session to fetch, to run
    `git checkout -B worktree-<name> origin/worktree-<name>` in its worktree, and to push only to that branch. The

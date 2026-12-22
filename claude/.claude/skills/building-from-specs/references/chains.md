@@ -24,7 +24,7 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    second run there posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec
    <path> --task <name>` itself, with the path and name from the body's `From spec <path>, task <name>.` line, and never
    `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
-   Exit 0 is merged. On exit 0 only, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
+   On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
    call by step 5, then the repo pass skill's "After a merge", only when it has one.
    Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
    tick tries once more. Exit 3 is a wait, and the next tick tries again.
@@ -94,8 +94,7 @@ chain session starts with `claude-as chain`, and a session Geoff asks to recover
 other way tells him so before it arms the loop. Relaunching a `stopped` task is Geoff's call. Auto mode pauses after 3 blocks in a
 row or 20 in all, which halts the chain. Whether a task session launched with `denyInsteadOfPrompting`
 also pauses after 3 is unknown, because the probe of 2026-12-21 met no refusal. A fixed loop expires after 7 days,
-and a goal holds 8,000 characters, the length that day's probe ran (`docs/research/2026-12-21-chain-probes.md` in
-the workstation repo).
+and a goal holds 8,000 characters (`launching.md` check 6).
 
 After a crash, find the cause first with `journalctl -b -1` and `sar -r -S -f /var/log/sa/sa<DD>`, where `<DD>` is
 the day of the month. Then resume one session at a time. Before each resume, record the count that

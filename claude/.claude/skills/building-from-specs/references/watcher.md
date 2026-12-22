@@ -7,8 +7,7 @@ is this command, run with `run_in_background`. Its exit wakes the launching sess
 claude-task-watch <task-name> <clause-minutes>
 ```
 
-`<clause-minutes>` is the goal's time clause, twice the task's planned minutes. The script reads
-`claude-sessions --all` every 60 seconds and stops no session.
+`<clause-minutes>` is the goal's time clause, twice the task's planned minutes.
 
 - Exit 0 means the task's session is no longer `working`.
 - Exit 3 means the clause passed first, and the script prints the session's id. The launching session runs one
