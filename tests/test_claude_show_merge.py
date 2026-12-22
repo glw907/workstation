@@ -848,6 +848,8 @@ def recent_spec(fx, tier: str = "", files: str = "", added: str = "2026-12-21T12
     text = text.replace("Tier: show\nFiles: `show/*.txt`\n", tier + files, 1)
     # A Tier line that sits only in the fenced example would keep the task Ask.
     text = text.replace("```text\nName: demo\nTier: ask\n```\n", "", 1)
+    # Text of its own, so git doesn't read the spec as a copy of the fixture's older one.
+    text += "\n## Notes\n\n" + "".join(f"Note {n} is new here.\n" for n in range(40))
     fx.spec = fx.specs / "recent.md"
     fx.commit_text(text, added)
     fx.pr.update(createdAt="2026-12-30T00:00:00Z", body=fx.body())
@@ -942,14 +944,29 @@ def test_before_infer_from_counts_a_spec_renamed_and_edited_in_one_commit(fx):
     assert "first committed before 2026-12-21" in assert_only(result, "spec")
 
 
-def test_inferred_show_for_a_new_spec_copied_from_an_old_one(fx):
+@pytest.mark.parametrize("original", ["kept", "deleted"])
+def test_before_infer_from_counts_a_copied_spec_from_the_original(fx, original):
     recent_spec(fx, added="2026-12-01T00:00:00Z")
-    text = fx.spec.read_text()
+    text, old = fx.spec.read_text(), fx.spec
     fx.spec = fx.specs / "copy.md"
     fx.commit_text(text + "\nOne.\n", "2026-12-22T00:00:00Z")
+    if original == "deleted":
+        git(fx.specs, "rm", "-q", old.name)
+        git(fx.specs, "commit", "-q", "-m", "drop", date="2026-12-22T01:00:00Z")
     fx.pr["body"] = fx.body()
     result = fx.run()
-    assert result.returncode == 0, result.stdout
+    assert result.returncode == 1
+    assert "first committed before 2026-12-21" in assert_only(result, "spec")
+
+
+def test_inferred_show_yields_to_a_tier_line_above_the_name_heading(fx):
+    recent_spec(fx)
+    text = fx.spec.read_text()
+    fx.commit_text(text.replace("Name: demo\n", "Tier: ask\n\n#### Lines\n\nName: demo\n", 1),
+                   "2026-12-22T00:00:00Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "sits above the heading" in assert_only(result, "spec")
 
 
 def test_declared_show_needs_no_files_line(fx):

@@ -287,18 +287,12 @@ def spec_file(written: str) -> Path:
 def first_committed(root: Path, relative: str) -> str:
     """Return the date of a spec's first commit, or an empty string when none is found.
 
-    A renamed spec keeps its old date and a copied one starts at the copy, so a new spec modeled on
-    an old one is new. Git reads a rename that also rewrites over half the file as a new file.
+    A renamed or copied spec takes the date of the file it came from, so a new spec that shares half
+    its text with an old one reads as old, which means Ask. Git can't trace a rename that also
+    rewrites over half the file.
     """
-    log = read(["git", "-C", str(root), "log", "--follow", "--name-status", "--format=%as", "--",
-                relative])
-    date = ""
-    for line in log.splitlines():
-        if line.startswith("C") and "\t" in line:
-            break
-        if line and "\t" not in line:
-            date = line
-    return date
+    dates = read(["git", "-C", str(root), "log", "--follow", "--format=%as", "--", relative])
+    return min(dates.split(), default="")
 
 
 def labelled(lines: list[str], label: str) -> list[str]:
@@ -360,6 +354,12 @@ def task_section(text: str, task: str) -> dict:
     if not tiers and (asks := [line for line in section if SAYS_ASK.search(line)]):
         found["problems"].append(f"the `Name: {task}` section says Ask in `{asks[0]}`, "
                                  "not `Tier: show`")
+    outer = next((index for index, depth in reversed(above) if depth < level), None)
+    if not tiers and outer is not None:
+        until = next(index for index, _ in headings if index > outer)
+        if labelled([line for index, line in live if outer < index < until], "Tier"):
+            found["problems"].append(f"a Tier line sits above the heading of the `Name: {task}` "
+                                     "section, outside it")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
                                  "and a Files line needs one with a backticked glob")
