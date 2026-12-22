@@ -8,9 +8,9 @@ chmod +x "$dir/claude"
 launcher=$PWD/bin/.local/bin/claude-as
 run() { PATH="$dir:$PATH" "$launcher" "$@" 2>/dev/null | paste -sd'|'; }
 
-want='--model|opus|--effort|high|--advisor|fable|/standards:brainstorming'
-# The prompt ends with the two-call advisor limit; no setting caps the calls (Geoff, 2026-12-06).
-limit='||Consult the advisor exactly twice: before you recommend an approach, and before you brief the spec writer. Make no other advisor call.'
+want='--model|opus|--effort|high|/standards:brainstorming'
+# The prompt ends with the two Fable reader dispatches that replace the advisor (Geoff, 2026-12-21).
+limit='||Dispatch the Fable reader exactly twice: before you recommend an approach, and before you brief the spec writer. Each time, use the Agent tool with subagent_type general-purpose, model fable, and effort high, and a brief that says to edit, create, and commit nothing. building-from-specs "Models" says what the brief carries. Run `claude -p "/usage"` once before the first, and if `Current week (Fable)` reads 85 percent or more, use model opus for both. Make no other reader call.'
 [ "$(run brainstorm)" = "$want$limit" ] || { echo "FAIL: brainstorm with no topic"; exit 1; }
 [ "$(run brainstorm mail filters)" = "$want mail filters$limit" ] || { echo "FAIL: brainstorm topic"; exit 1; }
 want='--model|sonnet|--effort|medium|--permission-mode|auto'

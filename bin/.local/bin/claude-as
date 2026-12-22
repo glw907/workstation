@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # claude-as: starts a Claude Code session in a seat of building-from-specs "Models".
 #
-# The flags hold for the one session and leave the saved defaults alone, which `/model`,
-# `/effort`, and `/advisor` typed in a session do not
-# (https://code.claude.com/docs/en/model-config, https://code.claude.com/docs/en/advisor).
+# The flags hold for the one session and leave the saved defaults alone, which `/model` and
+# `/effort` typed in a session do not (https://code.claude.com/docs/en/model-config).
 #
 # Each seat starts without ANTHROPIC_API_KEY, as the `claude` function in ~/.bashrc does, so the
 # session bills the claude.ai plan (https://code.claude.com/docs/en/authentication).
@@ -11,7 +10,7 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-usage: claude-as brainstorm [topic...]     Opus at high with a Fable advisor, in the brainstorming skill
+usage: claude-as brainstorm [topic...]     Opus at high with a Fable reader, in the brainstorming skill
        claude-as chain [claude args...]    Sonnet at medium in auto mode
        claude-as chain --tab <spec path>   the chain seat in a new terminal tab (Ptyxis, else Ghostty),
                                            started on the spec
@@ -74,12 +73,11 @@ seat=${1:-}
 
 case "$seat" in
     brainstorm)
-        # No setting caps advisor calls; the prompt is the only lever
-        # (https://code.claude.com/docs/en/advisor). building-from-specs "Models" sets the two.
+        # The prompt carries the two reader dispatches. building-from-specs "Models" sets them.
         prompt="/standards:brainstorming"
         [ $# -gt 0 ] && prompt+=" $*"
-        prompt+=$'\n\nConsult the advisor exactly twice: before you recommend an approach, and before you brief the spec writer. Make no other advisor call.'
-        exec env -u ANTHROPIC_API_KEY claude --model opus --effort high --advisor fable "$prompt"
+        prompt+=$'\n\nDispatch the Fable reader exactly twice: before you recommend an approach, and before you brief the spec writer. Each time, use the Agent tool with subagent_type general-purpose, model fable, and effort high, and a brief that says to edit, create, and commit nothing. building-from-specs "Models" says what the brief carries. Run `claude -p "/usage"` once before the first, and if `Current week (Fable)` reads 85 percent or more, use model opus for both. Make no other reader call.'
+        exec env -u ANTHROPIC_API_KEY claude --model opus --effort high "$prompt"
         ;;
     chain)
         if [ "${1:-}" = --tab ]; then

@@ -46,15 +46,8 @@ repin reaches a running session only through a per-dispatch `model`; verify a
 repin from a fresh headless session by grepping the subagent transcript's `"model"` field,
 never from the agent's own answer.
 
-The advisor (2026-11-12, <https://code.claude.com/docs/en/advisor>): a session that should
-consult Fable launches with `--advisor fable`, which `claude-as brainstorm` passes. The flag carries it,
-never `advisorModel` in `settings.json`: the key would attach an advisor to every session, and `/advisor`
-typed in a session saves that key as the default. A background session that fails a pairing
-check starts without the advisor and prints no error, so prove it from a fresh session:
-`claude -p "/advisor" --model sonnet --advisor fable < /dev/null` prints `Advisor: Fable 5.2`.
-No setting caps advisor calls, and each call rereads the whole transcript uncached, so the count is set
-in words: `claude-as brainstorm` appends a two-call limit to its prompt, matching `building-from-specs`
-"Models" (2026-12-06).
+The advisor is deprecated and turns off on 2027-01-05, and no session sets `--advisor` or `advisorModel`.
+The brainstorm's Fable reader replaced it (Geoff, 2026-12-21).
 
 `worktree.baseRef: "head"` in the tracked `settings.json` applies in every repo, so subagent and
 `--worktree` branches start from the local `HEAD`, not the remote default (code.claude.com/docs/en/
