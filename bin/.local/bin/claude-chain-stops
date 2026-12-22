@@ -77,6 +77,9 @@ def tier(text: str, name: str, lines: list[str], repo: str) -> str:
     globs = task["globs"]
     if task["tier"] == "Tier: ask" or any(merge.matches(glob, ask_only) for glob in globs):
         return "Ask"
+    # task_section gives no globs for two Files lines or a path outside backticks.
+    if not globs and any(line.startswith("Files:") for line in lines):
+        return "unknown"
     if task["tier"] == "Tier: show":
         return "Show"
     # A glob as wide as `bin/**` takes in a listed path, so it doesn't clear the list.

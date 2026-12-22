@@ -49,6 +49,8 @@ def tier_of(result):
     pytest.param(["Tier: show", CLEAR], "Show", id="tier-show-clear-files"),
     pytest.param(["Parent: none"], "unknown", id="neither-line"),
     pytest.param(["Files: `bin/**`"], "unknown", id="wide-glob-no-tier"),
+    pytest.param(["Tier: show", CLEAR, LISTED], "unknown", id="two-files-lines"),
+    pytest.param(["Tier: show", "Files: scripts/gate.sh"], "unknown", id="files-not-in-backticks"),
     pytest.param(["Tier: maybe", CLEAR], "unknown", id="misspelled-tier"),
     pytest.param(["Tier: show", "Tier: ask", CLEAR], "unknown", id="two-tier-lines"),
 ])
