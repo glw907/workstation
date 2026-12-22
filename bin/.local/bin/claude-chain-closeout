@@ -40,7 +40,8 @@ PULL_REQUESTS = 500
 CODE_SPAN = re.compile(r"(`+).+?\1")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 BULLET = re.compile(r"\s{0,3}(?:[-*+]|\d+[.)])\s+(?P<text>.*)")
-FINDINGS = re.compile(r"#+\s+Findings outside the task\s*", re.IGNORECASE)
+FINDINGS = re.compile(r"(#+)\s+Findings outside the task\s*", re.IGNORECASE)
+BARRED = re.compile(r"\(barred\)\W*$", re.IGNORECASE)
 FOOTER = re.compile(r"From spec \S+, task |🤖 Generated with")
 STOP = re.compile(r"[.;]\s+")
 ITEM = re.compile(r"#\d+")
@@ -245,20 +246,23 @@ def paragraphs(lines: list[str]) -> Iterator[tuple[bool, str]]:
 def findings(body: str) -> list[str]:
     """Return a pull request's findings outside its task, less the barred ones.
 
-    They are the section's list items, or its paragraphs when it has no list.
+    They are the section's list items and paragraphs, less the paragraphs that lead into a list.
     """
     lines: list[str] = []
-    inside = False
+    level = 0
     for line in live_lines(COMMENT.sub("", body)):
-        if merge.HEADING.match(line):
-            inside = FINDINGS.fullmatch(line) is not None
-        elif inside:
+        if opening := FINDINGS.fullmatch(line):
+            level = len(opening[1])
+        elif merge.HEADING.match(line):
+            if len(line) - len(line.lstrip("#")) <= level:
+                level = 0
+            lines.append("")
+        elif level:
             lines.append("" if FOOTER.match(line) else line)
     found = list(paragraphs(lines))
-    listed = any(item for item, _ in found)
-    return [text for item, text in found
-            if item == listed and "(barred)" not in text.lower()
-            and not re.fullmatch(r"\W*none\W*", text, re.IGNORECASE)]
+    first = next((place for place, (item, _) in enumerate(found) if item), 0)
+    return [text for _, text in found[first:]
+            if not BARRED.search(text) and not re.fullmatch(r"\W*none\W*", text, re.IGNORECASE)]
 
 
 def folds(text: str) -> Iterator[tuple[str, str]]:
@@ -353,7 +357,7 @@ def attempt(step: Callable[..., None], *args) -> bool:
     """Run one step and report whether it worked, naming a failure on stderr."""
     try:
         step(*args)
-    except (merge.ReadError, OSError) as error:
+    except (merge.ReadError, OSError, ValueError) as error:
         sys.stdout.flush()
         print(f"claude-chain-closeout: step failed: {error}", file=sys.stderr)
         return False
