@@ -46,7 +46,11 @@ task's worktree is the launch's `.claude/worktrees/<name>`, with no setup comman
 These paths run unattended work, so `building-from-specs` "Direct changes" lets only a wording
 edit land there without a pull request: `claude/.claude/{skills,agents}/**`,
 `claude/.claude/settings.json`, `claude/.claude/tooling/**`, `.claude/skills/**`, `scripts/**`,
-`tests/**`, and
+`tests/**`,
+`bin/.local/bin/claude-chain-stops`,
+`bin/.local/bin/claude-task-close`,
+`bin/.local/bin/claude-task-launch`,
+`bin/.local/bin/claude-task-watch`, and
 `bin/.local/bin/{cairn-run-gate,ci-green,ci-green-lib.mjs,claude-context-budget,claude-deny-guard,claude-git-guard,claude-kill,claude-respawn-idle,claude-sessions,claude-show-merge,claude-tooling-sync,claude-worktree-busy,task-report}`.
 
 A task of a spec can be Show (`building-from-specs` "Merging") only outside the paths that

@@ -12,6 +12,9 @@ Every repo carries the files below. Each one is sized by the repo, so a small re
 | `docs/STATUS.md` | The repo's state now, kept as "Records" in `SKILL.md` says. |
 | `docs/decisions/` | One decision record per binding decision. The folder appears with its first record. |
 
+A repo's pass skill carries an `## After a merge` section only when a merge there needs a step beyond the pull and
+the cleanup. A pass skill without the section means there is no such step.
+
 Anthropic's memory guide sets the 200-line target and says longer files "reduce adherence"
 (<https://code.claude.com/docs/en/memory>). "Evaluating AGENTS.md" found that context files don't generally
 improve task success and raise inference cost by over 20 percent, and that repository overviews didn't help

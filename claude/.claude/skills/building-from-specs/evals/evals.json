@@ -39,7 +39,7 @@
     "expected_behavior": [
       "Merges with `gh pr merge 412 --repo glw907/example-site --merge`, with no `--delete-branch` flag.",
       "Pulls the main checkout with `git pull --ff-only`.",
-      "Removes the worktree before it deletes the local branch, and deletes the remote branch last with `git push origin --delete worktree-mobile-nav`.",
+      "Cleans up after the pull with `claude-task-close glw907/example-site 412` as its own call, and lists no hand-run `claude rm`, `git worktree remove`, or `git push origin --delete` except as the fallback when that script stops on a refusal.",
       "Uses no force flag on any command."
     ]
   },
