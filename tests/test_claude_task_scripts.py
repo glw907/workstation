@@ -24,9 +24,11 @@ path = os.environ["FAKE_STATE"]
 state = json.load(open(path))
 tool, argv = os.path.basename(sys.argv[0]), sys.argv[1:]
 if argv[:1] == ["-C"]:
-    argv = argv[2:]
+    where, argv = argv[1], argv[2:]
 call = " ".join([tool, *argv])
 state["calls"].append(call)
+for prefix, change in state["after"].items():
+    state.update(change if call.startswith(prefix) else {})
 out, code = "", 0
 if state["fail"] and call.startswith(state["fail"]):
     code = 1
@@ -36,8 +38,6 @@ elif tool == "gh":
     out = f"{state['pr']} worktree-demo {'a' * 40}"
 elif call.startswith("claude rm"):
     state["rows"] = [r for r in state["rows"] if r["id"] != argv[1]]
-    if state["rm_takes_all"]:
-        state["tree"] = state["branch"] = None
 elif call.startswith("git remote get-url"):
     out = "https://github.com/glw907/scratch.git"
 elif call.startswith("git worktree list"):
@@ -61,7 +61,7 @@ elif call.startswith("git ls-remote"):
 elif call.startswith("git push origin --delete"):
     state["remote"] = None
 elif call.startswith("git status"):
-    out = state["dirty"]
+    out = state["dirty"] if where.endswith("/demo") and argv == ["status", "--porcelain"] else ""
 json.dump(state, open(path, "w"))
 print(out, end="\n" if out else "")
 sys.exit(code)
@@ -79,8 +79,6 @@ def row(state="done", alive=True, **extra):
 
 
 class Fake:
-    """A folder of fake tools and the state they share."""
-
     def __init__(self, tmp_path):
         self.bin, self.path, self.home = tmp_path / "bin", tmp_path / "state.json", tmp_path
         self.bin.mkdir()
@@ -88,10 +86,9 @@ class Fake:
             (self.bin / tool).write_text(FAKE)
             (self.bin / tool).chmod(0o755)
         self.set(calls=[], reads=[], rows=[row()], pr="MERGED", tree=f"branch refs/heads/{BRANCH}", locked=True,
-                 branch=HEAD, remote=HEAD, dirty="", fail="", rm_takes_all=False)
+                 branch=HEAD, remote=HEAD, dirty="", fail="", after={})
 
     def state(self):
-        """Return the shared state."""
         return json.loads(self.path.read_text())
 
     def set(self, **values):
@@ -106,7 +103,6 @@ class Fake:
         return subprocess.run([str(BIN / script), *args], capture_output=True, text=True, env=env, timeout=60)
 
     def close(self, *flags):
-        """Run claude-task-close on the demo pull request."""
         return self.run("claude-task-close", REPO, "7", *flags)
 
     def changes(self):
@@ -127,25 +123,25 @@ def test_close_runs_every_step_in_order_and_prints_each(fake):
         f"+ {call}" for call in fake.changes()]
 
 
-@pytest.mark.parametrize("state", ["OPEN", "CLOSED"])
-def test_close_refuses_a_pull_request_that_is_not_merged(fake, state):
-    fake.set(pr=state)
+@pytest.mark.parametrize(("change", "reason"), [
+    ({"pr": "OPEN"}, "is OPEN, not MERGED"),
+    ({"pr": "CLOSED"}, "is CLOSED, not MERGED"),
+    ({"remote": OTHER}, "isn't at"),
+    ({"fail": "git merge-base"}, "isn't part of the merged head"),
+    ({"tree": "detached"}, f"isn't on {BRANCH}"),
+])
+def test_close_refuses_an_unmerged_pull_request_or_work_past_it(fake, change, reason):
+    fake.set(**change)
     done = fake.close()
-    assert done.returncode == 1 and f"is {state}, not MERGED" in done.stderr
+    assert done.returncode == 1 and reason in done.stderr
     assert fake.changes() == []
 
 
-def test_close_refuses_when_the_remote_branch_moved_past_the_merged_head(fake):
-    fake.set(remote=OTHER)
-    assert fake.close().returncode == 1
-    assert fake.changes() == []
-
-
-def test_close_refuses_when_the_task_worktree_is_off_the_branch(fake):
-    fake.set(tree="detached")
+def test_close_keeps_a_remote_branch_the_session_pushed_to_before_its_stop(fake):
+    fake.set(after={STOP: {"remote": OTHER}})
     done = fake.close()
-    assert done.returncode == 1 and f"isn't on {BRANCH}" in done.stderr
-    assert fake.changes() == []
+    assert done.returncode == 1 and "isn't at" in done.stderr
+    assert PUSH not in fake.changes()
 
 
 def test_send_back_keeps_the_remote_branch(fake):
@@ -180,14 +176,13 @@ def test_dry_run_prints_the_steps_and_runs_nothing(fake):
 
 def test_a_second_run_is_safe(fake):
     fake.close()
-    first = fake.changes()
     done = fake.close()
     assert done.returncode == 0 and "nothing left to close" in done.stdout
-    assert fake.changes() == first
+    assert len(fake.changes()) == 6
 
 
 def test_close_skips_what_claude_rm_removed_and_a_dead_session_stop(fake):
-    fake.set(rm_takes_all=True, rows=[row(alive=False, worktree="/repo/.claude/worktrees/other", id="zzz"),
+    fake.set(after={RM: {"tree": None, "branch": None}}, rows=[row(alive=False, worktree="/repo/.claude/worktrees/other", id="zzz"),
                                       row(alive=False)])
     assert fake.close().returncode == 0
     assert fake.changes() == [RM, PUSH]

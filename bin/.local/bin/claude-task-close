@@ -5,8 +5,8 @@
 # Each command is printed before it runs, and no command overrides a refusal, since a refusal
 # means work is still there. What is already gone is skipped, so a second run is safe.
 #
-#   (default)    refuses unless the pull request is merged and the remote branch, when it still
-#                exists, sits at the pull request's head
+#   (default)    refuses unless the pull request is merged and its head holds every commit of the
+#                local and remote branches
 #   --send-back  frees the branch for a new session and keeps it on the remote; refuses unless
 #                the worktree is clean and its HEAD equals the remote branch
 #   --dry-run    makes the same checks, prints the commands, and runs none
@@ -60,8 +60,15 @@ worktree_has() {
             here && $1 == key { found = 1 }
             END { exit !found }'
 }
-has_worktree() { worktree_has worktree; }
-is_locked() { worktree_has locked; }
+# remote_matches: 0 when origin's branch sits at the expected head, 1 when it is gone, else 2.
+remote_matches() {
+    local now
+    now=$(git -C "$checkout" ls-remote --heads origin "refs/heads/$branch") || return 2
+    [ -n "$now" ] || return 1
+    [ "${now%%[[:space:]]*}" = "$expected" ] && return 0
+    echo "claude-task-close: origin's $branch isn't at $expected" >&2
+    return 2
+}
 has_branch() { git -C "$checkout" show-ref --verify --quiet "refs/heads/$branch"; }
 
 checkout=$(find_checkout)
@@ -69,12 +76,9 @@ checkout=$(find_checkout)
 
 pr=$(gh pr view "$number" --repo "$repo" --json state,headRefName,headRefOid \
     --jq '[.state, .headRefName, .headRefOid] | join(" ")') || refuse "can't read pull request $number"
-read -r state branch pr_head <<<"$pr"
-[ -n "$branch" ] && [ -n "$pr_head" ] || refuse "can't read pull request $number's branch"
+read -r state branch expected <<<"$pr"
+[ -n "$expected" ] || refuse "can't read pull request $number's branch"
 [ "$send_back" = 1 ] || [ "$state" = MERGED ] || refuse "pull request $number is $state, not MERGED"
-
-remote=$(git -C "$checkout" ls-remote --heads origin "refs/heads/$branch") || refuse "can't read origin"
-remote_head=${remote%%[[:space:]]*}
 
 # The branch's worktree, or else the folder the launch line makes for the task. The home folder has
 # two spellings, /home and /var/home, so the folder is matched by its end and a row by one spelling.
@@ -93,24 +97,30 @@ if [ "$send_back" = 1 ]; then
         [ -z "$dirty" ] || refuse "$worktree has uncommitted changes"
     fi
     if has_branch; then
-        head=$(git -C "$checkout" rev-parse "refs/heads/$branch")
-        [ "$head" = "$remote_head" ] || refuse "$branch is at $head and origin has ${remote_head:-no such branch}"
+        expected=$(git -C "$checkout" rev-parse "refs/heads/$branch")
+        remote_matches || refuse "origin doesn't hold $branch as it stands here"
     fi
-elif [ -n "$remote_head" ] && [ "$remote_head" != "$pr_head" ]; then
-    refuse "origin's $branch is at $remote_head, not the merged head $pr_head"
+else
+    remote_matches
+    [ $? -ne 2 ] || refuse "origin's $branch can't be cleared for removal"
+    if has_branch && ! git -C "$checkout" merge-base --is-ancestor "$branch" "$expected"; then
+        refuse "$branch isn't part of the merged head $expected, or that head isn't fetched"
+    fi
 fi
 
 rows=$(claude-sessions --all | jq -r --arg w "${worktree:-$checkout$folder}" '
     def home: sub("^/var/home/"; "/home/");
     .[] | select(.id != null and ((.worktree // "") | home) == ($w | home)) | "\(.id) \(.alive)"') || refuse "can't read the sessions"
 
-# Each step is a test that it is still needed and the command it runs. `claude rm` can remove the
-# worktree and the branch itself, so a live run repeats the test just before the step.
+# Each step is a test and the command it runs. A live run repeats the test just before the step,
+# because `claude rm` can remove the worktree and branch, and a session can push until its stop.
+# A test that returns 1 skips the step, and 2 fails it.
 needs=() commands=()
 step() {
     local need=$1 command
     shift
-    $need || return 0
+    $need
+    [ $? -ne 1 ] || return 0
     command=$(printf '%q ' "$@")
     needs+=("$need")
     commands+=("${command% }")
@@ -120,12 +130,10 @@ while read -r id alive; do
     [ "$alive" != true ] || step true claude stop "$id"
     step true claude rm "$id"
 done <<<"$rows"
-step is_locked git -C "$checkout" worktree unlock "$worktree"
-step has_worktree git -C "$checkout" worktree remove "$worktree"
+step "worktree_has locked" git -C "$checkout" worktree unlock "$worktree"
+step "worktree_has worktree" git -C "$checkout" worktree remove "$worktree"
 step has_branch git -C "$checkout" branch -d "$branch"
-if [ "$send_back" = 0 ] && [ -n "$remote_head" ]; then
-    step true git -C "$checkout" push origin --delete "$branch"
-fi
+[ "$send_back" = 1 ] || step remote_matches git -C "$checkout" push origin --delete "$branch"
 
 [ ${#commands[@]} -gt 0 ] || echo "nothing left to close for $repo#$number"
 for i in "${!commands[@]}"; do
@@ -133,11 +141,14 @@ for i in "${!commands[@]}"; do
         echo "would run: ${commands[i]}"
         continue
     fi
-    ${needs[i]} || continue
-    echo "+ ${commands[i]}"
-    if ! eval "${commands[i]}"; then
-        echo "claude-task-close: that command failed; the steps left, starting with it:" >&2
+    ${needs[i]}
+    case $? in
+    1) continue ;;
+    0) echo "+ ${commands[i]}" && eval "${commands[i]}" ;;
+    *) false ;;
+    esac || {
+        echo "claude-task-close: a step failed; the steps left, starting with it:" >&2
         printf '  %s\n' "${commands[@]:i}" >&2
         exit 1
-    fi
+    }
 done
