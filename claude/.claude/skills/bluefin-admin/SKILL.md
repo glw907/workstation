@@ -12,5 +12,13 @@ covers the task. The index gives each leaf a line that says what it covers.
 A fact that holds on one host names that host. The SessionStart hook's `## Host` line says which
 host this session is on, so never infer it from a doc.
 
+## Standing preferences
+
+- Software tiers: mise/uv, Homebrew CLI, Flatpak GUI, distrobox for dev envs, rpm-ostree last
+  (`~/.claude/docs/bluefin-admin/software-tiers.md`; source of truth `~/.dotfiles/bluefin/layered-packages.txt`).
+  Every install records itself in its tier's manifest the same session; `check-drift` reconciles.
+- Calm desktop: only critical items interrupt (`~/.claude/docs/bluefin-admin/calm-desktop.md`).
+- Google Workspace goes through `gws` and `clasp`, never MCP (`google-sheets` skill for Sheets).
+
 `~/.dotfiles/docs/MIGRATION-BRIEF.md` is the decisions record. It is the authority for anything
 the leaves don't cover.
