@@ -8,6 +8,9 @@
 # session bills the claude.ai plan (https://code.claude.com/docs/en/authentication).
 set -euo pipefail
 
+# The share of a weekly usage limit at which both prompts change course.
+ceiling='85 percent'
+
 usage() {
     cat <<'EOF'
 usage: claude-as brainstorm [topic...]     Opus at high with a Fable reader, in the brainstorming skill
@@ -41,7 +44,7 @@ chain_tab() {
         refuse "a task in $rel is already named $name"
 
     # The line in building-from-specs "Chains"; tests/claude-as.test.sh holds the two equal.
-    prompt="Start the chain for $rel by building-from-specs \"Chains\": run the launch checks and the usage read, then arm \`/loop 15m Run one chain tick for $rel, by building-from-specs \"Chains\".\`"
+    prompt="Start the chain for $rel by building-from-specs \"Chains\": run the launch checks and the usage read, under $ceiling of the weekly usage, then arm \`/loop 15m Run one chain tick for $rel, by building-from-specs \"Chains\".\`"
 
     # The tab's command runs without .bashrc's PATH, so a login shell finds claude-as.
     local opener=()
@@ -76,7 +79,7 @@ case "$seat" in
         # The prompt carries the two reader dispatches. building-from-specs "Models" sets them.
         prompt="/standards:brainstorming"
         [ $# -gt 0 ] && prompt+=" $*"
-        prompt+=$'\n\nDispatch the Fable reader exactly twice: before you recommend an approach, and before you brief the spec writer. Each time, use the Agent tool with subagent_type general-purpose, model fable, and effort high, and a brief that says to edit, create, and commit nothing. building-from-specs "Models" says what the brief carries. Run `claude -p "/usage"` once before the first, and if `Current week (Fable)` reads 85 percent or more, use model opus for both. Make no other reader call.'
+        prompt+=$'\n\nDispatch the Fable reader exactly twice: before you recommend an approach, and before you brief the spec writer. Each time, use the Agent tool with subagent_type general-purpose, model fable, and effort high, and a brief that says to edit, create, and commit nothing. building-from-specs "Models" says what the brief carries. Run `claude -p "/usage"` once before the first, and if `Current week (Fable)` reads '"$ceiling"$' or more, use model opus for both. Make no other reader call.'
         exec env -u ANTHROPIC_API_KEY claude --model opus --effort high "$prompt"
         ;;
     chain)

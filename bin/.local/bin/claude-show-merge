@@ -18,6 +18,10 @@ A task with no `Tier:` line is Show when no path it changes is on its repo's Ask
 was first committed on INFER_FROM or later and its `Stops:` line doesn't name the task. Otherwise it is
 Ask. `Tier: ask` always is.
 
+With --terms, the spec check also passes an Ask task that the `Covers:` line of the spec's
+`## Merge terms` section names. Every other check still runs, so a changed path on the Ask-only list
+still makes the pull request an ask.
+
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
 hold the counted and exempt changed lines, or null when the files read failed or reached the API's
@@ -177,6 +181,8 @@ SAYS_ASK = re.compile(r"\btier\b\W*(\([^)]*\)\W*)?ask\b", re.IGNORECASE)
 STOPS = re.compile(r"[\W\d_]*stops\s*(\([^)]*\))?[\W_]*:(?P<rest>.*)|#+\W*stops\W*$", re.IGNORECASE)
 # A list item, a table row, or an indented line, which carries on the item above it.
 LIST_LINE = re.compile(r"\s+\S|[-*+|]|\d+[.)]")
+# The whole line has to be names, so `Covers: all but `x`` covers nothing.
+COVERS = re.compile(r"Covers:\s*`[^`]+`(,\s*`[^`]+`)*\.?")
 BACKTICKED = re.compile(r"`([^`]+)`")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
@@ -368,6 +374,27 @@ def stops_text(live: list[tuple[int, str]]) -> str:
     return " ".join(kept)
 
 
+def merge_terms(lines: list[str], live: list, headings: list[tuple[int, int]]) -> tuple[str, list]:
+    """Return the text of a spec's `## Merge terms` section and the tasks its Covers line names.
+
+    Both are empty unless the spec has one such section, and the names are empty unless the section
+    has one Covers line that holds only backticked names and no line of text follows it directly.
+    """
+    starts = [index for index, line in live if re.fullmatch(r"##\s+Merge terms\s*", line)]
+    if len(starts) != 1:
+        return "", []
+    start, end = section_bounds(headings, starts[0] + 1, len(lines))
+    text = "\n".join(lines[start:end]).strip()
+    covers = [index for index, line in live
+              if start <= index < end and labelled([line.strip()], "Covers")]
+    if len(covers) != 1 or not COVERS.fullmatch(lines[covers[0]].strip()):
+        return text, []
+    # Markdown joins the next line to this one, so a condition can wrap onto it.
+    if "".join(lines[covers[0] + 1:end][:1]).strip():
+        return text, []
+    return text, BACKTICKED.findall(lines[covers[0]])
+
+
 def task_section(text: str, task: str) -> dict:
     """Read a spec's Status line and the task's Tier, Files, and Exempt lines.
 
@@ -376,9 +403,11 @@ def task_section(text: str, task: str) -> dict:
     when the task's Name, Tier, or Files line sits only there. An Exempt line is optional and
     exempts nothing from a fence. The Tier and Files lines are optional too, and `tier` is empty with
     no Tier line. Since that can mean Show, a tier named in any other form or place is then a
-    problem, and so is the task's name in the spec's `Stops:` line. The result holds `problems`, a
-    list that is empty when nothing in the spec's text makes the task Ask, and `named`, true when
-    exactly one section has the name.
+    problem, and so is the task's name in the spec's `Stops:` line. The result holds two lists that
+    are both empty when nothing in the spec's text makes the task Ask: `asks`, the problems with its
+    tier, which merge terms can answer, and `problems`, all the others. `named` is true when exactly
+    one section has the name. `terms` is the text of the spec's merge terms, and `covered` is true
+    when they name the task.
     """
     lines = text.splitlines()
     live, quoted = split_fences(lines)
@@ -387,7 +416,9 @@ def task_section(text: str, task: str) -> dict:
                 if (found := HEADING.match(line))]
     names = [index for index, line in live if line.strip() == f"Name: {task}"]
     found = {"status": status, "tier": "", "files": "", "globs": [], "exempt": "",
-             "exempt_globs": [], "problems": [], "named": len(names) == 1}
+             "exempt_globs": [], "problems": [], "asks": [], "named": len(names) == 1}
+    found["terms"], covers = merge_terms(lines, live, headings)
+    found["covered"] = task in covers
     if not status.startswith("Status: approved"):
         found["problems"].append(f"its Status line reads `{status or 'nothing'}`, not approved")
     if not names:
@@ -403,15 +434,15 @@ def task_section(text: str, task: str) -> dict:
     tiers, files = labelled(section, "Tier"), labelled(section, "Files")
     exempts = [line for line in section if line.startswith("Exempt:")]
     hidden = [line for index, line in quoted if start <= index < end]
-    for label, kept in (("Tier", tiers), ("Files", files)):
+    for label, kept, problems in (("Tier", tiers, found["asks"]), ("Files", files, found["problems"])):
         if not kept and labelled(hidden, label):
-            found["problems"].append(f"the section's only {label} line sits inside a code fence")
+            problems.append(f"the section's only {label} line sits inside a code fence")
     if tiers and tiers != ["Tier: show"]:
-        found["problems"].append(f"the `Name: {task}` section reads "
-                                 f"{', '.join(f'`{tier}`' for tier in tiers)}, not `Tier: show`")
+        found["asks"].append(f"the `Name: {task}` section reads "
+                             f"{', '.join(f'`{tier}`' for tier in tiers)}, not `Tier: show`")
     if not tiers and (said := [line for line in section + hidden if TIER_WORD.search(line)]):
-        found["problems"].append(f"the `Name: {task}` section has no Tier line but says "
-                                 f"`{said[0]}`, not `Tier: show`")
+        found["asks"].append(f"the `Name: {task}` section has no Tier line but says "
+                             f"`{said[0]}`, not `Tier: show`")
     if not tiers:
         sections = [section_bounds(headings, index, len(lines)) for index, line in live
                     if line.strip().startswith("Name:")]
@@ -419,12 +450,12 @@ def task_section(text: str, task: str) -> dict:
         stray = [line.strip() for index, line in live if not start <= index < end
                  and not any(first <= index < last for first, last in others)]
         if said := [line for line in stray if labelled([line], "Tier") or SAYS_ASK.search(line)]:
-            found["problems"].append(f"`{said[0]}` sits outside every task's section, and "
-                                     f"`Name: {task}` has no Tier line")
+            found["asks"].append(f"`{said[0]}` sits outside every task's section, and "
+                                 f"`Name: {task}` has no Tier line")
         # An underscore next to the name can be emphasis, so it ends the name.
         if re.search(rf"(?<![^\W_])(?<!-){re.escape(task)}(?![^\W_]|-)", stops_text(live),
                      re.IGNORECASE):
-            found["problems"].append(f"the spec's Stops line names `{task}`, which has no Tier line")
+            found["asks"].append(f"the spec's Stops line names `{task}`, which has no Tier line")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
                                  "and a Files line needs one with a backticked glob")
@@ -448,9 +479,9 @@ class Run:
     """
 
     def __init__(self, repo: str, number: int, spec: str, task: str, dry_run: bool,
-                 pr: dict | None = None):
+                 pr: dict | None = None, terms: bool = False):
         self.repo, self.number, self.spec, self.task = repo, number, spec, task
-        self.dry_run = dry_run
+        self.dry_run, self.terms = dry_run, terms
         self.section: dict | None = None
         self._pr: dict | ReadError | None = pr
         self._default: str | ReadError | None = None
@@ -571,13 +602,15 @@ class Run:
             return "fail", f"{path} is not tracked in {root}"
         if read(["git", "-C", str(root), "status", "--porcelain", "--", relative]).strip():
             return "fail", f"{path} has an uncommitted change"
-        problems = list(self.section["problems"])
-        if problems:
+        covered = self.terms and self.section["covered"]
+        asks = list(self.section["asks"])
+        if not asks and not self.section["tier"] and first_committed(root, relative) < INFER_FROM:
+            asks.append(f"the `Name: {self.task}` section has no Tier line, which means Ask "
+                        f"in a spec first committed before {INFER_FROM}")
+        if asks and self.terms and not covered:
+            asks.append(f"no `Covers:` line of a `## Merge terms` section names `{self.task}`")
+        if problems := self.section["problems"] + ([] if covered else asks):
             return "fail", "; ".join(problems)
-        if not self.section["tier"]:
-            if first_committed(root, relative) < INFER_FROM:
-                return "fail", (f"the `Name: {self.task}` section has no Tier line, which means Ask "
-                                f"in a spec first committed before {INFER_FROM}")
         created = self.pr().get("createdAt", "")
         sha = read(["git", "-C", str(root), "rev-list", "-1", f"--before={created}", "HEAD", "--",
                     relative]).strip()
@@ -586,12 +619,14 @@ class Run:
         then = task_section(read(["git", "-C", str(root), "show", f"{sha}:{relative}"]), self.task)
         differ = [label for label in ("Tier", "Files", "Exempt")
                   if then[label.lower()] != self.section[label.lower()]]
+        if covered and then["terms"] != self.section["terms"]:
+            differ.append("Merge terms")
         if differ:
             return "fail", (f"the spec as committed at {sha[:12]}, before the pull request opened at "
-                            f"{created}, differs in its {', '.join(differ)} line, and a change "
+                            f"{created}, differs in its {', '.join(differ)}, and a change "
                             "after the task started counts for nothing")
-        if then["problems"]:
-            return "fail", f"the spec as committed at {sha[:12]}: {'; '.join(then['problems'])}"
+        if problems := then["problems"] + ([] if covered else then["asks"]):
+            return "fail", f"the spec as committed at {sha[:12]}: {'; '.join(problems)}"
         return "pass", ""
 
     def check_session(self):
@@ -903,6 +938,8 @@ def parser() -> UsageParser:
     built.add_argument("number", nargs="?", type=int, help="the pull request number")
     built.add_argument("--spec", help="the approved spec's path, the file the body's From spec line names")
     built.add_argument("--task", help="the task's Name: in that spec")
+    built.add_argument("--terms", action="store_true",
+                       help="pass an Ask task that the spec's merge terms cover, never an Ask-only path")
     built.add_argument("--dry-run", action="store_true",
                        help="run every check, merge nothing, and write no record")
     built.add_argument("--report", action="store_true",
@@ -928,7 +965,8 @@ def main(argv: list[str]) -> int:
                     "--ask-only <owner/repo>")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo):
         built.error(f"{args.repo} is not owner/name")
-    return merge(Run(args.repo, args.number, args.spec, args.task, args.dry_run))
+    return merge(Run(args.repo, args.number, args.spec, args.task, args.dry_run,
+                     terms=args.terms))
 
 
 if __name__ == "__main__":

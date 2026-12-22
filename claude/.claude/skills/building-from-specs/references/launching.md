@@ -52,4 +52,4 @@ the third would change every other worktree.
    included, so that the body matches the head the review read.
 
 A chain's tick runs these steps itself for a task that timed out or a pull request that conflicts ("A tick" step 6),
-quoting the reason in the goal in place of Geoff's words, and only under an advance word.
+quoting the reason in the goal in place of Geoff's words, and only when the spec's merge terms cover the task.

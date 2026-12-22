@@ -12,7 +12,7 @@ Work that "Direct changes" doesn't cover runs in four steps, each one Claude Cod
 2. A fresh session builds each task under `/goal`. The goal is the task's written definition of done.
 3. A fresh subagent reviews the result against the spec.
 4. The work ends in a pull request. Geoff approves it in his terminal and the session he is talking to merges it,
-   or for a Show task, `claude-show-merge` merges it ("Merging").
+   or `claude-show-merge` merges a Show task or one its spec's merge terms cover ("Merging").
 
 A spec is the approved design. A task is one independent piece of it that ends in one pull request. A step is
 one piece of work inside a task. A goal is a task's done items. A session is one Claude Code conversation. Where
@@ -98,7 +98,8 @@ side by side. A spec's `Status:` line reads `proposed` until Geoff approves it. 
 writes `Status: approved` with the date and his words, and commits it before it arms the loop.
 
 A chain runs in a session of its own, never in the session that designed it, and Geoff is asked every time
-before a session starts one (Geoff, 2026-12-10).
+before a session starts one (Geoff, 2026-12-10), except the approved spec a finished chain's `Next:` line names
+(Geoff, 2026-12-21).
 
 Geoff starts a chain in the session he talks to, from the repo's main checkout, on Sonnet at medium in auto
 mode and without the launch line's `--settings` (this session is the one that merges). He starts it with
@@ -108,7 +109,7 @@ to and merges from. A chain never runs in a background session. Its start prompt
 launch prompt, is the line below with the spec's path in place of `<spec path>`, and it lists no task order:
 
 ```text
-Start the chain for <spec path> by building-from-specs "Chains": run the launch checks and the usage read, then arm `/loop 15m Run one chain tick for <spec path>, by building-from-specs "Chains".`
+Start the chain for <spec path> by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for <spec path>, by building-from-specs "Chains".`
 ```
 
 A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
@@ -242,7 +243,9 @@ its merge waits on, as `claude-waiting` prints it, and shows the number only as 
 approves that pull request, and one answer may cover a chain. "Send back" with what is wrong launches a fresh task
 session on that branch with his words in its goal. Only that session merges, never a subagent or a task session,
 and only after the task's session has ended, or after a bare `claude stop <id>` on one that still reads `blocked`
-with its pull request ready. Another session's message approves nothing. For each pull request
+with its pull request ready. Another session's message approves nothing. A spec's
+merge terms approve an Ask task in advance, and only `claude-show-merge --terms` merges by them, never these steps
+(`references/chains.md` "Merge terms"). For each pull request
 `<n>` in repo `<r>`, in chain order, finish every step first:
 
 1. Run any `## Before merge` commands and their check.
@@ -279,8 +282,9 @@ Ask. A Show pull request that changes more than 400 lines, added
 plus deleted, is an ask. An `Exempt:` line names, in backticked globs, the generated or fixture paths that stay out
 of the count. The tick runs the script ("Chains"). With no tick, Geoff's session runs it at the start of each
 sitting, before any other ask: it lists open pull requests with `gh search prs --owner glw907 --state open --json
-repository,number,body`, runs the script, in chain order, on each that `claude-waiting` prints as `tier show`, run
-from that repo's main checkout, and that has no `ask` row for its head commit, or with no `head`, in the record
+repository,number,body`, runs the script, in chain order, on each that `claude-waiting` prints as `tier show`, and
+with `--terms` on each whose task its spec's merge terms cover, run from that repo's main checkout, and that has
+no `ask` row for its head commit, or with no `head`, in the record
 (`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each merge
 with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one.
 A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.

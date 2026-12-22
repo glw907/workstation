@@ -35,6 +35,9 @@ owns is named and never restated. A point with nothing to say gets one line. A p
 a done item or a label rests on it. A fresh reader's finding is fixed where it lands, and the spec carries no
 account of the read. Before the fresh reader sees the spec, the author cuts each sentence a builder would not miss.
 
+- A header of `Initiative:` and `Status:` lines, and an optional `Next:` line. `Next:` names, from its repo's root,
+  the one approved spec whose chain starts without asking Geoff once every task here has merged
+  (`chains.md` "A tick" step 7). Leave it out when he has to decide between the two.
 - The intent in Geoff's words, with goals, non-goals, and what would make the work a failure.
 - The approaches considered, what each trades off, and the pick. The approaches include the plainest
   conventional one, and any other pick names the stated requirement that needs it (McKinley,
@@ -62,6 +65,18 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   Exempt: `<glob>`
   Parent: <the Name of the task it builds on, or none>
   ```
+
+  A `## Merge terms` section, ahead of the tasks, is optional. It gives Geoff's merge of the Ask tasks it covers in
+  advance, quotes his words with the date, and names each task on one line that holds only backticked names:
+
+  ```text
+  Covers: `store`, `web`
+  ```
+
+  `claude-show-merge --terms` reads that line as it stood before the pull request opened. A phrase such as "every
+  task" covers none, and so does a `Covers:` line with text on the line below it. To withdraw terms, delete the
+  section, since the script reads one inside an HTML comment. Leave a task that changes an Ask-only path on the
+  `Stops:` line (`chains.md` "Merge terms").
 
   A `Hold:` line may follow `Parent:`, naming by their `Name:` the other tasks, comma-separated, that must merge
   before this one launches, so two tasks that share a file never run side by side (`chains.md` "A tick" step 5).

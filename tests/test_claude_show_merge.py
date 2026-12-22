@@ -266,7 +266,7 @@ def assert_only(result, check: str, word: str = "fail") -> str:
 
 def test_help_names_every_option():
     out = subprocess.run([str(SCRIPT), "--help"], capture_output=True, text=True, check=True).stdout
-    for option in ("--spec", "--task", "--dry-run", "--report", "--ask-only"):
+    for option in ("--spec", "--task", "--terms", "--dry-run", "--report", "--ask-only"):
         assert option in out
 
 
@@ -1185,3 +1185,102 @@ def test_ask_row_blocks_at_the_same_head_and_not_at_a_later_one(fx):
     fx.pr.update(headRefOid=PARENT_HEAD, body=fx.pr["body"].replace(HEAD, PARENT_HEAD))
     result = fx.run()
     assert result.returncode == 0, result.stdout
+
+
+TERMS = "## Merge terms\n\nGeoff approved these merges on 2026-11-01.\n\nCovers: `other`, `demo`\n\n"
+
+
+def with_terms(fx, terms: str = TERMS, tier: str = "Tier: ask",
+               date: str = "2026-11-01T00:00:01Z") -> None:
+    """Commit the spec with an Ask demo task and the given text ahead of its first task."""
+    text = SPEC.format(status="approved by Geoff on 2026-11-01.", tier="show")
+    text = text.replace("Tier: show\n", f"{tier}\n" if tier else "", 1)
+    fx.commit_text(text.replace("## Task 1", f"{terms}## Task 1", 1), date)
+
+
+def run_terms(fx) -> subprocess.CompletedProcess:
+    return fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--terms")
+
+
+@pytest.mark.parametrize("tier", ["Tier: ask", ""], ids=["written", "missing-in-an-old-spec"])
+def test_terms_merge_a_covered_ask_task(fx, tier):
+    with_terms(fx, tier=tier)
+    result = run_terms(fx)
+    assert result.returncode == 0, result.stdout
+    assert [row["result"] for row in fx.rows()] == ["merged"]
+
+
+def test_terms_merge_a_covered_task_the_stops_line_names(fx):
+    with_terms(fx, terms=TERMS + "Stops: `demo`, Geoff's merge.\n\n", tier="")
+    assert run_terms(fx).returncode == 0
+
+
+def test_terms_count_only_with_the_flag(fx):
+    with_terms(fx)
+    result = fx.run()
+    assert result.returncode == 1
+    assert "not `Tier: show`" in assert_only(result, "spec")
+
+
+def test_terms_never_cover_an_ask_only_path(fx):
+    with_terms(fx)
+    fx.state["files"] = [[entry("show/a.txt", 1), entry("scripts/a.sh", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "Ask-only: scripts/a.sh" in assert_only(result, "files")
+    assert not [call for call in fx.calls() if call[:2] == ["pr", "merge"]]
+
+
+@pytest.mark.parametrize("terms", [
+    "",
+    "Covers: `demo`\n\n",
+    "## Merge terms\n\nGeoff approved `demo` in advance.\n\n",
+    "## Merge terms\n\nCovers: `other`, `demo-two`\n\n",
+    "## Merge terms\n\nCovers: every task but `demo`\n\n",
+    "## Merge terms\n\nCovers: `other`, not `demo`\n\n",
+    "## Merge terms\n\nCovers: `other`, `demo`\nbut `demo` only once Geoff has seen it.\n\n",
+    "## Merge terms\n\nCovers: `other`\n\n## Notes\n\nCovers: `demo`\n\n",
+    "## Merge terms\n\n```text\nCovers: `demo`\n```\n\n",
+    TERMS + "## Merge terms\n\nCovers: `other`\n\n",
+], ids=["no-section", "outside", "prose", "other-names", "all-but", "not", "wrapped",
+        "later-section", "fenced", "two-sections"])
+def test_terms_that_do_not_name_the_task_leave_it_ask(fx, terms):
+    with_terms(fx, terms=terms)
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "section names `demo`" in assert_only(result, "spec")
+
+
+@pytest.mark.parametrize("before", ["", TERMS.replace("`demo`", "`later`")], ids=["none", "other"])
+def test_terms_added_after_the_pull_request_opened_count_for_nothing(fx, before):
+    with_terms(fx, terms=before)
+    with_terms(fx, date="2026-11-15T00:00:00Z")
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "differs in its Merge terms" in assert_only(result, "spec")
+
+
+def test_terms_keep_every_other_check(fx):
+    with_terms(fx)
+    fx.pr["body"] = fx.body(extra="\n## For Geoff\n").replace('"unmet": 0', '"unmet": 1')
+    fx.state["files"] = [[entry("show/a.txt", 401)]]
+    lines = verdicts(run_terms(fx).stdout)
+    assert {name for name, text in lines.items() if text != f"pass {name}"} == {
+        "review", "body", "size"}
+
+
+def test_terms_keep_the_files_globs(fx):
+    with_terms(fx)
+    fx.state["files"] = [[entry("other/a.txt", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "outside the Files globs" in assert_only(result, "files")
+
+
+def test_terms_need_an_approved_spec(fx):
+    with_terms(fx)
+    fx.commit_text(fx.spec.read_text().replace("Status: approved", "Status: proposed"),
+                   "2026-11-01T00:00:02Z")
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "not approved" in assert_only(result, "spec")
