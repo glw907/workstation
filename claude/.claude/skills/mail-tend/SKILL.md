@@ -1,6 +1,6 @@
 ---
 name: mail-tend
-description: Use when Geoff says a message landed in the wrong folder ("this made it to my inbox", "why is this in Records"), tagged messages Misfiled, or asks to file a sender, keep or drop a list folder, change how his mail is sorted, or re-sort or undo a re-sort. Also use to "review the mail corrections" (the monthly servers review's Mail sorting step), when mail expired or vanished, and to continue the mail cleanup (accounts off Fastmail masks, notification noise, closing Fastmail). Covers the mail-filters script on ward, mail kinds, data edits and rule changes, the quick lane, the nightly expiry, and ward-mail-sort.sh.
+description: Use when Geoff says a message landed in the wrong folder ("why is this in Records") or vanished, tagged messages Misfiled, asks to "review the mail corrections" (the monthly Mail sorting step), file a sender, keep or drop a list folder, change how mail is sorted or expires, or re-sort or undo a re-sort, and to continue the mail cleanup (Fastmail masks, notification noise). Covers the mail-filters script on ward, kinds, rules, and ward-mail-sort.sh.
 ---
 
 # Mail tend
