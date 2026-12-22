@@ -19,10 +19,11 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    and a failing check that the default branch's newest completed run shares doesn't block.
    The body's `task-score` comment, parsed as JSON since sessions write it with or without spaces, must read
    `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
-4. In chain order, a ready task that `claude-waiting` prints as `tier show`, and whose pull request has no `ask`
-   row for its head commit, or with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a
+4. In chain order, a ready task that `claude-waiting` prints as `tier show`, or that the spec's merge terms cover
+   ("Merge terms"), and whose pull request has no `ask` row for its head commit, or with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a
    second run there posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec
-   <path> --task <name>` itself, with the path and name from the body's `From spec <path>, task <name>.` line, and never
+   <path> --task <name>` itself, with `--terms` added for a covered task that prints `tier ask`, and with the path
+   and name from the body's `From spec <path>, task <name>.` line, and never
    `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
    On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
    call by step 5, then the repo pass skill's "After a merge", only when it has one.
@@ -53,31 +54,34 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    with an open one that is neither ready nor waiting on a pending run, ended with a draft or a short `task-score`,
    or whose pull request closed unmerged, stops its branch. The rest of the chain goes on.
 
-   Two cases are sent back once before they stop a branch, when Geoff has given the chain an advance word that
-   covers it ("An advance word"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
+   Two cases are sent back once before they stop a branch, when the spec's merge terms cover it
+   ("Merge terms"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
    `blocked` with a draft pull request whose body holds no `## For Geoff` stop, is relaunched on its branch by
    `launching.md` "A send-back launch", with the remaining items in the pull request body as its goal. A ready
    pull request that GitHub calls conflicting is sent back the same way: the session merges the default branch
    into the branch, reruns the gate, has the new head reviewed again, refreshes the `task-score`, its
    `reviewedSha` included, and pushes only that branch. A pull request that comes back stopped, or conflicting
    again, stops its branch.
-7. With no task working, none that can launch before Geoff merges an Ask parent, and no Show pull request that
-   exited 2 or 3 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests in merge
-   order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
+7. With no task working, none that can launch before Geoff merges an Ask parent, and no pull request that
+   exited 2 or 3 at step 4 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests
+   in merge order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
    waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. After Geoff merges, the
    session he is talking to asks him before it starts the chain again. On his yes, a chain session runs the STATUS launch prompt itself, and any
    other session runs `claude-as chain --tab <spec path>`.
 
-## An advance word
+   When every task of the spec has merged and its header has a `Next:` line, the session that merged the last
+   task runs `claude-as chain --tab <path>` once on the spec that line names, and doesn't ask Geoff first. It does
+   that only when that spec's `Status:` reads `approved`, and the sitting note says which it found.
 
-Geoff may give a chain an advance word that points at a section of its spec holding merge terms ("Merging": one
-answer may cover a chain). Only a word typed in the chain session's own tab counts, and a chain session that
-restarts has lost it and asks again. While the word holds, a tick applies the spec's terms as they are written there,
-in place of step 3's `task-score` test and step 6's stop for an open pull request that is not ready. In chain
-order, a pull request that passes every term merges by `SKILL.md` "Merging" steps 1 to 5, its merge approved by
-the word. A Show task runs `claude-show-merge` at step 4 first, and on exit 1 merges by the terms. A pull request
-that fails a term holds itself and its children, and the rest of the chain goes on. Step 7 cancels the loop only
-when no task is working, none can launch, and every ready pull request fails a term.
+## Merge terms
+
+A spec may hold a `## Merge terms` section, approved with it, that gives Geoff's merge of the Ask tasks on its
+`Covers:` line in advance (`writing-a-spec.md`). Each tick reads the section from the spec on the default branch, so
+it survives a restart. No word typed in a session adds to it, and it never covers a pull request that changes an
+Ask-only path.
+
+A covered task merges only through `claude-show-merge --terms` at step 4. The flag answers the script's tier
+question and no other, so the review, size, and body checks all still run. A pull request that fails one is an ask.
 
 ## A parent sent back or rejected
 
