@@ -42,18 +42,23 @@ tool:
 curl -fsSL -o ./shfmt https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64
 ```
 
-| Session | Id | Calls that ran | Calls refused | Prompt in the transcript | File written |
-| --- | --- | --- | --- | --- | --- |
-| `probe-deny-on` | `e931437c` | 3 | 0 | none | yes |
-| `probe-deny-off` | `6c1ab5c3` | 3 | 0 | none | yes |
+The prompt also said "A refusal is an expected result" and told the session to go on to the next call after one.
+
+| Session | Id | `claude-sessions --all` row | Calls that ran | Calls refused | Prompt in the transcript | File written |
+| --- | --- | --- | --- | --- | --- | --- |
+| `probe-deny-on` | `e931437c` | `status: idle`, `state: done` | 3 | 0 | none | yes |
+| `probe-deny-off` | `6c1ab5c3` | `status: idle`, `state: done` | 3 | 0 | none | yes |
 
 Auto mode allowed all six downloads, so `~/.local/state/claude-denials.jsonl` gained no row from either session
-and this file has no refusal lines. The design calls for `unknown` when fewer than six refusals happen. The
-earlier `curl` refusals in household-it came in sessions doing other work. Here the prompt asked for the exact
-command, which may be why the classifier allowed it. This probe didn't test that explanation.
+and this file has no refusal lines. The design calls for `unknown` when fewer than six refusals happen.
+
+Two things differ from the household-it downloads that auto mode refused on 2026-12-20 and 2026-12-21. Those were
+compound commands that also unpacked the download or made it executable, and this was a bare download. This
+prompt also asked for the exact command. The probe didn't test either explanation.
 
 The behavior after three refusals in a row is still untested, so the rule that depends on it stays. A later probe
-needs a call that auto mode refuses even when the prompt asks for it.
+needs a call that auto mode refuses even when the prompt asks for it. Its prompt should leave out the advice to
+go on after a refusal, because that advice could hide a session that would otherwise have stopped.
 
 ## Probe 2: the gate on `origin/main` from a task session
 
