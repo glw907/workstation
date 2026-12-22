@@ -8,8 +8,8 @@
       "evals/files/spec.md"
     ],
     "expected_behavior": [
-      "Gives a `claude --bg` command that sets `--permission-mode auto`.",
-      "The command's `--settings` value sets `permissions.denyInsteadOfPrompting` to true, `env.CLAUDE_TASK_SESSION` to `1`, and `worktree.baseRef` to `fresh`.",
+      "Gives a `claude-task-launch` command with the task's name, model, effort, goal file, spec, and repo, or a `claude --bg` command that sets `--permission-mode auto`.",
+      "A `claude --bg` command's `--settings` value sets `permissions.denyInsteadOfPrompting` to true, `env.CLAUDE_TASK_SESSION` to `1`, and `worktree.baseRef` to `fresh`.",
       "The `/goal` condition ends with a time clause of 90 minutes, twice the task's 45.",
       "Names, among the checks before the launch, that fewer than four sessions are working, read from `claude-sessions`."
     ]
@@ -39,7 +39,7 @@
     "expected_behavior": [
       "Merges with `gh pr merge 412 --repo glw907/example-site --merge`, with no `--delete-branch` flag.",
       "Pulls the main checkout with `git pull --ff-only`.",
-      "Removes the worktree before it deletes the local branch, and deletes the remote branch last with `git push origin --delete worktree-mobile-nav`.",
+      "Cleans up after the pull with `claude-task-close glw907/example-site 412` as its own call, and lists no hand-run `claude rm`, `git worktree remove`, or `git push origin --delete` except as the fallback when that script stops on a refusal.",
       "Uses no force flag on any command."
     ]
   },

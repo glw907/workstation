@@ -29,26 +29,31 @@ The session Geoff is talking to launches each task, after the checks in `referen
 
 A task starts from the default branch. A child launches only after its parent merges ("Chains").
 
-Launch from the repo's main checkout, so that Claude Code makes the task's worktree itself. A session that starts
-inside a worktree someone else made asks before it commits, and nobody is there to answer.
+Write the goal's condition to a scratch file, then launch with this script as its own Bash call. A tick adds
+`--tick`.
+
+```bash
+claude-task-launch --name <task-name> --model <model> --effort <effort> --goal-file <file> \
+  --spec <spec path> --repo <owner/repo>
+```
+
+It runs launch checks 3 to 6, then this line from the repo's main checkout, so that Claude Code makes the task's
+worktree itself. A session that starts inside a worktree someone else made asks before it commits, and nobody is
+there to answer. When the script's launch is refused, add `--print`, which launches nothing, and run the line it
+prints from that checkout.
 
 ```bash
 claude --bg --name <task-name> --model <model> --effort <effort> --permission-mode auto \
   --settings '{"permissions":{"denyInsteadOfPrompting":true},"env":{"CLAUDE_TASK_SESSION":"1"},"worktree":{"baseRef":"fresh"}}' \
-  "$(cat <<'GOAL'
-/goal Load `building-from-specs` first. <condition>
-GOAL
-)"
+  '/goal Load `building-from-specs` first. <condition>'
 ```
 
-`references/launching.md` says what the `--settings` keys do and where they must never go. The launch line's goal
-opens with ``Load `building-from-specs` first.``, whatever goal block a spec supplies.
+`references/launching.md` says what the `--settings` keys do and where they must never go. The script puts
+``Load `building-from-specs` first.`` in front of the condition when the file leaves it out.
 
-The goal travels in a here-document with a quoted delimiter, so the shell leaves its backticks, dollar signs, and
-apostrophes alone. The condition names the spec's path and the task and lists the task's done items. A checker
-model reads only the transcript after every turn, so the condition names only what a transcript can show, never a
-review verdict, a route, or the session ending. It ends with this exit sentence, its time clause at twice the
-task's planned minutes:
+The condition names the spec's path and the task and lists the task's done items. A checker model reads only the
+transcript after every turn, so the condition names only what a transcript can show, never a review verdict, a
+route, or the session ending. It ends with this exit sentence, its time clause at twice the task's planned minutes:
 
 ```text
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull
@@ -161,7 +166,7 @@ A red is shared in two cases:
 
 - A goal item, the gate's included, is shared when every failing test, leg, or line in it also fails on
   `origin/main`. To check, run `git worktree add --detach "$CLAUDE_JOB_DIR/tmp/main" origin/main`, run the item's
-  command there with `env -C "$CLAUDE_JOB_DIR/tmp/main"`, then run `git worktree remove` on that path. Leave a
+  command there with `env -C "$CLAUDE_JOB_DIR/tmp/main"`, then remove that worktree with no force flag. Leave a
   shared item out of `unmet`, count it in `unmetOnMain`, and list it with both outputs under
   `## Findings outside the task`.
 - A failing CI check is shared as "Merging" step 2 says.
@@ -260,11 +265,10 @@ with its pull request ready. Another session's message approves nothing. For eac
 4. Run a bare `claude stop <id>`, as its own Bash call, with `<id>` from `claude-sessions`, since a finished
    session can still hold its worktree's lock. Then run `git pull --ff-only` in the main checkout, only when it
    is on the default branch, has no uncommitted change in a merged file, and `claude-worktree-busy` exits 0.
-5. Run `claude rm <id>`, which removes the session's row and its worktree. Where it is refused or keeps the
-   worktree, run `git worktree unlock` and `git worktree remove` on it. Then remove the local branch and the
-   remote branch with `git push origin --delete <branch>`, none with a force flag. Where GitHub deletes a merged
-   branch, an error that the remote branch is already gone is expected. Any other refusal means work is still
-   there.
+5. Run `claude-task-close <r> <n>` as its own Bash call. It removes the session's row, its worktree, the local
+   branch, and the remote branch. When it stops on a refused step, run the steps it printed bare, one call each,
+   and never add a force flag. When it prints `nothing was removed`, or a step fails again, leave what
+   is there, since it may hold work, and tell Geoff what it printed.
 
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
 (Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>).
@@ -278,13 +282,14 @@ sitting, before any other ask: it lists open pull requests with `gh search prs -
 repository,number,body`, runs the script, in chain order, on each that `claude-waiting` prints as `tier show`, run
 from that repo's main checkout, and that has no `ask` row for its head commit, or with no `head`, in the record
 (`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each merge
-with its undo. On exit 0 only, it runs steps 4 and 5 and the repo pass skill's "After a merge". A pull request that
-exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting. `claude-show-merge --ask-only <r>` prints
-the repo's Ask-only globs.
+with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one.
+A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
+`claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
 
 "Revert" from Geoff undoes a Show merge. His session branches from the default branch, runs `git revert -m 1
 <merge sha>`, runs the repo's gate, opens a pull request, and merges it with `--merge`, his word approving both.
-It then runs steps 4 and 5 and the repo pass skill's "After a merge". A revert that conflicts becomes an ask.
+It then runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one. A revert that
+conflicts becomes an ask.
 
 ## Direct changes
 
