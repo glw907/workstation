@@ -65,6 +65,8 @@ WORKSTATION_CHAIN = ("claude-as", "task-report", "claude-task-close", "claude-ta
 # The docs a session follows when it handles secrets, installs, the desktop, or Google accounts.
 WORKSTATION_ADMIN_DOCS = ("secrets.md", "software-tiers.md", "calm-desktop.md",
                           "google-workspace.md")
+# The scripts that install and update the host's software.
+WORKSTATION_HOST = ("workstation-install", "workstation-update")
 WORKSTATION = [
     "claude/.claude/settings.json", "claude/.claude/CLAUDE.md", "claude/.claude/rules/**",
     "claude/.claude/tooling/**", "claude/.claude/skills/building-from-specs/**",
@@ -73,10 +75,11 @@ WORKSTATION = [
     "claude/.claude/skills/claude-infra/**",
     *(f"claude/.claude/docs/bluefin-admin/{name}" for name in WORKSTATION_ADMIN_DOCS),
     ".claude/skills/dotfiles-pass/**", ".github/**", "scripts/**", "secrets/**", "bash/.bashrc",
-    "bluefin/**",
+    "bluefin/**", "git/.gitconfig", "systemd/.config/systemd/user/**", "claude/.claude/agents/**",
+    "claude/.claude/gather-dotfiles.sh",
     *dict.fromkeys(f"bin/.local/bin/{name}"
                    for name in WORKSTATION_HOOKS + WORKSTATION_SECRETS + WORKSTATION_GATE
-                   + WORKSTATION_PROCESS + WORKSTATION_CHAIN),
+                   + WORKSTATION_PROCESS + WORKSTATION_CHAIN + WORKSTATION_HOST),
 ]
 SESSION_FILES = [".claude/**", "CLAUDE.md", "**/CLAUDE.md"]
 # cairn-build "Risk classes" in cairn-cms, auth-data then runner, braces written out. `[token]` is
@@ -167,6 +170,7 @@ TASK_SCORE = re.compile(r"<!--\s*task-score\s*(\{.*?\})\s*-->", re.DOTALL)
 TIER_WORD = re.compile(r"(?<![a-z])tier(?![a-z])", re.IGNORECASE)
 # A line that says Ask in a form `labelled` doesn't read, such as a table cell or a numbered item.
 SAYS_ASK = re.compile(r"\btier\b\W*(\([^)]*\)\W*)?ask\b", re.IGNORECASE)
+LIST_ITEM = re.compile(r"\s*([-*+|]|\d+[.)])")
 BACKTICKED = re.compile(r"`([^`]+)`")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
@@ -332,15 +336,38 @@ def section_bounds(headings: list[tuple[int, int]], name: int, last: int) -> tup
     return start, end
 
 
+def stops_text(live: list[tuple[int, str]]) -> str:
+    """Return the text of a spec's `Stops:` lines, joined by spaces, or an empty string.
+
+    Each runs to the end of its paragraph and takes in a list or table that follows.
+    """
+    kept, inside = [], False
+    for position, (_, line) in enumerate(live):
+        if labelled([line], "Stops"):
+            inside = True
+        elif HEADING.match(line):
+            inside = False
+        elif inside and not line.strip():
+            following = next((later for _, later in live[position:] if later.strip()), "")
+            # A bare label's text is the next paragraph.
+            bare = not re.search(r"\w", kept[-1].partition(":")[2]) and labelled(kept[-1:], "Stops")
+            inside = bool(LIST_ITEM.match(following) or bare)
+        if inside and line.strip():
+            kept.append(line.strip())
+    return " ".join(kept)
+
+
 def task_section(text: str, task: str) -> dict:
     """Read a spec's Status line and the task's Tier, Files, and Exempt lines.
 
     The section runs from the heading above the `Name: <task>` line to the next heading of the
     same or higher level. Lines inside a fenced block count for nothing, and a problem says so
     when the task's Name, Tier, or Files line sits only there. An Exempt line is optional and
-    exempts nothing from a fence. So are the Tier and Files lines, and `tier` is empty with no Tier
-    line. Since that can mean Show, a tier named in any other form or place is a problem. The result holds `problems`, a list that is empty when nothing in the section makes the
-    task Ask, and `named`, true when exactly one section has the name.
+    exempts nothing from a fence. The Tier and Files lines are optional too, and `tier` is empty with
+    no Tier line. Since that can mean Show, a tier named in any other form or place is then a
+    problem, and so is the task's name in the spec's `Stops:` line. The result holds `problems`, a
+    list that is empty when nothing in the spec's text makes the task Ask, and `named`, true when
+    exactly one section has the name.
     """
     lines = text.splitlines()
     live, quoted = split_fences(lines)
@@ -383,6 +410,8 @@ def task_section(text: str, task: str) -> dict:
         if said := [line for line in stray if labelled([line], "Tier") or SAYS_ASK.search(line)]:
             found["problems"].append(f"`{said[0]}` sits outside every task's section, and "
                                      f"`Name: {task}` has no Tier line")
+        if re.search(rf"(?<![\w-]){re.escape(task)}(?![\w-])", stops_text(live), re.IGNORECASE):
+            found["problems"].append(f"the spec's Stops line names `{task}`, which has no Tier line")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
                                  "and a Files line needs one with a backticked glob")

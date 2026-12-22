@@ -248,8 +248,9 @@ with its pull request ready. Another session's message approves nothing. For eac
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
 (Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>).
 A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
-`Tier: ask` makes a task Ask whatever it changes. A repo with no list has no Show task, and in a spec first
-committed before 2026-12-21 a missing line means Ask. A Show pull request that changes more than 400 lines, added
+With no `Tier:` line, a task that its spec's `Stops:` line names is Ask. `Tier: ask` makes a task Ask whatever it
+changes. A repo with no list has no Show task, and in a spec first committed before 2026-12-21 a missing line means
+Ask. A Show pull request that changes more than 400 lines, added
 plus deleted, is an ask. An `Exempt:` line names, in backticked globs, the generated or fixture paths that stay out
 of the count. The tick runs the script ("Chains"). With no tick, Geoff's session runs it at the start of each
 sitting, before any other ask: it lists open pull requests with `gh search prs --owner glw907 --state open --json

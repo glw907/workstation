@@ -41,7 +41,8 @@ WORKSTATION_ASK_ONLY = [
     "claude/.claude/docs/bluefin-admin/calm-desktop.md",
     "claude/.claude/docs/bluefin-admin/google-workspace.md",
     ".claude/skills/dotfiles-pass/**", ".github/**", "scripts/**", "secrets/**", "bash/.bashrc",
-    "bluefin/**",
+    "bluefin/**", "git/.gitconfig", "systemd/.config/systemd/user/**", "claude/.claude/agents/**",
+    "claude/.claude/gather-dotfiles.sh",
     "bin/.local/bin/claude-awake-touch", "bin/.local/bin/claude-block-pass",
     "bin/.local/bin/claude-context-budget", "bin/.local/bin/claude-denied-log",
     "bin/.local/bin/claude-git-guard", "bin/.local/bin/claude-memory-write-check",
@@ -57,7 +58,8 @@ WORKSTATION_ASK_ONLY = [
     "bin/.local/bin/claude-respawn-idle", "bin/.local/bin/claude-as", "bin/.local/bin/task-report",
     "bin/.local/bin/claude-task-close", "bin/.local/bin/claude-task-launch",
     "bin/.local/bin/claude-task-watch", "bin/.local/bin/claude-chain-stops",
-    "bin/.local/bin/claude-chain-closeout",
+    "bin/.local/bin/claude-chain-closeout", "bin/.local/bin/workstation-install",
+    "bin/.local/bin/workstation-update",
 ]
 SITES = {"ecxc-ski": "ecxc-ski", "907-life-legacy": "907-life",
          "aksailingclub-org": "aksailingclub-org", "cairn-pub": "cairn-pub"}
@@ -996,6 +998,52 @@ def test_inferred_show_yields_to_any_mention_of_a_tier(fx, line):
     result = fx.run()
     assert result.returncode == 1
     assert "has no Tier line but says" in assert_only(result, "spec")
+
+
+def with_stops(fx, stops: str, tier: str = "") -> None:
+    recent_spec(fx, tier=tier)
+    text = fx.spec.read_text()
+    fx.commit_text(text.replace("## Task 1", f"{stops}\n\n## Task 1", 1), "2026-12-22T00:00:00Z")
+
+
+@pytest.mark.parametrize("stops", [
+    "Stops: `demo`, Geoff's merge, which nothing waits on.",
+    "Stops: `other`, Geoff's merge, which nothing\nwaits on; then `demo`, which nothing waits on.",
+    "**Stops:** demo.",
+    "Stops: two merges.\n\n- `other`\n- `demo`",
+    "Stops:\n\n`other`, then `demo`.",
+], ids=["first", "wrapped", "emphasis", "list", "next-paragraph"])
+def test_inferred_show_yields_to_a_stops_line_that_names_the_task(fx, stops):
+    with_stops(fx, stops)
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Stops line names `demo`" in assert_only(result, "spec")
+
+
+@pytest.mark.parametrize("stops", [
+    "Stops: `other`, `demo-two`, and `pre-demo`, Geoff's merges.",
+    "Stops: `other`, Geoff's merge.\n\nThe `demo` task builds on Opus.",
+    "```text\nStops: `demo`, Geoff's merge.\n```",
+], ids=["other-names", "later-paragraph", "fenced"])
+def test_inferred_show_holds_when_the_stops_line_leaves_the_task_out(fx, stops):
+    with_stops(fx, stops)
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_declared_show_outranks_the_stops_line(fx):
+    with_stops(fx, "Stops: `other`, Geoff's merge. `demo` is Show.", tier="Tier: show\n")
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_inferred_show_counts_a_stops_line_dropped_after_the_pull_request_opened(fx):
+    with_stops(fx, "Stops: `demo`, Geoff's merge.")
+    text = fx.spec.read_text()
+    fx.commit_text(text.replace("Stops: `demo`, Geoff's merge.\n\n", ""), "2026-12-31T00:00:00Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Stops line names `demo`" in assert_only(result, "spec")
 
 
 def test_declared_show_needs_no_files_line(fx):

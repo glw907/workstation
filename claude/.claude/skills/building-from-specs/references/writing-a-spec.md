@@ -69,7 +69,8 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's
   400-line limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`.
   A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
-  Write `Tier: ask` where Geoff has to see the result first. A Show task's `Files:` line is optional. When present,
+  With no `Tier:` line, a task that the spec's `Stops:` line names is Ask, even one it names only as waiting on a
+  merge, so write `Tier: show` on a Show task that line names. Write `Tier: ask` where Geoff has to see the result first. A Show task's `Files:` line is optional. When present,
   it has backticked globs that cover every path the task will change, and none reaches into its repo's
   Ask-only list. `claude-show-merge --ask-only <owner/repo>` prints the list, one glob per line, and exits 1 for a
   repo with none, which has no Show task. A task's section runs from the heading above its `Name:` line to the next heading of the same or higher level. Geoff approves each written tier with

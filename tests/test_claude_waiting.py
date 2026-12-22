@@ -239,6 +239,14 @@ def test_inferred_tier_follows_the_changed_files(listed):
     assert "tier ask" in line_for(listed, f"{LISTED}#3")
 
 
+def test_inferred_tier_is_ask_when_the_stops_line_names_the_task(listed):
+    text = without_tier(listed)
+    commit_spec(listed, text.replace("### Task 1", "Stops: `beta`, Geoff's merge.\n\n### Task 1"))
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
+    commit_spec(listed, text.replace("### Task 1", "Stops: `alpha`, Geoff's merge.\n\n### Task 1"))
+    assert "tier show" in line_for(listed, f"{LISTED}#3")
+
+
 def test_inferred_tier_is_ask_when_the_files_read_fails(listed):
     commit_spec(listed, without_tier(listed))
     (listed["data"] / "files.json").write_text("not json")
