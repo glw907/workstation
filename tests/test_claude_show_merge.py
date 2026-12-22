@@ -189,7 +189,7 @@ class Fixture:
 
     def commit_text(self, text: str, date: str) -> None:
         self.spec.write_text(text)
-        git(self.specs, "add", "spec.md")
+        git(self.specs, "add", self.spec.name)
         git(self.specs, "commit", "-q", "-m", "spec", date=date)
 
     def body(self, first: str = "Demo landed.", extra: str = "") -> str:
@@ -849,9 +849,7 @@ def recent_spec(fx, tier: str = "", files: str = "", added: str = "2026-12-21T12
     # A Tier line that sits only in the fenced example would keep the task Ask.
     text = text.replace("```text\nName: demo\nTier: ask\n```\n", "", 1)
     fx.spec = fx.specs / "recent.md"
-    fx.spec.write_text(text)
-    git(fx.specs, "add", "recent.md")
-    git(fx.specs, "commit", "-q", "-m", "recent spec", date=added)
+    fx.commit_text(text, added)
     fx.pr.update(createdAt="2026-12-30T00:00:00Z", body=fx.body())
 
 
@@ -898,10 +896,8 @@ def test_inferred_show_refuses_a_malformed_files_line(fx, files):
 def test_inferred_show_needs_the_section_before_the_pull_request_opened(fx):
     recent_spec(fx)
     text = fx.spec.read_text()
-    fx.spec.write_text(text.replace("Name: demo", "Name: later", 1))
-    git(fx.specs, "commit", "-qam", "rename", date="2026-12-22T00:00:00Z")
-    fx.spec.write_text(text)
-    git(fx.specs, "commit", "-qam", "restore", date="2026-12-31T00:00:00Z")
+    fx.commit_text(text.replace("Name: demo", "Name: later", 1), "2026-12-22T00:00:00Z")
+    fx.commit_text(text, "2026-12-31T00:00:00Z")
     result = fx.run()
     assert result.returncode == 1
     assert "no section holds `Name: demo`" in assert_only(result, "spec")

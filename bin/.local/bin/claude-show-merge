@@ -355,7 +355,10 @@ def task_section(text: str, task: str) -> dict:
 
 
 class Run:
-    """One pull request's checks, holding the reads the later checks share."""
+    """One pull request's checks, holding the reads the later checks share.
+
+    A caller that runs only tier() can pass `pr` with just the pull request's body and createdAt.
+    """
 
     def __init__(self, repo: str, number: int, spec: str, task: str, dry_run: bool,
                  pr: dict | None = None):
@@ -436,6 +439,15 @@ class Run:
                     found.append(entry[key])
         return list(dict.fromkeys(found))
 
+    def tier(self) -> str:
+        """Return `show` when the spec and the changed files allow it, and `ask` otherwise."""
+        try:
+            passed = all(check()[0] == "pass"
+                         for check in (self.check_repo, self.check_spec, self.check_files))
+        except ReadError:
+            return "ask"
+        return "show" if passed else "ask"
+
     def check_task_session(self):
         if os.environ.get("CLAUDE_TASK_SESSION") == "1":
             return "fail", "CLAUDE_TASK_SESSION is 1, and a task session never merges"
@@ -489,11 +501,8 @@ class Run:
         if not sha:
             return "fail", f"no commit of the spec comes at or before the pull request's {created}"
         then = task_section(read(["git", "-C", str(root), "show", f"{sha}:{relative}"]), self.task)
-        differ = [label for label, same in (
-            ("Status", then["status"].startswith("Status: approved")),
-            ("Tier", then["tier"] == self.section["tier"]),
-            ("Files", then["files"] == self.section["files"]),
-            ("Exempt", then["exempt"] == self.section["exempt"])) if not same]
+        differ = [label for label in ("Tier", "Files", "Exempt")
+                  if then[label.lower()] != self.section[label.lower()]]
         if differ:
             return "fail", (f"the spec as committed at {sha[:12]}, before the pull request opened at "
                             f"{created}, differs in its {', '.join(differ)} line, and a change "

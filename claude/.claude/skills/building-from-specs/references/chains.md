@@ -19,9 +19,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    The body's `task-score` comment, parsed as JSON since sessions write it with or without spaces, must read
    `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
 4. In chain order, a ready task that `claude-waiting` prints as `tier show`, and whose pull request has no `ask`
-   row for its head commit in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a second run at one
-   head posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec <path> --task
-   <name>` itself, with the path and name from the body's `From spec <path>, task <name>.` line, and never
+   row for its head commit, or with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a
+   second run there posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec
+   <path> --task <name>` itself, with the path and name from the body's `From spec <path>, task <name>.` line, and never
    `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
    Exit 0 is merged, so run `SKILL.md` "Merging" steps 4 and 5 and the repo pass skill's "After a merge", on exit 0 only.
    Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next

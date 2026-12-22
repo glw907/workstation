@@ -18,8 +18,9 @@ NOW = 1000003600 + 7 * 60
 LISTED = "glw907/cc-desk-scratch"
 
 
-def git(*args):
-    subprocess.run(["git", *args], check=True, capture_output=True)
+def git(*args, date=None):
+    dates = {"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date} if date else {}
+    subprocess.run(["git", *args], check=True, capture_output=True, env=os.environ | dates)
 
 
 def checkout(path, branch, remote):
@@ -81,9 +82,8 @@ def listed(world):
 def commit_spec(world, text, date="2026-12-21T12:00:00Z"):
     world["spec"].write_text(text)
     git("-C", str(world["specs"]), "add", "spec.md")
-    subprocess.run(["git", "-C", str(world["specs"]), "-c", "user.email=t@t", "-c", "user.name=t",
-                    "commit", "-q", "-m", "spec"], check=True, capture_output=True,
-                   env=os.environ | {"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
+    git("-C", str(world["specs"]), "-c", "user.email=t@t", "-c", "user.name=t",
+        "commit", "-q", "-m", "spec", date=date)
 
 
 def change_files(world, *paths):
@@ -221,10 +221,11 @@ def test_unknown_argument_exits_two(world):
 
 
 def test_tier_ignores_a_fenced_example_and_a_second_tier_line(listed):
-    commit_spec(listed, listed["spec"].read_text().replace(
-        "Tier: show\n", "Tier: show\n\n```\nTier: show\n```\n").replace("Name: alpha", "Name: alpha\n\nTier: show"))
-    assert "tier ask" in line_for(listed, "example/alpha#1")
+    text = listed["spec"].read_text()
+    commit_spec(listed, text.replace("Tier: show\n", "Tier: show\n\n```\nTier: ask\n```\n"))
     assert "tier show" in line_for(listed, f"{LISTED}#3")
+    commit_spec(listed, text.replace("Tier: show\n", "Tier: show\nTier: show\n"))
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
 
 
 def without_tier(world):

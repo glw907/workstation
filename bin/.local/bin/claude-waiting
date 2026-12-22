@@ -147,10 +147,7 @@ def repo_and_branch(cwd):
 
 
 def tier(repo, number, detail):
-    """Return show when claude-show-merge's tier checks pass for a pull request, ask when one doesn't.
-
-    A body or spec that names no one task returns what is missing.
-    """
+    """Return a pull request's tier, or what is missing when its body or spec names no one task."""
     found = merge.FROM_SPEC.search(detail.get("body") or "")
     if not found:
         return "no spec line"
@@ -160,13 +157,7 @@ def tier(repo, number, detail):
         return "spec unreadable"
     if not merge.task_section(text, found[2])["named"]:
         return "task not found"
-    checks = merge.Run(repo, number, found[1], found[2], dry_run=True, pr=detail)
-    try:
-        passed = all(check()[0] == "pass"
-                     for check in (checks.check_repo, checks.check_spec, checks.check_files))
-    except merge.ReadError:
-        return "ask"
-    return "show" if passed else "ask"
+    return merge.Run(repo, number, found[1], found[2], dry_run=True, pr=detail).tier()
 
 
 def ci_result(rollup):
@@ -187,10 +178,12 @@ def pull_request(pr):
     detail = read_json(["gh", "pr", "view", str(number), "--repo", repo,
                         "--json", "headRefName,body,createdAt,statusCheckRollup"], dict) or {}
     body = detail.get("body") or ""
+    draft = bool(pr.get("isDraft"))
     headings = [h for h in HEADINGS if re.search(rf"^{re.escape(h)}\s*$", body, re.MULTILINE)]
     return {"repo": repo, "number": number, "title": pr.get("title", ""), "url": pr.get("url", ""),
-            "draft": bool(pr.get("isDraft")), "branch": detail.get("headRefName", ""),
-            "ci": ci_result(detail.get("statusCheckRollup")), "tier": tier(repo, number, detail),
+            "draft": draft, "branch": detail.get("headRefName", ""),
+            "ci": ci_result(detail.get("statusCheckRollup")), # A draft is never listed, and its tier would cost an API read.
+            "tier": "" if draft else tier(repo, number, detail),
             "headings": headings}
 
 
