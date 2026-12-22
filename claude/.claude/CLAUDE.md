@@ -31,8 +31,8 @@ background agent is editing; wait for its result, since a mid-edit read is stale
 
 - Hosts `thinkpad-x1` (laptop) and `pavilion` (desktop) share this file. The SessionStart hook's `## Host` line
   names the one you are on; never infer the host from a doc.
-- `pavilion`: Bluefin DX `stable` (Fedora 45, bootc), Ptyxis. `thinkpad-x1`: Bluefin Dakota (GNOME OS, bootc),
-  Ghostty. Both: GNOME on Wayland, bash, repos in `~/Projects/`; Node via mise, Python uv, Go Homebrew, Java 17.
+- `pavilion`: Bluefin DX `stable` (Fedora 45, bootc). `thinkpad-x1`: Bluefin Dakota (GNOME OS, bootc).
+  Both: Ghostty, GNOME on Wayland, bash, repos in `~/Projects/`; Node via mise, Python uv, Go Homebrew, Java 17.
 - Geoff browses in Firefox on both hosts; the test and development browser is the one `dev-browser` runs:
   Chrome where `/opt/google/chrome` exists, Chromium elsewhere. Claude Code drives its `Default` profile, never Geoff's, and never a Flatpak build. <!-- host-ok -->
   Artifacts, sitting pages, and mockups open in it. Read `~/.claude/docs/bluefin-admin/browsers.md` before browser work.

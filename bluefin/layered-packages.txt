@@ -3,3 +3,6 @@
 # curated from, not the other way around.
 # chromium carries no Widevine module; update-widevine (weekly timer) supplies it.
 chromium
+# ghostty, from the scottames/ghostty COPR (bluefin/etc/yum.repos.d), is pavilion's terminal on
+# Classic until its Dakota move, where the image ships it and this line goes (Geoff, 2026-12-21).
+ghostty

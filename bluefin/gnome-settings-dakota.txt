@@ -1,6 +1,5 @@
 # GNOME settings for Bluefin Dakota, read after gnome-settings.txt where rpm-ostree is absent.
-# A line here replaces the shared line with the same schema and key. Dakota ships Ghostty and no
-# Ptyxis, so the dock and the phone-check shortcut name Ghostty here, and pavilion's Classic image
-# keeps the shared file's Ptyxis lines.
-org.gnome.shell favorite-apps ['com.mitchellh.ghostty.desktop', 'org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'com.discordapp.Discord.desktop', 'app.rufin.rufin.desktop', 'com.valvesoftware.Steam.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'com.belmoussaoui.Authenticator.desktop', 'org.gnome.Settings.desktop']
-org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom7/ command 'xdg-terminal-exec bash -lc "phone-check --pause"'
+# A line here replaces the shared line with the same schema and key, and a line with no shared
+# line is added at the end. None is needed now: the dock and the phone-check shortcut moved
+# here when Dakota had Ghostty and pavilion had Ptyxis, and both hosts run Ghostty since
+# 2026-12-21.

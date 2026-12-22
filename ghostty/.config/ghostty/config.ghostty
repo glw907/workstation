@@ -1,4 +1,4 @@
-# Ghostty, the terminal on Bluefin Dakota.
+# Ghostty, the terminal on both hosts (layered from a COPR on Classic until pavilion's Dakota move).
 #
 # The setting lines are Bluefin's default (/etc/skel/.config/ghostty/config.ghostty),
 # in Bluefin's order, with four values changed and three lines added. The first four

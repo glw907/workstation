@@ -712,11 +712,10 @@ Dotfiles:
 
 Terminal:
 EOF
+    echo "  - Ghostty is the daily terminal; the ghostty stow package holds its config,"
+    echo "    today's palette as two themes, light and dark, and the default-terminal list."
     if has_rpm_ostree; then
-        echo "  - Ptyxis is the daily terminal and needs no setup; it ships with the image."
-    else
-        echo "  - Ghostty is the daily terminal; the ghostty stow package holds its config"
-        echo "    and today's palette as two themes, light and dark."
+        echo "    On Classic it is layered from the COPR in bluefin/etc/yum.repos.d."
     fi
     cat <<'EOF'
 

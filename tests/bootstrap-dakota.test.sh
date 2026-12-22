@@ -144,8 +144,10 @@ while IFS= read -r line; do
   read -r _ _ shared_value <<< "$shared"
   assert_lacks "$got_gnome" "gsettings set $schema $key $shared_value" "shared GNOME line $key"
 done < <(grep -vE '^[[:space:]]*(#|$)' bluefin/gnome-settings-dakota.txt)
-assert_eq "$(grep -vE '^[[:space:]]*(#|$)' bluefin/gnome-settings-dakota.txt | wc -l)" 2 \
-  "the Dakota GNOME file holds two lines"
+assert_eq "$(grep -vE '^[[:space:]]*(#|$)' bluefin/gnome-settings-dakota.txt | wc -l)" 0 \
+  "the Dakota GNOME file holds no lines, since both hosts run Ghostty"
+assert_has "$got_gnome" "gsettings set org.gnome.shell favorite-apps ['com.mitchellh.ghostty.desktop'," \
+  "Dakota takes the shared dock, Ghostty first"
 dakota_checklist=$(checklist <<< "$out")
 assert_has "$dakota_checklist" "bootc status" "Dakota checklist names bootc status"
 assert_lacks "$dakota_checklist" "rpm-ostree status" "Dakota checklist drops rpm-ostree status"
@@ -258,7 +260,9 @@ Dotfiles:
     reports no conflicts (already stowed by this script; -n dry-runs to confirm).
 
 Terminal:
-  - Ptyxis is the daily terminal and needs no setup; it ships with the image.
+  - Ghostty is the daily terminal; the ghostty stow package holds its config,
+    today's palette as two themes, light and dark, and the default-terminal list.
+    On Classic it is layered from the COPR in bluefin/etc/yum.repos.d.
 
 TUI verification gate (standards:tui-visual-verify / kitty-shot):
   - `kitty --version` and `xdotool --version` both work.

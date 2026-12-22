@@ -42,7 +42,11 @@ deliberate exception, forced by native messaging).
 - Layered RPM set, kept deliberately minimal: `firefox`, `chromium`
   (1Password was removed on 2026-10-19 in favor of Proton Pass, Geoff 2026-10-18,
   with pass-cli from Homebrew). Everything else lives in Homebrew, Flatpak, mise/uv,
-  or the home directory.
+  or the home directory. Ghostty joined the set on pavilion on 2026-12-21 (Geoff), so both hosts
+  run the same terminal before pavilion's Dakota move. It comes from the `scottames/ghostty` COPR,
+  the source Ghostty's install docs name for Atomic Fedora. A terminal needs to spawn host shells
+  and sit in its own systemd scopes, which rules out the Flatpak build. The line leaves the list at
+  the Dakota move, whose image ships Ghostty.
 - Enforcement: the `claude-tierguard` PreToolUse hook (dotfiles bin package,
   wired in claude/.claude/settings.json) denies any Claude-run `rpm-ostree
   install` of a package not in layered-packages.txt. No-op on machines
