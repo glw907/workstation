@@ -19,6 +19,9 @@ DOTFILES_PASS = ROOT / ".claude/skills/dotfiles-pass/SKILL.md"
 SETTINGS = ROOT / "claude/.claude/settings.json"
 CAIRN_BUILD = Path.home() / "Projects/cairn-cms/.claude/skills/cairn-build/SKILL.md"
 DUBPLATE_BUILD = Path.home() / "Projects/dubplate/.claude/skills/dubplate-build/SKILL.md"
+HOUSEHOLD_ROLES = Path.home() / "Projects/household-it/roles"
+# A role left off household-it's list, with the reason.
+EXEMPT_ROLES = {"health": "posts a heartbeat, and holds no mail, files, photos, or sign-in"}
 
 REPO = "glw907/cc-desk-scratch"
 HEAD = "a" * 40
@@ -32,6 +35,11 @@ WORKSTATION_ASK_ONLY = [
     "claude/.claude/settings.json", "claude/.claude/CLAUDE.md", "claude/.claude/rules/**",
     "claude/.claude/tooling/**", "claude/.claude/skills/building-from-specs/**",
     "claude/.claude/skills/cairn-pass/**", "claude/.claude/skills/site-pass/**",
+    "claude/.claude/skills/proton-pass/**", "claude/.claude/skills/bluefin-admin/**",
+    "claude/.claude/skills/claude-infra/**", "claude/.claude/docs/bluefin-admin/secrets.md",
+    "claude/.claude/docs/bluefin-admin/software-tiers.md",
+    "claude/.claude/docs/bluefin-admin/calm-desktop.md",
+    "claude/.claude/docs/bluefin-admin/google-workspace.md",
     ".claude/skills/dotfiles-pass/**", ".github/**", "scripts/**", "secrets/**", "bash/.bashrc",
     "bluefin/**",
     "bin/.local/bin/claude-awake-touch", "bin/.local/bin/claude-block-pass",
@@ -46,7 +54,10 @@ WORKSTATION_ASK_ONLY = [
     "bin/.local/bin/claude-show-merge", "bin/.local/bin/cairn-run-gate", "bin/.local/bin/ci-green",
     "bin/.local/bin/ci-green-lib.mjs", "bin/.local/bin/claude-sessions",
     "bin/.local/bin/claude-kill", "bin/.local/bin/claude-deny-guard",
-    "bin/.local/bin/claude-respawn-idle",
+    "bin/.local/bin/claude-respawn-idle", "bin/.local/bin/claude-as", "bin/.local/bin/task-report",
+    "bin/.local/bin/claude-task-close", "bin/.local/bin/claude-task-launch",
+    "bin/.local/bin/claude-task-watch", "bin/.local/bin/claude-chain-stops",
+    "bin/.local/bin/claude-chain-closeout",
 ]
 SITES = {"ecxc-ski": "ecxc-ski", "907-life-legacy": "907-life",
          "aksailingclub-org": "aksailingclub-org", "cairn-pub": "cairn-pub"}
@@ -348,6 +359,15 @@ def test_dubplate_list_follows_dubplate_build():
     assert len(globs) >= 10
     lines = ask_only("glw907/dubplate")
     assert [glob for glob in globs + SESSION_FILES if glob not in lines] == []
+
+
+def test_household_it_list_follows_roles():
+    if not HOUSEHOLD_ROLES.is_dir():
+        pytest.skip("no household-it checkout")
+    roles = {path.name for path in HOUSEHOLD_ROLES.iterdir() if path.is_dir()}
+    lines = ask_only("glw907/household-it")
+    unlisted = {role for role in roles if f"roles/{role}/**" not in lines}
+    assert unlisted == set(EXEMPT_ROLES)
 
 
 @pytest.mark.parametrize("repo", ADDED_REPOS)
@@ -820,3 +840,141 @@ def test_size_report_prints_a_row_with_null_lines_as_before(fx):
     (fx.state_dir / "claude-show-merge.jsonl").write_text(
         "".join(json.dumps(row) + "\n" for row in rows))
     assert fx.run("--report").stdout.strip().endswith(f"Undo: git revert -m 1 {MERGE_COMMIT}")
+
+
+def recent_spec(fx, tier: str = "", files: str = "", added: str = "2026-12-21T12:00:00Z") -> None:
+    """Point the pull request at a new spec whose demo section holds only the given lines."""
+    text = SPEC.format(status="approved by Geoff on 2026-12-21.", tier="show")
+    text = text.replace("Tier: show\nFiles: `show/*.txt`\n", tier + files, 1)
+    # A Tier line that sits only in the fenced example would keep the task Ask.
+    text = text.replace("```text\nName: demo\nTier: ask\n```\n", "", 1)
+    fx.spec = fx.specs / "recent.md"
+    fx.spec.write_text(text)
+    git(fx.specs, "add", "recent.md")
+    git(fx.specs, "commit", "-q", "-m", "recent spec", date=added)
+    fx.pr.update(createdAt="2026-12-30T00:00:00Z", body=fx.body())
+
+
+def test_inferred_show_merges_with_no_tier_or_files_line(fx):
+    recent_spec(fx)
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert [row["result"] for row in fx.rows()] == ["merged"]
+
+
+def test_inferred_ask_for_a_listed_path(fx):
+    recent_spec(fx)
+    fx.state["files"] = [[entry("show/a.txt", 1), entry("scripts/a.sh", 1)]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Ask-only: scripts/a.sh" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("tier", ["Tier: ask", "**Tier:** ask", "- tier: ask", "Tier: Show",
+                                  "Tier: show\nTier: ask"])
+def test_inferred_show_yields_to_any_other_tier_line(fx, tier):
+    recent_spec(fx, tier=tier + "\n")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "not `Tier: show`" in assert_only(result, "spec")
+
+
+def test_inferred_show_still_holds_a_files_line_to_its_globs(fx):
+    recent_spec(fx, files="Files: `other/**`\n")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "outside the Files globs: show/a.txt" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("files", ["Files: show/a.txt", "Files: `show/**`\nFiles: `other/**`"],
+                         ids=["no-glob", "second-line"])
+def test_inferred_show_refuses_a_malformed_files_line(fx, files):
+    recent_spec(fx, files=files + "\n")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Files lines" in verdicts(result.stdout)["spec"]
+
+
+def test_inferred_show_needs_the_section_before_the_pull_request_opened(fx):
+    recent_spec(fx)
+    text = fx.spec.read_text()
+    fx.spec.write_text(text.replace("Name: demo", "Name: later", 1))
+    git(fx.specs, "commit", "-qam", "rename", date="2026-12-22T00:00:00Z")
+    fx.spec.write_text(text)
+    git(fx.specs, "commit", "-qam", "restore", date="2026-12-31T00:00:00Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "no section holds `Name: demo`" in assert_only(result, "spec")
+
+
+def test_no_list_stays_ask_with_no_tier_line(fx):
+    recent_spec(fx)
+    fx.repo = "glw907/no-such-repo"
+    result = fx.run()
+    assert result.returncode == 1
+    assert "stay Ask" in assert_only(result, "repo")
+
+
+def test_before_infer_from_a_missing_tier_line_is_ask(fx):
+    recent_spec(fx, added="2026-12-20T23:00:00Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "first committed before 2026-12-21" in assert_only(result, "spec")
+
+
+def test_before_infer_from_counts_a_renamed_spec_from_its_first_commit(fx):
+    recent_spec(fx, added="2026-12-20T23:00:00Z")
+    git(fx.specs, "mv", "recent.md", "moved.md")
+    git(fx.specs, "commit", "-q", "-m", "move", date="2026-12-22T00:00:00Z")
+    fx.spec = fx.specs / "moved.md"
+    fx.pr["body"] = fx.body()
+    result = fx.run()
+    assert result.returncode == 1
+    assert "first committed before 2026-12-21" in assert_only(result, "spec")
+
+
+def test_declared_show_needs_no_files_line(fx):
+    recent_spec(fx, tier="Tier: show\n", added="2026-12-01T00:00:00Z")
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_declared_show_with_no_files_line_never_covers_a_listed_path(fx):
+    recent_spec(fx, tier="Tier: show\n")
+    fx.state["files"] = [[entry("CLAUDE.md", 1)]]
+    result = fx.run()
+    assert result.returncode == 1
+    assert "Ask-only: CLAUDE.md" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("form", ["tilde", "link", "from-initiatives"])
+def test_resolved_spec_paths_match_the_body(fx, form):
+    home = fx.tmp / "home"
+    (home / "Projects").mkdir(parents=True)
+    (home / "Projects/initiatives").symlink_to(fx.specs)
+    fx.env_extra["HOME"] = str(home)
+    written = {"tilde": "~/Projects/initiatives/spec.md",
+               "link": str(home / "Projects/initiatives/spec.md"), "from-initiatives": "spec.md"}
+    fx.pr["body"] = fx.pr["body"].replace(str(fx.spec), written[form])
+    assert fx.run(REPO, "7", "--spec", written[form], "--task", "demo", "--dry-run").returncode == 0
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_resolved_spec_paths_of_two_files_differ(fx):
+    (fx.specs / "copy.md").write_text(fx.spec.read_text())
+    fx.pr["body"] = fx.pr["body"].replace("spec.md", "copy.md")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "it lacks the line" in assert_only(result, "body")
+
+
+def test_ask_row_blocks_at_the_same_head_and_not_at_a_later_one(fx):
+    fx.pr["isDraft"] = True
+    assert fx.run().returncode == 1
+    assert [row["head"] for row in fx.rows()] == [HEAD]
+    fx.pr["isDraft"] = False
+    assert "ask row" in assert_only(fx.run(), "earlier-result")
+    fx.pr.update(headRefOid=PARENT_HEAD, body=fx.pr["body"].replace(HEAD, PARENT_HEAD))
+    result = fx.run()
+    assert result.returncode == 0, result.stdout

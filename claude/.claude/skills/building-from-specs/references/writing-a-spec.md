@@ -67,12 +67,13 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   before this one launches, so two tasks that share a file never run side by side (`chains.md` "A tick" step 5).
 
   `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's
-  400-line limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`. The spec's author marks `Tier: show` wherever the files allow it, and a task
-  with no such line is Ask. A Show task's `Files:` line has backticked globs that cover every path it will change,
-  and none reaches into its repo's Ask-only list. `claude-show-merge --ask-only <owner/repo>` prints the list, one
-  glob per line, and exits 1 for a repo with none, which has no Show task. A task's section runs from the heading
-  above its `Name:` line to the next heading of the same or higher level. Geoff approves each tier with the spec,
-  and a task session never picks its own.
+  400-line limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`.
+  A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
+  Write `Tier: ask` where Geoff has to see the result first. A Show task's `Files:` line is optional. When present,
+  it has backticked globs that cover every path the task will change, and none reaches into its repo's
+  Ask-only list. `claude-show-merge --ask-only <owner/repo>` prints the list, one glob per line, and exits 1 for a
+  repo with none, which has no Show task. A task's section runs from the heading above its `Name:` line to the next heading of the same or higher level. Geoff approves each written tier with
+  the spec, and a task session never picks its own.
 
   Tasks run setup first, then the foundation every feature needs, then one phase per feature in priority order
   (Spec Kit, <https://github.github.com/spec-kit/>). A task that builds on nothing is Spec Kit's parallel mark,

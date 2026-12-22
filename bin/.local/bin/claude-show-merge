@@ -14,10 +14,14 @@ request is an ask. Exit 2 means a read failed or the head moved at the merge; a 
 pull request becomes exit 1. Exit 3 means a check waits. When results differ, the first of 1, 2, 3
 sets the exit. A usage error exits 64, outside that table, so a caller never retries it as a read.
 
+A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list, if its spec
+was first committed on INFER_FROM or later. In an older spec it is Ask. `Tier: ask` always is.
+
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
 hold the counted and exempt changed lines, or null when the files read failed or reached the API's
-most. `--report` prints each merged and ask row written since the last report, then stores its
+most. Its `head` is the commit the checks read, and an ask row blocks a later run only at that commit.
+`--report` prints each merged and ask row written since the last report, then stores its
 start time in claude-show-merge.reported.
 `--ask-only <owner/repo>` prints the repo's Ask-only globs, one per line, and exits 1 for a repo with
 no list. The script runs `gh` and `git` from PATH, and the `claude-sessions` beside it, which runs
@@ -55,15 +59,24 @@ WORKSTATION_GATE = ("claude-show-merge", "claude-sessions", "cairn-run-gate", "c
                     "ci-green-lib.mjs")
 # The scripts that stop or restart processes for unattended sessions.
 WORKSTATION_PROCESS = ("claude-kill", "claude-deny-guard", "claude-respawn-idle")
+# The scripts that launch, watch, close, and score a chain's tasks.
+WORKSTATION_CHAIN = ("claude-as", "task-report", "claude-task-close", "claude-task-launch",
+                     "claude-task-watch", "claude-chain-stops", "claude-chain-closeout")
+# The docs a session follows when it handles secrets, installs, the desktop, or Google accounts.
+WORKSTATION_ADMIN_DOCS = ("secrets.md", "software-tiers.md", "calm-desktop.md",
+                          "google-workspace.md")
 WORKSTATION = [
     "claude/.claude/settings.json", "claude/.claude/CLAUDE.md", "claude/.claude/rules/**",
     "claude/.claude/tooling/**", "claude/.claude/skills/building-from-specs/**",
     "claude/.claude/skills/cairn-pass/**", "claude/.claude/skills/site-pass/**",
+    "claude/.claude/skills/proton-pass/**", "claude/.claude/skills/bluefin-admin/**",
+    "claude/.claude/skills/claude-infra/**",
+    *(f"claude/.claude/docs/bluefin-admin/{name}" for name in WORKSTATION_ADMIN_DOCS),
     ".claude/skills/dotfiles-pass/**", ".github/**", "scripts/**", "secrets/**", "bash/.bashrc",
     "bluefin/**",
     *dict.fromkeys(f"bin/.local/bin/{name}"
                    for name in WORKSTATION_HOOKS + WORKSTATION_SECRETS + WORKSTATION_GATE
-                   + WORKSTATION_PROCESS),
+                   + WORKSTATION_PROCESS + WORKSTATION_CHAIN),
 ]
 SESSION_FILES = [".claude/**", "CLAUDE.md", "**/CLAUDE.md"]
 # cairn-build "Risk classes" in cairn-cms, auth-data then runner, braces written out. `[token]` is
@@ -144,10 +157,15 @@ ASK_ONLY = {
     "glw907/standards": STANDARDS + SESSION_FILES,
 }
 NO_CI_PASSES = {"glw907/workstation"}
+# The day the rule for a missing Tier line changed. Geoff approved each older spec when a task with
+# no such line was Ask.
+INFER_FROM = "2026-12-21"
+INITIATIVES = Path.home() / "Projects/initiatives"
 FENCE = re.compile(r"\s*(```|~~~)")
 HEADING = re.compile(r"(#{1,6})\s")
 TASK_SCORE = re.compile(r"<!--\s*task-score\s*(\{.*?\})\s*-->", re.DOTALL)
 BACKTICKED = re.compile(r"`([^`]+)`")
+FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
 
 class ReadError(Exception):
@@ -252,14 +270,35 @@ def append_row(row: dict) -> None:
         handle.write(json.dumps(row) + "\n")
 
 
+def spec_file(written: str) -> Path:
+    """Resolve a spec path as a body or a caller writes it.
+
+    A relative path is read from the current directory, or from the initiatives checkout when no
+    such file is there, since a body names an initiative's spec from that repo's root.
+    """
+    path = Path(written).expanduser()
+    if not path.is_absolute() and not path.is_file():
+        path = INITIATIVES / path
+    return path.resolve()
+
+
+def labelled(lines: list[str], label: str) -> list[str]:
+    """Return the lines that carry a label, in any case and any Markdown emphasis or bullet.
+
+    A missing Tier or Files line has a meaning, so `**Tier:** ask` has to read as a malformed line.
+    """
+    return [line for line in lines if re.match(rf"[\W_]*{label}[\W_]*:", line, re.IGNORECASE)]
+
+
 def task_section(text: str, task: str) -> dict:
     """Read a spec's Status line and the task's Tier, Files, and Exempt lines.
 
     The section runs from the heading above the `Name: <task>` line to the next heading of the
     same or higher level. Lines inside a fenced block count for nothing, and a problem says so
     when the task's Name, Tier, or Files line sits only there. An Exempt line is optional and
-    exempts nothing from a fence. The result holds `problems`, a list that is empty when the
-    section reads as one Show task.
+    exempts nothing from a fence. So are the Tier and Files lines, and `tier` is empty with no Tier
+    line. The result holds `problems`, a list that is empty when nothing in the section makes the
+    task Ask, and `named`, true when exactly one section has the name.
     """
     lines = text.splitlines()
     live, quoted, fenced = [], [], False
@@ -275,7 +314,7 @@ def task_section(text: str, task: str) -> dict:
                 if (found := HEADING.match(line))]
     names = [index for index, line in live if line.strip() == f"Name: {task}"]
     found = {"status": status, "tier": "", "files": "", "globs": [], "exempt": "",
-             "exempt_globs": [], "problems": []}
+             "exempt_globs": [], "problems": [], "named": len(names) == 1}
     if not status.startswith("Status: approved"):
         found["problems"].append(f"its Status line reads `{status or 'nothing'}`, not approved")
     if not names:
@@ -290,20 +329,18 @@ def task_section(text: str, task: str) -> dict:
     start, level = above[-1] if above else (0, 0)
     end = next((index for index, depth in headings if index > start and depth <= level), len(lines))
     section = [line.strip() for index, line in live if start <= index < end]
-    tiers = [line for line in section if line.startswith("Tier:")]
-    files = [line for line in section if line.startswith("Files:")]
+    tiers, files = labelled(section, "Tier"), labelled(section, "Files")
     exempts = [line for line in section if line.startswith("Exempt:")]
     hidden = [line for index, line in quoted if start <= index < end]
     for label, kept in (("Tier", tiers), ("Files", files)):
-        if not kept and any(line.startswith(f"{label}:") for line in hidden):
+        if not kept and labelled(hidden, label):
             found["problems"].append(f"the section's only {label} line sits inside a code fence")
-    if len(tiers) != 1 or tiers[0] != "Tier: show":
+    if tiers and tiers != ["Tier: show"]:
         found["problems"].append(f"the `Name: {task}` section reads "
-                                 f"{', '.join(f'`{tier}`' for tier in tiers) or 'no Tier line'}, "
-                                 "not `Tier: show`")
-    if len(files) != 1 or not BACKTICKED.findall(files[0]):
+                                 f"{', '.join(f'`{tier}`' for tier in tiers)}, not `Tier: show`")
+    if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
-                                 "and a Show task needs one with a backticked glob")
+                                 "and a Files line needs one with a backticked glob")
     if exempts and (len(exempts) != 1 or not BACKTICKED.findall(exempts[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(exempts)} Exempt lines, "
                                  "and an Exempt line needs one with a backticked glob")
@@ -320,11 +357,12 @@ def task_section(text: str, task: str) -> dict:
 class Run:
     """One pull request's checks, holding the reads the later checks share."""
 
-    def __init__(self, repo: str, number: int, spec: str, task: str, dry_run: bool):
+    def __init__(self, repo: str, number: int, spec: str, task: str, dry_run: bool,
+                 pr: dict | None = None):
         self.repo, self.number, self.spec, self.task = repo, number, spec, task
         self.dry_run = dry_run
         self.section: dict | None = None
-        self._pr: dict | ReadError | None = None
+        self._pr: dict | ReadError | None = pr
         self._default: str | ReadError | None = None
         self._files: list[str] | ReadError | None = None
 
@@ -410,13 +448,16 @@ class Run:
 
     def check_earlier_result(self):
         for row in record_rows():
-            if (row.get("repo"), row.get("number"), row.get("result")) == (self.repo, self.number,
+            if (row.get("repo"), row.get("number"), row.get("result")) != (self.repo, self.number,
                                                                            "ask"):
+                continue
+            # A row from before the record kept heads can't be told apart, so it blocks every head.
+            if not row.get("head") or row["head"] == self.pr().get("headRefOid"):
                 return "fail", f"the record holds an ask row from {row.get('time')}"
         return "pass", ""
 
     def check_spec(self):
-        path = Path(self.spec).expanduser()
+        path = spec_file(self.spec)
         if not path.is_file():
             return "fail", f"{path} is not a file"
         # Parsed before the repo checks, so the files check has the globs even when this one fails.
@@ -425,7 +466,7 @@ class Run:
         if top.returncode != 0:
             return "fail", f"{path} is not in a git repo"
         root = Path(top.stdout.strip())
-        relative = path.resolve().relative_to(root.resolve()).as_posix()
+        relative = path.relative_to(root.resolve()).as_posix()
         if command(["git", "-C", str(root), "ls-files", "--error-unmatch", "--",
                     relative]).returncode != 0:
             return "fail", f"{path} is not tracked in {root}"
@@ -434,6 +475,14 @@ class Run:
         problems = list(self.section["problems"])
         if problems:
             return "fail", "; ".join(problems)
+        if not self.section["tier"]:
+            # --follow finds the first commit of a spec that was renamed since. It follows copies too,
+            # so at git's default of 50% a new spec modeled on an old one would take the old date.
+            added = read(["git", "-C", str(root), "log", "--follow", "-M90%", "--diff-filter=A",
+                          "--format=%as", "--", relative]).split()
+            if not added or added[-1] < INFER_FROM:
+                return "fail", (f"the `Name: {self.task}` section has no Tier line, which means Ask "
+                                f"in a spec first committed before {INFER_FROM}")
         created = self.pr().get("createdAt", "")
         sha = read(["git", "-C", str(root), "rev-list", "-1", f"--before={created}", "HEAD", "--",
                     relative]).strip()
@@ -449,6 +498,8 @@ class Run:
             return "fail", (f"the spec as committed at {sha[:12]}, before the pull request opened at "
                             f"{created}, differs in its {', '.join(differ)} line, and a change "
                             "after the task started counts for nothing")
+        if then["problems"]:
+            return "fail", f"the spec as committed at {sha[:12]}: {'; '.join(then['problems'])}"
         return "pass", ""
 
     def check_session(self):
@@ -522,22 +573,22 @@ class Run:
         lines = [line.strip() for line in (self.pr().get("body") or "").splitlines()]
         problems = [f"it holds a `## {name}` heading" for name in ("Before merge", "For Geoff")
                     if any(re.fullmatch(rf"#+\s*{name}\s*#*", line) for line in lines)]
-        line = f"From spec {self.spec}, task {self.task}."
-        if line not in lines:
-            problems.append(f"it lacks the line `{line}`")
+        named = [FROM_SPEC.fullmatch(line) for line in lines]
+        if not any(found and found[2] == self.task and spec_file(found[1]) == spec_file(self.spec)
+                   for found in named):
+            problems.append(f"it lacks the line `From spec {self.spec}, task {self.task}.`")
         return ("fail", "; ".join(problems)) if problems else ("pass", "")
 
     def check_files(self):
         entries = self.files()
         if len(entries) >= FILES_CAP:
             return "fail", f"the files list holds {len(entries)} entries, the API's most"
-        globs = self.section["globs"] if self.section else []
         ask_only = ASK_ONLY.get(self.repo, [])
         paths = self.paths()
         problems = []
-        if not globs:
-            problems.append("the spec's task section gives no Files globs to match")
-        else:
+        if self.section is None:
+            problems.append("the spec's task section wasn't read, so no Files globs are known")
+        elif globs := self.section["globs"]:
             outside = [path for path in paths if not matches(path, globs)]
             if outside:
                 problems.append(f"outside the Files globs: {', '.join(outside)}")
@@ -639,9 +690,13 @@ def merge(run: Run) -> int:
         counts = run.line_counts()
     except ReadError:
         counts = None
+    try:
+        head = run.pr().get("headRefOid")
+    except ReadError:
+        head = None
     append_row({
         "time": now(), "repo": run.repo, "number": run.number, "spec": run.spec, "task": run.task,
-        "result": result,
+        "result": result, "head": head,
         "failed": [{"check": name, "reason": line(kind, name, reason).split(": ", 1)[1]}
                    for kind, name, reason in results if kind != "pass"],
         "mergeCommit": merged or None,
@@ -710,7 +765,7 @@ def parser() -> UsageParser:
                "failed (retried once), 3 a check waits, 64 a usage error.")
     built.add_argument("repo", nargs="?", help="the repo as owner/name")
     built.add_argument("number", nargs="?", type=int, help="the pull request number")
-    built.add_argument("--spec", help="the approved spec's path, as the body's From spec line has it")
+    built.add_argument("--spec", help="the approved spec's path, the file the body's From spec line names")
     built.add_argument("--task", help="the task's Name: in that spec")
     built.add_argument("--dry-run", action="store_true",
                        help="run every check, merge nothing, and write no record")
