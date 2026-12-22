@@ -97,7 +97,8 @@ Geoff clears the tag in Hylki, whether or not a re-sort moves them.
    `mail.md#mail-filters` maps each to its step. The usual causes are a sender missing from
    `categories.tsv`, a learned row on ward (the preview renders them too), machine mail with no
    bulk, ESP, `Auto-Submitted`, or robot-sender signal, so it reads as a person's, and an access word
-   in the subject, which outranks every data row.
+   in the subject. Account access ranks above every data row, subject rows included, so only a
+   word-list or rule change moves that mail.
    For a message in Junk, read its `X-Spam-Score` and `X-Spam-Result` headers. The spam test is
    pass or fail at Stalwart's score of 5, and it runs after every step that recognizes a vouched
    sender (Geoff, 2026-10-28). So mail in Junk came from a sender no rule knows. The fix is
