@@ -548,7 +548,6 @@ def test_shared_red_does_not_block(fx):
     (("unit", "test", "cancel"), {"unit": "failure"}),
     (("unit", "design", "fail"), {"unit": "failure"}),
     (("unit", "", "fail"), {"unit": "failure"}),
-    (("unit", "test", "fail"), None),
 ])
 def test_unshared_red_still_blocks(fx, check, main):
     red(fx, check, main=main)

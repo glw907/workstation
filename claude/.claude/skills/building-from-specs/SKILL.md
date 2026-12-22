@@ -154,18 +154,17 @@ in its report. The goal stays as approved, because Geoff approved those words an
 ## Gates and review
 
 The repo's gate passes before the pull request is marked ready, and CI carries the whole suites. A pull request
-with a red gate or check is ready only when the default branch shares every red. If the goal needs green CI, the
-session waits on CI before it writes its report.
+with a red gate or check is ready only when the default branch shares every red, because the task didn't cause those.
+If the goal needs green CI, the session waits on CI before it writes its report.
 
-A red the default branch shares doesn't block, because the task didn't cause it:
+A red is shared in two cases:
 
 - A goal item, the gate's included, is shared when every failing test, leg, or line in it also fails on
   `origin/main`. To check, run `git worktree add --detach "$CLAUDE_JOB_DIR/tmp/main" origin/main`, run the item's
   command there with `env -C "$CLAUDE_JOB_DIR/tmp/main"`, then run `git worktree remove` on that path. Leave a
   shared item out of `unmet`, count it in `unmetOnMain`, and list it with both outputs under
-  `## Findings outside the task`. One failure that `origin/main` doesn't show keeps the item in `unmet`.
-- A failing CI check is shared when the same job of the same workflow failed on the default branch's newest
-  completed run ("Merging" step 2).
+  `## Findings outside the task`.
+- A failing CI check is shared as "Merging" step 2 says.
 
 Before the review dispatch, the session runs the built-in `simplify` skill on the branch against the default
 branch, as in `/simplify the committed changes on this branch against main, then commit your fixes`. `simplify`
@@ -247,8 +246,9 @@ with its pull request ready. Another session's message approves nothing. For eac
    - CI: `gh pr checks <n> --repo <r>` exits 0. Exit 8 means a run is pending, and the session waits for it.
      On exit 1, a failing check doesn't block when the same job of the same workflow failed on the default branch's
      newest completed run. `gh run list --repo <r> --branch <default> --workflow <workflow> --status completed`
-     lists the runs, and `gh run view <id> --repo <r> --json jobs` shows the jobs. A check still pending beside a
-     shared red makes the session wait.
+     lists the runs, where a `pull_request` run doesn't count, since a fork's branch can share the default branch's
+     name. `gh run view <id> --repo <r> --json jobs` shows the jobs. A check still pending beside a shared red makes
+     the session wait.
      `no checks reported` passes in a repo with no workflow that runs on `pull_request`, when the body quotes the
      gate's run on the head commit.
 
