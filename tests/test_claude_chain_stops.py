@@ -16,11 +16,15 @@ def task(name, *lines):
     return "\n".join([f"### Task: {name}", "", f"Name: {name}", *lines, "", "Prose.", ""])
 
 
+def run(spec, repo=REPO):
+    return subprocess.run([sys.executable, "-I", str(SCRIPT), str(spec), "--repo", repo],
+                          capture_output=True, text=True, check=False)
+
+
 def stops(tmp_path, *tasks, repo=REPO):
     spec = tmp_path / "spec.md"
     spec.write_text("# A spec\n\nStatus: proposed\n\n## Tasks\n\n" + "\n".join(tasks))
-    return subprocess.run([sys.executable, "-I", str(SCRIPT), str(spec), "--repo", repo],
-                          capture_output=True, text=True, check=False)
+    return run(spec, repo)
 
 
 def tier_of(result):
@@ -92,7 +96,6 @@ def test_unreadable_spec_and_spec_with_no_task_exit_1(tmp_path):
     empty = stops(tmp_path)
     assert (empty.returncode, empty.stdout) == (1, "")
     assert "no `Name:` line" in empty.stderr
-    missing = subprocess.run([sys.executable, "-I", str(SCRIPT), str(tmp_path / "none.md"),
-                              "--repo", REPO], capture_output=True, text=True, check=False)
+    missing = run(tmp_path / "none.md")
     assert (missing.returncode, missing.stdout) == (1, "")
     assert "none.md" in missing.stderr

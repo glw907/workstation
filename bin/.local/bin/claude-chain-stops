@@ -91,7 +91,7 @@ def merge_order(waits: dict[str, set[str]]) -> list[str]:
     left = list(waits)
     while left:
         # Tasks that wait on each other have no order, so the first of them goes next.
-        ready = next((name for name in left if not waits[name] & set(left)), left[0])
+        ready = next((name for name in left if waits[name].isdisjoint(left)), left[0])
         order.append(ready)
         left.remove(ready)
     return order
