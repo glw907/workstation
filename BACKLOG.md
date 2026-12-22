@@ -217,6 +217,24 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#186** Add the Proton item to the store list in `bluefin-admin/secrets.md` `#bug` `#workstation` *(2026-12-21)*
+  The "Check the stores" list in `claude/.claude/docs/bluefin-admin/secrets.md` omits the Proton Pass item, so a
+  session following it can call a credential missing when it isn't. The `proton-pass` skill's list starts with it.
+  Found by workstation pull request 359.
+  Placement: unplaced.
+
+- [ ] **#185** Share one tier rule between `claude-chain-stops` and `claude-show-merge` `#bug` `#workstation` *(2026-12-21)*
+  Task `tier-from-files` changes the tier rule in `claude-show-merge` and `claude-waiting` but not
+  `bin/.local/bin/claude-chain-stops`, which would then read an untiered task in an older spec as Show where the
+  merge script says Ask. Found by workstation pull request 357.
+  Placement: unplaced.
+
+- [ ] **#184** Run the task script tests in the gate's fast lane `#bug` `#workstation` *(2026-12-21)*
+  The `pytest` leg in `scripts/check.sh` names neither `claude-task-watch` nor `claude-task-close`, so
+  `gate.sh --scope-changed` skips their tests when only a script changes. The full gate runs them. Found by
+  workstation pull request 358.
+  Placement: unplaced.
+
 - [ ] **#183** Decide whether cairn-cms's showcase Cloudflare config waits for Geoff's merge `#improvement` `#workstation` *(2026-12-21)*
   Both `cloudflare` globs in `CAIRN_CMS` (`bin/.local/bin/claude-show-merge`) match only at the repo root, so a change to
   `examples/showcase/cloudflare.config.ts` would not stop a Show merge. If it is `auth-data`, add it to `cairn-build`
