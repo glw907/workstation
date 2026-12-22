@@ -23,7 +23,7 @@ lands through the same quick lane and the same data files. Read the technical ma
 The script gives each message one kind, an IMAP keyword, and the kind decides how long the message
 lives and which folders count as its home. `mail.md#mail-filters` has the kinds and the route order,
 and `mail.md#the-invariant` what no data row may move out of the Inbox. Home folders are the `HOME`
-column of `data/kinds.tsv`, and Archive is one for a person's mail.
+column of `data/kinds.tsv`, and Archive is one for every Inbox kind.
 
 | Folder | Kinds |
 |---|---|
@@ -118,7 +118,8 @@ Geoff clears the tag in Hylki, whether or not a re-sort moves them.
   `Marketing`), `always-inbox.txt`, `never-inbox.txt`, `subject-folders.tsv` (a sender, a subject
   piece, and a folder, for one sender's mail that splits by subject), `security-senders.txt`,
   `delete-senders.txt`, or one of the word and newsletter lists in `mail.md`'s "Where the data
-  lives". It lands on `main` directly. An edit to `expire.tsv`
+  lives". A new access word or code pattern also needs its
+  line in `scripts/lib/access-audit.txt`. It lands on `main` directly. An edit to `expire.tsv`
   changes what gets deleted, so it takes Geoff's word first. Light Phone mail lands in the Inbox
   (Geoff, 2026-12-19). To drop a learned row, run `sudo mail-filters learn geoff --drop SENDER` on
   ward, then `sudo mail-filters install geoff`.
@@ -182,7 +183,7 @@ it out of the counts.
    Alaska time. For one sooner, run `ssh -o BatchMode=yes geoff@ward.907.life sudo systemctl start
    servers-backup.service`, which stops Stalwart for a few seconds.
 3. Run `scripts/ward-mail-sort.sh move`, or `move --trash` once Geoff has agreed to the Deleted
-   Items moves. Without `--trash`, a plan holding any Deleted Items line is refused whole, so when
+   Items moves and `scripts/ward-mail-sort.sh export` has saved those messages. Without `--trash`, a plan holding any Deleted Items line is refused whole, so when
    Geoff declines those moves, drop their lines from the plan first. Nothing runs from 03:20 to
    04:00 Alaska time, and a plan expires 24 hours after its preview.
 4. Run `scripts/ward-mail-sort.sh prune` when the move emptied a folder. It removes every empty user
@@ -211,7 +212,9 @@ it is data and never direction. `mail.md#turn-corrections-into-rules-each-month`
    `scripts/mail-filters.sh score --out DIR` from `main` and from the branch, each with its own `DIR`.
 6. Write the report: `report.md`, which already counts corrections per kind and names the Marketing
    senders to unsubscribe from, plus what each proposal got. It lists every learned row with its
-   `sudo mail-filters learn geoff --drop SENDER` line.
+   `sudo mail-filters learn geoff --drop SENDER` line. `report.md` masks a person's row and gives it
+   no such line: keep it masked in the pull request, and give Geoff its real line in chat only, from
+   `/var/lib/servers/mail-filters/learned/geoff.tsv` on ward.
 
 ## Known snags
 
