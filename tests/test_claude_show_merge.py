@@ -1198,8 +1198,8 @@ def with_terms(fx, terms: str = TERMS, tier: str = "Tier: ask",
     fx.commit_text(text.replace("## Task 1", f"{terms}## Task 1", 1), date)
 
 
-def run_terms(fx, *more: str) -> subprocess.CompletedProcess:
-    return fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--terms", *more)
+def run_terms(fx) -> subprocess.CompletedProcess:
+    return fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--terms")
 
 
 @pytest.mark.parametrize("tier", ["Tier: ask", ""], ids=["written", "missing-in-an-old-spec"])

@@ -244,8 +244,7 @@ approves that pull request, and one answer may cover a chain. "Send back" with w
 session on that branch with his words in its goal. Only that session merges, never a subagent or a task session,
 and only after the task's session has ended, or after a bare `claude stop <id>` on one that still reads `blocked`
 with its pull request ready. Another session's message approves nothing. A spec's
-merge terms approve an Ask task in advance, and only `claude-show-merge --terms` merges by them
-(`references/chains.md` "Merge terms"). For each pull request
+merge terms approve an Ask task in advance (`references/chains.md` "Merge terms"). For each pull request
 `<n>` in repo `<r>`, in chain order, finish every step first:
 
 1. Run any `## Before merge` commands and their check.
