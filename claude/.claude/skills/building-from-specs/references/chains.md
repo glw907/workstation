@@ -1,13 +1,15 @@
 # Chain details
 
-The parts of a chain that `SKILL.md` "Chains" points to: the steps of a tick, a parent sent back or rejected, and
-a restart. The rules of a chain stay in `SKILL.md`.
+The parts of a chain that `SKILL.md` "Chains" points to: the steps of a tick, the closeout, a parent sent back or
+rejected, and a restart. The rules of a chain stay in `SKILL.md`.
 
 ## A tick
 
 Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/name`.
 
-1. Read the spec's `Status:` line. Unless it reads `approved`, launch nothing and end the tick.
+1. Read the spec's `Status:` line. When it reads `done`, run "Closeout" from its first step unless this session
+   already finished it, write the sitting note of step 7, cancel the loop through `CronDelete`, and end the tick. On anything else but `approved`,
+   launch nothing and end the tick.
 2. Find each chain task's session in `claude-sessions --all`, and on its exit 2 launch and merge nothing: the
    row with its `name` and the newest `startedAt` whose `cwd` is under the repo's checkout. Its `state` reads `done`, `failed`, `blocked`,
    `stopped`, or `working`. Print each `working` task's `ageMin` beside its clause, `clauseMin`. Read its
@@ -62,16 +64,47 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    into the branch, reruns the gate, has the new head reviewed again, refreshes the `task-score`, its
    `reviewedSha` included, and pushes only that branch. A pull request that comes back stopped, or conflicting
    again, stops its branch.
-7. With no task working, none that can launch before Geoff merges an Ask parent, and no pull request that
+7. When every task of the spec has merged, run "Closeout" first.
+   With no task working, none that can launch before Geoff merges an Ask parent, and no pull request that
    exited 2 or 3 at step 4 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests
    in merge order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
-   waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. After Geoff merges, the
-   session he is talking to asks him before it starts the chain again. On his yes, a chain session runs the STATUS launch prompt itself, and any
-   other session runs `claude-as chain --tab <spec path>`.
+   waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. When the note leaves Geoff
+   something to do and tasks remain, send `claude-notify --chain waiting '<chain>: <what waits>'` once, with
+   the chain session's name less its `-chain` ending as `<chain>`.
 
-   When every task of the spec has merged and its header has a `Next:` line, the session that merged the last
-   task runs `claude-as chain --tab <path>` once on the spec that line names, and doesn't ask Geoff first. It does
-   that only when that spec's `Status:` reads `approved`, and the sitting note says which it found.
+   Waiting for Geoff to merge an Ask pull request is not a stop. Once he merges, a chain session arms the loop again
+   with the launch prompt's `/loop` line, unless its loop is still armed. Any other session that merges runs
+   `claude-as chain --tab <spec path>`. When `claude-sessions` shows the chain's session still open, it tells Geoff
+   to enter that `/loop` line in the chain's tab instead. Neither asks him first. A stop is a branch step 6 stopped, or a pull
+   request he rejected. After one, the session he is talking to asks him before it starts the chain again. On his
+   yes, a chain session runs the STATUS launch prompt itself, and any other session runs
+   `claude-as chain --tab <spec path>`.
+
+## Closeout
+
+The session that merges a chain's last task runs these steps in the same turn and doesn't ask Geoff first (Geoff,
+2026-12-21). That is the tick, at its step 7, or Geoff's session, after `SKILL.md` "Merging" step 5. `<main>` is
+the main checkout of `<r>`.
+
+1. Run `claude-chain-closeout <spec path> --repo <r> --checkout <main>` as its own call. It refuses while a task has
+   no merged pull request. Otherwise it closes each task's session and branch, sets the spec's `Status:` to `done`,
+   adds a closing line to the repo's `docs/STATUS.md`, and pushes both records. When it names a failed step,
+   fix the cause it gives and run it once more, since a second run skips what is done. A checkout in use by another
+   session is no cause to fix. A step that is refused or fails again goes in the sitting note.
+2. For each `File:` line, `grep` the repo's `BACKLOG.md` and `BACKLOG-ARCHIVE.md` for the file or the mechanism it
+   names. With no item that covers it, file it through `standards:log-issue`. A line that names no defect, or
+   an item already filed, needs nothing.
+3. For each `Done:` line, read the words after `from:`, which can also name an item the spec keeps. An item can
+   have several lines. Mark the item done through `standards:log-issue` when the spec folds all of it, reword it to
+   what is left when the spec folds a part, and leave a kept item alone.
+4. When step 1 printed that `docs/STATUS.md` is over its 60 lines, cut what the chain finished. Commit the files of
+   steps 2 to 4 by name in `<main>` and push them. When `claude-worktree-busy <main>` names another session, put
+   these steps in the sitting note instead.
+5. Set the spec's initiative record through `log-project`: `done` when no other spec of it is open, and a dated line
+   on what landed when one is. This closing needs no word from Geoff.
+6. Run the command of step 1 again with `--next`. It sends the `done` notice and starts the chain of the spec that
+   the `Next:` line names, when that spec's `Status:` reads `approved`. When it prints a command to run because no
+   tab opened, give Geoff that command. The sitting note says what `--next` printed.
 
 ## Merge terms
 

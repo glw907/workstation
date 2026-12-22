@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-# claude-notify: Notification-hook wrapper for Claude Code. The hook must
-# not fail a session, so every path exits 0. Persisting the last id and
+# claude-notify: Notification-hook wrapper for Claude Code, and the notice a
+# chain sends with `claude-notify --chain waiting|done '<chain>: <what>'`.
+#
+# The hook must not fail a session, so every hook path exits 0. Persisting the last id and
 # passing --replace-id keeps one live bubble instead of stacking a new,
 # identical one per event; replace-id 0 means "create new", so a missing,
 # empty, or corrupt state file degrades to a fresh bubble for one call.
@@ -11,8 +13,48 @@ set -uo pipefail
 #
 # Only events that leave a session blocked on Geoff earn a bubble. An
 # absent or unknown notification_type fails open to a generic bubble.
+#
+# A chain has a bubble of its own, keyed by the text ahead of the first
+# colon, so its `done` replaces its `waiting` and leaves another chain's
+# alone. --chain reads no stdin. It exits 1 when nothing was sent, as in a
+# task session, which sends no notice, and 2 on a usage error.
 
 state_file="${XDG_RUNTIME_DIR:-/tmp}/claude-notify-id"
+
+# send STATE_FILE BODY: replace the bubble the file names, and keep its id.
+send() {
+    local last_id id
+    last_id=$(cat "$1" 2>/dev/null)
+    [[ "$last_id" =~ ^[0-9]+$ ]] || last_id=0
+
+    id=$(notify-send --app-name="Claude Code" --print-id --replace-id="$last_id" \
+        --urgency=normal "Claude Code" "$2" 2>/dev/null) || return 1
+
+    # The shell reports a failed redirection itself, so the group carries the
+    # silencing; losing the id only costs the next event its bubble reuse.
+    { printf '%s\n' "$id" >"$1"; } 2>/dev/null
+    return 0
+}
+
+if [[ "${1:-}" == --chain ]]; then
+    case "${2:-}" in
+    waiting) label="Chain waiting for you" ;;
+    done) label="Chain done" ;;
+    *) label="" ;;
+    esac
+    if [[ $# -ne 3 || -z "$label" || -z "$3" ]]; then
+        echo "usage: claude-notify --chain waiting|done '<chain>: <what>'" >&2
+        exit 2
+    fi
+    if [[ "${CLAUDE_TASK_SESSION:-}" == 1 ]]; then
+        echo "claude-notify: a task session sends no notice" >&2
+        exit 1
+    fi
+    chain=${3%%:*}
+    chain=${chain//[^A-Za-z0-9-]/-}
+    send "$state_file-${chain:0:100}" "$label: $3"
+    exit
+fi
 
 # Input newer than this window means Geoff is at the machine, not away.
 active_window_ms=60000
@@ -63,13 +105,5 @@ esac
 
 [[ -n "$project" ]] && body="$body ($project)"
 
-last_id=$(cat "$state_file" 2>/dev/null)
-[[ "$last_id" =~ ^[0-9]+$ ]] || last_id=0
-
-id=$(notify-send --app-name="Claude Code" --print-id --replace-id="$last_id" \
-    --urgency=normal "Claude Code" "$body" 2>/dev/null) || exit 0
-
-# The shell reports a failed redirection itself, so the group carries the
-# silencing; losing the id only costs the next event its bubble reuse.
-{ printf '%s\n' "$id" >"$state_file"; } 2>/dev/null
+send "$state_file" "$body"
 exit 0

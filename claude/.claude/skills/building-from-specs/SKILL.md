@@ -99,7 +99,8 @@ writes `Status: approved` with the date and his words, and commits it before it 
 
 A chain runs in a session of its own, never in the session that designed it, and Geoff is asked every time
 before a session starts one (Geoff, 2026-12-10), except the approved spec a finished chain's `Next:` line names
-(Geoff, 2026-12-21).
+(Geoff, 2026-12-21) and a chain that only waited for him to merge an Ask pull request (`references/chains.md` "A
+tick" step 7).
 
 Geoff starts a chain in the session he talks to, from the repo's main checkout, on Sonnet at medium in auto
 mode and without the launch line's `--settings` (this session is the one that merges). He starts it with
@@ -114,7 +115,7 @@ Start the chain for <spec path> by building-from-specs "Chains": run the launch 
 
 A start prompt may name a usage ceiling other than 85 percent. Each tick runs the
 steps of `references/chains.md` "A tick" in order, then ends its turn. That file also holds "A parent sent back or
-rejected" and "A restart, a dead session, or a pause".
+rejected" and "A restart, a dead session, or a pause", and its "Closeout" ends a chain.
 
 ## After Geoff approves a spec
 
@@ -218,7 +219,8 @@ anything waits for Geoff. After that come:
    heading out when there is none.
 7. `## For Geoff`: each open BLOCKING finding, each step left, and each unmet goal item. Whether to merge is never an
    item here. A finding the spec bars from the backlog goes under `## Findings outside the task`, beside the
-   review findings that heading already holds. Leave the heading out when nothing waits.
+   review findings that heading already holds, and ends in `(barred)`, so that the closeout
+   doesn't file it. Leave the heading out when nothing waits.
 8. One HTML comment that `task-report` reads for the measured minutes:
    `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "unmetOnMain": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
@@ -273,6 +275,9 @@ merge terms approve an Ask task in advance, and only `claude-show-merge --terms`
    and never add a force flag. When it prints `nothing was removed`, or a step fails again, leave what
    is there, since it may hold work, and tell Geoff what it printed.
 
+After the last task of a spec merges, the session that merged it runs `references/chains.md` "Closeout", which
+starts with `claude-chain-closeout`.
+
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
 (Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>).
 A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
@@ -311,7 +316,7 @@ One allow rule added at Geoff's request, naming the command, also lands directly
 
 A repo's `docs/STATUS.md` and an initiative's `STATUS.md` are written in the present tense and hold 60 lines or
 fewer. The session Geoff is talking to keeps them, and a task session leaves them alone, because two sessions
-writing one file collide. A hand-over commits directly and takes no pull request.
+writing one file collide. A hand-over and a chain's closeout commit directly and take no pull request.
 
 ## Models
 

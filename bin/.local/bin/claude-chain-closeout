@@ -1,0 +1,389 @@
+#!/usr/bin/env -S python3 -I
+"""Close out a chain once every task of its spec has merged.
+
+`claude-chain-closeout <spec> --repo <owner/repo> --checkout <path>` refuses, and changes nothing,
+unless the spec on its repo's default branch reads `approved` or `done` and each of its tasks has a
+merged pull request in --repo whose `From spec` line names the spec. Then it runs these steps, and a
+step that fails doesn't stop the ones after it:
+
+1. `claude-task-close` on each of those pull requests.
+2. The spec's `Status:` line becomes `done` with the date, committed and pushed in the spec's repo.
+3. `docs/STATUS.md` in --checkout, the repo's primary checkout, gains a closing line, committed and
+   pushed. A repo with no such file skips the step.
+4. It prints a `File:` line for each finding outside the task that isn't marked `(barred)`, and a
+   `Done:` line for each backlog item in a sentence or table row where the spec folds something,
+   with those words, for the session to judge.
+
+A record is written only in a checkout that is on its default branch, that `claude-worktree-busy`
+calls free, and where the file has no uncommitted change. No commit but a closing one is ever pushed.
+
+--next adds a last step: it sends the `done` notice, then opens the chain of the spec that the
+`Next:` line names when that spec is approved and no session has that chain's name. --dry-run reads
+and fetches, prints each command that would run, and changes nothing. A second run skips what is done.
+
+Exit 1 means a refusal or a failed step, which stderr names. Exit 2 is a usage error.
+"""
+
+import argparse
+import importlib.machinery
+import importlib.util
+import re
+import shlex
+import sys
+from collections.abc import Callable, Iterator
+from datetime import date
+from pathlib import Path
+
+STATUS_FILE = "docs/STATUS.md"
+STATUS_LINES = 60
+PULL_REQUESTS = 500
+CODE_SPAN = re.compile(r"(`+).+?\1")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+BULLET = re.compile(r"\s{0,3}(?:[-*+]|\d+[.)])\s+(?P<text>.*)")
+FINDINGS = re.compile(r"(#+)\s+Findings outside the task\s*", re.IGNORECASE)
+BARRED = re.compile(r"\(barred\)\W*$", re.IGNORECASE)
+FOOTER = re.compile(r"From spec \S+, task |🤖 Generated with")
+STOP = re.compile(r"[.;]\s+")
+ITEM = re.compile(r"#\d+")
+FOLD = re.compile(r"\bfold(?:s|ed)?\b", re.IGNORECASE)
+
+
+def load(name: str):
+    """Import the sibling script `name`, which has no .py suffix."""
+    # A cache folder in bin/.local/bin would be stowed onto PATH with the scripts.
+    sys.dont_write_bytecode = True
+    module_name = name.replace("-", "_")
+    path = Path(__file__).resolve().with_name(name)
+    loader = importlib.machinery.SourceFileLoader(module_name, str(path))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(module_name, loader))
+    loader.exec_module(module)
+    return module
+
+
+stops = load("claude-chain-stops")
+merge = stops.merge
+
+
+class Refusal(merge.ReadError):
+    """A step that can't run safely. Its text says why."""
+
+
+def git(root: Path, *args: str) -> str:
+    return merge.read(["git", "-C", str(root), *args]).strip()
+
+
+def act(args: list[str], dry_run: bool, cwd: Path | None = None) -> None:
+    """Print a command, run it unless this is a dry run, and raise Refusal when it fails."""
+    line = shlex.join(args)
+    if dry_run:
+        print(f"would run: {line}")
+        return
+    print(f"+ {line}")
+    result = merge.command(args, cwd)
+    print(result.stdout, end="")
+    if result.returncode != 0:
+        # The whole text: claude-task-close lists the steps left, and claude-as the command to run.
+        raise Refusal(f"`{line}` exited {result.returncode}: {result.stderr.strip()}")
+
+
+class Repo:
+    """A checkout and its default branch, fetched once."""
+
+    def __init__(self, place: Path):
+        self.root = Path(git(place, "rev-parse", "--show-toplevel")).resolve()
+        self.branch = git(self.root, "symbolic-ref", "--short",
+                          "refs/remotes/origin/HEAD").removeprefix("origin/")
+        git(self.root, "fetch", "--quiet", "origin", self.branch)
+
+    def published(self, relative: str) -> str | None:
+        """Return a file as origin's default branch holds it, or None when it has no such file."""
+        if not git(self.root, "ls-tree", f"origin/{self.branch}", "--", relative):
+            return None
+        return merge.read(["git", "-C", str(self.root), "show", f"origin/{self.branch}:{relative}"])
+
+    def ready(self, relative: str, closing: list[str]) -> None:
+        """Raise Refusal unless a closing commit to the file can be made and pushed here."""
+        current = git(self.root, "branch", "--show-current")
+        if current != self.branch:
+            raise Refusal(f"{self.root} is on {current or 'no branch'}, not {self.branch}")
+        busy = merge.command(["claude-worktree-busy", str(self.root)])
+        if busy.returncode != 0:
+            raise Refusal(f"{self.root} is in use: {merge.last_line(busy.stdout or busy.stderr)}")
+        if git(self.root, "status", "--porcelain", "--", relative):
+            raise Refusal(f"{self.root / relative} has uncommitted changes")
+        ahead = git(self.root, "log", "--format=%s", f"origin/{self.branch}..HEAD").splitlines()
+        if others := [subject for subject in ahead if subject not in closing]:
+            raise Refusal(f"{self.root} has an unpushed commit that isn't a closing one: {others[0]}")
+
+
+def write_record(repo: Repo, relative: str, change: Callable[[str], str], subject: str,
+                 closing: list[str], dry_run: bool) -> None:
+    """Commit and push `change` to one file, unless origin already has it.
+
+    `closing` holds the subjects of every closing commit, the only ones a push may carry.
+    """
+    published = repo.published(relative)
+    if published is None:
+        print(f"skipped: {repo.root.name} has no {relative}")
+        return
+    if change(published) == published:
+        print(f"already done: {subject}")
+        return
+    repo.ready(relative, closing)
+    root, path = ["git", "-C", str(repo.root)], repo.root / relative
+    if git(repo.root, "rev-list", f"HEAD..origin/{repo.branch}"):
+        act([*root, "merge", "--ff-only", "--quiet", f"origin/{repo.branch}"], dry_run)
+    old = published if dry_run else path.read_text()
+    new = change(old)
+    if new != old:
+        if not dry_run:
+            path.write_text(new)
+        try:
+            act([*root, "commit", "--quiet", "-m", subject, "--", relative], dry_run)
+        except merge.ReadError:
+            path.write_text(old)
+            raise
+    act([*root, "push", "--quiet", "origin", repo.branch], dry_run)
+
+
+def live_lines(text: str) -> list[str]:
+    """Return a text's lines outside fenced blocks."""
+    return [line for _, line in merge.split_fences(text.splitlines())[0]]
+
+
+def header(text: str, label: str) -> str:
+    """Return the value of a label in the lines above a spec's first section, or an empty string."""
+    for line in live_lines(text):
+        if line.startswith("## "):
+            break
+        if line.startswith(f"{label}:"):
+            return line.partition(":")[2].strip()
+    return ""
+
+
+def is_status(text: str, word: str) -> bool:
+    return re.match(rf"{word}\b", header(text, "Status")) is not None
+
+
+def set_done(text: str, today: str) -> str:
+    """Mark an approved spec done, keeping the words of its approval on the line."""
+    if not is_status(text, "approved"):
+        return text
+    return re.sub(r"^Status:\s*approved\b", f"Status: done {today}, approved", text,
+                  count=1, flags=re.MULTILINE)
+
+
+def add_closing_line(text: str, spec: str, tasks: int, today: str) -> str:
+    """Add a chain's closing line at the end of `## Current state`, or of a file without one."""
+    opening = f"- The chain of `{spec}` is done"
+    lines = text.splitlines()
+    if any(line.startswith(opening) for line in lines):
+        return text
+    merged = "its one task" if tasks == 1 else f"all {tasks} tasks"
+    start = next((i for i, line in enumerate(lines) if re.match(r"## Current state\s*$", line)), None)
+    end = len(lines)
+    if start is not None:
+        end = next((i for i in range(start + 1, end) if re.match(r"##? ", lines[i])), end)
+    while end and not lines[end - 1].strip():
+        end -= 1
+    new = [f"{opening}: {merged} merged by {today}."]
+    block = end
+    while block and lines[block - 1].strip():
+        block -= 1
+    if block < end and not BULLET.match(lines[block]):
+        new.insert(0, "")
+    return "\n".join([*lines[:end], *new, *lines[end:]]) + "\n"
+
+
+def names_spec(body: str, spec: Path, root: Path) -> str | None:
+    """Return the task a pull request body gives for this spec, or None.
+
+    A body with two `From spec` lines names no task, as claude-show-merge reads it.
+    """
+    found = merge.FROM_SPEC.findall("\n".join(live_lines(body)))
+    if len(found) != 1:
+        return None
+    written, task = found[0]
+    return task if (root / Path(written).expanduser()).resolve() == spec else None
+
+
+def merged_tasks(repo: str, spec: Path, root: Path, names: list[str]) -> list[dict]:
+    """Return the merged pull requests of the spec's tasks, oldest first, or raise Refusal."""
+    rows = merge.read_json(["gh", "pr", "list", "--repo", repo, "--state", "merged", "--limit",
+                            str(PULL_REQUESTS), "--json", "number,body"], list)
+    tasks = [(names_spec(row["body"], spec, root), row) for row in rows]
+    if missing := [name for name in names if name not in {task for task, _ in tasks}]:
+        raise Refusal(f"no merged pull request in {repo} for {', '.join(missing)}")
+    return sorted((row for task, row in tasks if task in names), key=lambda row: row["number"])
+
+
+def paragraphs(lines: list[str]) -> Iterator[tuple[bool, str]]:
+    """Yield each list item and paragraph as one line, with whether it is a list item.
+
+    An item takes in its nested items and its indented paragraphs. A heading and a table row each
+    stand alone.
+    """
+    kept: list[str] = []
+    item, gap = False, False
+    for line in lines:
+        if not line.strip():
+            gap = True
+            continue
+        bullet = BULLET.match(line)
+        nested = item and line[0].isspace()
+        alone = merge.HEADING.match(line) or line.startswith("|")
+        if kept and (alone or (bullet and not nested) or (gap and not nested) or kept[0].startswith("|")):
+            yield item, " ".join(kept).strip()
+            kept = []
+        if not kept:
+            item = bullet is not None
+        kept.append((bullet["text"] if bullet else line).strip())
+        gap = False
+    if kept:
+        yield item, " ".join(kept).strip()
+
+
+def findings(body: str) -> list[str]:
+    """Return a pull request's findings outside its task, less the barred ones.
+
+    They are the section's list items and paragraphs. A sentence that leads into a list is among
+    them, since nothing here tells it from a finding.
+    """
+    lines: list[str] = []
+    level = 0
+    for line in live_lines(COMMENT.sub("", body)):
+        if opening := FINDINGS.fullmatch(line):
+            level = len(opening[1])
+        elif merge.HEADING.match(line):
+            if len(line) - len(line.lstrip("#")) <= level:
+                level = 0
+            lines.append("")
+        elif level:
+            lines.append("" if FOOTER.match(line) else line)
+    return [text for _, text in paragraphs(lines)
+            if not BARRED.search(text) and not re.fullmatch(r"\W*none\W*", text, re.IGNORECASE)]
+
+
+def folds(text: str) -> Iterator[tuple[str, str]]:
+    """Yield each backlog id that shares a sentence or a table row with `fold`, and those words.
+
+    A sentence can keep one id and fold another, so the session that reads the words decides.
+    """
+    for _, paragraph in paragraphs(live_lines(text)):
+        # A code span can hold a period or an id, so it is blanked out at the same length.
+        masked = CODE_SPAN.sub(lambda span: "x" * len(span.group()), paragraph)
+        ends = [] if paragraph.startswith("|") else [stop.end() for stop in STOP.finditer(masked)]
+        for start, end in zip([0, *ends], [*ends, len(masked)]):
+            if FOLD.search(masked[start:end]):
+                for item in dict.fromkeys(ITEM.findall(masked[start:end])):
+                    yield item, paragraph[start:end].strip()
+
+
+def chain_name(spec: str) -> str:
+    """Return the name claude-as gives a spec's chain, without its `-chain` ending."""
+    name = re.sub(r"^\d{4}-\d\d-\d\d-", "", Path(spec).stem)
+    return name.removesuffix("-design").removesuffix("-spec")
+
+
+def start_next(repo: Repo, text: str, dry_run: bool) -> None:
+    """Open the chain the spec's `Next:` line names, once."""
+    following = header(text, "Next").strip("`.")
+    if following and not following.endswith(".md"):
+        following += ".md"
+    if not following:
+        print("no next chain: the spec has no Next: line")
+    elif (published := repo.published(following)) is None:
+        raise Refusal(f"the Next: spec {following} isn't on origin/{repo.branch}")
+    elif not is_status(published, "approved"):
+        print(f"no next chain: {following} reads Status: {header(published, 'Status') or 'nothing'}")
+    else:
+        name = f"{chain_name(following)}-chain"
+        rows = merge.read_json(["claude-sessions", "--all"], list)
+        if any(row.get("name") == name for row in rows):
+            print(f"no next chain: a session named {name} already exists")
+        else:
+            act(["claude-as", "chain", "--tab", str(repo.root / following)], dry_run)
+
+
+def close(args: argparse.Namespace) -> int:
+    """Run the closeout and return the exit code, raising Refusal before anything changes."""
+    spec = merge.spec_file(args.spec)
+    if not spec.is_file():
+        raise Refusal(f"{args.spec} is no file")
+    home = Repo(spec.parent)
+    checkout = Repo(args.checkout.expanduser())
+    origin = git(checkout.root, "remote", "get-url", "origin").rstrip("/").removesuffix(".git")
+    if not re.search(rf"[:/]{re.escape(args.repo)}$", origin):
+        raise Refusal(f"{checkout.root} isn't a checkout of {args.repo}")
+    relative = str(spec.relative_to(home.root))
+    text = home.published(relative)
+    if text is None:
+        raise Refusal(f"{relative} isn't on origin/{home.branch}")
+    if not (is_status(text, "approved") or is_status(text, "done")):
+        raise Refusal(f"{relative} reads Status: {header(text, 'Status') or 'nothing'}")
+    names = list(stops.sections(text))
+    if not names:
+        raise Refusal(f"{relative} has no `Name:` line")
+    merged = merged_tasks(args.repo, spec, home.root, names)
+
+    today, name = date.today().isoformat(), chain_name(relative)
+    done, line = f"Mark the {name} spec done", f"Record that the {name} chain is done"
+    closing, failed = [done, line], 0
+    for row in merged:
+        failed += not attempt(act, ["claude-task-close", args.repo, str(row["number"])],
+                              args.dry_run, checkout.root)
+    failed += not attempt(write_record, home, relative, lambda old: set_done(old, today), done,
+                          closing, args.dry_run)
+    failed += not attempt(write_record, checkout, STATUS_FILE,
+                          lambda old: add_closing_line(old, relative, len(names), today), line,
+                          closing, args.dry_run)
+    status = checkout.root / STATUS_FILE
+    if status.is_file() and (count := len(status.read_text().splitlines())) > STATUS_LINES:
+        print(f"note: {status} holds {count} lines, over its {STATUS_LINES}")
+    for row in merged:
+        for finding in findings(row["body"]):
+            print(f"File: {args.repo}#{row['number']}: {finding}")
+    for item, words in folds(text):
+        print(f"Done: {item}, from: {words}")
+    if args.next:
+        failed += not attempt(act, ["claude-notify", "--chain", "done",
+                                    f"{name}: {len(names)} merged"], args.dry_run)
+        failed += not attempt(start_next, home, text, args.dry_run)
+    return 1 if failed else 0
+
+
+def attempt(step: Callable[..., None], *args) -> bool:
+    """Run one step and report whether it worked, naming a failure on stderr."""
+    try:
+        step(*args)
+    except (merge.ReadError, OSError, ValueError) as error:
+        sys.stdout.flush()
+        print(f"claude-chain-closeout: step failed: {error}", file=sys.stderr)
+        return False
+    return True
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="claude-chain-closeout", allow_abbrev=False,
+        description="Close out a chain once every task of its spec has merged.")
+    parser.add_argument("spec", help="the spec's path")
+    parser.add_argument("--repo", required=True, help="the tasks' repo, as owner/name")
+    parser.add_argument("--checkout", required=True, type=Path,
+                        help="the primary checkout whose docs/STATUS.md gains the closing line")
+    parser.add_argument("--next", action="store_true",
+                        help="send the done notice and start the chain the Next: line names")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="print each command that would run, and change nothing")
+    args = parser.parse_args(argv)
+    # A log then shows each command above its own output and errors.
+    sys.stdout.reconfigure(line_buffering=True)
+    try:
+        return close(args)
+    except (merge.ReadError, OSError, ValueError) as error:
+        print(f"claude-chain-closeout: {error}; nothing was changed", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

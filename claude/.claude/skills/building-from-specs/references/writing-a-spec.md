@@ -37,7 +37,7 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
 
 - A header of `Initiative:` and `Status:` lines, and an optional `Next:` line. `Next:` names, from its repo's root,
   the one approved spec whose chain starts without asking Geoff once every task here has merged
-  (`chains.md` "A tick" step 7). Leave it out when he has to decide between the two.
+  (`chains.md` "Closeout"). Leave it out when he has to decide between the two.
 - The intent in Geoff's words, with goals, non-goals, and what would make the work a failure.
 - The approaches considered, what each trades off, and the pick. The approaches include the plainest
   conventional one, and any other pick names the stated requirement that needs it (McKinley,
@@ -97,6 +97,10 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   one function end to end through every major part (Cockburn,
   <https://henricodolfing.com/2018/04/start-your-project-with-walking-skeleton.html>). Among tasks free to go
   next, the one resting on the least-proven assumption goes first.
+
+  A chain's last task carries the repo's close checklist, when its pass skill or build skill has one, as steps and
+  done items: the changelog, the migration notes, and the skill lines that the whole chain's work needs
+  (cairn-cms #409). The closeout writes only records, so nothing after that task does this work.
 
   The author screens the spec's choices by `planning-a-system.md`, and each one that passes is a proposed
   record. Approval accepts it, and the first task writes it to the repo's `docs/decisions/`

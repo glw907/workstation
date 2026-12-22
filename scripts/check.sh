@@ -146,7 +146,7 @@ legs() {
         "roadmap-refs check test" bash tests/check-roadmap-refs.test.sh
     run memory-write-check '^tests/claude-memory-write-check\.test\.sh$|^bin/\.local/bin/claude-memory-write-check$' \
         "claude-memory-write-check hook" bash tests/claude-memory-write-check.test.sh
-    run pytest "\\.py\$|^ruff\\.toml\$|^tests/(fixtures|vale)/|^bin/\\.local/bin/(claude-(block-pass|git-guard|secret-guard|sessions|show-merge|tail-guard|tierguard|tooling-sync|pass|worktree-busy)|claude-kill|claude-deny-guard|claude-respawn-idle|claude-chain-stops|claude-task-close|claude-task-launch|claude-task-watch|artist-photos|cairn-run-gate|ci-green|cleanroom|dev-browser|fresh-tracks|music-backup|phone-check|task-report|vale-hook|voipms-sms|pass-access|pass-count|pass-sitting|secret-receive|shanling-sync|ws-pass-key|planner)\$|^bin/\\.local/bin/claude-waiting\$|^bin/\\.local/share/cleanroom/|^systemd/\\.config/systemd/user/music-backup\\.|^scripts/(check-claude-refs\\.py|check\\.sh|gate\\.sh|githooks/)|^vale/|^claude/\\.claude/(CLAUDE\\.md\$|settings\\.json|tooling/|docs/bluefin-admin)|^bluefin/(Brewfile|layered-packages\\.txt|etc/sudoers\\.d/)|^systemd/\\.config/systemd/user/(navidrome\\.service|fresh-tracks\\.service|artist-photos\\.(service|timer))\$|$SKILLS" \
+    run pytest "\\.py\$|^ruff\\.toml\$|^tests/(fixtures|vale)/|^bin/\\.local/bin/(claude-(block-pass|git-guard|secret-guard|sessions|show-merge|tail-guard|tierguard|tooling-sync|pass|worktree-busy)|claude-kill|claude-deny-guard|claude-respawn-idle|claude-chain-closeout|claude-chain-stops|claude-task-close|claude-task-launch|claude-task-watch|artist-photos|cairn-run-gate|ci-green|cleanroom|dev-browser|fresh-tracks|music-backup|phone-check|task-report|vale-hook|voipms-sms|pass-access|pass-count|pass-sitting|secret-receive|shanling-sync|ws-pass-key|planner)\$|^bin/\\.local/bin/claude-waiting\$|^bin/\\.local/share/cleanroom/|^systemd/\\.config/systemd/user/music-backup\\.|^scripts/(check-claude-refs\\.py|check\\.sh|gate\\.sh|githooks/)|^vale/|^claude/\\.claude/(CLAUDE\\.md\$|settings\\.json|tooling/|docs/bluefin-admin)|^bluefin/(Brewfile|layered-packages\\.txt|etc/sudoers\\.d/)|^systemd/\\.config/systemd/user/(navidrome\\.service|fresh-tracks\\.service|artist-photos\\.(service|timer))\$|$SKILLS" \
         "vale-hook test suite" uv run --with pytest --no-project python -m pytest tests/ -q
     run vale-fixtures '^tests/(vale/|test_vale_hook\.py$)|^vale/|^bin/\.local/bin/vale-hook$' \
         "vale style fixtures" bash tests/vale/run-fixtures.sh
@@ -198,6 +198,8 @@ legs() {
         "cairn-run-gate vanish handling" bash tests/cairn-run-gate.test.sh
     run claude-denied-log '^tests/claude-denied-log\.test\.sh$|^bin/\.local/bin/claude-denied-log$' \
         "claude-denied-log hook" bash tests/claude-denied-log.test.sh
+    run claude-notify '^tests/claude-notify\.test\.sh$|^bin/\.local/bin/claude-notify$' \
+        "claude-notify hook and chain notice" bash tests/claude-notify.test.sh
     run claude-as '^tests/claude-as\.test\.sh$|^bin/\.local/bin/(claude-as|cld|model-review-notify|survey-writing-review)$|^claude/\.claude/skills/building-from-specs/SKILL\.md$' \
         "claude-as seat flags and the launchers' key strip" bash tests/claude-as.test.sh
     run cairn-docs-cycle '^tests/cairn-docs-cycle\.test\.sh$|^bin/\.local/bin/cairn-docs-cycle$' \
