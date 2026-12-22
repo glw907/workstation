@@ -154,8 +154,9 @@ and the list, and the short read. A new system's spec gets the two readers of `p
 fresh reader's questions are sorted into three piles: answered already, minor calls Claude makes and marks, and
 questions only Geoff can answer.
 
-The author runs `claude-chain-stops <spec> --repo <r>`, once for each repo the tasks build in, and shows Geoff its
-output: each Ask merge in merge order, with the tasks that wait on it.
+The author runs `claude-chain-stops <spec> --repo <r>` and shows Geoff its output: each Ask merge in merge order,
+with the tasks that wait on it. A task it prints as `unknown` first gets a `Tier:` or `Files:` line. A spec that
+spans repos takes one run for each, read only for the tasks that build there.
 
 A finding that changes what Geoff approved goes to him as one batched question at his sitting. A change of scope
 is a new spec that he approves.

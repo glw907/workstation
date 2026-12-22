@@ -276,7 +276,7 @@ starts with `claude-chain-closeout`.
 
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
 (Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>). A task with no `Tier:`
-line is Show when no path it changes is on its repo's Ask-only list. With no `Tier:` line, a task that an older
+line is Show when no path it changes is on its repo's Ask-only list. With no `Tier:` line, a task that its
 spec's `Stops:` line names is Ask. `Tier: ask` makes a task Ask whatever it changes. A repo with no list has no
 Show task, and in a spec first committed before 2026-12-21 a missing line means Ask. A Show pull request that
 changes more than 400 lines, added plus deleted, is an ask. The tick runs the script ("Chains"). With no tick,
