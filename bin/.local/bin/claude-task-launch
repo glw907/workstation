@@ -7,9 +7,10 @@ task" from the repo's main checkout. The checkout is the current directory's rep
 a folder in ~/Projects, whichever first has <owner/repo> as its origin.
 
 Check 3 covers the workflows that run on `pull_request`, read from origin's default branch as last
-fetched. A line `Waives: <owner/repo>` in the spec, outside a code fence, skips it. --tick skips it
-too, and lets check 5 pass with a local commit, which the goal then tells the session to leave.
---print makes the same checks and prints the launch line instead of running it.
+fetched. --tick skips it, and so does a spec sentence that waives <owner/repo> by that name. A
+sentence in a code fence, or one limited by "not", "never", or "only", waives nothing. --tick also lets
+check 5 pass with a local commit, which the goal then tells the session to leave. --print makes the
+same checks and prints the launch line instead of running it.
 
 The first check that fails, or whose read fails, prints `check <number>: <what it read>` on stderr
 and exits 1. A usage error exits 2. Otherwise the exit code is that of `claude`. WS_HOST overrides
@@ -69,20 +70,21 @@ def find_checkout(repo: str) -> str | None:
     return None
 
 
-def job_limits(workflow: str) -> dict[str, int]:
+def job_limits(workflow: str) -> dict[str, float]:
     """Return each job's timeout by its shown name, empty when no pull request runs the file."""
     flow = json.loads(read("yq", "-p", "yaml", "-o", "json", ".", stdin=workflow))
-    if "pull_request" not in flow["on"]:  # a string, a list, or a mapping
+    events = flow["on"]  # a string, a list, or a mapping
+    if "pull_request" not in ([events] if isinstance(events, str) else events):
         return {}
     limits = {job.get("name") or key: job.get("timeout-minutes", DEFAULT_TIMEOUT)
               for key, job in flow["jobs"].items()}
     for name, minutes in limits.items():
-        if not isinstance(minutes, int):
+        if not isinstance(minutes, (int, float)):
             raise CheckError(f"job {name} has `timeout-minutes: {minutes}`, which isn't a number")
     return limits
 
 
-def check_headroom(repo: str, file: str, limits: dict[str, int]) -> None:
+def check_headroom(repo: str, file: str, limits: dict[str, float]) -> None:
     # A run's job name carries matrix values where the file has an expression or nothing.
     patterns = {".*".join(map(re.escape, re.split(r"\$\{\{.*?\}\}", name))) + r"(?: \(.*\))?": limit
                 for name, limit in limits.items()}
@@ -101,10 +103,20 @@ def check_headroom(repo: str, file: str, limits: dict[str, int]) -> None:
                                  f"minutes in run {run['databaseId']}, over 80 percent")
 
 
+def waived(spec: str, repo: str) -> bool:
+    """Report whether one sentence of the spec waives the repo, with nothing that limits it."""
+    live = re.sub(r"^\s*(```|~~~).*?(^\s*\1|\Z)", "", spec, flags=re.MULTILINE | re.DOTALL)
+    named = re.compile(rf"(?<![\w./-]){re.escape(repo)}(?![\w/-]|\.\w)")
+    sentences = re.split(r"(?<=[.;])\s+|\n\s*(?=\n|[-*|#]|\d+\.)", live)
+    return any(named.search(text) and re.search(r"\bwaive[sd]\b", text, re.IGNORECASE)
+               # "the only full run" explains a waiver, and "for a timeout only" limits one.
+               and not re.search(r"\b(not|never|(?<!the )(?<!'s )only)\b|n't\b", text, re.IGNORECASE)
+               for text in sentences)
+
+
 def check_ci(repo: str, checkout: str, spec: str) -> None:
     """Check 3: the default branch's CI passes and has headroom, or the spec waives the repo."""
-    live = re.sub(r"^\s*(```|~~~).*?(^\s*\1|\Z)", "", spec, flags=re.MULTILINE | re.DOTALL)
-    if re.search(rf"^Waives: `?{re.escape(repo)}`?(?![\w/-]|\.\w)", live, re.MULTILINE):
+    if waived(spec, repo):
         return
     branch = gh("repo", "view", repo, "--json", "defaultBranchRef")["defaultBranchRef"]["name"]
     newest: dict[str, str] = {}
@@ -114,7 +126,7 @@ def check_ci(repo: str, checkout: str, spec: str) -> None:
     red = [f"{name} {conclusion}" for name, conclusion in newest.items() if conclusion in RED]
     if red:
         raise CheckError(f"the newest run on {repo}'s {branch} reads {', '.join(red)}; "
-                         f"a spec line `Waives: {repo}` skips this check")
+                         f"the spec sentence `This spec waives {repo} at launch check 3.` skips this")
     listed = read("git", "-C", checkout, "ls-tree", "--name-only", f"origin/{branch}",
                   ".github/workflows/")
     flows = {Path(path).name: job_limits(read("git", "-C", checkout, "show", f"origin/{branch}:{path}"))

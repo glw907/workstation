@@ -125,11 +125,13 @@ def test_check_3_job_is_over_80_percent(launch, job):
 
 
 @pytest.mark.parametrize(("spec", "code"), [
-    (f"Waives: `{REPO}`, whose CI starts no job.", 0),
-    (f"Waives: {REPO}.", 0),
-    (f"Waives: {REPO}.org", 1),
+    (f"The repo has no CI, so this spec waives\nlaunch check 3 for `{REPO}`.", 0),
+    (f"Launch check 3 is waived for {REPO}, so the gate is the only full run.", 0),
+    (f"This spec waives {REPO}-two and {REPO}.org.", 1),
+    (f"This spec waives another repo. It changes {REPO}.", 1),
     (f"The spec never waives {REPO}.", 1),
-    (f"```text\nWaives: {REPO}\n```", 1),
+    (f"This spec waives {REPO} for a timeout only.", 1),
+    (f"```text\nThis spec waives {REPO}.\n```", 1),
 ])
 def test_check_3_waiver(launch, spec, code):
     assert launch(spec=f"# Spec\n\n{spec}\n", runs=[["CI", "failure"]])[0].returncode == code
@@ -137,6 +139,16 @@ def test_check_3_waiver(launch, spec, code):
 
 BUSY = [{"name": "a", "state": "working"}, {"name": "b", "state": "working"}, {"name": "tick", "status": "busy"},
         {"name": "eval", "state": "working", "parent": "a"}, {"name": "old", "state": "done", "status": "busy"}]
+
+
+@pytest.mark.parametrize(("trigger", "code"), [
+    ("on: pull_request", 1), ("on: [push, pull_request]", 1), ("on: pull_request_target", 0)])
+def test_check_3_reads_only_pull_request_workflows(launch, trigger, code):
+    flow = f"{trigger}\njobs:\n  build:\n    timeout-minutes: 7.5\n"
+    (launch.repo / ".github/workflows/ci.yml").write_text(flow)
+    git(launch.repo, "commit", "-am", "Change the trigger")
+    git(launch.repo, "push")
+    assert launch(jobs=[["build", 7]])[0].returncode == code
 
 
 def test_check_4_counts_working_sessions_on_pavilion(launch):
