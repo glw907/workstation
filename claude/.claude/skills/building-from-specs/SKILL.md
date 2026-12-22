@@ -292,15 +292,17 @@ spec settles an architecture decision, a use Anthropic names for Fable
 (<https://code.claude.com/docs/en/model-config>). The brainstorm says which kind a spec is when it plays the design
 back, and Geoff may overrule it (Geoff, 2026-12-06). A fresh reader of a spec or a design runs on Opus at high. A
 second, short read runs on the model that builds the tasks and reports only what it could not build from. No
-reader, reviewer, or builder runs on Fable unless a repo record names it. When `Current week (Fable)` reads 85
-percent or more, Opus writes every spec. A repo record that names a model for a spec overrides these defaults,
-along with any Fable read it names (Geoff, 2026-12-05).
+reader, reviewer, or builder runs on Fable unless a repo record names it, except the brainstorm's reader. When
+`Current week (Fable)` reads 85 percent or more, Opus writes every spec. A repo record that names a model for a
+spec overrides these defaults, along with any Fable read it names (Geoff, 2026-12-05).
 
 A brainstorm runs on Opus at high in a session launched with `claude-as brainstorm`, which passes
-`--model opus --effort high --advisor fable`. It consults the advisor twice: before it recommends an approach, and
-before it briefs the spec writer. It makes no other advisor call. Each call rereads the whole transcript uncached,
-and no setting caps the calls, so the limit lives in this rule (<https://code.claude.com/docs/en/advisor>). A
-brainstorm in a session launched without those flags tells Geoff so once and continues.
+`--model opus --effort high`. At two points, before it recommends an approach and before it briefs the spec
+writer, it dispatches one `general-purpose` subagent with `model: fable` and `effort: high`. The brief carries
+Geoff's request and rulings so far in his words, the options or the settled design, and the evidence paths, and
+tells the reader to edit, create, and commit nothing. The reader returns what is wrong or missing, most serious
+first. When `Current week (Fable)` reads 85 percent or more, the reader runs on Opus at high. A brainstorm in a
+session launched without those flags tells Geoff so once and continues.
 
 A task is built on Sonnet at medium when its spec names each change the task makes and the task touches no
 sign-in or data path. Any other task is built on Opus.
