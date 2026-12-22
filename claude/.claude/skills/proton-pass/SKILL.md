@@ -175,7 +175,7 @@ and leaves these off the list:
   change there can break device sign-in and account recovery.
 - Accounts that sign in with someone else's address or an organization's, such as Cathy's, the
   club's, or a work address.
-- SportsYou, which has a notifier with its own app password, and MembershipWorks, a club account.
+- SportsYou, and MembershipWorks, a club account.
 - Logins with no email address.
 
 Claude creates an alias with `claude-pass item alias create`, the one alias verb the wrapper allows (Geoff,

@@ -11,7 +11,7 @@ set -euo pipefail
 #
 # The Chromium and Google Chrome desktop entries (applications package)
 # launch through here, and dev-browser picks the binary. The name stays so
-# sportsyou and the entries keep working. On a host without NVIDIA this
+# the entries keep working. On a host without NVIDIA this
 # adds nothing.
 
 # A desktop launch may not have ~/.local/bin on PATH, so call the

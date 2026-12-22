@@ -38,7 +38,7 @@ org.gnome.shell.extensions.blur-my-shell pipelines {'pipeline_default': {'name':
 # Contacts added 2026-10-21; Zen took Chromium's place 2026-11-22 and Firefox took Zen's 2026-12-17; Calculator,
 # Weather, and Settings added 2026-11-26). Trash sits after these through
 # dash-to-dock's stock show-trash.
-org.gnome.shell favorite-apps ['org.gnome.Ptyxis.desktop', 'org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'app.rufin.rufin.desktop', 'com.valvesoftware.Steam.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'com.belmoussaoui.Authenticator.desktop', 'org.gnome.Settings.desktop']
+org.gnome.shell favorite-apps ['org.gnome.Ptyxis.desktop', 'org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Contacts.desktop', 'com.discordapp.Discord.desktop', 'app.rufin.rufin.desktop', 'com.valvesoftware.Steam.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Weather.desktop', 'com.belmoussaoui.Authenticator.desktop', 'org.gnome.Settings.desktop']
 
 # Super+Shift+P opens phone-check, which answers a site's phone check through
 # the voip.ms number (Geoff has no mobile phone; 2026-10-29). The list keeps
@@ -61,7 +61,7 @@ org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settin
 org.gnome.desktop.app-folders folder-children ['Internet', 'Media', 'Utilities', 'Development', 'Customize', 'System']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ name 'Internet'
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ translate false
-org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ apps ['chromium-browser.desktop', 'chrome-cfphpplneldjgkdkaopngiflgjapojop-Profile_1.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'com.discordapp.Discord.desktop', 'sportsyou.desktop', 'org.gnome.Connections.desktop', 'org.projectbluefin.dakota.TailscaleSetup.desktop']
+org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ apps ['chromium-browser.desktop', 'chrome-cfphpplneldjgkdkaopngiflgjapojop-Profile_1.desktop', 'org.mozilla.firefox.desktop', 'co.hyprlab.Hylki.desktop', 'com.discordapp.Discord.desktop', 'org.gnome.Connections.desktop', 'org.projectbluefin.dakota.TailscaleSetup.desktop']
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ categories @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Internet/ excluded-apps @as []
 org.gnome.desktop.app-folders.folder:/org/gnome/desktop/app-folders/folders/Media/ name 'Media'

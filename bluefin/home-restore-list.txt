@@ -39,7 +39,6 @@ Projects
 .local/bin/perfspike
 .local/bin/poplar
 .local/bin/samfusdl
-.local/bin/sportsyou-notify
 .local/bin/tellgrader
 .local/state/syncthing/cert.pem
 .local/state/syncthing/key.pem
