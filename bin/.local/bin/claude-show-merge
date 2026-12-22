@@ -15,7 +15,8 @@ pull request becomes exit 1. Exit 3 means a check waits. When results differ, th
 sets the exit. A usage error exits 64, outside that table, so a caller never retries it as a read.
 
 A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list, if its spec
-was first committed on INFER_FROM or later. In an older spec it is Ask. `Tier: ask` always is.
+was first committed on INFER_FROM or later and its `Stops:` line doesn't name the task. Otherwise it is
+Ask. `Tier: ask` always is.
 
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
@@ -170,7 +171,10 @@ TASK_SCORE = re.compile(r"<!--\s*task-score\s*(\{.*?\})\s*-->", re.DOTALL)
 TIER_WORD = re.compile(r"(?<![a-z])tier(?![a-z])", re.IGNORECASE)
 # A line that says Ask in a form `labelled` doesn't read, such as a table cell or a numbered item.
 SAYS_ASK = re.compile(r"\btier\b\W*(\([^)]*\)\W*)?ask\b", re.IGNORECASE)
-LIST_ITEM = re.compile(r"\s*([-*+|]|\d+[.)])")
+# The label of a spec's Stops line in any emphasis, bullet, or number, or a heading that says Stops.
+STOPS = re.compile(r"[\W\d_]*stops\s*(\([^)]*\))?[\W_]*:(?P<rest>.*)|#+\W*stops\W*$", re.IGNORECASE)
+# A list item, a table row, or an indented line, which carries on the item above it.
+LIST_LINE = re.compile(r"\s+\S|[-*+|]|\d+[.)]")
 BACKTICKED = re.compile(r"`([^`]+)`")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
@@ -339,19 +343,21 @@ def section_bounds(headings: list[tuple[int, int]], name: int, last: int) -> tup
 def stops_text(live: list[tuple[int, str]]) -> str:
     """Return the text of a spec's `Stops:` lines, joined by spaces, or an empty string.
 
-    Each runs to the end of its paragraph and takes in a list or table that follows.
+    Each runs to the end of its paragraph and takes in a list or table that follows. A heading that
+    says Stops runs to the next heading.
     """
-    kept, inside, gap, bare = [], False, False, False
+    kept, inside, gap, bare, headed = [], False, False, False, False
     for _, line in live:
         if not line.strip():
             gap = True
             continue
-        if labelled([line], "Stops"):
-            inside = True
+        if label := STOPS.match(line):
+            inside, headed = True, bool(HEADING.match(line))
             # A bare label's text is the next paragraph.
-            bare = not re.search(r"\w", line.partition(":")[2])
+            bare = not re.search(r"\w", label["rest"] or "")
         else:
-            if HEADING.match(line) or (gap and not bare and not LIST_ITEM.match(line)):
+            ended = gap and not (headed or bare or LIST_LINE.match(line))
+            if HEADING.match(line) or ended:
                 inside = False
             bare = False
         if inside:
@@ -413,7 +419,9 @@ def task_section(text: str, task: str) -> dict:
         if said := [line for line in stray if labelled([line], "Tier") or SAYS_ASK.search(line)]:
             found["problems"].append(f"`{said[0]}` sits outside every task's section, and "
                                      f"`Name: {task}` has no Tier line")
-        if re.search(rf"(?<![\w-]){re.escape(task)}(?![\w-])", stops_text(live), re.IGNORECASE):
+        # An underscore next to the name can be emphasis, so it ends the name.
+        if re.search(rf"(?<![^\W_])(?<!-){re.escape(task)}(?![^\W_]|-)", stops_text(live),
+                     re.IGNORECASE):
             found["problems"].append(f"the spec's Stops line names `{task}`, which has no Tier line")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "

@@ -1012,7 +1012,14 @@ def with_stops(fx, stops: str, tier: str = "") -> None:
     "**Stops:** demo.",
     "Stops: two merges.\n\n- `other`\n- `demo`",
     "Stops:\n\n`other`, then `demo`.",
-], ids=["first", "wrapped", "emphasis", "list", "next-paragraph"])
+    "Stops: __demo__, Geoff's merge.",
+    "Stops: _demo_, Geoff's merge.",
+    "Stops:\n\n- `other`, Geoff's merge.\n\n  It waits on x.\n\n- `demo`, Geoff's merge.",
+    "Stops (in merge order): `demo`.",
+    "1. Stops: `demo`.",
+    "### Stops\n\nOne merge.\n\n`demo`, Geoff's merge.",
+], ids=["first", "wrapped", "emphasis", "list", "next-paragraph", "strong", "underscore",
+        "list-paragraph", "aside", "numbered", "heading"])
 def test_inferred_show_yields_to_a_stops_line_that_names_the_task(fx, stops):
     with_stops(fx, stops)
     result = fx.run()
