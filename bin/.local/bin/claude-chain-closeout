@@ -246,7 +246,8 @@ def paragraphs(lines: list[str]) -> Iterator[tuple[bool, str]]:
 def findings(body: str) -> list[str]:
     """Return a pull request's findings outside its task, less the barred ones.
 
-    They are the section's list items and paragraphs, less the paragraphs that lead into a list.
+    They are the section's list items and paragraphs. A sentence that leads into a list is among
+    them, since nothing here tells it from a finding.
     """
     lines: list[str] = []
     level = 0
@@ -259,9 +260,7 @@ def findings(body: str) -> list[str]:
             lines.append("")
         elif level:
             lines.append("" if FOOTER.match(line) else line)
-    found = list(paragraphs(lines))
-    first = next((place for place, (item, _) in enumerate(found) if item), 0)
-    return [text for _, text in found[first:]
+    return [text for _, text in paragraphs(lines)
             if not BARRED.search(text) and not re.fullmatch(r"\W*none\W*", text, re.IGNORECASE)]
 
 

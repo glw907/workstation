@@ -8,7 +8,7 @@ rejected, and a restart. The rules of a chain stay in `SKILL.md`.
 Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/name`.
 
 1. Read the spec's `Status:` line. When it reads `done`, run "Closeout" from its first step unless this session
-   already finished it, cancel the loop through `CronDelete`, and end the tick. On anything else but `approved`,
+   already finished it, write the sitting note of step 7, cancel the loop through `CronDelete`, and end the tick. On anything else but `approved`,
    launch nothing and end the tick.
 2. Find each chain task's session in `claude-sessions --all`, and on its exit 2 launch and merge nothing: the
    row with its `name` and the newest `startedAt` whose `cwd` is under the repo's checkout. Its `state` reads `done`, `failed`, `blocked`,
@@ -73,8 +73,9 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    the chain session's name less its `-chain` ending as `<chain>`.
 
    Waiting for Geoff to merge an Ask pull request is not a stop. Once he merges, a chain session arms the loop again
-   with the launch prompt's `/loop` line, and any other session runs `claude-as chain --tab <spec path>` unless
-   `claude-sessions` shows the chain's session still open. Neither asks him first. A stop is a branch step 6 stopped, or a pull
+   with the launch prompt's `/loop` line, unless its loop is still armed. Any other session that merges runs
+   `claude-as chain --tab <spec path>`. When `claude-sessions` shows the chain's session still open, it tells Geoff
+   to enter that `/loop` line in the chain's tab instead. Neither asks him first. A stop is a branch step 6 stopped, or a pull
    request he rejected. After one, the session he is talking to asks him before it starts the chain again. On his
    yes, a chain session runs the STATUS launch prompt itself, and any other session runs
    `claude-as chain --tab <spec path>`.
@@ -91,8 +92,8 @@ the main checkout of `<r>`.
    fix the cause it gives and run it once more, since a second run skips what is done. A checkout in use by another
    session is no cause to fix. A step that is refused or fails again goes in the sitting note.
 2. For each `File:` line, `grep` the repo's `BACKLOG.md` and `BACKLOG-ARCHIVE.md` for the file or the mechanism it
-   names. With no item that covers it, file it through `standards:log-issue`. A line that only reports an item
-   already filed needs nothing.
+   names. With no item that covers it, file it through `standards:log-issue`. A line that names no defect, or
+   an item already filed, needs nothing.
 3. For each `Done:` line, read the words after `from:`, which can also name an item the spec keeps. An item can
    have several lines. Mark the item done through `standards:log-issue` when the spec folds all of it, reword it to
    what is left when the spec folds a part, and leave a kept item alone.

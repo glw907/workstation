@@ -211,13 +211,13 @@ def test_findings_with_no_list_are_still_printed(world):
     assert f"File: {REPO}#4: `c.py` is slow. Very.\n" in world.run().stdout
 
 
-def test_a_finding_under_a_subheading_or_after_the_list_is_printed(world):
+def test_a_finding_beside_the_list_or_under_a_subheading_is_printed(world):
     world.state["merged"][REPO][1]["body"] = body("one").replace("- None.", (
         "The review left these.\n\n- `c.py` is slow.\n- `e.py` never reads `(barred)` marks.\n\n"
         "### Minor\n\n- `f.py` hangs.\n\n`g.py` leaks.\n\n## Next\n\n- Not one."))
     lines = [line for line in world.run().stdout.splitlines() if line.startswith(f"File: {REPO}#4")]
     assert [line.split(": ", 2)[2] for line in lines] == [
-        "`c.py` is slow.", "`e.py` never reads `(barred)` marks.", "`f.py` hangs.", "`g.py` leaks."]
+        "The review left these.", "`c.py` is slow.", "`e.py` never reads `(barred)` marks.", "`f.py` hangs.", "`g.py` leaks."]
 
 
 def test_an_empty_bullet_stops_nothing(world):

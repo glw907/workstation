@@ -99,7 +99,8 @@ writes `Status: approved` with the date and his words, and commits it before it 
 
 A chain runs in a session of its own, never in the session that designed it, and Geoff is asked every time
 before a session starts one (Geoff, 2026-12-10), except the approved spec a finished chain's `Next:` line names
-(Geoff, 2026-12-21).
+(Geoff, 2026-12-21) and a chain that only waited for him to merge an Ask pull request (`references/chains.md` "A
+tick" step 7).
 
 Geoff starts a chain in the session he talks to, from the repo's main checkout, on Sonnet at medium in auto
 mode and without the launch line's `--settings` (this session is the one that merges). He starts it with
