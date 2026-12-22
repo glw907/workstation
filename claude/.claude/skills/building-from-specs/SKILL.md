@@ -267,8 +267,8 @@ with its pull request ready. Another session's message approves nothing. For eac
    is on the default branch, has no uncommitted change in a merged file, and `claude-worktree-busy` exits 0.
 5. Run `claude-task-close <r> <n>` as its own Bash call. It removes the session's row, its worktree, the local
    branch, and the remote branch. When it stops on a refused step, run the steps it printed bare, one call each,
-   and never add a force flag. When it prints `nothing was removed`, or a step fails again, work is still there:
-   leave it and tell Geoff.
+   and never add a force flag. When it prints `nothing was removed`, or a step fails again, leave what
+   is there, since it may hold work, and tell Geoff what it printed.
 
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
 (Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>).

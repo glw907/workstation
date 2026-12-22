@@ -6,6 +6,11 @@ session that meets one of them mid-run can only end early.
 
 When a check fails, the script launches nothing, prints `check <number>:` with what it read, and exits 1.
 
+At a chain's start, the chain session runs the script once for each repo the chain's tasks build in, on the first
+task there, with `--print` and without `--tick`. That runs checks 3 to 6 and launches nothing, and it is the only
+time a chain runs check 3. When any check but 4 fails, the session tells Geoff and doesn't arm the loop. Each
+tick reads check 4 again.
+
 ## Before a launch
 
 1. Every secret the task needs is in the store, checked by name.

@@ -13,8 +13,8 @@ claude-task-watch <task-name> <clause-minutes>
 - Exit 3 means the clause passed first, and the script prints the session's id. The launching session runs one
   bare `claude stop <id>`, as its own Bash call so the allow rule `Bash(claude stop *)` matches. A task session
   pushes after every commit, so the stop loses no work, and its draft pull request stays open. If `claude stop`
-  is refused, the session runs on and `claude-waiting` lists it for Geoff. With no id printed, no row had
-  that name.
+  is refused, the session runs on and `claude-waiting` lists it for Geoff. With no id printed, the
+  script read no row with that name and an id, so look for the session in `claude-sessions --all`.
 
 The launching session then reads the pull request and reports to Geoff. A session that ended with no pull
 request is a refused launch, and the report gives its row's `detail`.
