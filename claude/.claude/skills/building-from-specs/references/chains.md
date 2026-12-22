@@ -67,8 +67,8 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    exited 2 or 3 at step 4 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests
    in merge order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
    waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. When the note leaves Geoff
-   something to do and tasks remain, send `claude-notify --chain waiting '<chain>: <what waits>'` once, with the
-   spec's file name less its date and its `-spec` or `-design` ending as `<chain>`.
+   something to do and tasks remain, send `claude-notify --chain waiting '<chain>: <what waits>'` once, with
+   the chain session's name less its `-chain` ending as `<chain>`.
 
    Waiting for Geoff to merge an Ask pull request is not a stop. Once he merges, a chain session arms the loop again
    with the launch prompt's `/loop` line, and doesn't ask him first. A stop is a branch step 6 stopped, or a pull
@@ -90,8 +90,10 @@ the main checkout of `<r>`.
 2. For each `File:` line, `grep` the repo's `BACKLOG.md` and `BACKLOG-ARCHIVE.md` for the file or the mechanism it
    names. With no item that covers it, file it through `standards:log-issue`. A line that only reports an item
    already filed needs nothing.
-3. For each `Done:` line, read the sentence after `from:`. Mark the item done through `standards:log-issue` when the
-   spec folds all of it, and reword it to what is left when the spec folds a part.
+3. For each `Done:` line, read the words after `from:`, which can also name an item the spec keeps. An
+   item can have several lines. Mark the item
+   done through `standards:log-issue` when the spec folds all of it, reword it to what is left when the spec folds a
+   part, and leave a kept item alone.
 4. When step 1 printed that `docs/STATUS.md` is over its 60 lines, cut what the chain finished. Commit the files of
    steps 2 to 4 by name in `<main>` and push them. When `claude-worktree-busy <main>` names another session, put
    these steps in the sitting note instead.

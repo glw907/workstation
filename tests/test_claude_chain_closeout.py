@@ -97,7 +97,7 @@ class World:
         self.env = os.environ | {
             "PATH": f"{self.bin}:{os.environ['PATH']}", "HOME": str(tmp_path), "FAKE_CALLS": str(self.calls_file),
             "FAKE_STATE": str(tmp_path / "state.json")}
-        (tmp_path / ".gitconfig").write_text("[user]\nname = T\nemail = t@example.com\n[init]\ndefaultBranch = main\n")
+        (tmp_path / ".gitconfig").write_text("[init]\ndefaultBranch = main\n")
         self.specs = self.repo("notes", {SPEC: SPEC_TEXT, NEXT: "# After\n\nStatus: approved 2026-01-02\n"})
         self.code = self.repo("scratch", {"docs/STATUS.md": STATUS_TEXT})
         self.state = {"rows": [], "fail": [], "merged": {REPO: [
@@ -211,9 +211,17 @@ def test_findings_with_no_list_are_still_printed(world):
     assert f"File: {REPO}#4: `c.py` is slow. Very.\n" in world.run().stdout
 
 
-def test_it_prints_each_folded_item_and_no_other(world):
-    items = re.findall(r"^Done: (#\d+), from: ", world.run().stdout, re.MULTILINE)
-    assert items == ["#7", "#8", "#11", "#12", "#14", "#15"]
+def test_an_empty_bullet_stops_nothing(world):
+    world.state["merged"][REPO][1]["body"] = body("one").replace("- None.", "- \n  `d.py` hangs.")
+    assert f"File: {REPO}#4: `d.py` hangs.\n" in world.run().stdout
+
+
+def test_it_prints_each_item_beside_a_fold_with_its_sentence(world):
+    lines = re.findall(r"^Done: (#\d+), from: (.*)", world.run().stdout, re.MULTILINE)
+    # #13 is only reworded, which the quoted sentence shows. #9, #10, and #16 share no sentence with a fold.
+    assert [item for item, _ in lines] == ["#7", "#8", "#11", "#12", "#13", "#14", "#15"]
+    assert lines[2][1] == "Fold: #11, and #12(e)."
+    assert lines[4][1] == "It rewords #13 and folds #14's first half."
 
 
 def test_a_second_run_repeats_no_commit(world):
@@ -305,6 +313,15 @@ def test_next_starts_no_chain_twice(world):
     done = world.run("--next")
     assert done.returncode == 0 and "after-chain already exists" in done.stdout
     assert not world.calls("claude-as")
+
+
+@pytest.mark.parametrize("path", ["2026-01-03-after-design.md", "2026-01-03-after-spec.md", "after.md"])
+def test_claude_as_gives_the_name_the_double_start_check_looks_for(world, path):
+    (world.specs / path).write_text("# After\n\nStatus: approved 2026-01-02\n")
+    env = {key: value for key, value in world.env.items() if key not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    done = subprocess.run([str(SCRIPT.with_name("claude-as")), "chain", "--tab", str(world.specs / path)],
+                          capture_output=True, text=True, env=env, timeout=60)
+    assert " --name after-chain " in done.stderr
 
 
 def test_next_starts_the_chain_when_the_notice_fails(world):
