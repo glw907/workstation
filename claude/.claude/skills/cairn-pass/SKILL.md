@@ -26,8 +26,6 @@ lane prefix, so the wrapper runs it on the heavy lane. The wrapper outlasts the 
 cap and writes the records `task-report` reads. It exits 75 when the run isn't done: re-issue the same
 command until a `gate exit:` line prints.
 
-**Worktree setup**: The setup command `cairn-build` names.
-
 ## CI
 
 **Full-suite home**: CI on the draft PR. Local `TIER_GATES.full` runs only on `ci-green` exit 3.
