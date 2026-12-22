@@ -23,13 +23,11 @@ Contacts and GNOME Calendar, fed by a CalDAV/CardDAV account for ward (`https://
 `geoff@907.life`) in GNOME Online Accounts, since 2026-10-22; vdirsyncer and khard are retired;
 Hylki reads the Evolution Data Server address books and adds invitations to the calendar.
 
-Ward's script files Geoff's mail to six folders: the Inbox for mail from people, `Lists` for
-discussion lists and group mail, `Records` for receipts, statements, account notices, and unknown
-machine mail (it arrives read), `Dev` for technical notices, GitHub's included, `Newsletters` for
-publications he reads, and `Marketing` for promotional mail (it arrives read). Light Phone mail lands
-in the Inbox (Geoff, 2026-12-19). Hylki shows `Newsletters` and `Marketing` as ordinary folders on
-both hosts. The script also marks each message with a `kind-` keyword. Those stay hidden: Hylki shows
-a keyword only when its `tags.toml` names it, so don't add them there. Hylki's `privacy.toml` sets
+Ward's script files Geoff's mail to six folders: the Inbox, `Lists`, `Records`, `Dev`, `Newsletters`,
+and `Marketing`. Mail in `Records` and `Marketing` arrives read. Light Phone mail lands in the Inbox
+(Geoff, 2026-12-19). Hylki's sidebar lists `Newsletters` and `Marketing` on both hosts. The script also
+marks each message with a `kind-` keyword. Those stay hidden: Hylki shows a keyword only when its
+`tags.toml` names it, so don't add them there. Hylki's `privacy.toml` sets
 `seen_counts = true`, which greys a folder's count once Geoff opens it, and `offline_mail = "all"`
 (Geoff, 2026-12-19), which keeps all mail available offline. Only an Inbox arrival notifies. The
 folders' rules are in `~/Projects/household-it/docs/systems/mail.md#mail-filters`.
