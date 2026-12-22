@@ -1,6 +1,6 @@
 ---
 name: proton-pass
-description: Holds the Proton Pass vault map, the naming rules, and the claude-pass procedures on this workstation. Use for any work on Proton Pass vaults, items, grants, or credentials: which vault an item belongs in, how to name it and write its note, reading or writing an item through claude-pass, a sign-in throttle, the grant map and check-drift's legs, the item-title lint, a new credential or mask, or a bulk vault edit that Geoff runs through pass-sitting.
+description: Holds the Proton Pass vault map, the naming rules, and the claude-pass procedures on this workstation. Use for any work on Proton Pass vaults, items, grants, or credentials: which vault an item belongs in, how to name it and write its note, reading or writing an item through claude-pass, a sign-in throttle, the grant map and check-drift's legs, the item-title lint, a new credential or mask, or a bulk vault edit that Geoff runs through pass-sitting, and before saying a credential is missing.
 ---
 
 # Proton Pass
@@ -9,6 +9,17 @@ Proton Pass is the authoritative record of every credential (Geoff, 2026-10-27).
 only through `claude-pass`, never bare `pass-cli` (`claude-block-pass` denies it). The facts on the
 agents and tokens are in `~/.claude/docs/bluefin-admin/secrets.md`; this skill holds the vault
 map, the naming rules, and the procedures.
+
+## Where a secret starts and where to look
+
+A new long-lived secret originates in the workstation age store (`~/.dotfiles/scripts/secrets/secret-set.sh`),
+never a loose file, never only `wrangler secret put`.
+
+Before claiming a credential is missing, or asking Geoff when one is rejected, check its item (`claude-pass`)
+and the stores (`~/.local/secrets`, the registry, `wrangler secret list`), by name, never a value.
+
+Full flows, exceptions, and store order: `~/.claude/docs/bluefin-admin/secrets.md`. Test accounts:
+`~/.claude/docs/test-accounts.md`.
 
 ## The vaults
 

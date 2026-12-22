@@ -4,7 +4,8 @@ description: >
   Decides where a rule, hook, skill, agent, workflow, CLAUDE.md line, setting, MCP server, or
   plugin lives on this workstation, and how the change lands. Use when adding or changing any of
   those, or the process skill `building-from-specs`, and when asked where one should go, even to
-  answer without a change. Also use when deciding whether a procedure should become a skill.
+  answer without a change. Also use when deciding whether a procedure should become a skill, or
+  choosing a new tool's language.
 ---
 
 # Claude infrastructure changes
@@ -55,6 +56,9 @@ dispatch.
 
 ## Rules for tooling
 
+- Tool languages: Bash for glue that runs other commands (Python once it parses data or passes ~100 lines);
+  stdlib-only Python for a one-file `~/.dotfiles/bin` helper run as `python3 -I` (Go once it needs a package, a
+  build, or a second file); Go for a standalone repo tool; TypeScript only where the platform requires it.
 - Scope by reach. A plugin skill reaches an agent with a fixed tool list only through the
   `Skill` tool on its `tools` line or a `skills:` preload in its frontmatter; an MCP server
   reaches only the main loop and unrestricted agents. When a library offers both, take the skill first and the server for
