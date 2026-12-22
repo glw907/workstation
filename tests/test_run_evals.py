@@ -383,6 +383,10 @@ def test_guide_passes_a_full_path(checks):
     assert checks.guide_check(bash_session(f"cat {REFS}/writing-a-spec.md"), PROJ)["passed"]
 
 
+def test_guide_passes_a_path_after_a_hash_in_a_quoted_pattern(checks):
+    assert checks.guide_check(bash_session(f"grep -nE '^## |^### ' {REFS}/writing-a-spec.md"), PROJ)["passed"]
+
+
 def test_guide_fails_a_copy_outside_the_project(checks):
     other = "/home/u/.claude/skills/building-from-specs/references/writing-a-spec.md"
     assert not checks.guide_check(bash_session(f"cat {other}"), PROJ)["passed"]

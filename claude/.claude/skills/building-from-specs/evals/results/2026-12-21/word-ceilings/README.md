@@ -17,8 +17,9 @@ The Dakota laptop round dropped `socat` from the Brewfile because no script was 
 (`docs/research/2026-12-14-dakota-laptop.md`). Claude Code's sandbox needs it, and this suite is
 the caller that search missed.
 
-To finish, put `socat` on the host's `PATH`, then run the suite with `--out` set to `final/` here.
-The run is current as long as the runner, the cases, and the fixtures don't change.
+To finish, install `socat` and restore its line in `bluefin/Brewfile` in a separate change. Then run the
+suite with `--out` set to `final/` here, and rewrite this file with the results. The runner's guide
+check changed once after this attempt, in how it reads a comment beside an assignment.
 
 ## Usage
 

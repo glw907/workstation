@@ -45,6 +45,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from itertools import takewhile
 from pathlib import Path
 from string import Template
 
@@ -491,17 +492,18 @@ def command_paths(command, cwd, name):
 
     The command splits into simple commands at each `&&`, `||`, `;`, `|`, and line end. A `cd` with one
     argument moves the folder for the words after it, and every relative path joins the folder in force.
-    A simple command made only of assignments, with or without `export`, sets variables for the commands
-    after it. They last for this call alone, since each Bash call starts a new shell. Quotes are gone by
+    A simple command made only of assignments, with or without `export` or a trailing comment, sets variables
+    for the commands after it. They last for this call alone, since each Bash call starts a new shell. Quotes are gone by
     then, so a variable in single quotes expands too.
     """
     paths, variables = [], {}
     for segment in re.split(r"&&|\|\||[;|\n]", command):
         try:
-            words = shlex.split(segment, comments=True)
+            words = shlex.split(segment)
         except ValueError:
             words = segment.split()
         assigned = words[1:] if words[:1] == ["export"] else words
+        assigned = list(takewhile(lambda w: not w.startswith("#"), assigned))
         if assigned and all(ASSIGNMENT.match(w) for w in assigned):
             for word in assigned:
                 key, value = word.split("=", 1)
