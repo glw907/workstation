@@ -13,10 +13,6 @@
 Live defects, worked before the next milestone.
 
 
-- [ ] **#168** Bring each repo's gate level with Homebrew's shellcheck 0.12.0 and shfmt 3.15.0 `#bug` `#workstation` *(2026-12-07)*
-  Homebrew upgraded shellcheck to 0.12.0 on 2026-12-03 and shfmt to 3.15.0 on 2026-12-01. shellcheck 0.12.0's new SC2337 (a pipe into `grep -q`) and SC2336 (`cp -r`) checks, and shfmt's new brace indentation, turn gates red in repos whose CI pins older versions. dubplate's full gate fails on four SC2337 lines in `scripts/provision.sh` (CI pins shellcheck 0.11.0), and household-it's `scripts/check.sh` fails on 11 warnings and several shfmt diffs. Sweep every repo with a shell leg, fix the lines, and bump each CI pin through `standards:dependency-upgrade` so local and CI agree. Found by dubplate's 2026-12-07 hand-over.
-  Placement: now.
-
 - [ ] **#164** Hand the daisyUI Blueprint MCP server only its two values, from a pinned version `#bug` `#security` `#workstation` *(2026-12-06)*
   `bin/.local/bin/daisyui-blueprint-mcp:8` sources all of `~/.local/secrets`, whose lines export every name, then `exec npx -y daisyui-blueprint@latest` at `:12`. Every Claude session therefore starts an unpinned npm package that holds all 123 secrets. Read the two values in a subshell, as `blogdeploy` reads its token (`bash/.bash_blog_functions`), and pin the package to a version the vendor rules accept. Found by the security review of workstation pull request 324.
   Placement: now.
@@ -220,6 +216,12 @@ Each item fires when a task changes the path it names, or when the event it name
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
+
+- [ ] **#183** Decide whether cairn-cms's showcase Cloudflare config waits for Geoff's merge `#improvement` `#workstation` *(2026-12-21)*
+  Both `cloudflare` globs in `CAIRN_CMS` (`bin/.local/bin/claude-show-merge`) match only at the repo root, so a change to
+  `examples/showcase/cloudflare.config.ts` would not stop a Show merge. If it is `auth-data`, add it to `cairn-build`
+  first, then to `CAIRN_CMS`. Found by workstation pull request 355.
+  Placement: unplaced.
 
 - [ ] **#179** Start an approved follow-on chain when the chain before it closes `#bug` `#workstation` *(2026-12-17)*
   In cairn-cms, Geoff asked a brainstorm (session `1f04dadb`, 2026-12-15) for "an 8 hour run" toward the beta. He picked option 1, which promised that `command` would be "ready to approve when `made-site` closes", and he approved the `command` spec at 03:08 UTC on 2026-12-16. That session answered "I won't offer to start the `command` chain yet", and the hand-over to the next chain existed only as prose in `docs/STATUS.md` and in the spec ("launches once `made-site`'s closeout merges"). The `made-site-chain` session (`4a61481f`) merged its closeout, #409, at 12:54 UTC on 2026-12-17. It cancelled its loop, as `references/chains.md` "A tick" step 7 says, and asked before starting the next chain, as `SKILL.md` "Chains" requires ("Geoff is asked every time", 2026-12-10). The question sat in an idle tab until 17:23 UTC, and round `command` never started. Candidate causes: no rule lets the yes Geoff gave at spec approval cover a chain whose start waits on another chain's close; nothing watches for the earlier chain's closeout merge; a chain that ends on a question sends no notification; and launch check 3 refused the start anyway, because one `theme-catalog` job (run 50045791976, on #408's merge) used its whole 40-minute timeout. Found by Geoff's 2026-12-17 brainstorm on why the build didn't start.
