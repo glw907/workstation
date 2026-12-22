@@ -13,9 +13,10 @@ description: >
 
 Load `building-from-specs` first; it holds the process, and this skill fills in each site's facts.
 Paths are relative to the site repo. The resume prompt is in `docs/STATUS.md`. The spec and archive
-paths come from the site's `CLAUDE.md` or STATUS; `docs/{plans,specs}/` is the usual case, not the only one. The spec header carries exactly one
-of a consultation-brief link or the line "no engine asks", plus a "Sources consulted" line, from
-`engine-consult`; a committed spec with neither gets the enumeration run before the first task.
+paths come from the site's `CLAUDE.md` or STATUS; `docs/{plans,specs}/` is the usual case, not the
+only one. The spec header carries exactly one of a consultation-brief link or the line "no engine
+asks", plus a "Sources consulted" line, from `engine-consult`; a committed spec with neither gets
+the enumeration run before the first task.
 
 ## Gates
 
