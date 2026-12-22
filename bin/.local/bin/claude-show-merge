@@ -341,19 +341,22 @@ def stops_text(live: list[tuple[int, str]]) -> str:
 
     Each runs to the end of its paragraph and takes in a list or table that follows.
     """
-    kept, inside = [], False
-    for position, (_, line) in enumerate(live):
+    kept, inside, gap, bare = [], False, False, False
+    for _, line in live:
+        if not line.strip():
+            gap = True
+            continue
         if labelled([line], "Stops"):
             inside = True
-        elif HEADING.match(line):
-            inside = False
-        elif inside and not line.strip():
-            following = next((later for _, later in live[position:] if later.strip()), "")
             # A bare label's text is the next paragraph.
-            bare = not re.search(r"\w", kept[-1].partition(":")[2]) and labelled(kept[-1:], "Stops")
-            inside = bool(LIST_ITEM.match(following) or bare)
-        if inside and line.strip():
+            bare = not re.search(r"\w", line.partition(":")[2])
+        else:
+            if HEADING.match(line) or (gap and not bare and not LIST_ITEM.match(line)):
+                inside = False
+            bare = False
+        if inside:
             kept.append(line.strip())
+        gap = False
     return " ".join(kept)
 
 
