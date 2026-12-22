@@ -23,6 +23,6 @@ run a capture loop: he asked for it to stop.
 ## Opening a session in a new window
 
 Run `claude-as chain --tab <spec path>` (`building-from-specs` "After Geoff approves a spec"). It opens a
-Ptyxis tab where Ptyxis is installed (pavilion) and a Ghostty tab elsewhere (thinkpad-x1). The tab's command
+Ghostty tab where Ghostty is installed (both hosts) and a Ptyxis tab elsewhere. The tab's command
 runs without `.bashrc`'s `PATH`, so the script starts `claude-as` through `bash -lic`.
 `claude-sessions` lists the new interactive row under the name the script prints.

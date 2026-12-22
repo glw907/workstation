@@ -40,12 +40,12 @@ for f in cld model-review-notify survey-writing-review; do
 done
 got=$(ANTHROPIC_API_KEY=sk-test-key PATH="$dir:$PATH" "$PWD/bin/.local/bin/cld" 2>/dev/null)
 [ "$got" = unset ] || { echo "FAIL: cld passed the API key on"; exit 1; }
-# chain --tab: the grammar, the refusals, and the tab line, against a fake ptyxis and a repo with a worktree.
+# chain --tab: the grammar, the refusals, and the tab line, against a fake ghostty and a repo with a worktree.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 git() { command git -c user.name=t -c user.email=t@example.invalid -c init.defaultBranch=main "$@"; }
-printf '#!/usr/bin/env bash\nprintf "%%s\\0" "$@" >"%s"\n' "$dir/argv" >"$dir/ptyxis"
-chmod +x "$dir/ptyxis"
+printf '#!/usr/bin/env bash\nprintf "%%s\\0" "$@" >"%s"\n' "$dir/argv" >"$dir/ghostty"
+chmod +x "$dir/ghostty"
 repo=$(realpath "$dir")/repo
 tree=$(realpath "$dir")/tree
 mkdir -p "$repo/specs"
@@ -73,10 +73,12 @@ tab() {
     out=$(cd "$cwd" && WAYLAND_DISPLAY=wayland-0 PATH="$dir:$PATH" "$launcher" chain --tab "$@" 2>"$dir/err")
     status=$?
 }
+# The tab's shell changes to the main checkout itself, whatever folder the terminal opens it in.
+command='cd "$3" && exec claude-as chain --name "$1" "$2"'
 opens() { # opens <label> <name> <repo-relative spec>
     [ "$status" = 0 ] && [ "$out" = "$2" ] || { echo "FAIL: $1: status $status, stdout $out"; exit 1; }
-    printf '%s\0' --tab -T "$2" -d "$repo" -- bash -lic 'exec claude-as chain --name "$1" "$2"' _ "$2" \
-        "$(prompt_for "$3")" | cmp -s - "$dir/argv" || { echo "FAIL: $1: ptyxis arguments"; exit 1; }
+    printf '%s\0' +new-tab --title="$2" -e bash -lic "$command" _ "$2" "$(prompt_for "$3")" "$repo" |
+        cmp -s - "$dir/argv" || { echo "FAIL: $1: ghostty arguments"; exit 1; }
 }
 spec=specs/2026-01-02-foo-design.md
 tab "$repo" "$spec"; opens "a relative path" foo-chain "$spec"
@@ -98,7 +100,7 @@ refuses "a path missing from the main checkout" "$tree" specs/only-here.md
 refuses "a spec proposed in the main checkout" "$tree" specs/later.md
 refuses "a task holding the chain's name" "$repo" specs/taken.md
 
-# No display, or no ptyxis, gives exit 1 and the command to run.
+# No display, or no terminal, gives exit 1 and the command to run.
 bare=$dir/bare
 mkdir "$bare"
 for tool in bash env git realpath dirname basename grep awk; do
@@ -115,37 +117,33 @@ no_tab() { # no_tab <label> <env args...>
         { echo "FAIL: $label: status $status, stderr $(cat "$dir/err")"; exit 1; }
 }
 no_tab "no display" -u WAYLAND_DISPLAY -u DISPLAY PATH="$dir:$PATH"
-no_tab "no ptyxis" DISPLAY=:0 PATH="$bare"
+no_tab "no terminal" DISPLAY=:0 PATH="$bare"
 
-# Ghostty, where Ptyxis is absent. The spelling is the one ghostty +new-tab's help text gives
-# (Ghostty 1.4.0): --working-directory=<directory>, --title, and -e, after which every argument is
-# the tab's command. The fake fails unless its arguments are that spelling, word for word.
-ghost=$dir/ghost
-mkdir "$ghost"
-for tool in "$bare"/*; do ln -s "$(readlink "$tool")" "$ghost/"; done
-printf '%s\0' +new-tab --working-directory="$repo" --title=foo-chain \
-    -e bash -lic 'exec claude-as chain --name "$1" "$2"' _ foo-chain "$(prompt_for "$spec")" >"$dir/ghostty-want"
-printf '#!/usr/bin/env bash\necho call >>"%s"\nprintf "%%s\\0" "$@" | %s -s - "%s"\n' \
-    "$dir/ghostty-calls" "$(type -P cmp)" "$dir/ghostty-want" >"$ghost/ghostty"
-chmod +x "$ghost/ghostty"
-rm -f "$dir/ghostty-calls"
-out=$(cd "$tree" && env WAYLAND_DISPLAY=wayland-0 PATH="$ghost" "$launcher" chain --tab "$spec" 2>"$dir/err")
+# Ptyxis opens the tab where Ghostty is absent.
+both=$dir/both
+mkdir "$both"
+for tool in "$bare"/*; do ln -s "$(readlink "$tool")" "$both/"; done
+printf '#!/usr/bin/env bash\nprintf "%%s\\0" "$@" >"%s"\n' "$dir/ptyxis-argv" >"$both/ptyxis"
+chmod +x "$both/ptyxis"
+out=$(cd "$tree" && env WAYLAND_DISPLAY=wayland-0 PATH="$both" "$launcher" chain --tab "$spec" 2>"$dir/err")
 status=$?
-[ "$status" = 0 ] && [ "$out" = foo-chain ] && [ "$(wc -l <"$dir/ghostty-calls")" = 1 ] ||
-    { echo "FAIL: ghostty alone: status $status, stdout $out, stderr $(cat "$dir/err")"; exit 1; }
+[ "$status" = 0 ] && [ "$out" = foo-chain ] &&
+    printf '%s\0' --tab -T foo-chain -- bash -lic "$command" _ foo-chain "$(prompt_for "$spec")" "$repo" |
+    cmp -s - "$dir/ptyxis-argv" ||
+    { echo "FAIL: ptyxis alone: status $status, stdout $out, stderr $(cat "$dir/err")"; exit 1; }
 
-# With both terminals, Ptyxis opens the tab and Ghostty is never called.
-cp "$dir/ptyxis" "$ghost/ptyxis"
-rm -f "$dir/argv" "$dir/ghostty-calls"
-out=$(cd "$repo" && env WAYLAND_DISPLAY=wayland-0 PATH="$ghost" "$launcher" chain --tab "$spec" 2>"$dir/err")
+# With both terminals, Ghostty opens the tab and Ptyxis is never called.
+cp "$dir/ghostty" "$both/ghostty"
+rm -f "$dir/argv" "$dir/ptyxis-argv"
+out=$(cd "$repo" && env WAYLAND_DISPLAY=wayland-0 PATH="$both" "$launcher" chain --tab "$spec" 2>"$dir/err")
 status=$?
-[ "$status" = 0 ] && [ "$out" = foo-chain ] && [ -e "$dir/argv" ] && [ ! -e "$dir/ghostty-calls" ] ||
+[ "$status" = 0 ] && [ "$out" = foo-chain ] && [ -e "$dir/argv" ] && [ ! -e "$dir/ptyxis-argv" ] ||
     { echo "FAIL: both terminals: status $status, stdout $out"; exit 1; }
 
 # A terminal whose call exits 1 gives exit 1 and the command to run, for each terminal.
-printf '#!/usr/bin/env bash\nexit 1\n' >"$ghost/ptyxis"
-no_tab "a failing ptyxis" WAYLAND_DISPLAY=wayland-0 PATH="$ghost"
-rm "$ghost/ptyxis"
-printf '#!/usr/bin/env bash\nexit 1\n' >"$ghost/ghostty"
-no_tab "a failing ghostty" WAYLAND_DISPLAY=wayland-0 PATH="$ghost"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$both/ghostty"
+no_tab "a failing ghostty" WAYLAND_DISPLAY=wayland-0 PATH="$both"
+rm "$both/ghostty"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$both/ptyxis"
+no_tab "a failing ptyxis" WAYLAND_DISPLAY=wayland-0 PATH="$both"
 echo "claude-as: OK"
