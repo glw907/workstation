@@ -1,0 +1,205 @@
+#!/usr/bin/env -S python3 -I
+"""Launch one task's session after checks 3 to 6 of building-from-specs `references/launching.md`.
+
+`claude-task-launch --name <n> --model <m> --effort <e> --goal-file <f> --spec <path> --repo
+<owner/repo> [--tick] [--print]` runs every check, then the launch line of SKILL.md "Launching a
+task" from the repo's main checkout. The checkout is the current directory's repo, ~/.dotfiles, or
+a folder in ~/Projects, whichever first has <owner/repo> as its origin.
+
+Check 3 covers the workflows that run on `pull_request`, read from origin's default branch as last
+fetched. --tick skips it, and so does the spec sentence `This spec waives <owner/repo> at launch
+check 3.`, in exactly those words, so that no other mention of a waiver skips red CI. --tick also
+lets check 5 pass with a local commit, which the goal then tells the session to leave. --print
+makes the same checks and prints the launch line instead of running it.
+
+The first check that fails, or whose read fails, prints `check <number>: <what it read>` on stderr
+and exits 1. A usage error exits 2. Otherwise the exit code is that of `claude`. WS_HOST overrides
+the host name for tests.
+"""
+
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+
+SETTINGS = '{"permissions":{"denyInsteadOfPrompting":true},"env":{"CLAUDE_TASK_SESSION":"1"},"worktree":{"baseRef":"fresh"}}'
+GOAL_LIMIT = 8000
+OPENER = "Load `building-from-specs` first."
+LEAVE_COMMITS = "Leave the main checkout's local commits alone."
+RED = ("failure", "timed_out", "startup_failure")
+DEFAULT_TIMEOUT = 360  # GitHub's limit for a job with no timeout-minutes
+
+
+class CheckError(Exception):
+    """A check that failed, or a read it needed that failed."""
+
+
+def read(*args: str, stdin: str = "") -> str:
+    """Return a command's stdout, raising CheckError when it can't run or exits nonzero."""
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, input=stdin, timeout=120,
+                              check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise CheckError(str(error)) from error
+    if done.returncode != 0:
+        raise CheckError(f"`{shlex.join(args)}` exited {done.returncode}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def gh(*args: str):
+    return json.loads(read("gh", *args))
+
+
+def find_checkout(repo: str) -> str | None:
+    """Return the main worktree of the first candidate folder whose origin is the repo."""
+    home = Path.home()
+    for folder in (Path.cwd(), home / ".dotfiles", *sorted(home.glob("Projects/*/"))):
+        try:
+            url = read("git", "-C", str(folder), "remote", "get-url", "origin").strip()
+            if re.search(rf"[:/]{re.escape(repo)}(\.git)?/?$", url):
+                trees = read("git", "-C", str(folder), "worktree", "list", "--porcelain")
+                return trees.splitlines()[0].removeprefix("worktree ")
+        except CheckError:
+            continue
+    return None
+
+
+def job_limits(workflow: str) -> dict[str, float]:
+    """Return each job's timeout by its shown name, empty when no pull request runs the file."""
+    flow = json.loads(read("yq", "-p", "yaml", "-o", "json", ".", stdin=workflow))
+    events = flow["on"]  # a string, a list, or a mapping
+    if "pull_request" not in ([events] if isinstance(events, str) else events):
+        return {}
+    limits = {job.get("name") or key: job.get("timeout-minutes", DEFAULT_TIMEOUT)
+              for key, job in flow["jobs"].items()}
+    for name, minutes in limits.items():
+        if not isinstance(minutes, (int, float)):
+            raise CheckError(f"job {name} has `timeout-minutes: {minutes}`, which isn't a number")
+    return limits
+
+
+def check_headroom(repo: str, file: str, limits: dict[str, float]) -> None:
+    # A run's job name carries matrix values where the file has an expression or nothing.
+    patterns = {".*".join(map(re.escape, re.split(r"\$\{\{.*?\}\}", name))) + r"(?: \(.*\))?": limit
+                for name, limit in limits.items()}
+    for run in gh("run", "list", "--repo", repo, "--workflow", file, "--status", "completed",
+                  "--limit", "10", "--json", "databaseId"):
+        path = f"repos/{repo}/actions/runs/{run['databaseId']}/jobs?per_page=100"
+        for job in gh("api", path)["jobs"]:
+            limit = next((patterns[p] for p in patterns if re.fullmatch(p, job["name"])), None)
+            # A job the file no longer holds has no limit to compare with.
+            if limit is None or not job["started_at"] or not job["completed_at"]:
+                continue
+            start, end = (datetime.fromisoformat(job[key]) for key in ("started_at", "completed_at"))
+            minutes = (end - start).total_seconds() / 60
+            if minutes > 0.8 * limit:
+                raise CheckError(f"{file} job {job['name']} took {minutes:.1f} of its {limit} "
+                                 f"minutes in run {run['databaseId']}, over 80 percent")
+
+
+def waived(spec: str, repo: str) -> bool:
+    """Report whether the spec holds the waiver sentence, however it wraps, outside a code fence."""
+    live = re.sub(r"^\s*(```|~~~).*?(^\s*\1|\Z)", "", spec, flags=re.MULTILINE | re.DOTALL)
+    words = ("This", "spec", "waives", rf"`?{re.escape(repo)}`?", "at", "launch", "check", r"3\.")
+    return re.search(rf"(?<!\S){r'\s+'.join(words)}(?!\S)", live) is not None
+
+
+def check_ci(repo: str, checkout: str, spec: str) -> None:
+    """Check 3: the default branch's CI passes and has headroom, or the spec waives the repo."""
+    if waived(spec, repo):
+        return
+    branch = gh("repo", "view", repo, "--json", "defaultBranchRef")["defaultBranchRef"]["name"]
+    newest: dict[str, str] = {}
+    for run in gh("run", "list", "--repo", repo, "--branch", branch, "--status", "completed",
+                  "--limit", "20", "--json", "workflowName,conclusion"):
+        newest.setdefault(run["workflowName"], run["conclusion"])
+    red = [f"{name} {conclusion}" for name, conclusion in newest.items() if conclusion in RED]
+    if red:
+        raise CheckError(f"the newest run on {repo}'s {branch} reads {', '.join(red)}; "
+                         f"the spec sentence `This spec waives {repo} at launch check 3.` skips this")
+    listed = read("git", "-C", checkout, "ls-tree", "--name-only", f"origin/{branch}",
+                  ".github/workflows/")
+    flows = {Path(path).name: job_limits(read("git", "-C", checkout, "show", f"origin/{branch}:{path}"))
+             for path in listed.splitlines() if path.endswith((".yml", ".yaml"))}
+    with ThreadPoolExecutor() as pool:  # list() raises the first failure in file order
+        list(pool.map(lambda file: flows[file] and check_headroom(repo, file, flows[file]), flows))
+
+
+def check_sessions() -> None:
+    """Check 4: `claude-sessions` reads, and on pavilion fewer than four sessions are working."""
+    rows = json.loads(read("claude-sessions"))
+    if (os.environ.get("WS_HOST") or os.uname().nodename).split(".")[0] != "pavilion":
+        return
+    # An interactive row, as a chain's tick has, carries a status and no state.
+    working = [str(row.get("name")) for row in rows if not row.get("parent")
+               and (row.get("state") or row.get("status")) in ("working", "busy")]
+    if len(working) >= 4:
+        raise CheckError(f"{len(working)} sessions are working, and pavilion's launch needs fewer "
+                         f"than 4: {', '.join(working)}")
+
+
+def check_ahead(checkout: str, tick: bool) -> bool:
+    """Check 5: report whether the main checkout is ahead, which fails outside a tick."""
+    first = read("git", "-C", checkout, "status", "-sb").partition("\n")[0]
+    ahead = "[ahead " in first
+    if ahead and not tick:
+        raise CheckError(f"{checkout} reads `{first}`, and the task's worktree would miss that")
+    return ahead
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    for flag in ("--name", "--model", "--effort", "--repo"):
+        parser.add_argument(flag, required=True)
+    for flag in ("--goal-file", "--spec"):
+        parser.add_argument(flag, required=True, type=Path)
+    for flag in ("--tick", "--print"):
+        parser.add_argument(flag, action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        goal, spec = (path.expanduser().read_text().strip() for path in (args.goal_file, args.spec))
+    except (OSError, UnicodeDecodeError) as error:
+        parser.error(str(error))
+    goal = goal.removeprefix("/goal ").removeprefix(OPENER).strip()
+    if not goal:
+        parser.error(f"{args.goal_file} holds no condition")
+    checkout = find_checkout(args.repo)
+    if checkout is None:
+        parser.error(f"no checkout of {args.repo} found")
+
+    number = 5  # the local checks come first, since check 3 takes seconds
+    try:
+        if check_ahead(checkout, args.tick):
+            goal = f"{LEAVE_COMMITS} {goal}"
+        goal = f"{OPENER} {goal}"
+        number = 6
+        if len(goal) > GOAL_LIMIT:
+            raise CheckError(f"the goal's condition holds {len(goal)} characters, over {GOAL_LIMIT}")
+        number = 3
+        if not args.tick:
+            check_ci(args.repo, checkout, spec)
+        number = 4
+        check_sessions()
+    except (CheckError, KeyError, TypeError, ValueError, AttributeError) as error:
+        reason = error if isinstance(error, CheckError) else f"a read had an unexpected shape: {error!r}"
+        print(f"check {number}: {reason}", file=sys.stderr)
+        return 1
+
+    line = ["claude", "--bg", "--name", args.name, "--model", args.model, "--effort", args.effort,
+            "--permission-mode", "auto", "--settings", SETTINGS, f"/goal {goal}"]
+    if args.print:
+        print(f"run from {checkout}:", file=sys.stderr)
+        print(shlex.join(line))
+        return 0
+    return subprocess.run(line, cwd=checkout, stdin=subprocess.DEVNULL, check=False).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
