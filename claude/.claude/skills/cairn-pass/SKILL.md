@@ -10,15 +10,13 @@ description: >
 
 # Cairn pass
 
-Load `building-from-specs` first; it holds the process: a spec Geoff approves, a fresh session per
-task under `/goal`, a fresh review, and a pull request. Then read the repo skill `cairn-build` in
+Load `building-from-specs` first; it holds the process. Then read the repo skill `cairn-build` in
 the cairn-cms checkout's `.claude/skills/`. It holds what a clone needs: worktree setup, the gate,
 the full-suite home, the risk-class path map, the review checklists by path, and the close
 checklist. This skill adds only Geoff's workstation.
 
-Cross-repo specs and research live in `~/Projects/initiatives/<id>/`. STATUS's next action names
-the spec; trust it. Check `docs/internal/consultations/` for briefs with unrecorded verdicts first
-(`engine-consult` carries the protocol).
+STATUS's next action names the spec; trust it. Check `docs/internal/consultations/` for briefs with
+unrecorded verdicts first (`engine-consult` carries the protocol).
 
 ## Gates
 
@@ -28,22 +26,16 @@ lane prefix, so the wrapper runs it on the heavy lane. The wrapper outlasts the 
 cap and writes the records `task-report` reads. It exits 75 when the run isn't done: re-issue the same
 command until a `gate exit:` line prints.
 
-**Worktree setup**: The launch's `.claude/worktrees/<name>`, then the setup command `cairn-build`
-names.
+**Worktree setup**: The setup command `cairn-build` names.
 
 ## CI
 
-**Full-suite home**: CI on the draft PR. Local `TIER_GATES.full` runs only on `ci-green` exit 3. The
-gate runs no gitleaks scan, so there is no branch-history scan to owe.
+**Full-suite home**: CI on the draft PR. Local `TIER_GATES.full` runs only on `ci-green` exit 3.
 
 **CI watch**: `ci-green <sha> --pr <n> --wait` as a background Bash task, re-issued on 75; exit 0
 is green, 1 red, 2 missing, 3 unavailable, 4 held for approval: when the held run's triggering
 actor is the repo's own `github-actions[bot]`, run the approve command it prints and re-issue the
 watch. Any other actor's held run is listed under `## For Geoff`. Run it from the task's worktree
-so its CI line lands under the task's branch for `--records`. A red check stops the work until its
-cause is fixed.
+so its CI line lands under the task's branch for `--records`.
 
-**Show tier**: `claude-show-merge --ask-only glw907/cairn-cms` prints the globs a Show task may not touch.
-
-**Pull request**: `building-from-specs` "The pull request" says what the body carries and when it
-is marked ready.
+**Show tier**: `claude-show-merge --ask-only glw907/cairn-cms` prints the Ask-only globs.

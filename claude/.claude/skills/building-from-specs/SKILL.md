@@ -61,9 +61,7 @@ request is marked ready or is a draft that says what remains, or stop after 150 
 ```
 
 The checker ends a run near the clause and is no hard timer. A session that launches a task outside a chain
-starts a watcher in the same turn (Geoff, 2026-11-23). It exits once the task's session is no longer `working` or
-its clause has passed, and wakes the launching session to stop a session still running and report to Geoff.
-`references/watcher.md` has the command and the stop.
+starts a watcher in the same turn (Geoff, 2026-11-23). `references/watcher.md` has the command and the stop.
 
 ## A session at work
 
@@ -87,8 +85,7 @@ task; only the time clause does.
 A task that must touch a real account removes what its runs added before it ends and lists what it couldn't
 remove.
 
-A tidy of code the task touches goes in its own commit and changes no behavior. A refactor larger than a tidy never
-rides a feature task. It goes to the backlog through `standards:log-issue`. `references/tidying.md` has both rules.
+A tidy of code the task touches, or a larger refactor, follows `references/tidying.md`.
 
 ## Chains
 
@@ -102,12 +99,12 @@ before a session starts one (Geoff, 2026-12-10), except the approved spec a fini
 (Geoff, 2026-12-21) and a chain that only waited for him to merge an Ask pull request (`references/chains.md` "A
 tick" step 7).
 
-Geoff starts a chain in the session he talks to, from the repo's main checkout, on Sonnet at medium in auto
-mode and without the launch line's `--settings` (this session is the one that merges). He starts it with
-`claude-as chain`, or the session that approved the spec opens it in a new tab with
-`claude-as chain --tab <spec path>` ("After Geoff approves a spec"), and that tab is then the session he talks
-to and merges from. A chain never runs in a background session. Its start prompt, which is also the STATUS
-launch prompt, is the line below with the spec's path in place of `<spec path>`, and it lists no task order:
+Geoff starts a chain in the session he talks to, from the repo's main checkout and without the launch line's
+`--settings` (this session is the one that merges). He starts it with `claude-as chain`, or the session that
+approved the spec opens it in a new tab with `claude-as chain --tab <spec path>` ("After Geoff approves a spec"),
+and that tab is then the session he talks to and merges from. A chain never runs in a background session. Its
+start prompt, which is also the STATUS launch prompt, is the line below with the spec's path in place of `<spec
+path>`, and it lists no task order:
 
 ```text
 Start the chain for <spec path> by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for <spec path>, by building-from-specs "Chains".`
@@ -161,8 +158,8 @@ in its report. The goal stays as approved, because Geoff approved those words an
 ## Gates and review
 
 The repo's gate passes before the pull request is marked ready, and CI carries the whole suites. A pull request
-with a red gate or check is ready only when the default branch shares every red, because the task didn't cause those.
-If the goal needs green CI, the session waits on CI before it writes its report.
+with a red gate or check is never ready, unless the default branch shares every red. If the goal needs green CI,
+the session waits on CI before it writes its report.
 
 A red is shared in two cases:
 
@@ -229,8 +226,7 @@ anything waits for Geoff. After that come:
    read.
 
 A task of a spec carries the line `From spec <path>, task <name>.` in its body, with the spec's path and the
-task's `Name:`. `claude-show-merge` and the tick read it. A Show task's body holds no `## For Geoff` and no
-`## Before merge`.
+task's `Name:`. `claude-show-merge` and the tick read it.
 
 A pull request is safe under a plain merge and pull. One that isn't carries `## Before merge` with the exact
 commands and the one check that shows they worked.
@@ -279,20 +275,18 @@ After the last task of a spec merges, the session that merged it runs `reference
 starts with `claude-chain-closeout`.
 
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
-(Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>).
-A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
-With no `Tier:` line, a task that its spec's `Stops:` line names is Ask. `Tier: ask` makes a task Ask whatever it
-changes. A repo with no list has no Show task, and in a spec first committed before 2026-12-21 a missing line means
-Ask. A Show pull request that changes more than 400 lines, added
-plus deleted, is an ask. An `Exempt:` line names, in backticked globs, the generated or fixture paths that stay out
-of the count. The tick runs the script ("Chains"). With no tick, Geoff's session runs it at the start of each
-sitting, before any other ask: it lists open pull requests with `gh search prs --owner glw907 --state open --json
-repository,number,body`, runs the script, in chain order, on each that `claude-waiting` prints as `tier show`, and
-with `--terms` on each whose task its spec's merge terms cover, run from that repo's main checkout, and that has
-no `ask` row for its head commit, or with no `head`, in the record
-(`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each merge
-with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one.
-A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
+(Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>). A task with no `Tier:`
+line is Show when no path it changes is on its repo's Ask-only list. With no `Tier:` line, a task that an older
+spec's `Stops:` line names is Ask. `Tier: ask` makes a task Ask whatever it changes. A repo with no list has no
+Show task, and in a spec first committed before 2026-12-21 a missing line means Ask. A Show pull request that
+changes more than 400 lines, added plus deleted, is an ask. The tick runs the script ("Chains"). With no tick,
+Geoff's session runs it at the start of each sitting, before any other ask: it lists open pull requests with `gh
+search prs --owner glw907 --state open --json repository,number,body`, runs the script, in chain order, on each
+that `claude-waiting` prints as `tier show`, and with `--terms` on each whose task its spec's merge terms cover,
+run from that repo's main checkout, and that has no `ask` row for its head commit, or with no `head`, in the
+record (`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each
+merge with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass skill's "After a merge" when it has
+one. A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
 `claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
 
 "Revert" from Geoff undoes a Show merge. His session branches from the default branch, runs `git revert -m 1
@@ -333,13 +327,13 @@ reader, reviewer, or builder runs on Fable unless a repo record names it, except
 `Current week (Fable)` reads 85 percent or more, Opus writes every spec. A repo record that names a model for a
 spec overrides these defaults, along with any Fable read it names (Geoff, 2026-12-05).
 
-A brainstorm runs on Opus at high in a session launched with `claude-as brainstorm`, which passes
-`--model opus --effort high`. At two points, before it recommends an approach and before it briefs the spec
-writer, it dispatches one `general-purpose` subagent with `model: fable` and `effort: high`. The brief carries
-Geoff's request and rulings so far in his words, the options or the settled design, and the evidence paths, and
-tells the reader to edit, create, and commit nothing. The reader returns what is wrong or missing, most serious
-first. When `Current week (Fable)` reads 85 percent or more, the reader runs on Opus at high. A brainstorm in a
-session launched without those flags tells Geoff so once and continues.
+A brainstorm runs on Opus at high in a session launched with `claude-as brainstorm`. At two points, before it
+recommends an approach and before it briefs the spec writer, it dispatches one `general-purpose` subagent with
+`model: fable` and `effort: high`. The brief carries Geoff's request and rulings so far in his words, the options
+or the settled design, and the evidence paths, and tells the reader to edit, create, and commit nothing. The
+reader returns what is wrong or missing, most serious first. When `Current week (Fable)` reads 85 percent or more,
+the reader runs on Opus at high. A brainstorm in a session launched any other way tells Geoff so once and
+continues.
 
 A task is built on Sonnet at medium when its spec names each change the task makes and the task touches no
 sign-in or data path. Any other task is built on Opus.
