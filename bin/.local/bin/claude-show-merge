@@ -164,6 +164,8 @@ INITIATIVES = Path.home() / "Projects/initiatives"
 FENCE = re.compile(r"\s*(```|~~~)")
 HEADING = re.compile(r"(#{1,6})\s")
 TASK_SCORE = re.compile(r"<!--\s*task-score\s*(\{.*?\})\s*-->", re.DOTALL)
+# A line that says Ask in a form `labelled` doesn't read, such as a table cell or a numbered item.
+SAYS_ASK = re.compile(r"\btier\b\W*(\([^)]*\)\W*)?ask\b", re.IGNORECASE)
 BACKTICKED = re.compile(r"`([^`]+)`")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
@@ -282,6 +284,23 @@ def spec_file(written: str) -> Path:
     return path.resolve()
 
 
+def first_committed(root: Path, relative: str) -> str:
+    """Return the date of a spec's first commit, or an empty string when none is found.
+
+    A renamed spec keeps its old date and a copied one starts at the copy, so a new spec modeled on
+    an old one is new. Git reads a rename that also rewrites over half the file as a new file.
+    """
+    log = read(["git", "-C", str(root), "log", "--follow", "--name-status", "--format=%as", "--",
+                relative])
+    date = ""
+    for line in log.splitlines():
+        if line.startswith("C") and "\t" in line:
+            break
+        if line and "\t" not in line:
+            date = line
+    return date
+
+
 def labelled(lines: list[str], label: str) -> list[str]:
     """Return the lines that carry a label, in any case and any Markdown emphasis or bullet.
 
@@ -338,6 +357,9 @@ def task_section(text: str, task: str) -> dict:
     if tiers and tiers != ["Tier: show"]:
         found["problems"].append(f"the `Name: {task}` section reads "
                                  f"{', '.join(f'`{tier}`' for tier in tiers)}, not `Tier: show`")
+    if not tiers and (asks := [line for line in section if SAYS_ASK.search(line)]):
+        found["problems"].append(f"the `Name: {task}` section says Ask in `{asks[0]}`, "
+                                 "not `Tier: show`")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
         found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
                                  "and a Files line needs one with a backticked glob")
@@ -488,11 +510,7 @@ class Run:
         if problems:
             return "fail", "; ".join(problems)
         if not self.section["tier"]:
-            # --follow finds the first commit of a spec that was renamed since. It follows copies too,
-            # so at git's default of 50% a new spec modeled on an old one would take the old date.
-            added = read(["git", "-C", str(root), "log", "--follow", "-M90%", "--diff-filter=A",
-                          "--format=%as", "--", relative]).split()
-            if not added or added[-1] < INFER_FROM:
+            if first_committed(root, relative) < INFER_FROM:
                 return "fail", (f"the `Name: {self.task}` section has no Tier line, which means Ask "
                                 f"in a spec first committed before {INFER_FROM}")
         created = self.pr().get("createdAt", "")

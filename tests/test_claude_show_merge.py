@@ -21,7 +21,7 @@ CAIRN_BUILD = Path.home() / "Projects/cairn-cms/.claude/skills/cairn-build/SKILL
 DUBPLATE_BUILD = Path.home() / "Projects/dubplate/.claude/skills/dubplate-build/SKILL.md"
 HOUSEHOLD_ROLES = Path.home() / "Projects/household-it/roles"
 # A role left off household-it's list, with the reason.
-EXEMPT_ROLES = {"health": "posts a heartbeat, and holds no mail, files, photos, or sign-in"}
+EXEMPT_ROLES = {"health": "posts a heartbeat, and holds no mail, files, photos, or user sign-in"}
 
 REPO = "glw907/cc-desk-scratch"
 HEAD = "a" * 40
@@ -869,7 +869,9 @@ def test_inferred_ask_for_a_listed_path(fx):
 
 
 @pytest.mark.parametrize("tier", ["Tier: ask", "**Tier:** ask", "- tier: ask", "Tier: Show",
-                                  "Tier: show\nTier: ask"])
+                                  "Tier: show\nTier: ask", "1. Tier: ask",
+                                  "Tier (Geoff's call): ask", "Parent: none; Tier: ask",
+                                  "| Tier | ask |", "Tier ask"])
 def test_inferred_show_yields_to_any_other_tier_line(fx, tier):
     recent_spec(fx, tier=tier + "\n")
     result = fx.run()
@@ -927,6 +929,27 @@ def test_before_infer_from_counts_a_renamed_spec_from_its_first_commit(fx):
     result = fx.run()
     assert result.returncode == 1
     assert "first committed before 2026-12-21" in assert_only(result, "spec")
+
+
+def test_before_infer_from_counts_a_spec_renamed_and_edited_in_one_commit(fx):
+    recent_spec(fx, added="2026-12-01T00:00:00Z")
+    git(fx.specs, "mv", "recent.md", "moved.md")
+    fx.spec = fx.specs / "moved.md"
+    fx.commit_text(fx.spec.read_text() + "\nOne.\n\nTwo.\n\nThree.\n", "2026-12-22T00:00:00Z")
+    fx.pr["body"] = fx.body()
+    result = fx.run()
+    assert result.returncode == 1
+    assert "first committed before 2026-12-21" in assert_only(result, "spec")
+
+
+def test_inferred_show_for_a_new_spec_copied_from_an_old_one(fx):
+    recent_spec(fx, added="2026-12-01T00:00:00Z")
+    text = fx.spec.read_text()
+    fx.spec = fx.specs / "copy.md"
+    fx.commit_text(text + "\nOne.\n", "2026-12-22T00:00:00Z")
+    fx.pr["body"] = fx.body()
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
 
 
 def test_declared_show_needs_no_files_line(fx):
