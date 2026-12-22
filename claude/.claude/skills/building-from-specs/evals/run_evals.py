@@ -46,6 +46,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from string import Template
 
 EVALS_DIR = Path(__file__).resolve().parent
 SKILLS_DIR = EVALS_DIR.parent.parent
@@ -66,7 +67,6 @@ BASE_WORDS, TASK_WORDS = 600, 300
 TABLE_ROW = re.compile(r"^ *\|")
 TASK_LINE = re.compile(r"^\s*Name:\s", re.M)
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
-VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)\})")
 # Held back from the cap for the judge calls that grade one session.
 JUDGE_RESERVE = 0.05
 JUDGE_SYSTEM = (
@@ -486,11 +486,6 @@ def built_check(proj, head):
     return {"passed": status == ["?? spec.md"] and now == head, "status": status, "headUnchanged": now == head}
 
 
-def expand(word, variables):
-    """Replace each `$NAME` and `${NAME}` that variables holds, and leave any other as written."""
-    return VARIABLE.sub(lambda m: variables.get(m[1] or m[2], m[0]), word)
-
-
 def command_paths(command, cwd, name):
     """Return the folder a Bash command leaves the shell in and each path it names that ends in name.
 
@@ -510,9 +505,9 @@ def command_paths(command, cwd, name):
         if assigned and all(ASSIGNMENT.match(w) for w in assigned):
             for word in assigned:
                 key, value = word.split("=", 1)
-                variables[key] = expand(value, variables)
+                variables[key] = Template(value).safe_substitute(variables)
             continue
-        words = [expand(w, variables) for w in words]
+        words = [Template(w).safe_substitute(variables) for w in words]
         if words[:1] == ["cd"] and len(words) == 2:
             cwd = os.path.normpath(os.path.join(cwd, words[1]))
             continue
