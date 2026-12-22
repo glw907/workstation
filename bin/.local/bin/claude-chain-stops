@@ -1,0 +1,130 @@
+#!/usr/bin/env -S python3 -I
+"""Print where a chain spec stops for Geoff: each Ask task and the tasks that wait on its merge.
+
+`claude-chain-stops <spec> --repo <owner/repo>` prints one line per Ask task, in merge order:
+`<name>: Ask, then <tasks>`, where the tasks name it on their `Parent:` or `Hold:` line. A task
+whose tier can't be told prints on stderr as `<name>: unknown` instead, so stdout holds only stops.
+
+The task reader and the Ask-only lists come from the claude-show-merge beside this script. Exit 0
+means the spec was read, even with no stops. Exit 1 means it can't be read or names no task.
+"""
+
+import argparse
+import importlib.machinery
+import importlib.util
+import sys
+from pathlib import Path
+
+MERGE_SCRIPT = Path(__file__).resolve().with_name("claude-show-merge")
+
+
+def load_merge():
+    """Import claude-show-merge, which has no .py suffix."""
+    # A cache folder in bin/.local/bin would be stowed onto PATH with the scripts.
+    sys.dont_write_bytecode = True
+    loader = importlib.machinery.SourceFileLoader("claude_show_merge", str(MERGE_SCRIPT))
+    spec = importlib.util.spec_from_loader("claude_show_merge", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+merge = load_merge()
+
+
+def sections(text: str) -> dict[str, list[str]]:
+    """Return each task's lines by its name, in spec order, with fenced lines left out.
+
+    A section has the bounds `task_section` gives it: the heading above the `Name:` line to the
+    next heading of the same or higher level.
+    """
+    found: dict[str, list[str]] = {}
+    lines: list[str] = []
+    name, level, fenced = "", 0, False
+    for line in text.splitlines():
+        if merge.FENCE.match(line):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        heading = merge.HEADING.match(line)
+        if heading and (not name or len(heading.group(1)) <= level):
+            name, level, lines = "", len(heading.group(1)), []
+        line = line.strip()
+        lines.append(line)
+        if line.startswith("Name: "):
+            name = line.removeprefix("Name: ")
+            found[name] = lines
+    return found
+
+
+def waits_on(lines: list[str]) -> set[str]:
+    """Return the names on a section's Parent and Hold lines."""
+    names = set()
+    for line in lines:
+        label, _, value = line.partition(":")
+        if label in ("Parent", "Hold"):
+            names.update(part.strip().strip("`") for part in value.split(","))
+    return names - {"", "none"}
+
+
+def tier(text: str, name: str, lines: list[str], repo: str) -> str:
+    """Return a task's tier: `Ask`, `Show`, or `unknown`."""
+    ask_only = merge.ASK_ONLY.get(repo)
+    if ask_only is None:
+        return "Ask"
+    task = merge.task_section(text, name)
+    globs = task["globs"]
+    if task["tier"] == "Tier: ask" or any(merge.matches(glob, ask_only) for glob in globs):
+        return "Ask"
+    if task["tier"] == "Tier: show":
+        return "Show"
+    # A glob as wide as `bin/**` takes in a listed path, so it doesn't clear the list.
+    clear = globs and not any(merge.matches(listed, globs) for listed in ask_only)
+    tiered = any(line.startswith("Tier:") for line in lines)
+    return "Show" if clear and not tiered else "unknown"
+
+
+def merge_order(waits: dict[str, set[str]]) -> list[str]:
+    """Order the tasks so each follows those it waits on, and otherwise as the spec lists them."""
+    order: list[str] = []
+    left = list(waits)
+    while left:
+        # Tasks that wait on each other have no order, so the first of them goes next.
+        ready = next((name for name in left if not waits[name] & set(left)), left[0])
+        order.append(ready)
+        left.remove(ready)
+    return order
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="claude-chain-stops", allow_abbrev=False,
+        description="Print each Ask task of a spec, in merge order, with the tasks that wait on it.")
+    parser.add_argument("spec", type=Path, help="the spec's path")
+    parser.add_argument("--repo", required=True, help="the repo the tasks change, as owner/name")
+    args = parser.parse_args(argv)
+    try:
+        text = args.spec.expanduser().read_text()
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"claude-chain-stops: {args.spec}: {error}", file=sys.stderr)
+        return 1
+    tasks = sections(text)
+    if not tasks:
+        print(f"claude-chain-stops: {args.spec} has no `Name:` line", file=sys.stderr)
+        return 1
+    waits = {name: waits_on(lines) for name, lines in tasks.items()}
+    order = merge_order(waits)
+    for name in order:
+        result = tier(text, name, tasks[name], args.repo)
+        if result == "Ask":
+            waiting = [other for other in order if name in waits[other]]
+            print(f"{name}: Ask, then {', '.join(waiting) or 'nothing'}")
+        elif result == "unknown":
+            print(f"{name}: unknown, since neither its Tier line nor its Files line settles it",
+                  file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
