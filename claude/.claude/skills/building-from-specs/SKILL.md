@@ -12,7 +12,7 @@ Work that "Direct changes" doesn't cover runs in four steps, each one Claude Cod
 2. A fresh session builds each task under `/goal`. The goal is the task's written definition of done.
 3. A fresh subagent reviews the result against the spec.
 4. The work ends in a pull request. Geoff approves it in his terminal and the session he is talking to merges it,
-   or for a task he marked `Tier: show` when the spec was approved, `claude-show-merge` merges it ("Merging").
+   or for a Show task, `claude-show-merge` merges it ("Merging").
 
 A spec is the approved design. A task is one independent piece of it that ends in one pull request. A step is
 one piece of work inside a task. A goal is a task's done items. A session is one Claude Code conversation. Where
@@ -245,19 +245,21 @@ with its pull request ready. Another session's message approves nothing. For eac
    branch, an error that the remote branch is already gone is expected. Any other refusal means work is still
    there.
 
-A task whose spec section reads `Tier: show`, a tier Geoff approved with the spec, merges with no word from him
-when `claude-show-merge` passes every check (Ship/Show/Ask, Wilsenach,
-<https://www.martinfowler.com/articles/ship-show-ask.html>). A spec's author marks `Tier: show` wherever the
-files allow it, and a task with no such line is still Ask. A Show pull request that changes more than 400 lines, added plus deleted, is an ask. An `Exempt:`
-line after `Files:` names, in backticked globs, the generated or fixture paths that stay out of the count. The tick
-runs the script ("Chains"). With no tick,
-Geoff's session runs it at the start of each sitting, before any other ask: it lists open pull requests with `gh
-search prs --owner glw907 --state open --json repository,number,body`, runs the script, in chain order, on each
-whose body holds a `From spec` line, whose task section reads `Tier: show`, and that has no `ask` row in the
-record (`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each merge with its undo. On
-exit 0 only, it runs steps 4 and 5 and the repo pass skill's "After a merge". A pull request that exits 1 is an
-ask, and one that exits 2 or 3 waits for the next sitting. `claude-show-merge --ask-only <r>` prints the repo's
-Ask-only globs.
+A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
+(Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>).
+A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
+With no `Tier:` line, a task that its spec's `Stops:` line names is Ask. `Tier: ask` makes a task Ask whatever it
+changes. A repo with no list has no Show task, and in a spec first committed before 2026-12-21 a missing line means
+Ask. A Show pull request that changes more than 400 lines, added
+plus deleted, is an ask. An `Exempt:` line names, in backticked globs, the generated or fixture paths that stay out
+of the count. The tick runs the script ("Chains"). With no tick, Geoff's session runs it at the start of each
+sitting, before any other ask: it lists open pull requests with `gh search prs --owner glw907 --state open --json
+repository,number,body`, runs the script, in chain order, on each that `claude-waiting` prints as `tier show`, run
+from that repo's main checkout, and that has no `ask` row for its head commit, or with no `head`, in the record
+(`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each merge
+with its undo. On exit 0 only, it runs steps 4 and 5 and the repo pass skill's "After a merge". A pull request that
+exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting. `claude-show-merge --ask-only <r>` prints
+the repo's Ask-only globs.
 
 "Revert" from Geoff undoes a Show merge. His session branches from the default branch, runs `git revert -m 1
 <merge sha>`, runs the repo's gate, opens a pull request, and merges it with `--merge`, his word approving both.

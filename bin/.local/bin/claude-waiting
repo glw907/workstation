@@ -3,12 +3,14 @@
 
 `claude-waiting --brief` makes two reads, `claude-sessions --all` and one `gh search prs`, and prints one
 counting line or nothing. Neither form writes anything, with one exception: `claude-sessions` logs a row's first
-correction.
+correction. The full form asks claude-show-merge's checks for each pull request's tier, so the two agree.
 
 Tests put fake claude and gh binaries first on PATH, point HOME at a temporary directory, and set
 CLAUDE_WAITING_NOW (epoch seconds) in place of the clock.
 """
 
+import importlib.machinery
+import importlib.util
 import json
 import os
 import re
@@ -25,9 +27,21 @@ TAIL_BYTES = 256 * 1024
 MESSAGE_CHARS = 280
 SESSIONS = Path(__file__).resolve().with_name("claude-sessions")
 HEADINGS = ("## For Geoff", "## Before merge")
-FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
-HEADING = re.compile(r"(#{1,6})\s")
-FENCE = re.compile(r"\s*(```|~~~)")
+
+
+def load_merge():
+    """Import claude-show-merge, which has no .py suffix."""
+    # A cache folder in bin/.local/bin would be stowed onto PATH with the scripts.
+    sys.dont_write_bytecode = True
+    path = Path(__file__).resolve().with_name("claude-show-merge")
+    loader = importlib.machinery.SourceFileLoader("claude_show_merge", str(path))
+    spec = importlib.util.spec_from_loader("claude_show_merge", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+merge = load_merge()
 
 
 def run(args, cwd=None):
@@ -132,36 +146,18 @@ def repo_and_branch(cwd):
     return (match.group(1), branch.strip()) if match else None
 
 
-def tier(body):
-    """Read the Tier line of the spec task a body names. A task that is not exactly Tier: show is Ask."""
-    found = FROM_SPEC.search(body or "")
+def tier(repo, number, detail):
+    """Return a pull request's tier, or what is missing when its body or spec names no one task."""
+    found = merge.FROM_SPEC.search(detail.get("body") or "")
     if not found:
         return "no spec line"
     try:
-        text = Path(found.group(1)).expanduser().read_text()
-    except OSError:
+        text = merge.spec_file(found[1]).read_text()
+    except (OSError, UnicodeError):
         return "spec unreadable"
-    live, fenced = [], False
-    for line in text.splitlines():
-        if FENCE.match(line):
-            fenced = not fenced
-        elif not fenced:
-            live.append(line.strip())
-    named = [i for i, line in enumerate(live) if line == f"Name: {found.group(2)}"]
-    if len(named) != 1:
+    if not merge.task_section(text, found[2])["named"]:
         return "task not found"
-    start, level = 0, 0
-    for i in range(named[0], -1, -1):
-        if (heading := HEADING.match(live[i])):
-            start, level = i, len(heading.group(1))
-            break
-    section = []
-    for line in live[start + 1:]:
-        heading = HEADING.match(line)
-        if heading and len(heading.group(1)) <= level:
-            break
-        section.append(line)
-    return "show" if [l for l in section if l.startswith("Tier:")] == ["Tier: show"] else "ask"
+    return merge.Run(repo, number, found[1], found[2], dry_run=True, pr=detail).tier()
 
 
 def ci_result(rollup):
@@ -180,12 +176,16 @@ def pull_request(pr):
     """Read one open pull request's branch, CI, tier, and waiting headings."""
     repo, number = pr["repository"]["nameWithOwner"], pr["number"]
     detail = read_json(["gh", "pr", "view", str(number), "--repo", repo,
-                        "--json", "headRefName,body,statusCheckRollup"], dict) or {}
+                        "--json", "headRefName,body,createdAt,statusCheckRollup"], dict) or {}
     body = detail.get("body") or ""
+    draft = bool(pr.get("isDraft"))
     headings = [h for h in HEADINGS if re.search(rf"^{re.escape(h)}\s*$", body, re.MULTILINE)]
     return {"repo": repo, "number": number, "title": pr.get("title", ""), "url": pr.get("url", ""),
-            "draft": bool(pr.get("isDraft")), "branch": detail.get("headRefName", ""),
-            "ci": ci_result(detail.get("statusCheckRollup")), "tier": tier(body), "headings": headings}
+            "draft": draft, "branch": detail.get("headRefName", ""),
+            "ci": ci_result(detail.get("statusCheckRollup")),
+            # A draft is never listed, and its tier would cost an API read.
+            "tier": "" if draft else tier(repo, number, detail),
+            "headings": headings}
 
 
 def section(title, rows):

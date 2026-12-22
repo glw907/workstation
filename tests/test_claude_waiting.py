@@ -14,10 +14,13 @@ SCRIPT = ROOT / "bin/.local/bin/claude-waiting"
 FIXTURES = ROOT / "tests/fixtures/claude-waiting"
 # The fixture agents started at 1000000000 seconds; the working one an hour later.
 NOW = 1000003600 + 7 * 60
+# A repo claude-show-merge keeps an Ask-only list for.
+LISTED = "glw907/cc-desk-scratch"
 
 
-def git(*args):
-    subprocess.run(["git", *args], check=True, capture_output=True)
+def git(*args, date=None):
+    dates = {"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date} if date else {}
+    subprocess.run(["git", *args], check=True, capture_output=True, env=os.environ | dates)
 
 
 def checkout(path, branch, remote):
@@ -51,12 +54,45 @@ def world(tmp_path):
     (bins / "claude").write_text(f'#!/bin/sh\necho "claude $*" >> {calls}\ncat {data}/agents.json\n')
     (bins / "gh").write_text(
         f'#!/bin/sh\necho "gh $*" >> {calls}\n'
-        f'case "$1" in\n search) cat {data}/search.json ;;\n pr) cat {data}/pr-"$3".json ;;\n *) exit 1 ;;\nesac\n'
+        f'case "$1" in\n search) cat {data}/search.json ;;\n pr) cat {data}/pr-"$3".json ;;\n api) cat {data}/files.json ;;\n *) exit 1 ;;\nesac\n'
     )
     for name in ("claude", "gh"):
         (bins / name).chmod(0o755)
     env = {"PATH": f"{bins}:{os.environ['PATH']}", "HOME": str(tmp_path / "home"), "CLAUDE_WAITING_NOW": str(NOW)}
     return {"env": env, "calls": calls, "data": data, "root": tmp_path}
+
+
+@pytest.fixture
+def listed(world):
+    """Move pull request 3 to a repo with an Ask-only list and its spec to a repository."""
+    search = world["data"] / "search.json"
+    search.write_text(search.read_text().replace("example/beta", LISTED))
+    specs = world["root"] / "specs"
+    specs.mkdir()
+    git("init", "-q", "-b", "main", str(specs))
+    world.update(specs=specs, spec=specs / "spec.md")
+    commit_spec(world, (FIXTURES / "spec.md").read_text())
+    body = world["data"] / "pr-3.json"
+    pr = json.loads(body.read_text().replace(str(world["root"] / "spec.md"), str(world["spec"])))
+    body.write_text(json.dumps(pr | {"createdAt": "2027-01-10T00:00:00Z"}))
+    change_files(world, "b.txt")
+    return world
+
+
+def commit_spec(world, text, date="2026-12-21T12:00:00Z"):
+    world["spec"].write_text(text)
+    git("-C", str(world["specs"]), "add", "spec.md")
+    git("-C", str(world["specs"]), "-c", "user.email=t@t", "-c", "user.name=t",
+        "commit", "-q", "-m", "spec", date=date)
+
+
+def change_files(world, *paths):
+    (world["data"] / "files.json").write_text(json.dumps([{"filename": path} for path in paths]))
+
+
+def line_for(world, name):
+    out = run(world).stdout.split("## Open pull requests, no drafts")[1]
+    return next(line for line in out.splitlines() if name in line)
 
 
 def write_job(world, row_id, **job):
@@ -120,19 +156,19 @@ def test_working_sessions_show_minutes_and_skip_interactive(world):
     assert "live-chat" not in working
 
 
-def test_open_pull_requests_name_ci_tier_and_headings(world):
-    out = run(world).stdout
-    listed = out.split("## Open pull requests, no drafts")[1]
-    first = next(line for line in listed.splitlines() if "example/alpha#1" in line)
+def test_open_pull_requests_name_ci_tier_and_headings(listed):
+    out = run(listed).stdout
+    section = out.split("## Open pull requests, no drafts")[1]
+    first = next(line for line in section.splitlines() if "example/alpha#1" in line)
     assert "CI failing" in first
     assert "tier ask" in first
     assert "`## For Geoff`" in first
     assert "`## Before merge`" in first
-    second = next(line for line in listed.splitlines() if "example/beta#3" in line)
+    second = next(line for line in section.splitlines() if f"{LISTED}#3" in line)
     assert "CI no checks" in second
     assert "tier show" in second
     assert "has `##" not in second
-    assert "example/alpha#2" not in listed
+    assert "example/alpha#2" not in section
 
 
 def test_missing_spec_line_is_named(world):
@@ -184,12 +220,55 @@ def test_unknown_argument_exits_two(world):
     assert run(world, "--other").returncode == 2
 
 
-def test_tier_ignores_a_fenced_example_and_a_second_tier_line(world):
-    spec = world["root"] / "spec.md"
-    spec.write_text(spec.read_text().replace(
-        "Tier: show\n", "Tier: show\n\n```\nTier: show\n```\n").replace("Name: alpha", "Name: alpha\n\nTier: show"))
-    out = run(world).stdout
-    first = next(line for line in out.splitlines() if "example/alpha#1" in line and "tier" in line)
-    second = next(line for line in out.splitlines() if "example/beta#3" in line)
-    assert "tier ask" in first
-    assert "tier show" in second
+def test_tier_ignores_a_fenced_example_and_a_second_tier_line(listed):
+    text = listed["spec"].read_text()
+    commit_spec(listed, text.replace("Tier: show\n", "Tier: show\n\n```\nTier: ask\n```\n"))
+    assert "tier show" in line_for(listed, f"{LISTED}#3")
+    commit_spec(listed, text.replace("Tier: show\n", "Tier: show\nTier: show\n"))
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
+
+
+def without_tier(world):
+    return world["spec"].read_text().replace("Tier: show\n\nFiles: `b.txt`\n", "")
+
+
+def test_inferred_tier_follows_the_changed_files(listed):
+    commit_spec(listed, without_tier(listed))
+    assert "tier show" in line_for(listed, f"{LISTED}#3")
+    change_files(listed, "b.txt", "scripts/a.sh")
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
+
+
+def test_inferred_tier_is_ask_when_the_stops_line_names_the_task(listed):
+    text = without_tier(listed)
+    commit_spec(listed, text.replace("### Task 1", "Stops: `beta`, Geoff's merge.\n\n### Task 1"))
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
+    commit_spec(listed, text.replace("### Task 1", "Stops: `alpha`, Geoff's merge.\n\n### Task 1"))
+    assert "tier show" in line_for(listed, f"{LISTED}#3")
+
+
+def test_inferred_tier_is_ask_when_the_files_read_fails(listed):
+    commit_spec(listed, without_tier(listed))
+    (listed["data"] / "files.json").write_text("not json")
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
+
+
+def test_no_list_reads_ask_even_for_tier_show(world):
+    assert "tier ask" in line_for(world, "example/beta#3")
+
+
+def test_before_infer_from_a_missing_tier_line_reads_ask(listed):
+    text = without_tier(listed)
+    shutil.rmtree(listed["specs"] / ".git")
+    git("init", "-q", "-b", "main", str(listed["specs"]))
+    commit_spec(listed, text, "2026-12-20T12:00:00Z")
+    assert "tier ask" in line_for(listed, f"{LISTED}#3")
+
+
+def test_resolved_spec_path_is_read_from_the_initiatives_repo(listed):
+    projects = Path(listed["env"]["HOME"]) / "Projects"
+    projects.mkdir()
+    (projects / "initiatives").symlink_to(listed["specs"])
+    pr = listed["data"] / "pr-3.json"
+    pr.write_text(pr.read_text().replace(str(listed["spec"]), "spec.md"))
+    assert "tier show" in line_for(listed, f"{LISTED}#3")
