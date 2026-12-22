@@ -75,7 +75,7 @@ CAIRN_CMS = [
     "src/lib/sveltekit/dev-gate.ts", "src/lib/stock/hooks.ts", "src/lib/stock/admin.ts",
     "src/lib/admin/CsrfField.svelte", "migrations*/**", "examples/showcase/migrations*/**",
     "templates/*/migrations*/**", "**/hooks.server.ts", "**/preview/[[]token[]]/**",
-    "**/admin/signups/**", "wrangler.*",
+    "**/admin/signups/**", "wrangler.*", "cloudflare.config.ts", "cloudflare.*.config.ts",
     "scripts/checks/**", "scripts/gate/**", "scripts/release/**", ".github/workflows/**",
     ".github/ci-green.json",
 ]
