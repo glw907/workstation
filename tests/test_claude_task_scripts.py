@@ -141,7 +141,7 @@ def test_close_keeps_a_remote_branch_the_session_pushed_to_before_its_stop(fake)
     fake.set(after={STOP: {"remote": OTHER}})
     done = fake.close()
     assert done.returncode == 1 and "isn't at" in done.stderr
-    assert PUSH not in fake.changes()
+    assert PUSH not in fake.changes() and "push origin" not in done.stderr
 
 
 def test_send_back_keeps_the_remote_branch(fake):
@@ -163,7 +163,7 @@ def test_a_failing_step_stops_and_prints_the_steps_left(fake):
     done = fake.close()
     assert done.returncode == 1
     assert fake.changes() == [STOP, RM, UNLOCK, REMOVE]
-    left = done.stderr.split("starting with it:")[1]
+    left = done.stderr.split("pass their check:")[1]
     assert [line.strip().replace(f"git -C {MAIN} ", "git ") for line in left.strip().splitlines()] == [
         REMOVE, BRANCH_D, PUSH]
 

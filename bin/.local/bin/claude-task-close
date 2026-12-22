@@ -147,8 +147,10 @@ for i in "${!commands[@]}"; do
     0) echo "+ ${commands[i]}" && eval "${commands[i]}" ;;
     *) false ;;
     esac || {
-        echo "claude-task-close: a step failed; the steps left, starting with it:" >&2
-        printf '  %s\n' "${commands[@]:i}" >&2
+        echo "claude-task-close: a step failed; the steps left that pass their check:" >&2
+        for ((; i < ${#commands[@]}; i++)); do
+            ${needs[i]} && echo "  ${commands[i]}" >&2
+        done
         exit 1
     }
 done
