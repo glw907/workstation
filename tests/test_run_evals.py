@@ -400,6 +400,7 @@ def test_guide_passes_a_relative_path_from_the_project(checks):
     "S=/p/.claude/skills/building-from-specs R=$S/references; cat $R/writing-a-spec.md",
     f"R={REFS}; cd $R; cat writing-a-spec.md",
     f"G={REFS}/writing-a-spec.md; cat $G",
+    f"R={REFS}  # the guide's folder\ncat $R/writing-a-spec.md",
 ])
 def test_guide_expands_a_variable_set_earlier_in_the_call(checks, command):
     assert checks.guide_check(bash_session(command), PROJ)["passed"]

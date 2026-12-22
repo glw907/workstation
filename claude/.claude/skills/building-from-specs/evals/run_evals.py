@@ -498,7 +498,7 @@ def command_paths(command, cwd, name):
     paths, variables = [], {}
     for segment in re.split(r"&&|\|\||[;|\n]", command):
         try:
-            words = shlex.split(segment)
+            words = shlex.split(segment, comments=True)
         except ValueError:
             words = segment.split()
         assigned = words[1:] if words[:1] == ["export"] else words
