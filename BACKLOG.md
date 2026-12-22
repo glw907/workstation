@@ -12,9 +12,6 @@
 
 Live defects, worked before the next milestone.
 
-- [ ] **#182** Add cairn-cms's Cloudflare config files to claude-show-merge's ask-only list `#bug` `#workstation` *(2026-12-21)*
-  cairn-cms commit 9e86844e1 (2026-12-19) put `cloudflare.config.ts` and `cloudflare.*.config.ts` in cairn-build's `auth-data` class, but `CAIRN_CMS` at `bin/.local/bin/claude-show-merge:71` doesn't list them. A task its spec marks Show could change cairn-cms's Cloudflare config and merge without Geoff. `tests/test_claude_show_merge.py::test_cairn_cms_list_follows_cairn_build` catches the drift and fails every full dotfiles gate until the list follows. The script decides which merges run unattended, so the fix goes through a spec and a pull request. Found by the 2026-12-21 home-folder cleanup session.
-  Placement: now.
 
 - [ ] **#168** Bring each repo's gate level with Homebrew's shellcheck 0.12.0 and shfmt 3.15.0 `#bug` `#workstation` *(2026-12-07)*
   Homebrew upgraded shellcheck to 0.12.0 on 2026-12-03 and shfmt to 3.15.0 on 2026-12-01. shellcheck 0.12.0's new SC2337 (a pipe into `grep -q`) and SC2336 (`cp -r`) checks, and shfmt's new brace indentation, turn gates red in repos whose CI pins older versions. dubplate's full gate fails on four SC2337 lines in `scripts/provision.sh` (CI pins shellcheck 0.11.0), and household-it's `scripts/check.sh` fails on 11 warnings and several shfmt diffs. Sweep every repo with a shell leg, fix the lines, and bump each CI pin through `standards:dependency-upgrade` so local and CI agree. Found by dubplate's 2026-12-07 hand-over.

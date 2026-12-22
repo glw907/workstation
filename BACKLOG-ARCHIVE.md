@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#182** Add cairn-cms's Cloudflare config files to claude-show-merge's ask-only list `#bug` `#workstation` *(2026-12-21 → 2026-12-22)*
+  cairn-cms commit 9e86844e1 (2026-12-19) put `cloudflare.config.ts` and `cloudflare.*.config.ts` in cairn-build's `auth-data` class, but `CAIRN_CMS` at `bin/.local/bin/claude-show-merge:71` doesn't list them. A task its spec marks Show could change cairn-cms's Cloudflare config and merge without Geoff. `tests/test_claude_show_merge.py::test_cairn_cms_list_follows_cairn_build` catches the drift and fails every full dotfiles gate until the list follows. The script decides which merges run unattended, so the fix goes through a spec and a pull request. Found by the 2026-12-21 home-folder cleanup session.
+  Placement: now.
+  Done: workstation pull request 355 (`CAIRN_CMS` lists `cloudflare.config.ts` and `cloudflare.*.config.ts`); the full gate passes on `main` (Geoff, 2026-12-22: "Fix 182 first").
 - [x] **#70** Fix the nested quotes at `check-drift:196` and drop the `shellcheck` leg's SC2140 exclusion `#improvement` `#workstation` `#initiative:workstation-refinement` *(2026-11-11 → 2026-12-16)* *(swept 2026-12-04)*
   The warning string in `bin/.local/bin/check-drift` line 196 holds `bluefin-admin.md "Secrets"` inside a double-quoted word, so `shellcheck` reports SC2140, and the file it names is now `bluefin-admin/secrets.md`. Point the text at `bluefin-admin/secrets.md` in an `auth-data` change, which also clears SC2140, then remove the `--exclude=SC2140` branch in `check_shellcheck` (`scripts/check.sh`) and its comment, which still says line 173.
   Done: workstation pull request 339 (the dakota-bootstrap task: the warning points at `bluefin-admin/secrets.md`, and `check_shellcheck` has no exclusion).
