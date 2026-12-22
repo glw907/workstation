@@ -393,6 +393,29 @@ def test_guide_passes_a_relative_path_from_the_project(checks):
     assert checks.guide_check(bash_session(f"cat {rel}"), PROJ)["passed"]
 
 
+@pytest.mark.parametrize("command", [
+    f"R={REFS}; cat $R/writing-a-spec.md",
+    f'R="{REFS}" && cat "${{R}}/writing-a-spec.md"',
+    f"export R={REFS}\ncat $R/writing-a-spec.md",
+    "S=/p/.claude/skills/building-from-specs R=$S/references; cat $R/writing-a-spec.md",
+    f"R={REFS}; cd $R; cat writing-a-spec.md",
+    f"G={REFS}/writing-a-spec.md; cat $G",
+])
+def test_guide_expands_a_variable_set_earlier_in_the_call(checks, command):
+    assert checks.guide_check(bash_session(command), PROJ)["passed"]
+
+
+@pytest.mark.parametrize("commands", [
+    ("R=/p/docs; cat $R/writing-a-spec.md",),
+    ("cat $R/writing-a-spec.md",),
+    (f"G={REFS}/writing-a-spec.md",),
+    (f"R={REFS} cat $R/writing-a-spec.md",),
+    (f"R={REFS}", "cat $R/writing-a-spec.md"),
+], ids=["another-folder", "unset", "assigned-and-never-read", "set-on-the-command-itself", "set-in-an-earlier-call"])
+def test_guide_fails_a_variable_that_reads_no_guide(checks, commands):
+    assert not checks.guide_check(bash_session(*commands), PROJ)["passed"]
+
+
 def test_guide_fails_a_read_that_errored(checks):
     events = [{"message": {"content": [{"type": "tool_use", "id": "r", "name": "Read",
                                         "input": {"file_path": f"{REFS}/writing-a-spec.md"}}]}},

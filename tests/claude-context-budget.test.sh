@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# claude-context-budget.test.sh: prove the CLAUDE.md line cap and the rules budget against this worktree's own copy of
-# claude-context-budget. The cap binds only a file whose realpath ends /claude/.claude/CLAUDE.md.
+# claude-context-budget.test.sh: prove the CLAUDE.md line cap, the rules budget, and the word ceilings
+# against this worktree's own copy of claude-context-budget. The cap binds only a file whose realpath
+# ends /claude/.claude/CLAUDE.md.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 SCRIPT="$(pwd)/bin/.local/bin/claude-context-budget"
@@ -58,5 +59,41 @@ assert_eq "$rc" "2" "1100-token rule over a 1000 budget: exit"
 head -c 3600 /dev/zero | tr '\0' 'x' >"$rule"
 RULE_BUDGET=1000 "$SCRIPT" "$rule" >/dev/null 2>&1; rc=$?
 assert_eq "$rc" "0" "900-token rule under a 1000 budget: exit"
+
+# --words holds each listed file to its ceiling. The fixture root starts with every file at its ceiling.
+words_file() { # <path> <n>
+  mkdir -p "$(dirname "$1")"
+  seq "$2" >"$1"
+}
+repo="$root/repo"
+listed=$(sed -n "/^WORD_CEILINGS='/,/^'/p" "$SCRIPT" | grep -E '^[0-9]+ ')
+assert_eq "$(wc -l <<<"$listed")" "12" "files with a word ceiling"
+while read -r ceiling path; do words_file "$repo/$path" "$ceiling"; done <<<"$listed"
+err=$("$SCRIPT" --words "$repo" 2>&1); rc=$?
+assert_eq "$rc:$err" "0:" "every file at its ceiling"
+err=$(cd "$repo" && "$SCRIPT" --words 2>&1); rc=$?
+assert_eq "$rc:$err" "0:" "no ROOT reads the current folder"
+
+while read -r ceiling path; do
+  words_file "$repo/$path" "$((ceiling + 1))"
+  err=$("$SCRIPT" --words "$repo" 2>&1 >/dev/null); rc=$?
+  assert_eq "$rc" "2" "$path one word over: exit"
+  assert_eq "$(wc -l <<<"$err")" "1" "$path one word over: files named"
+  case "$err" in
+    *" $path is $((ceiling + 1)) words, over its $ceiling-word ceiling"*"exactly the net words it adds"*) ;;
+    *) echo "FAIL: $path one word over: message was '$err'"; fail=1 ;;
+  esac
+  words_file "$repo/$path" "$ceiling"
+done <<<"$listed"
+
+# Two bad files are both named, and a missing one counts as bad.
+words_file "$repo/claude/.claude/CLAUDE.md" 5000
+rm "$repo/.claude/skills/dotfiles-pass/SKILL.md"
+err=$("$SCRIPT" --words "$repo" 2>&1 >/dev/null); rc=$?
+assert_eq "$rc" "2" "one file over and one missing: exit"
+case "$err" in
+  *"claude/.claude/CLAUDE.md is 5000 words"*"dotfiles-pass/SKILL.md has a word ceiling but is not under"*) ;;
+  *) echo "FAIL: one file over and one missing: message was '$err'"; fail=1 ;;
+esac
 
 exit "$fail"
