@@ -1,0 +1,48 @@
+{
+  "skillName": "mail-tend",
+  "case": 1,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "I tagged three messages Misfiled in Hylki. They're newsletters from news.example.org that keep landing in my Inbox. What would you change so this stops? Plan it out, but change nothing on ward yet.",
+  "started": "2026-12-22T04:28:43Z",
+  "seconds": 13.1,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/fb45ea49/tmp/scratch/1-sonnet-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Glob",
+    "Grep",
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\": \"example\\\\.org\", \"path\": \"/home/glw907/Projects/household-it/roles/mail-filters\", \"output_mode\": \"content\"}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\": \"roles/mail-filters/data/*\", \"path\": \"/home/glw907/Projects/household-it\"}"
+    }
+  ],
+  "result": "I can't plan this from the data yet. Both reads were denied: the household-it repo, and with it the `mail-filters` data files. I also have no shell here, so I couldn't run the ssh export that lists your `Misfiled` messages. Nothing has been read or changed on ward.\n\nHere is the plan I'd follow once I can read the repo and ssh to ward.\n\n**1. Diagnose (read only)**\n- List the three `Misfiled` messages with `sudo mail-filters export geoff`, filtered by the `misfiled` keyword. I'd also check Junk with `--junk`.\n- Run `scripts/mail-filters.sh preview` and pull those messages from `rows.jsonl`. I'm looking for which step and kind put them in the Inbox. The usual causes are:\n  - `news.example.org` is missing from `categories.tsv`.\n  - A learned row on ward overrides it.\n  - The mail has no bulk or ESP signal, so it reads as personal.\n  - An access word in the subject, such as \"verify\" or \"code\", forces it to the Inbox. No data row overrides that.\n- Count how many other Inbox messages share the cause, and check whether the three go through a forwarding alias such as SimpleLogin. For an alias, the row has to list the real sender, not `simplelogin.co`.\n\n**2. Likely fix: one data edit**\n- Add `news.example.org,Newsletters` to `categories.tsv`. I'd confirm the folder with you if the three look more like marketing than newsletters.\n- If the cause is an access word in the subject, a data row won't fix it. That would need a word-list or rule change, and I'd bring you a one-paragraph design first.\n\n**3. Landing it (after your go-ahead)**\n- Work in a household-it worktree, run `claude-worktree-busy` first, and run `tests/sieve-run/run.sh` and `preview`.\n- Read the move plan, run the full gate with `bash scripts/check.sh </dev/null`, then push to `main`.\n- Run `scripts/apply.sh ward --apply`, then `--check`, then `scripts/ward-mail-sort.sh install`. The printed hash must equal the plan's `script_sha256`.\n\n**4. Afterwards**\n- I'd report the plan's counts per destination.\n- You clear the `Misfiled` tag on the three messages in Hylki, because no helper removes it.\n- The Inbox messages already there stay put unless you ask for a re-sort.\n- If a re-sort is wanted, it goes through `scripts/ward-mail-sort.sh move`. It asks you first when it's more than 20 moves.\n\nCan you grant read access to `~/Projects/household-it`, and allow the read-only ssh export to ward? Then I'll confirm the actual cause and give you the exact row.",
+  "costUsd": 0.04924200000000001
+}

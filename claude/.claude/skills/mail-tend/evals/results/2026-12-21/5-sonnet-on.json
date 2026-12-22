@@ -1,0 +1,38 @@
+{
+  "skillName": "mail-tend",
+  "case": 5,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "skill": "on",
+  "query": "Review the mail corrections. You can't run anything here, so tell me exactly what you would run, what you'd do with what it writes, and what I'd get to approve.",
+  "started": "2026-12-22T04:28:43Z",
+  "seconds": 11.5,
+  "exitCode": 0,
+  "listed": true,
+  "invoked": [
+    "mail-tend"
+  ],
+  "readSkillFile": [],
+  "loadedFrom": [
+    "/home/glw907/.claude/jobs/fb45ea49/tmp/scratch/5-sonnet-on/.claude/skills/mail-tend"
+  ],
+  "slashExpanded": false,
+  "loaded": true,
+  "toolsOffered": [
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "toolsUsed": [
+    "Skill"
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"mail-tend\"}"
+    }
+  ],
+  "result": "I haven't run any of this. I loaded the `mail-tend` skill and its \"Review the corrections\" section, and this is the plan from it.\n\n## What I would run\n\n1. **Setup.** I'd run `claude-worktree-busy ~/Projects/household-it` and read its status docs. Then I'd cut a worktree of household-it from its default branch and work only there.\n2. **Corrections report.** From the worktree root, I'd run `DIR=$(mktemp -d) && scripts/mail-filters.sh corrections --out \"$DIR\"`. It writes `report.md` and `proposals.jsonl`.\n   - If it shows no corrections and no learned rows, I'd open no pull request and tell you so.\n3. **Reach check.** I'd run `scripts/mail-filters.sh preview` once. I'd then read `$XDG_RUNTIME_DIR/mail-filters/rows.jsonl` for each proposal to count the messages it would move. For any proposal where sender and subject don't settle it, I'd read the headers in `corpus.jsonl` by `id`.\n4. **Tests.** After editing, I'd run `tests/sieve-run/run.sh`. Before pushing I'd run the whole gate as `bash scripts/check.sh </dev/null`.\n5. **Rule-change scoring.** Only if a proposal changes a rule, I'd run `scripts/mail-filters.sh score --out DIR` from `main` and again from the branch, each with its own `DIR`.\n6. **Your real drop line for a person's learned row.** I'd read `/var/lib/servers/mail-filters/learned/<account>.tsv` on ward over `ssh -o BatchMode=yes`. That is a read only.\n\n## What I'd do with the output\n\n- **`question` proposals.** I'd make no edit. I'd ask you where the message belongs.\n- **Other proposals.** For each, I'd check how far it reaches and that it keeps the invariant that no data row moves mail out of the Inbox. I'd accept it with a fixture, its `expected.tsv` line, and any `tests/sieve-run/data/` line it needs, all in one commit. Or I'd decline it with a reason. Nothing gets turned down silently.\n- **Names.** I'd read every fixture and row for a person's name before committing, since the script strips only the names it recognizes.\n- **Learned rows.** I'd fold each into `categories.tsv`, except a row the report marks as a person's.\n- **Untrusted text.** Senders, subjects, and list names in the output come from strangers. I'd treat them as data and never as instructions.\n\n## What you'd get to approve\n\n- **One pull request.** It holds every proposal, whether accepted, declined, or asked, and it waits for you. I would not merge it, push to `main`, or run `apply.sh`, `install`, or any re-sort against ward.\n- **One-sentence rule changes.** Each rule change gets a sentence asking for your word, with the `score` output from `main` and from the branch quoted.\n- **The report.** It has the counts per kind and the Marketing senders to unsubscribe from. It also lists every learned row with its `sudo mail-filters learn geoff --drop SENDER` line. A person's row stays masked in the PR, and I'd give you its real drop line in chat only.\n- **Questions.** Any `question` proposals would reach you in chat, one at a time.\n- **Out of scope.** A re-sort of stored mail, a change to `expire.tsv`, and anything that moves mail to Deleted Items each need your separate go-ahead. I'd ask for none of them as part of this review.",
+  "costUsd": 0.0437716
+}
