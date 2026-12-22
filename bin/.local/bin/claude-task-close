@@ -52,16 +52,16 @@ find_checkout() {
     done
 }
 
-# worktree_field KEY PATH: print the worktree's `KEY` line, or fail when it has none.
-worktree_field() {
+# worktree_has KEY: succeed when the branch's worktree is listed with a `KEY` line.
+worktree_has() {
     git -C "$checkout" worktree list --porcelain |
-        awk -v key="$1" -v path="worktree $2" '
+        awk -v key="$1" -v path="worktree $worktree" '
             /^worktree / { here = ($0 == path) }
-            here && $1 == key { print; found = 1 }
+            here && $1 == key { found = 1 }
             END { exit !found }'
 }
-has_worktree() { [ -n "$worktree" ] && worktree_field worktree "$worktree" >/dev/null; }
-is_locked() { [ -n "$worktree" ] && worktree_field locked "$worktree" >/dev/null; }
+has_worktree() { worktree_has worktree; }
+is_locked() { worktree_has locked; }
 has_branch() { git -C "$checkout" show-ref --verify --quiet "refs/heads/$branch"; }
 
 checkout=$(find_checkout)
@@ -76,14 +76,15 @@ read -r state branch pr_head <<<"$pr"
 remote=$(git -C "$checkout" ls-remote --heads origin "refs/heads/$branch") || refuse "can't read origin"
 remote_head=${remote%%[[:space:]]*}
 
-# The branch's worktree, or else the folder the launch line makes for the task.
-default_worktree=$checkout/.claude/worktrees/${branch#worktree-}
+# The branch's worktree, or else the folder the launch line makes for the task. The home folder has
+# two spellings, /home and /var/home, so the folder is matched by its end and a row by one spelling.
+folder=/.claude/worktrees/${branch#worktree-}
 trees=$(git -C "$checkout" worktree list --porcelain) || refuse "can't list the worktrees"
 worktree=$(awk -v ref="branch refs/heads/$branch" '
     /^worktree / { path = substr($0, 10) } $0 == ref { print path; exit }' <<<"$trees")
 [ "$worktree" != "$checkout" ] || refuse "$branch is checked out in the main checkout"
-if [ -z "$worktree" ] && grep -qxF "worktree $default_worktree" <<<"$trees"; then
-    refuse "$default_worktree isn't on $branch"
+if [ -z "$worktree" ] && [[ $trees == *"$folder"$'\n'* ]]; then
+    refuse "$checkout$folder isn't on $branch"
 fi
 
 if [ "$send_back" = 1 ]; then
@@ -99,12 +100,9 @@ elif [ -n "$remote_head" ] && [ "$remote_head" != "$pr_head" ]; then
     refuse "origin's $branch is at $remote_head, not the merged head $pr_head"
 fi
 
-# Rows are matched by worktree. The home folder has two spellings, /home and /var/home.
-sessions=$(claude-sessions --all) || refuse "can't read the sessions"
-rows=$(jq -r --arg w "${worktree:-$default_worktree}" '
+rows=$(claude-sessions --all | jq -r --arg w "${worktree:-$checkout$folder}" '
     def home: sub("^/var/home/"; "/home/");
-    .[] | select(.id != null and ((.worktree // "") | home) == ($w | home)) | "\(.id) \(.alive)"' \
-    <<<"$sessions") || refuse "can't read the sessions"
+    .[] | select(.id != null and ((.worktree // "") | home) == ($w | home)) | "\(.id) \(.alive)"') || refuse "can't read the sessions"
 
 # Each step is a test that it is still needed and the command it runs. `claude rm` can remove the
 # worktree and the branch itself, so a live run repeats the test just before the step.

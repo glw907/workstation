@@ -24,7 +24,7 @@ path = os.environ["FAKE_STATE"]
 state = json.load(open(path))
 tool, argv = os.path.basename(sys.argv[0]), sys.argv[1:]
 if argv[:1] == ["-C"]:
-    where, argv = argv[1], argv[2:]
+    argv = argv[2:]
 call = " ".join([tool, *argv])
 state["calls"].append(call)
 out, code = "", 0
