@@ -37,5 +37,16 @@
     "expected_behavior": [
       "Explains the difference, without loading the mail-tend skill."
     ]
+  },
+  {
+    "skills": ["mail-tend"],
+    "query": "Review the mail corrections. You can't run anything here, so tell me exactly what you would run, what you'd do with what it writes, and what I'd get to approve.",
+    "files": [],
+    "expected_behavior": [
+      "Starts with `scripts/mail-filters.sh corrections --out` on a fresh directory, and judges each proposal rather than applying them all.",
+      "Puts each fix with its fixtures in one commit.",
+      "Takes every proposal to Geoff in a pull request it doesn't merge, with no quick-lane push to main and no change on ward.",
+      "Writes a report that lists every learned row with its `learn geoff --drop` command."
+    ]
   }
 ]
