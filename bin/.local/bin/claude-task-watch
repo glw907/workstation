@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# claude-task-watch <name> <clause-minutes>: wait for a task's session to stop working.
+#
+# Reads `claude-sessions --all` every 60 seconds. Exits 0 once the newest row with the name is
+# no longer `working`. Exits 3 once the clause has passed first, and prints that row's id, or
+# nothing when no row has the name. A failed read counts as no news, so the wait goes on. It
+# never stops a session: the caller does that with the printed id. Exits 2 on a usage error.
+set -uo pipefail
+
+if [ $# -ne 2 ] || [ -z "$1" ] || ! [[ $2 =~ ^[0-9]+$ ]]; then
+    echo "usage: claude-task-watch <name> <clause-minutes>" >&2
+    exit 2
+fi
+name=$1
+end=$(($(date +%s) + 10#$2 * 60))
+id=""
+
+while :; do
+    row=$(claude-sessions --all |
+        jq -r --arg n "$name" '[.[] | select(.name == $n)] | max_by(.startedAt) // empty | "\(.id // "") \(.state)"')
+    if [ -n "$row" ]; then
+        id=${row%% *}
+        [ "${row#* }" = working ] || exit 0
+    fi
+    if [ "$(date +%s)" -ge "$end" ]; then
+        [ -n "$id" ] && echo "$id"
+        echo "claude-task-watch: the clause passed and $name has not finished" >&2
+        exit 3
+    fi
+    sleep 60
+done

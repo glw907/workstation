@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# claude-task-close <owner/repo> <number> [--send-back] [--dry-run]
+#
+# Clean up after a task's pull request: its session, worktree, local branch, and remote branch.
+# Each command is printed before it runs, and no command overrides a refusal, since a refusal
+# means work is still there. What is already gone is skipped, so a second run is safe.
+#
+#   (default)    refuses unless the pull request is merged and the remote branch, when it still
+#                exists, sits at the pull request's head
+#   --send-back  frees the branch for a new session and keeps it on the remote; refuses unless
+#                the worktree is clean and its HEAD equals the remote branch
+#   --dry-run    makes the same checks, prints the commands, and runs none
+#
+# The checkout is the current directory's repo, ~/.dotfiles, or a folder in ~/Projects, whichever
+# first has <owner/repo> as its origin. Exits 1 on a refusal, or on a failing command after
+# printing the commands left, and 2 on a usage error.
+set -uo pipefail
+
+usage() {
+    echo "usage: claude-task-close <owner/repo> <number> [--send-back] [--dry-run]" >&2
+    exit 2
+}
+refuse() {
+    echo "claude-task-close: $*; nothing was removed" >&2
+    exit 1
+}
+
+send_back=0 dry_run=0 args=()
+for arg in "$@"; do
+    case $arg in
+    --send-back) send_back=1 ;;
+    --dry-run) dry_run=1 ;;
+    -*) usage ;;
+    *) args+=("$arg") ;;
+    esac
+done
+[ ${#args[@]} -eq 2 ] || usage
+repo=${args[0]} number=${args[1]}
+[[ $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && $number =~ ^[0-9]+$ ]] || usage
+
+# find_checkout: print the main worktree of the first candidate whose origin is the repo.
+find_checkout() {
+    local dir url
+    for dir in "$PWD" "$HOME/.dotfiles" "$HOME"/Projects/*/; do
+        url=$(git -C "$dir" remote get-url origin 2>/dev/null) || continue
+        url=${url%/}
+        url=${url%.git}
+        if [[ $url == *[:/]"$repo" ]]; then
+            git -C "$dir" worktree list --porcelain | sed -n '1s/^worktree //p'
+            return
+        fi
+    done
+}
+
+# worktree_field KEY PATH: print the worktree's `KEY` line, or fail when it has none.
+worktree_field() {
+    git -C "$checkout" worktree list --porcelain |
+        awk -v key="$1" -v path="worktree $2" '
+            /^worktree / { here = ($0 == path) }
+            here && $1 == key { print; found = 1 }
+            END { exit !found }'
+}
+has_worktree() { [ -n "$worktree" ] && worktree_field worktree "$worktree" >/dev/null; }
+is_locked() { [ -n "$worktree" ] && worktree_field locked "$worktree" >/dev/null; }
+has_branch() { git -C "$checkout" show-ref --verify --quiet "refs/heads/$branch"; }
+
+checkout=$(find_checkout)
+[ -n "$checkout" ] || refuse "no checkout of $repo found"
+
+pr=$(gh pr view "$number" --repo "$repo" --json state,headRefName,headRefOid \
+    --jq '[.state, .headRefName, .headRefOid] | join(" ")') || refuse "can't read pull request $number"
+read -r state branch pr_head <<<"$pr"
+[ -n "$branch" ] && [ -n "$pr_head" ] || refuse "can't read pull request $number's branch"
+[ "$send_back" = 1 ] || [ "$state" = MERGED ] || refuse "pull request $number is $state, not MERGED"
+
+remote=$(git -C "$checkout" ls-remote --heads origin "refs/heads/$branch") || refuse "can't read origin"
+remote_head=${remote%%[[:space:]]*}
+
+# The branch's worktree, or else the folder the launch line makes for the task.
+default_worktree=$checkout/.claude/worktrees/${branch#worktree-}
+trees=$(git -C "$checkout" worktree list --porcelain) || refuse "can't list the worktrees"
+worktree=$(awk -v ref="branch refs/heads/$branch" '
+    /^worktree / { path = substr($0, 10) } $0 == ref { print path; exit }' <<<"$trees")
+[ "$worktree" != "$checkout" ] || refuse "$branch is checked out in the main checkout"
+if [ -z "$worktree" ] && grep -qxF "worktree $default_worktree" <<<"$trees"; then
+    refuse "$default_worktree isn't on $branch"
+fi
+
+if [ "$send_back" = 1 ]; then
+    if [ -n "$worktree" ]; then
+        dirty=$(git -C "$worktree" status --porcelain) || refuse "can't read $worktree"
+        [ -z "$dirty" ] || refuse "$worktree has uncommitted changes"
+    fi
+    if has_branch; then
+        head=$(git -C "$checkout" rev-parse "refs/heads/$branch")
+        [ "$head" = "$remote_head" ] || refuse "$branch is at $head and origin has ${remote_head:-no such branch}"
+    fi
+elif [ -n "$remote_head" ] && [ "$remote_head" != "$pr_head" ]; then
+    refuse "origin's $branch is at $remote_head, not the merged head $pr_head"
+fi
+
+# Rows are matched by worktree. The home folder has two spellings, /home and /var/home.
+sessions=$(claude-sessions --all) || refuse "can't read the sessions"
+rows=$(jq -r --arg w "${worktree:-$default_worktree}" '
+    def home: sub("^/var/home/"; "/home/");
+    .[] | select(.id != null and ((.worktree // "") | home) == ($w | home)) | "\(.id) \(.alive)"' \
+    <<<"$sessions") || refuse "can't read the sessions"
+
+# Each step is a test that it is still needed and the command it runs. `claude rm` can remove the
+# worktree and the branch itself, so a live run repeats the test just before the step.
+needs=() commands=()
+step() {
+    local need=$1 command
+    shift
+    $need || return 0
+    command=$(printf '%q ' "$@")
+    needs+=("$need")
+    commands+=("${command% }")
+}
+while read -r id alive; do
+    [ -n "$id" ] || continue
+    [ "$alive" != true ] || step true claude stop "$id"
+    step true claude rm "$id"
+done <<<"$rows"
+step is_locked git -C "$checkout" worktree unlock "$worktree"
+step has_worktree git -C "$checkout" worktree remove "$worktree"
+step has_branch git -C "$checkout" branch -d "$branch"
+if [ "$send_back" = 0 ] && [ -n "$remote_head" ]; then
+    step true git -C "$checkout" push origin --delete "$branch"
+fi
+
+[ ${#commands[@]} -gt 0 ] || echo "nothing left to close for $repo#$number"
+for i in "${!commands[@]}"; do
+    if [ "$dry_run" = 1 ]; then
+        echo "would run: ${commands[i]}"
+        continue
+    fi
+    ${needs[i]} || continue
+    echo "+ ${commands[i]}"
+    if ! eval "${commands[i]}"; then
+        echo "claude-task-close: that command failed; the steps left, starting with it:" >&2
+        printf '  %s\n' "${commands[@]:i}" >&2
+        exit 1
+    fi
+done
