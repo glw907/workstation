@@ -1238,11 +1238,12 @@ def test_terms_never_cover_an_ask_only_path(fx):
     "## Merge terms\n\nCovers: `other`, `demo-two`\n\n",
     "## Merge terms\n\nCovers: every task but `demo`\n\n",
     "## Merge terms\n\nCovers: `other`, not `demo`\n\n",
+    "## Merge terms\n\nCovers: `other`, `demo`\nbut `demo` only once Geoff has seen it.\n\n",
     "## Merge terms\n\nCovers: `other`\n\n## Notes\n\nCovers: `demo`\n\n",
     "## Merge terms\n\n```text\nCovers: `demo`\n```\n\n",
     TERMS + "## Merge terms\n\nCovers: `other`\n\n",
-], ids=["no-section", "outside", "prose", "other-names", "all-but", "not", "later-section", "fenced",
-        "two-sections"])
+], ids=["no-section", "outside", "prose", "other-names", "all-but", "not", "wrapped",
+        "later-section", "fenced", "two-sections"])
 def test_terms_that_do_not_name_the_task_leave_it_ask(fx, terms):
     with_terms(fx, terms=terms)
     result = run_terms(fx)

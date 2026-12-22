@@ -378,15 +378,21 @@ def merge_terms(lines: list[str], live: list, headings: list[tuple[int, int]]) -
     """Return the text of a spec's `## Merge terms` section and the tasks its Covers line names.
 
     Both are empty unless the spec has one such section, and the names are empty unless the section
-    has one Covers line that holds only backticked names.
+    has one Covers line that holds only backticked names and no line of text follows it directly.
     """
     starts = [index for index, line in live if re.fullmatch(r"##\s+Merge terms\s*", line)]
     if len(starts) != 1:
         return "", []
     start, end = section_bounds(headings, starts[0] + 1, len(lines))
-    covers = labelled([line.strip() for index, line in live if start <= index < end], "Covers")
-    named = len(covers) == 1 and COVERS.fullmatch(covers[0])
-    return "\n".join(lines[start:end]).strip(), BACKTICKED.findall(covers[0]) if named else []
+    text = "\n".join(lines[start:end]).strip()
+    covers = [index for index, line in live
+              if start <= index < end and labelled([line.strip()], "Covers")]
+    if len(covers) != 1 or not COVERS.fullmatch(lines[covers[0]].strip()):
+        return text, []
+    # Markdown joins the next line to this one, so a condition can wrap onto it.
+    if "".join(lines[covers[0] + 1:end][:1]).strip():
+        return text, []
+    return text, BACKTICKED.findall(lines[covers[0]])
 
 
 def task_section(text: str, task: str) -> dict:
