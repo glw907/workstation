@@ -75,7 +75,7 @@ def launch(tmp_path):
     git(repo, "push", "-u", "origin", "main")
     state_file, log = tmp_path / "state.json", tmp_path / "state.json.calls"
     env = {**os.environ, "PATH": f"{fakes}:{os.environ['PATH']}", "HOME": str(tmp_path / "home"),
-           "FAKE_STATE": str(state_file), "WS_HOST": "thinkpad-x1"}
+           "FAKE_STATE": str(state_file)}
 
     def run(*flags, goal="Build it.", spec="# Spec\n", host="thinkpad-x1", ahead=False, **state):
         state_file.write_text(json.dumps({"rows": [], "sessions": 0, "claude": 0, "runs": [["CI", "success"]],
