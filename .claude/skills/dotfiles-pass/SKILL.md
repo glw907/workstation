@@ -24,8 +24,8 @@ browser, and its measured peak is 105 MB.
 The fast lane is `bash scripts/gate.sh --scope-changed`. It runs only the legs the working tree's
 changes touch, plus the legs that always run, and its receipt never stands for the whole gate.
 
-The repo has no PR test CI, so the gate on the branch's last commit is the only full run. The
-task's worktree is the launch's `.claude/worktrees/<name>`, with no setup command.
+The repo has no PR test CI, so the gate on the branch's last commit is the only full run. A
+task's worktree needs no setup command.
 
 ## Checks
 
@@ -43,8 +43,8 @@ task's worktree is the launch's `.claude/worktrees/<name>`, with no setup comman
 
 ## Paths
 
-These paths run unattended work, so `building-from-specs` "Direct changes" lets only a wording
-edit land there without a pull request: `claude/.claude/{skills,agents}/**`,
+These paths run unattended work (`building-from-specs` "Direct changes"):
+`claude/.claude/{skills,agents}/**`,
 `claude/.claude/settings.json`, `claude/.claude/tooling/**`, `.claude/skills/**`, `scripts/**`,
 `tests/**`,
 `bin/.local/bin/claude-chain-stops`,
@@ -54,11 +54,10 @@ edit land there without a pull request: `claude/.claude/{skills,agents}/**`,
 `bin/.local/bin/{cairn-run-gate,ci-green,ci-green-lib.mjs,claude-context-budget,claude-deny-guard,claude-git-guard,claude-kill,claude-respawn-idle,claude-sessions,claude-show-merge,claude-tooling-sync,claude-worktree-busy,task-report}`.
 
 A task of a spec can be Show (`building-from-specs` "Merging") only outside the paths that
-`claude-show-merge --ask-only glw907/workstation` prints, one glob per line. Run it before a spec marks a task Show.
+`claude-show-merge --ask-only glw907/workstation` prints, one glob per line.
 
-These paths touch secrets, so a change there is sign-in or data work: a second reviewer reads it,
-and the pull request is flagged for Geoff. They are `secrets/**`, `scripts/secrets/**`,
-`bash/.bashrc` (it sources the secrets), and
+These paths touch secrets, so a change there is sign-in or data work. They are
+`secrets/**`, `scripts/secrets/**`, `bash/.bashrc` (it sources the secrets), and
 `bin/.local/bin/{claude-block-pass,claude-pass,ws-pass-key,pass-count,pass-access,pass-sitting,check-drift,claude-secret-guard,claude-tierguard,claude-askpass,claude-sudo-setup,claude-sudo-clear,secret-receive}`.
 A path in both lists takes the second.
 

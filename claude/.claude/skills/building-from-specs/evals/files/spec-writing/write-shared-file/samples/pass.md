@@ -26,8 +26,6 @@ notes file doesn't exist. The usage line names both.
 
 ## Tasks
 
-Stops: `search`, the owner's merge, which `count` waits on; then `count`, which nothing waits on.
-
 ### Task 1: search
 
 Name: search

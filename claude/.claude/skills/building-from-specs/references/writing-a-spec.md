@@ -51,10 +51,9 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   dismissed.
 - Each task's commands, read against the last 30 days of the denials log, so a refusal shows before the run.
 - The tasks. Each has a goal, its files, the reviewers it needs, its minutes, the task it builds on when it has
-  one, and who is trusted when it takes outside input. The spec's tasks heading is followed, ahead of the first
-  task, by one `Stops:` line that lists each Ask merge in merge order with the tasks that wait on it, so Geoff
-  sees at approval where a chain stops for him ("Chains"). For example, Stops: `store`, Geoff's merge, which `web`
-  and `cli` wait on; then `docs`, which nothing waits on.
+  one, and who is trusted when it takes outside input. When a
+  task dispatches a reader, the spec has it check each file:line the reader returns against the file before
+  filing it.
 
   The heading of each task's section is followed by these lines, which Geoff approves with the spec:
 
@@ -75,20 +74,17 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
 
   `claude-show-merge --terms` reads that line as it stood before the pull request opened. A phrase such as "every
   task" covers none, and so does a `Covers:` line with text on the line below it. To withdraw terms, delete the
-  section, since the script reads one inside an HTML comment. Leave a task that changes an Ask-only path on the
-  `Stops:` line (`chains.md` "Merge terms").
+  section, since the script reads one inside an HTML comment. Never cover a task that changes an Ask-only path
+  (`chains.md` "Merge terms").
 
   A `Hold:` line may follow `Parent:`, naming by their `Name:` the other tasks, comma-separated, that must merge
   before this one launches, so two tasks that share a file never run side by side (`chains.md` "A tick" step 5).
 
-  `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's
-  400-line limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`.
-  A task with no `Tier:` line is Show when no path it changes is on its repo's Ask-only list.
-  With no `Tier:` line, a task that the spec's `Stops:` line names is Ask, even one it names only as waiting on a
-  merge, so write `Tier: show` on a Show task that line names. Write `Tier: ask` where Geoff has to see the result first. A Show task's `Files:` line is optional. When present,
-  it has backticked globs that cover every path the task will change, and none reaches into its repo's
-  Ask-only list. `claude-show-merge --ask-only <owner/repo>` prints the list, one glob per line, and exits 1 for a
-  repo with none, which has no Show task. A task's section runs from the heading above its `Name:` line to the next heading of the same or higher level. Geoff approves each written tier with
+  `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's 400-line
+  limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`. A task with no `Tier:` line
+  is Show when no path it changes is on its repo's Ask-only list. Write `Tier: ask` where Geoff has to see the
+  result first. A Show task's `Files:` line is optional. When present, it has backticked globs that cover every
+  path the task will change, and none reaches into its repo's Ask-only list. Geoff approves each written tier with
   the spec, and a task session never picks its own.
 
   Tasks run setup first, then the foundation every feature needs, then one phase per feature in priority order
@@ -152,12 +148,17 @@ repeatedly, and each compaction rewrites its whole context.
 A spec's start conditions are tested against the day's live sessions. A spec that changes another repo's work
 names the sessions working there and reads that repo's STATUS on the day it is approved.
 
-The author reads the repo's accepted decision records and its milestone list before writing. Two reads check the spec before Geoff sees it, by `SKILL.md` "Models": a fresh reader with no context, whose brief names the records and the list, and the short read on the model that builds the tasks. A new system's spec gets the two
-readers of `planning-a-system.md` first. The fresh reader's questions are sorted into three piles: answered
-already, minor calls Claude makes and marks, and questions only Geoff can answer.
+The author reads the repo's accepted decision records and its milestone list before writing. Two reads check the
+spec before Geoff sees it, by `SKILL.md` "Models": a fresh reader with no context, whose brief names the records
+and the list, and the short read. A new system's spec gets the two readers of `planning-a-system.md` first. The
+fresh reader's questions are sorted into three piles: answered already, minor calls Claude makes and marks, and
+questions only Geoff can answer.
+
+The author runs `claude-chain-stops <spec> --repo <r>` and shows Geoff its output: each Ask merge in merge order,
+with the tasks that wait on it. A task it prints as `unknown` first gets a `Tier:` or `Files:` line. A spec that
+spans repos takes one run for each, read only for the tasks that build there.
 
 A finding that changes what Geoff approved goes to him as one batched question at his sitting. A change of scope
 is a new spec that he approves.
 
-An amendment that changes a task's parent or its files screens the tier again for each task not yet launched, and
-it rewrites the `Stops:` line.
+An amendment that changes a task's parent or its files screens the tier again for each task not yet launched.

@@ -12,37 +12,32 @@ description: >
 # Site pass
 
 Load `building-from-specs` first; it holds the process, and this skill fills in each site's facts.
-Paths are relative to the site repo. The resume prompt is in `docs/STATUS.md`. The spec, archive,
-and architecture-doc paths come from the site's `CLAUDE.md` or STATUS; `docs/{plans,specs}/` and
-`docs/architecture.md` are the usual case, not the only one. The spec header carries exactly one
-of a consultation-brief link or the line "no engine asks", plus a "Sources consulted" line, from
-`engine-consult`; a committed spec with neither gets the enumeration run before the first task.
-
-| Site | Gate | Fast lane | Full-suite home | Worktree setup |
-|---|---|---|---|---|
-| ecxc-ski | `npm run check && check-backlog` | check, plus `npx vitest run <touched test files>` | local, once at close: `npm run check && npm test && npm run build` | `npm ci`, then `npx svelte-kit sync` |
-| 907-life | `npm run check && check-backlog` | check, plus `npx vitest run <touched test files>` | local, once at close: `npm run check && npm test && npm run build` | `npm ci`, then `npx svelte-kit sync` |
-| aksailingclub-org | `npm run check && check-backlog` | check, plus `npx vitest run <touched test files>` | CI on the PR | `npm ci`, then `npx svelte-kit sync` |
-| cairn-pub | `npm run check && check-backlog` | check, plus `npx vitest run <touched test files>` | local, once at close: `npm run check && npm test && npm run build` | `npm ci`, then `npx svelte-kit sync` |
+Paths are relative to the site repo. The resume prompt is in `docs/STATUS.md`. The spec and archive
+paths come from the site's `CLAUDE.md` or STATUS; `docs/{plans,specs}/` is the usual case, not the
+only one. The spec header carries exactly one of a consultation-brief link or the line "no engine
+asks", plus a "Sources consulted" line, from `engine-consult`; a committed spec with neither gets
+the enumeration run before the first task.
 
 ## Gates
 
-**Gate**: `cairn-run-gate '<string>'` on the light lane (`CAIRN_GATE_LANE=light`), since no site gate
-launches a browser. `npm run check` must report 0 errors and 0 warnings.
+These hold for every site.
 
-**Fast lane**: The table's column: `npm run check` plus the unit test files the diff touches. A task
-that touches no engine source runs the site's own unit suite and nothing from cairn-cms.
+**Gate**: `cairn-run-gate 'npm run check && check-backlog'` on the light lane
+(`CAIRN_GATE_LANE=light`), since no site gate launches a browser. `npm run check` must report 0
+errors and 0 warnings.
 
-**Worktree setup**: The launch's `.claude/worktrees/<name>`, then `npm ci` and `npx svelte-kit
-sync`. The sync writes `.svelte-kit/tsconfig.json`, which `npm run check` needs, so a fresh
-worktree's first gate fails without it.
+**Fast lane**: `npm run check`, plus `npx vitest run <touched test files>`. A task that touches no
+engine source runs the site's own unit suite and nothing from cairn-cms.
+
+**Worktree setup**: `npm ci`, then `npx svelte-kit sync`. The sync writes
+`.svelte-kit/tsconfig.json`, which `npm run check` needs, so a fresh worktree's first gate fails
+without it.
 
 ## Closing a task
 
-**Full-suite home**: The table's column. No site except aksailingclub-org has PR test CI (ruling
-11), so the local close run is the only full run; each site's BACKLOG carries an item for it.
-Run the local close once, on the close head. Cross-repo specs, plans, and research live in
-`~/Projects/initiatives/<id>/`, not in the site repo.
+**Full-suite home**: aksailingclub-org uses CI on the PR. The other three have no PR test CI (ruling
+11), so the local close run, `npm run check && npm test && npm run build`, is the only full run; each
+site's BACKLOG carries an item for it. Run it once, on the close head.
 
 **CI watch**: Only aksailingclub-org: `gh pr checks <n> --watch --fail-fast` as a background Bash
 task after each push. The other three sites have no watch command.
@@ -53,7 +48,7 @@ task after each push. The other three sites have no watch command.
 cairn-pub adds `migrations/**`. `runner` for `.github/workflows/**` and `scripts/**`; `ordinary`
 otherwise.
 
-**Show tier**: each site's Ask-only globs, which a Show task may not touch, come from one command per site:
+**Show tier**: each site's Ask-only globs:
 
 ```bash
 claude-show-merge --ask-only glw907/ecxc-ski
@@ -72,16 +67,14 @@ styles. `standards:visual-verifier` reads rendered pages.
 - Before the pull request is marked ready, the task session runs `standards:content-review` on each
   changed file under `src/content/**`, one file per call, and quotes each result in the PR body. The
   reviewer subagents have no `Skill` tool, so this check is the session's.
-- The local close run above, where the site has no PR CI. None of these gates scopes gitleaks to a
-  change set, so no branch-history scan is owed.
-- Add the task's design decisions to the site's architecture doc (decisions, not narration) and keep the
-  README and config comments current.
+- The local close run above, where the site has no PR CI.
+- Write each binding decision as its own record in the site's `docs/decisions/`, by `building-from-specs`
+  `references/repo-files.md` "Decision records", and keep the README and config comments current.
 - Archive the spec with `git mv` from the site's specs directory to its archive (usually
   `docs/specs/<name>.md` to `docs/archive/specs/`) once its last task merges.
 - List the cairn backlog items the task found under "Cairn backlog" in the PR body, verified against cairn-cms.
   A cairn session files it in cairn-cms's `BACKLOG.md`. A UI mechanic that
   belongs to the engine follows `~/.claude/docs/engine-ui-mechanics.md`.
-- Commit specific files only, one commit per step.
 
 ## Following cairn-cms docs during a task
 
