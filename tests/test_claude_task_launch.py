@@ -125,13 +125,13 @@ def test_check_3_job_is_over_80_percent(launch, job):
 
 
 @pytest.mark.parametrize(("spec", "code"), [
-    (f"The repo has no CI, so this spec waives\nlaunch check 3 for `{REPO}`.", 0),
-    (f"Launch check 3 is waived for {REPO}, so the gate is the only full run.", 0),
-    (f"This spec waives {REPO}-two and {REPO}.org.", 1),
-    (f"This spec waives another repo. It changes {REPO}.", 1),
-    (f"The spec never waives {REPO}.", 1),
-    (f"This spec waives {REPO} for a timeout only.", 1),
-    (f"```text\nThis spec waives {REPO}.\n```", 1),
+    (f"- It has no CI. This spec waives {REPO} at launch check 3.", 0),
+    (f"This spec waives `{REPO}` at\n  launch check 3. The gate runs.", 0),
+    (f"This spec waives {REPO}-two at launch check 3.", 1),
+    (f"This spec waives glw907/other at launch check 3. It changes {REPO}.", 1),
+    (f"No check is waived for {REPO}, and launch check 3 cannot be waived.", 1),
+    (f"This spec waives {REPO} at launch check 3 for a timeout.", 1),
+    (f"```text\nThis spec waives {REPO} at launch check 3.\n```", 1),
 ])
 def test_check_3_waiver(launch, spec, code):
     assert launch(spec=f"# Spec\n\n{spec}\n", runs=[["CI", "failure"]])[0].returncode == code

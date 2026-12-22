@@ -7,10 +7,10 @@ task" from the repo's main checkout. The checkout is the current directory's rep
 a folder in ~/Projects, whichever first has <owner/repo> as its origin.
 
 Check 3 covers the workflows that run on `pull_request`, read from origin's default branch as last
-fetched. --tick skips it, and so does a spec sentence that waives <owner/repo> by that name. A
-sentence in a code fence, or one limited by "not", "never", or "only", waives nothing. --tick also lets
-check 5 pass with a local commit, which the goal then tells the session to leave. --print makes the
-same checks and prints the launch line instead of running it.
+fetched. --tick skips it, and so does the spec sentence `This spec waives <owner/repo> at launch
+check 3.`, in exactly those words, so that no other mention of a waiver skips red CI. --tick also
+lets check 5 pass with a local commit, which the goal then tells the session to leave. --print
+makes the same checks and prints the launch line instead of running it.
 
 The first check that fails, or whose read fails, prints `check <number>: <what it read>` on stderr
 and exits 1. A usage error exits 2. Otherwise the exit code is that of `claude`. WS_HOST overrides
@@ -104,14 +104,10 @@ def check_headroom(repo: str, file: str, limits: dict[str, float]) -> None:
 
 
 def waived(spec: str, repo: str) -> bool:
-    """Report whether one sentence of the spec waives the repo, with nothing that limits it."""
+    """Report whether the spec holds the waiver sentence, however it wraps, outside a code fence."""
     live = re.sub(r"^\s*(```|~~~).*?(^\s*\1|\Z)", "", spec, flags=re.MULTILINE | re.DOTALL)
-    named = re.compile(rf"(?<![\w./-]){re.escape(repo)}(?![\w/-]|\.\w)")
-    sentences = re.split(r"(?<=[.;])\s+|\n\s*(?=\n|[-*|#]|\d+\.)", live)
-    return any(named.search(text) and re.search(r"\bwaive[sd]\b", text, re.IGNORECASE)
-               # "the only full run" explains a waiver, and "for a timeout only" limits one.
-               and not re.search(r"\b(not|never|(?<!the )(?<!'s )only)\b|n't\b", text, re.IGNORECASE)
-               for text in sentences)
+    words = ("This", "spec", "waives", rf"`?{re.escape(repo)}`?", "at", "launch", "check", r"3\.")
+    return re.search(rf"(?<!\S){r'\s+'.join(words)}(?!\S)", live) is not None
 
 
 def check_ci(repo: str, checkout: str, spec: str) -> None:
