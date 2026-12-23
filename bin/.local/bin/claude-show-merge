@@ -137,7 +137,7 @@ HOUSEHOLD_IT = [
     ".github/**", "scripts/**", "secrets/**", "hosts/**", "base/**", "infra/**", "cloudflare/**",
     ".gitleaksignore", "privacy/**", "roles/caddy/**", "roles/stalwart/**", "roles/bulwark/**",
     "roles/webdav/**", "roles/cloudflared/**", "roles/dubplate-host/**", "roles/backup/**",
-    "roles/mail-backup/**", "roles/mail-filters/**", "roles/immich/**",
+    "roles/mail-backup/**", "roles/mail-rules/**", "roles/immich/**",
 ]
 # cc-desk: the gate, the skills, the launch settings and prompts every launched session runs
 # under, the desk (its allow rules and the process chain the state guard trusts), the merge
