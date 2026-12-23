@@ -1,11 +1,12 @@
 ---
 name: building-from-specs
-description: "Builds work from an approved spec by Claude Code's documented flow. A fresh session builds one task under /goal, a fresh subagent reviews the result against the spec, and the work ends in a pull request that Geoff approves in his terminal. Use when writing a spec, launching or running a task session, reviewing a task's result, writing its pull request or report, merging a pull request, or deciding whether a change is small enough to land directly. Also use when a project file or a repo skill names pass-core, a pass, a plan, an executor, or a conductor."
+description: "Builds work from an approved spec by Claude Code's documented flow. A fresh session builds one task under /goal, a fresh subagent reviews the result against the spec, and the work ends in a pull request that Geoff approves in his terminal. Use when writing a spec, launching or running a task session, reviewing a task's result, writing its pull request or report, merging a pull request, or deciding whether work is \"Light work\" or a change is small enough to land directly. Also use when a project file or a repo skill names pass-core, a pass, a plan, an executor, or a conductor."
 ---
 
 # Building from specs
 
-Work that "Direct changes" doesn't cover runs in four steps, each one Claude Code's documented way of doing it.
+Work that neither "Light work" nor "Direct changes" covers runs in four steps, each one Claude Code's documented way
+of doing it.
 
 1. A spec is written and Geoff approves it. `references/writing-a-spec.md` says what a spec carries, and
    `references/planning-a-system.md` how its hard-to-reverse choices are found.
@@ -293,6 +294,17 @@ one. A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for 
 <merge sha>`, runs the repo's gate, opens a pull request, and merges it with `--merge`, his word approving both.
 It then runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one. A revert that
 conflicts becomes an ask.
+
+## Light work
+
+Work lands with no spec, pull request, or review subagent when all three hold (Geoff, 2026-12-21):
+
+1. It's for Geoff's machines, accounts, or household.
+2. Geoff is in the session while it runs.
+3. It doesn't change who can sign in or read a secret.
+
+A change to what an unattended Claude run does is full work. Claude names the lane when the work starts, and Geoff
+can overrule it. Read `references/light-work.md` before the first step: it holds the edge cases and the steps.
 
 ## Direct changes
 

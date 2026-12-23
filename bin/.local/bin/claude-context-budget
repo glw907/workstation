@@ -29,11 +29,12 @@ RULE_BUDGET="${RULE_BUDGET:-1000}"
 # approved spec may raise a ceiling by exactly the net words it adds, stated in its pull request.
 WORD_CEILINGS='
 1100 claude/.claude/CLAUDE.md
-4250 claude/.claude/skills/building-from-specs/SKILL.md
+4345 claude/.claude/skills/building-from-specs/SKILL.md
 1950 claude/.claude/skills/building-from-specs/references/chains.md
 750 claude/.claude/skills/building-from-specs/references/launching.md
 200 claude/.claude/skills/building-from-specs/references/watcher.md
 100 claude/.claude/skills/building-from-specs/references/tidying.md
+550 claude/.claude/skills/building-from-specs/references/light-work.md
 1900 claude/.claude/skills/building-from-specs/references/writing-a-spec.md
 1200 claude/.claude/skills/building-from-specs/references/planning-a-system.md
 750 claude/.claude/skills/building-from-specs/references/repo-files.md

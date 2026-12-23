@@ -67,7 +67,7 @@ words_file() { # <path> <n>
 }
 repo="$root/repo"
 listed=$(sed -n "/^WORD_CEILINGS='/,/^'/p" "$SCRIPT" | grep -E '^[0-9]+ ')
-assert_eq "$(wc -l <<<"$listed")" "12" "files with a word ceiling"
+assert_eq "$(wc -l <<<"$listed")" "13" "files with a word ceiling"
 while read -r ceiling path; do words_file "$repo/$path" "$ceiling"; done <<<"$listed"
 err=$("$SCRIPT" --words "$repo" 2>&1); rc=$?
 assert_eq "$rc:$err" "0:" "every file at its ceiling"

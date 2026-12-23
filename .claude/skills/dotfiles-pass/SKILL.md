@@ -43,6 +43,8 @@ task's worktree needs no setup command.
 
 ## Paths
 
+`building-from-specs` "Light work" goes by what an edit does, not by these lists.
+
 These paths run unattended work (`building-from-specs` "Direct changes"):
 `claude/.claude/{skills,agents}/**`,
 `claude/.claude/settings.json`, `claude/.claude/tooling/**`, `.claude/skills/**`, `scripts/**`,
