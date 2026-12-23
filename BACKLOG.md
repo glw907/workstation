@@ -35,10 +35,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### claude-config-alignment
 
-- [ ] **#166** Teach the spec-writing runner's guide-read check to expand shell variables `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-06)*
-  `guide_check` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` misses a read of the guide through a variable set earlier in the same Bash call, such as `R=…; cat $R/writing-a-spec.md`, so a writer that read the guide can be graded as not having read it. Expand those variables, then rerun the suite. Found by task `guide-cap` (workstation pull request 323), which left it to keep its one final run current.
-  Placement: milestone claude-config-alignment.
-
 - [ ] **#115** Rework the monthly review for the spec-based process, with research into published practice `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22)* *(swept 2026-12-04)*
   Geoff asked on 2026-11-22 for "a broader consideration of the monthly review process in light of the process changes, complete with research into best practice." The monthly review, launched by `model-review-notify`, predates `building-from-specs` and the skill tests. The work is a spec: read what the review does today, read Anthropic's pages and community practice on reviewing an agent setup over time, and say what the review should check each month now. One part is already asked for. A planning miss becomes a rule in `claude/.claude/skills/building-from-specs/references/writing-a-spec.md` on the day it happens, one rule at a time, and nothing measures the sum. The trial runs of 2026-11-22 found the cost: a session with the guide wrote 2,759 to 3,550 words for a one-task change, and a session with no guide wrote 1,056 and 1,090. The review should read the misses recorded since the last one: the rows in `~/Projects/cc-desk/docs/follow-ups/desk-round-lessons.md`, the `task-score` lines that `task-report` reads, and Geoff's rulings. Each miss becomes a case in the spec-writing suite first and is kept as evidence: the spec, the wrong line, and what it cost. The guide or the `standards:brainstorming` skill changes only where the new case fails, and the whole suite reruns after the edit. The review runs monthly: asked about the cadence, Geoff answered on 2026-11-22, "I assume the monthly review should run ... monthly?" Claude's two refinements are the spec's to propose and his to approve with it: skip a month in which no miss was recorded, and run at once after a switch of model. The spec waits for the spec-writing test to merge (`~/Projects/initiatives/claude-config-alignment/specs/2026-11-22-spec-writing-test-spec.md`).
   Placement: milestone claude-config-alignment.
@@ -75,17 +71,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#173** Harden `ws-pass-key`'s key cache path `#improvement` `#workstation` *(2026-12-16)*
   `bin/.local/bin/ws-pass-key:27` defaults the cache to `/dev/shm/.age-key-UID`, a predictable name in a world-writable folder, and `:127` runs `chmod 600 ... || true`, so a failure to secure the file passes silently. Another local user can plant the path; `fs.protected_regular` and `fs.protected_symlinks` block the leak, leaving a denial of service. Move the default under `$XDG_RUNTIME_DIR`, or check `-O` and `! -L` and fail when `chmod` fails. Found by the security review of PR #338 (home-archive).
   Placement: on touch `bin/.local/bin/ws-pass-key`.
-- [ ] **#170** Have a spec require that a dispatched reader's file:line citations be checked before they are filed `#improvement` `#workstation` *(2026-12-08)*
-  dubplate's `plan-ready` task (PR #45) dispatched `standards:go-architecture-reader` on two packages, and four of the intake reader's line citations were wrong. They took three diff-review fix rounds to correct. The spec said nothing about checking a reader's line numbers, and the task filed its "Planning misses" entry against `references/writing-a-spec.md`. Add one line where the guide covers dispatched reads: the task checks each file:line a reader returns against the file before filing it.
-  Placement: on touch `claude/.claude/skills/building-from-specs/references/writing-a-spec.md`.
-
 - [ ] **#169** Make `vps-conventions` fit the household's Debian servers `#improvement` `#workstation` *(2026-12-07)*
   The skill's description and body speak to "a RHEL-family VPS" (`claude/.claude/skills/vps-conventions/SKILL.md:3`, and `:64`'s `almalinux:10 dnf` package probe). The retired `musicbox` server ran AlmaLinux; orpheus and ward run Debian 13 (`hcloud server describe orpheus`: `debian-13`). dubplate's `CLAUDE.md` sends every systemd and deploy change through this skill, and dubplate 0.8 deploys to orpheus. Say which judgment calls hold on any systemd host and give the Debian forms (apt, `debian:13` probe) where they differ. Found by dubplate's 2026-12-07 plan-ready spec.
   Placement: on touch `claude/.claude/skills/vps-conventions/SKILL.md`.
-
-- [ ] **#167** Say whether a repo with no post-merge steps carries an "After a merge" section `#improvement` `#workstation` *(2026-12-07)*
-  `claude/.claude/skills/building-from-specs/SKILL.md:228` and `:234`, and `references/chains.md:26`, run the repo pass skill's "After a merge" after every merge. Only `dotfiles-pass` has that section; `cairn-pass`, `site-pass`, cairn-cms's `cairn-build`, and dubplate's `dubplate-build` have none, and `references/repo-files.md` doesn't list it. A merging session in those repos can't tell a missing step from no step. Say in `repo-files.md` that a repo skill carries the section only when a merge needs a step, and have the three merge lines read "when it has one". Found by dubplate's 2026-12-07 plan brainstorm.
-  Placement: on touch `claude/.claude/skills/building-from-specs/references/repo-files.md`.
 
 - [ ] **#165** Give the docs a sourcing form that hands a command only the token it needs `#improvement` `#security` `#workstation` *(2026-12-06)*
   The form `source ~/.local/secrets && command`, in `claude/.claude/CLAUDE.md` "Secrets" and `claude/.claude/docs/bluefin-admin/secrets.md`, exports every secret to the command and to its build tools, because the file's lines carry `export`. `blogdeploy` now uses `NAME="$(. ~/.local/secrets && printf '%s' "$NAME")" command`, which hands over one value. Document that form as the default, and keep the whole-file form for a command that needs several values. Found by the security review of workstation pull request 324.
@@ -222,6 +210,50 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#198** Rerun `claude-task-close` after a failed step instead of running its steps by hand `#improvement` `#workstation` *(2026-12-22)*
+  `claude/.claude/skills/building-from-specs/SKILL.md` "Merging" step 5 runs the printed steps by hand. A session still alive could push in between, and a second run of the script repeats its checks. Found by workstation pull request 358.
+  Placement: unplaced.
+
+- [ ] **#197** Have `claude-waiting` mark a red the default branch shares `#bug` `#workstation` *(2026-12-22)*
+  `bin/.local/bin/claude-waiting` prints `failing` for a check the default branch also fails, which no longer blocks a merge. Found by workstation pull request 363.
+  Placement: unplaced.
+
+- [ ] **#196** Correct the goal length limit in the unattended-work guards `#bug` `#workstation` *(2026-12-22)*
+  `claude/.claude/docs/unattended-work-guards.md` line 122 says a goal holds 4,000 characters. The 2026-12-21 probe ran 8,000. Found by workstation pull request 364.
+  Placement: unplaced.
+
+- [ ] **#195** Have `claude-task-close` find a session that has no recorded worktree `#bug` `#workstation` *(2026-12-22)*
+  `bin/.local/bin/claude-task-close` matches a session only by its recorded worktree. Without that record it would remove the worktree and leave the session running. Not reproduced. Found by workstation pull request 364.
+  Placement: unplaced.
+
+- [ ] **#194** List `claude-chain-closeout` as unattended work in `dotfiles-pass` `#bug` `#workstation` *(2026-12-22)*
+  `.claude/skills/dotfiles-pass/SKILL.md` "Paths" omits `bin/.local/bin/claude-chain-closeout`, so a behavior edit to it could land without a pull request. Found by workstation pull request 367.
+  Placement: unplaced.
+
+- [ ] **#193** Let the chain closeout close a spec whose tasks span two repos `#improvement` `#workstation` *(2026-12-22)*
+  `bin/.local/bin/claude-chain-closeout` takes one `--repo`, so it can't close a spec with tasks in two. Found by workstation pull request 367.
+  Placement: unplaced.
+
+- [ ] **#192** Guard `claude-as chain --tab` against a second session of one name `#bug` `#workstation` *(2026-12-22)*
+  `bin/.local/bin/claude-as` starts a second chain tab when one of that name exists. Only the closeout checks first, so two ticks can run one chain. Found by workstation pull request 367.
+  Placement: unplaced.
+
+- [ ] **#191** Drop the `socat` uninstall from the Dakota move runbook `#bug` `#workstation` *(2026-12-22)*
+  `bluefin/DAKOTA-MOVE.md` line 231 uninstalls `socat` on pavilion. `bluefin/Brewfile` lists it again, so running that step leaves `check-drift` failing and the sandbox unable to start. Found when task `word-ceilings` could not run its eval suite.
+  Placement: unplaced.
+
+- [ ] **#190** Stop `gate.sh --fresh` returning a run that began before the last commit `#bug` `#workstation` *(2026-12-22)*
+  `scripts/gate.sh --fresh` once returned the result of a run started before the newest commit, which reads as a pass for code it never ran. Found by workstation pull request 369.
+  Placement: unplaced.
+
+- [ ] **#189** Keep the error output of a failed eval probe `#bug` `#workstation` *(2026-12-22)*
+  `claude/.claude/skills/building-from-specs/evals/run_evals.py` discards a session's error output, so `probe.json` doesn't say why a probe failed. A missing `socat` took a session to trace. Found by workstation pull request 369.
+  Placement: unplaced.
+
+- [ ] **#188** Make the guide-read check see a read inside parentheses or quotes `#bug` `#workstation` *(2026-12-22)*
+  `guide_check` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` misses `(cat <guide>)`, and a command with `|` or `;` inside quotes. A passing case can then fail. A quote-aware tokenizer would fix both. Found by workstation pull request 369.
+  Placement: unplaced.
+
 - [ ] **#186** Add the Proton item to the store list in `bluefin-admin/secrets.md` `#bug` `#workstation` *(2026-12-21)*
   The "Check the stores" list in `claude/.claude/docs/bluefin-admin/secrets.md` omits the Proton Pass item, so a
   session following it can call a credential missing when it isn't. The `proton-pass` skill's list starts with it.
@@ -229,15 +261,10 @@ Swept first. Each sweep places these items or drops them.
   Placement: unplaced.
 
 - [ ] **#185** Share one tier rule between `claude-chain-stops` and `claude-show-merge` `#bug` `#workstation` *(2026-12-21)*
-  Task `tier-from-files` changes the tier rule in `claude-show-merge` and `claude-waiting` but not
-  `bin/.local/bin/claude-chain-stops`, which would then read an untiered task in an older spec as Show where the
-  merge script says Ask. Found by workstation pull request 357.
-  Placement: unplaced.
-
-- [ ] **#184** Run the task script tests in the gate's fast lane `#bug` `#workstation` *(2026-12-21)*
-  The `pytest` leg in `scripts/check.sh` names neither `claude-task-watch` nor `claude-task-close`, so
-  `gate.sh --scope-changed` skips their tests when only a script changes. The full gate runs them. Found by
-  workstation pull request 358.
+  `bin/.local/bin/claude-chain-stops` keeps its own tier rule. It reads an untiered task in an older spec as Show
+  where `claude-show-merge` says Ask, ignores the cutoff date and the `Stops:` line, and judges every task against
+  `--repo` rather than its `Repo:` line. It only forecasts and merges nothing. Found by workstation pull requests
+  357 and 362.
   Placement: unplaced.
 
 - [ ] **#183** Decide whether cairn-cms's showcase Cloudflare config waits for Geoff's merge `#improvement` `#workstation` *(2026-12-21)*
@@ -246,10 +273,6 @@ Swept first. Each sweep places these items or drops them.
   first, then to `CAIRN_CMS`. Found by workstation pull request 355.
   Placement: unplaced.
 
-- [ ] **#179** Start an approved follow-on chain when the chain before it closes `#bug` `#workstation` *(2026-12-17)*
-  In cairn-cms, Geoff asked a brainstorm (session `1f04dadb`, 2026-12-15) for "an 8 hour run" toward the beta. He picked option 1, which promised that `command` would be "ready to approve when `made-site` closes", and he approved the `command` spec at 03:08 UTC on 2026-12-16. That session answered "I won't offer to start the `command` chain yet", and the hand-over to the next chain existed only as prose in `docs/STATUS.md` and in the spec ("launches once `made-site`'s closeout merges"). The `made-site-chain` session (`4a61481f`) merged its closeout, #409, at 12:54 UTC on 2026-12-17. It cancelled its loop, as `references/chains.md` "A tick" step 7 says, and asked before starting the next chain, as `SKILL.md` "Chains" requires ("Geoff is asked every time", 2026-12-10). The question sat in an idle tab until 17:23 UTC, and round `command` never started. Candidate causes: no rule lets the yes Geoff gave at spec approval cover a chain whose start waits on another chain's close; nothing watches for the earlier chain's closeout merge; a chain that ends on a question sends no notification; and launch check 3 refused the start anyway, because one `theme-catalog` job (run 50045791976, on #408's merge) used its whole 40-minute timeout. Found by Geoff's 2026-12-17 brainstorm on why the build didn't start.
-  Met again on 2026-12-18, and Geoff will design the fix the week of 2026-12-21. In a cairn-cms brainstorm for another 8-hour run, the cf chain (`docs/internal/plans/2026-12-17-cf-spec.md`) waited on the flakes chain (`docs/internal/plans/2026-12-15-e2e-flakes-spec.md`). The approving session had to stay open all night, polling for `flakes-sidebar`'s merge, only to run `claude-as chain --tab` (cairn-cms #425, Launch). Two rules block a handoff: a tick runs a fixed list of steps and none starts another chain (`references/chains.md` "A tick"), and only the approving session starts a chain, asking Geoff first (`SKILL.md` "Chains", commit 10386914). The reason behind that ruling was round `stock`'s ticks running overnight on Opus inside the brainstorm, which a pre-approved start in a fresh Sonnet tab avoids. The shape proposed so far: the earlier spec names the next spec, and the next spec records Geoff's approval to start, with the date and his words. Both reach `main` only by a pull request he approved. The earlier chain's step-7 tick runs `claude-as chain --tab` on the named spec only when every task has merged, never after a stop. The new chain session runs its own launch checks, and a row that differs holds the launch there. Open for Geoff: may such a chain take its merge terms from the approval in its spec, or must the advance word still be typed in its own tab (`references/chains.md` "An advance word", commit 3abdbb5c)? Without the word, it stops after its first Ask task. Also: the start prompt from `claude-as chain --tab` names no usage ceiling, so cf's launch hand-builds the Ptyxis line to name 95 percent. The fix changes a skill that runs unattended work, so it goes through a spec and `claude-infra`.
-  Placement: unplaced.
 - [ ] **#178** Drop the relative `scripts/tech-mail.sh` allow rule `#improvement` `#workstation` *(2026-12-16)*
   `Bash(scripts/tech-mail.sh *)` in `claude/.claude/settings.json` (beside the two absolute-path rules) matches a `scripts/tech-mail.sh` in whatever folder a session runs in. Left alone, a repo or worktree whose `scripts/tech-mail.sh` was changed runs it with no prompt. The absolute-path rules cover the real script. Found by the security review of pull request 340 (task `dakota-idiom`).
   Placement: unplaced.

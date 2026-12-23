@@ -24,8 +24,8 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   docs/specs/2026-12-17-dakota-pavilion-design.md, by building-from-specs "Chains". Launch only these tasks:
   hp-fix, move-resume.` Start B waits for log rows `G1` (the test boot, runnable now) and `T-restart`; C waits
   for `G7`. Pavilion drops four Flatpaks first (Dino, Gajim, Plexamp, Obsidian).
-- **Proton Pass cleanup.** Spec `docs/specs/2026-12-17-proton-pass-cleanup-design.md`, approved 2026-12-18. Its chain no
-  longer waits on `hp-fix`, since the gate passes on Dakota (f5abd19d). Launch prompt: `Start the chain for docs/specs/2026-12-17-proton-pass-cleanup-design.md by building-from-specs
+- **Proton Pass cleanup.** Spec `docs/specs/2026-12-17-proton-pass-cleanup-design.md`, approved 2026-12-18.
+  Launch prompt: `Start the chain for docs/specs/2026-12-17-proton-pass-cleanup-design.md by building-from-specs
   "Chains": run the launch checks and the usage read, then arm /loop 15m Run one chain tick for
   docs/specs/2026-12-17-proton-pass-cleanup-design.md, by building-from-specs "Chains".`
 - **Laptop move, loose ends.** thinkpad-x1 runs Dakota (`testing` tag); pull request 343 merged. Open: a restart,
