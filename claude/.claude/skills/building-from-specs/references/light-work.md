@@ -42,8 +42,8 @@ a fourth test.
    that is `bash scripts/check.sh --changed`. A fix already made live is recorded in its repo the same way
    (Geoff, 2026-11-16).
 6. Log each change in one line, with its way back. Work that ends in one session puts the line in the commit
-   message, or in the report when nothing is committed. Work that spans sessions keeps a checklist and the log in
-   its initiative's `STATUS.md`, or in the repo's `docs/STATUS.md` when it has no initiative.
+   message, or in the report when nothing is committed. Work that spans sessions keeps a checklist and the log
+   where its skill or runbook already does, else in its initiative's `STATUS.md` or the repo's `docs/STATUS.md`.
 7. Commit, push with `git push origin HEAD:main`, and pull the main checkout under the conditions of `SKILL.md`
    "Merging" step 4. Then run the repo pass skill's "After a merge" when it has one.
 8. Report only what Geoff must do himself (Geoff, 2026-11-26).
