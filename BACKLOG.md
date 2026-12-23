@@ -47,6 +47,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#200** Let the chain closeout take a spec whose tasks build in two repos `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-22)*
+  `merged_tasks` in `bin/.local/bin/claude-chain-closeout` looks for every task in the one `--repo`, so it refuses a spec that builds in two repos and the session writes the records by hand. Found closing the light lane spec (household-it and workstation).
+  Placement: on touch `bin/.local/bin/claude-chain-closeout`.
+
 - [ ] **#199** Point the Dakota move card's repo fixes at "Light work" `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-22)*
   The line in `bluefin/DAKOTA-MOVE.md` that starts "A fix the repo needs during move step 7" sends fixes through "Direct changes", which is narrower than "Light work", so a light fix would wait for task 6. Found by task `light-work` (workstation pull request 372).
   Placement: on touch `bluefin/DAKOTA-MOVE.md`.
