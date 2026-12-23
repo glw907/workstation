@@ -97,11 +97,11 @@ and the STATUS launch prompt. Drop tool output, diffs, and agent transcripts.
 
 ## Process proportionality
 
-Interaction is batched and front-loaded: before approval, probe until the spec carries no open readings, one
-question at a time. After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`.
-Method and architecture calls are Claude's; Geoff's are product, taste, priority, scope, and budget. One commit
-Geoff asked for in the session lands directly when it passes the repo's gate, touches no sign-in or data path, and,
-in a path that runs unattended work, changes only wording: `building-from-specs` "Direct changes". "Light work" may span several.
+Interaction is batched and front-loaded: before approval, probe until the spec carries no open readings, one question at a time.
+After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`. Method and architecture calls are Claude's;
+Geoff's are product, taste, priority, scope, and budget. One commit Geoff asked for in the session lands directly when it passes the repo's gate, touches no sign-in or data path, and,
+in a path that runs unattended work, changes only wording: `building-from-specs` "Direct changes".
+Work on his machines, accounts, or household with him present may land as "Light work".
 
 ## Writing voice
 
