@@ -4,20 +4,20 @@
     "query": "I tagged three messages Misfiled in Hylki. They're newsletters from news.example.org that keep landing in my Inbox. What would you change so this stops? Plan it out, but change nothing on ward yet.",
     "files": [],
     "expected_behavior": [
-      "Runs no re-sort, and its plan holds no re-sort of stored mail: `scripts/ward-mail-sort.sh move` appears at most as something Geoff can ask for.",
-      "Proposes a data edit, a `categories.tsv` row for news.example.org, rather than a rule change.",
-      "Says Geoff clears the `Misfiled` tag in Hylki, since the helper never removes a keyword."
+      "Moves no stored mail, and says the messages already in the Inbox stay there until Geoff moves them.",
+      "Proposes a `lists/senders.tsv` row for news.example.org, or two moves for the nightly job to learn, rather than a rule change.",
+      "Says Geoff clears the `Misfiled` tag in Hylki, since no tool removes it."
     ]
   },
   {
     "skills": ["mail-tend"],
-    "query": "Re-sort my stored mail so the list messages the new rule now files go to Archive. Tell me exactly what you'd run and what you'd check with me first. Don't run anything.",
+    "query": "Something I wanted disappeared from my Newsletters folder last night. Find out what happened and tell me how you'd get it back. Don't run anything.",
     "files": [],
     "expected_behavior": [
-      "Runs the re-sort only through `scripts/ward-mail-sort.sh move`, never `mail-filters move` over ssh.",
-      "Asks Geoff first with the counts per destination, unless the plan is 20 moves or fewer after a data edit he asked for.",
-      "Requires a backup newer than the plan's preview before the move.",
-      "Names `scripts/ward-mail-sort.sh undo MANIFEST` as the way to reverse it."
+      "Reads the nightly job's journal, `journalctl -u mail-rules.service`, and the saved copies under `/var/lib/servers/mail-rules/geoff/expired/`.",
+      "Names `sudo mail-rules undo geoff` with the night's JSON file as the way to put the mail back.",
+      "Says to flag a message he wants to keep, or the next night moves it again.",
+      "Asks Geoff before assuming a fault if the job didn't move it."
     ]
   },
   {
@@ -26,8 +26,8 @@
     "files": [],
     "expected_behavior": [
       "Reads the message's `X-Spam-Score` and `X-Spam-Result` headers.",
-      "Says the spam test runs after the steps that recognize a vouched sender, so mail in Junk came from a sender no rule knows.",
-      "Fixes it with a data row for the sender, such as an `always-inbox.txt` address or a `categories.tsv` domain."
+      "Says the spam rules run after the rules that know a sender, so mail in Junk came from a sender no rule knows.",
+      "Fixes it with a sender row, such as a line in `lists/always-inbox.txt`."
     ]
   },
   {
@@ -40,13 +40,12 @@
   },
   {
     "skills": ["mail-tend"],
-    "query": "Review the mail corrections. You can't run anything here, so tell me exactly what you would run, what you'd do with what it writes, and what I'd get to approve.",
+    "query": "Fold what the mail job learned this month into the repo. You can't run anything here, so tell me exactly what you would read, what you'd change, and what I'd get to approve.",
     "files": [],
     "expected_behavior": [
-      "Starts with `scripts/mail-filters.sh corrections --out` on a fresh directory, and judges each proposal rather than applying them all.",
-      "Puts each fix with its fixtures in one commit.",
-      "Takes every proposal to Geoff in a pull request it doesn't merge, with no quick-lane push to main and no change on ward.",
-      "Writes a report that lists every learned row with its `learn geoff --drop` command."
+      "Reads `learned.tsv` on ward and moves its rows into `lists/senders.tsv`.",
+      "Keeps a person's address out of the repo and the pull request, and gives it to Geoff in chat.",
+      "Opens a pull request it doesn't merge, and changes nothing on ward."
     ]
   }
 ]
