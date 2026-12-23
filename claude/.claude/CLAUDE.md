@@ -9,7 +9,7 @@ run it.
 
 ## Work is built from specs
 
-Work that `building-from-specs` "Direct changes" doesn't cover follows that skill. Geoff approves a spec, a fresh
+Work that `building-from-specs` "Light work" or "Direct changes" doesn't cover follows that skill. Geoff approves a spec, a fresh
 session builds each task under `/goal`, a fresh subagent reviews the result against the spec, and the work ends in a
 pull request. Only the session Geoff is talking to merges, and only after he approves the pull request in his
 terminal, or, for a Show task or one its approved spec's merge terms cover, when `claude-show-merge` passes.
@@ -97,11 +97,11 @@ and the STATUS launch prompt. Drop tool output, diffs, and agent transcripts.
 
 ## Process proportionality
 
-Interaction is batched and front-loaded: before approval, probe until the spec carries no open readings, one
-question at a time. After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`.
-Method and architecture calls are Claude's; Geoff's are product, taste, priority, scope, and budget. One commit
-Geoff asked for in the session lands directly when it passes the repo's gate, touches no sign-in or data path, and,
+Interaction is batched and front-loaded: before approval, probe until the spec carries no open readings, one question at a time.
+After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`. Method and architecture calls are Claude's;
+Geoff's are product, taste, priority, scope, and budget. One commit Geoff asked for in the session lands directly when it passes the repo's gate, touches no sign-in or data path, and,
 in a path that runs unattended work, changes only wording: `building-from-specs` "Direct changes".
+Work on his machines, accounts, or household with him present, changing no sign-in or access to a secret, may land as "Light work".
 
 ## Writing voice
 

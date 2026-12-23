@@ -151,7 +151,7 @@ For a data edit:
 1. Edit the file, then run `tests/sieve-run/run.sh` and `scripts/mail-filters.sh preview`. Read the
    plan: `tail -n +2 $XDG_RUNTIME_DIR/mail-filters/move-plan.jsonl | jq -r 'select(.from != .to) | "\(.from) -> \(.to)"' |
    sort | uniq -c`. A line whose `to` is its `from` only sets the kind and isn't a move.
-2. Commit the data file and push it to `main` (`building-from-specs` "Direct changes"). Run
+2. Commit the data file and push it to `main` (`building-from-specs` "Light work"). Run
    `scripts/apply.sh ward --apply`, then `--check`.
 3. Run `scripts/ward-mail-sort.sh install`. The hash it prints must equal the plan header's
    `script_sha256`.

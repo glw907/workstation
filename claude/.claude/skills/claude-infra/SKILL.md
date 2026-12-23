@@ -40,7 +40,7 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
    Anything beyond the request goes to the backlog through `standards:log-issue`, never into a
    task.
 5. **Land the change through a PR** whose commit messages and body cite the guidance URL, unless
-   it meets `building-from-specs` "Direct changes".
+   it meets `building-from-specs` "Direct changes" or "Light work".
 6. **Audit** with `/doctor prompt-audit`, `/skill-doctor`, and Anthropic's `skill-creator`. Run
    them; their output is the audit, not a restatement here.
 
