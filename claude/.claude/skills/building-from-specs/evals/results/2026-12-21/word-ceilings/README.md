@@ -1,40 +1,36 @@
-# The final run did not start
+# The final spec-writing run
 
-This folder holds the one attempt at the full `spec-writing` suite for task `word-ceilings` of
-`~/Projects/initiatives/claude-config-alignment/specs/2026-12-21-chains-streamline-spec.md`, made on
-2026-12-22 on `thinkpad-x1` at commit `b3899b0f`. No case ran, so no case ran twice, and there are no
-results to compare with the run of 2026-12-06.
+This folder holds the full `spec-writing` suite for task `word-ceilings` of
+`~/Projects/initiatives/claude-config-alignment/specs/2026-12-21-chains-streamline-spec.md`. It ran on
+2026-12-22 on `thinkpad-x1` at commit `1c71eb21`, on Opus at high effort with four sessions at once, and took
+about 20 minutes. All 25 cases passed every check on their first run, so no case ran twice.
 
-The runner first proves its sandbox with a probe session, and that session exited in half a second.
-`final/probe.json` is its record. The runner drops the session's error text. A session started by
-hand with the same sandbox settings printed it:
+`final/` holds one evidence file and one spec or report per case. `final/probe.json` records the sandbox
+probe, which refused a write outside the project. To print the table:
 
-```text
-Error: sandbox required but unavailable: sandbox is enabled but dependencies are missing: socat not installed
+```bash
+python3 -I claude/.claude/skills/building-from-specs/evals/run_evals.py --require-pass \
+  --summary claude/.claude/skills/building-from-specs/evals/results/2026-12-21/word-ceilings/final
 ```
 
-The Dakota laptop round dropped `socat` from the Brewfile because no script was seen to call it
-(`docs/research/2026-12-14-dakota-laptop.md`). Claude Code's sandbox needs it, and this suite is
-the caller that search missed.
-
-To finish, install `socat` and restore its line in `bluefin/Brewfile` in a separate change. Then run the
-suite with `--out` set to `final/` here, and rewrite this file with the results. The runner's guide
-check changed once after this attempt, in how it reads a comment beside an assignment.
+An attempt earlier that day, at `b3899b0f`, ran no case. The sandbox needs `socat`, which was not
+installed. It went back into `bluefin/Brewfile` in `62f526c4`.
 
 ## Usage
 
-Each read is `claude -p "/usage"`, filtered to its weekly lines.
+Each read is `claude -p "/usage"`, filtered to its weekly lines. Other sessions were open during the run, so
+the rise of one point is the most the suite can account for, to the nearest point.
 
-Before the attempt:
+Before the run:
 
 ```text
-Current week (all models): 52% used · day 4 of 7 · resets Dec 25, 11pm (America/Anchorage)
+Current week (all models): 55% used · day 4 of 7 · resets Dec 25, 11pm (America/Anchorage)
 Current week (Fable): 12% used · resets Dec 25, 11pm (America/Anchorage)
 ```
 
-After the attempt:
+After the run:
 
 ```text
-Current week (all models): 52% used · day 4 of 7 · resets Dec 25, 11pm (America/Anchorage)
-Current week (Fable): 12% used · resets Dec 25, 11pm (America/Anchorage)
+Current week (all models): 56% used · day 4 of 7 · resets Dec 25, 11pm (America/Anchorage)
+Current week (Fable): 13% used · resets Dec 25, 11pm (America/Anchorage)
 ```

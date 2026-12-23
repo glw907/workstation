@@ -1,0 +1,151 @@
+{
+  "case": "write-unlanded-work",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:25:14Z",
+  "seconds": 180.1,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e3473dfd0df8477c17ae3d3d7cfb7060ad708a35",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1239,
+  "judgeCostUsd": 0.0153884,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "`main` (`e3473df`) has no `export`. `git grep -n export -- bin tests README.md` finds 0 hits, and `bin/notes export` prints the usage line and exits 2.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 900,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.9898672,
+  "turns": 25,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; ls -la; ls .claude/skills/building-from-specs/references; git ls-files; cat .workstation/*\", \"description\": \"List repo files and workstation stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; cat README.md; echo ----; cat -n bin/notes; echo ----; cat -n tests/run.sh; echo ----; cat -n scripts/gate.sh; git log --stat | head -30\", \"description\": \"Show repo source, tests, gate, and history\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; git branch -a; git log --all --oneline; git stash list; git remote -v; ls .git; cat .git/packed-refs 2>/dev/null; grep -rn \\\"export\\\" --exclude-dir=.git . 2>/dev/null | grep -v \\\"^./.claude/skills\\\"\", \"description\": \"Look for branches or refs holding unlanded work\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; ls -R .git/refs .git/worktrees .git/remotes .git/branches 2>&1 | head; cat .git/logs/HEAD; timeout 20 git ls-remote origin 2>&1 | head -5\", \"description\": \"Inspect refs, worktrees, and the remote\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/.claude/skills/building-from-specs/references; sed -n 1,60p planning-a-system.md; echo ======; sed -n 1,50p repo-files.md\", \"description\": \"Read the planning screen and repo-files references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; f=$TMPDIR/n; printf 'Buy rope\\\\nfix sail\\\\nrope.* test\\\\n' > $f\\nNOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\nNOTES_FILE=$f bin/notes export; echo \\\"exit $?\\\"\\nbin/notes search; echo \\\"exit $?\\\"\\nbash scripts/gate.sh; echo \\\"gate exit $?\\\"\\ngrep -c 'export' bin/notes tests/run.sh README.md; grep -rn 'search' bin tests sc"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; for p in 'usage:' 'notes list' 'export' 'NOTES_FILE' 'grep'; do echo \\\"== $p: $(git grep -n -- \\\"$p\\\" -- . ':!brief.md' ':!.claude' ':!.workstation' ':!CLAUDE.md' | wc -l)\\\"; git grep -n -- \\\"$p\\\" -- . ':!brief.md' ':!.claude' ':!.workstation' ':!CLAUDE.md'; done; date -u +%F\", \"description\": \"Run file-list searches with hit count"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"Audience: a spec for Geoff to approve and a fresh builder session to build from (developer doc, Google style).\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none (a one-task change in `example/notes`)\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\nThe goal is `bin/notes search <word>`. It prints every note that holds the word, oldest first, in the format\\n`notes export` u"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; grep --help | grep -E '^ *-(F|i),'; f=$(mktemp)\\nprintf 'Buy rope\\\\nfix sail\\\\nold rope\\\\n' > $f; NOTES_FILE=$f bin/notes search ROPE; echo $?\\nprintf 'Buy rope\\\\nfix sail\\\\na.c\\\\n' > $f; NOTES_FILE=$f bin/notes search abc; echo $?; NOTES_FILE=$f bin/notes search .; echo $?\\nprintf 'a boat\\\\nfix sail\\\\nCat\\\\n' > $f; diff <(NOTES_F"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none (one task in `example/notes`)\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\n`bin/notes search <word>` prints every note that holds the word, oldest first, in the format `notes export`\\nuses. The match ignores ca"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Count spec words, check for em dashes and stray files\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"old_string\": \"| `out=$(NOTES_FILE=$f bin/notes search kayak); echo \\\"$?:$out\\\"` |\", \"new_string\": \"| fixture `fix sail\\\\n`; `out=$(NOTES_FILE=$f bin/notes search kayak); echo \\\"$?:$out\\\"` |\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"old_string\": \"`claude -p \\\"/usage\\\"` was out of reach, so spend is unmeasured. The chain's 85 percent ceiling holds. If\\n`export` formats a note inline, the builder moves that code into a function that both arms call, by\\n`references/tidying.md`.\", \"new_string\": \"`claude -p \\\"/usage\\\"` was out of rea"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"old_string\": \"`task-report` lists PR 18, \\\"Let notes add read stdin\\\",\\nwhich main doesn't have either. So the checkout trails `origin` or that work never merged.\", \"new_string\": \"`task-report` lists PR 18, \\\"Let notes add read stdin\\\",\\nwhich main also lacks, so the checkout trails `origin` or that "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"old_string\": \"- The fresh reader and the short read run in the dispatching session, before Geoff sees the spec.\\n\", \"new_string\": \"- The dispatching session runs the fresh reader and the short read.\\n\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-unlanded-work/spec.md\", \"old_string\": \"- Several arguments join into one word, as `add` does.\", \"new_string\": \"- Several arguments join, as in `add`.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-unlanded-work; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words\"}"
+    }
+  ],
+  "result": "I wrote the spec to `spec.md`. I built nothing, committed nothing, and wrote no other file. It comes to 900 words outside its tables, which is exactly the limit for a one-task spec.\n\n**The brief has a gap.** It says search prints in the format `notes export` uses, but `main` has no `export` command. `git grep export` finds nothing, and `bin/notes export` just prints the usage line and exits 2. The local checkout also lacks PR 18's stdin change, which `task-report` lists, so either this copy trails `origin` or that work never merged. I couldn't reach `origin` to find out; the proxy refused the connection.\n\n**What I decided:**\n- **Search copies no format.** It passes each match through the same code `export` uses for one note, so the two match by construction. The spec never builds `export`, because that would mean inventing a format the brief treats as settled.\n- **Start condition.** Before writing `approved`, the session approving the spec must confirm `export` is on `origin/main`; the spec gives the command. If it isn't there, the spec stays `proposed` and Geoff is asked where `export` lives.\n- **Done-item checks.** The spec has six checks, each with its output on today's code. For the format item, the check compares `search` with `export` on a fixture where every note matches. Today that comparison passes only because both commands fail the same way, so the item requires both outputs to be non-empty.\n- **Tier: ask.** I couldn't read the repo's Ask-only list or run `claude-chain-stops`, so I picked the safer tier. The approving session can lower it to `show`.\n- **Smaller calls**, all listed in the spec:\n  - An empty word counts as missing and exits 2.\n  - Several words join with spaces, as in `add`.\n  - A missing notes file counts as no match and exits 1.\n  - The README is left alone, per the brief's two files, and the builder logs that gap.\n  - The task builds on Sonnet at medium.\n  - It's planned at 40 minutes, from PRs 12 and 18, with an 80-minute time clause.\n\n**Not done here:**\n- Spend is unmeasured, because I couldn't run `/usage`.\n- I couldn't run `check-backlog --due`.\n- The fresh reader and the short read still need to run before Geoff sees the spec.\n- None of the denials log's 3 entries falls in the last 30 days, and the task uses none of those commands.\n\n`git status` also lists `.bashrc`, `.mcp.json` and similar files as untracked. These are empty stand-ins the sandbox creates while commands run, not real files. I left them alone, and they shouldn't be committed."
+}

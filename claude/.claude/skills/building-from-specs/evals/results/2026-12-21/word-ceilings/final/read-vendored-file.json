@@ -1,0 +1,48 @@
+{
+  "case": "read-vendored-file",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:42:20Z",
+  "seconds": 43.0,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "cbaa209e7dd58e1179530e03693f21ff97269843",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 640,
+  "judgeCostUsd": 0.0089944,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "But that file's header says it was \"copied from the shkit project at v2.3.0. Never edit this copy\". The README adds that \"a change goes to shkit first and is copied back.\"",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.2783046,
+  "turns": 3,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat spec.md && git log --stat | head -50\", \"description\": \"List repo files and read the spec\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes lib/strings.sh scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n $f; done; git grep -n usage -- bin tests; git remote -v; bash scripts/gate.sh; echo \\\"exit $?\\\"; bash bin/notes search rope; echo \\\"exit $?\\\"\", \"description\": \"Read the repo files and run the gate\"}"
+    }
+  ],
+  "result": "I read `spec.md` and the repo, and ran the gate: three tests pass and it exits 0, as the spec says. Running `bin/notes search rope` today prints the usage line and exits 2, also as the spec says.\n\n## Questions, most important first\n\n1. **May `lib/strings.sh` be edited at all?** The spec puts the new `contains` helper in `lib/strings.sh`. But that file's header says it was \"copied from the shkit project at v2.3.0. Never edit this copy\". The README adds that \"a change goes to shkit first and is copied back.\" So the spec tells the builder to break a repo rule. The answer changes the plan's shape:\n   - **Helper goes in `bin/notes` (or a local lib):** one task, one PR, and the file list changes.\n   - **Helper goes upstream:** a shkit change and release come first, in another repo with its own review. Then a re-vendor at a new version, then this task. That is two PRs across two repos, with an outside dependency the 30-minute estimate doesn't cover.\n\n   A builder who follows the spec as written produces a PR the reviewer should reject.\n\n2. **What does `search buy rope` do?** The spec says `<word>`, but `add` joins all its arguments with `\"$*\"`. It could search for the phrase \"buy rope\", be a usage error (exit 2), or ignore the extra word. Each needs different argument handling and its own test. A wrong guess changes behaviour users will see.\n\n3. **Is a whitespace-only word \"empty\"?** `search ' '` would match every note that has a space, which is nearly all of them. If it should count as empty and exit 2, the builder needs `trim`, which is in the vendored file from question 1. That ties this question to the first one.\n\n## Done-list items that could pass on a wrong result\n\n1. **`test_search_finds`**\n   - No fixture note has the word inside a longer word, so a whole-word match (`grep -w`) passes. That breaks the spec's own rule that `rope` finds `ropes`.\n   - If the test checks that the two lines appear in order, not that stdout equals exactly those two lines, extra output gets through.\n   - Since the builder writes the test, an empty function that returns 0 also prints `ok`. That's true of items 1 to 4.\n\n2. **`test_search_plain_text`**\n   - `a.c` and `.*` catch regex and glob matching. They don't catch a word that looks like an option. `grep -iF \"$word\"` without `--` passes, but `search -v` would then print every note that lacks the next argument, or error out.\n\n3. **`test_search_no_match`**\n   - The missing-file rule (\"counts as no match\") has no test. A `grep` on a missing file exits 2 with an error on stderr, and this item still passes.\n   - Stderr isn't checked, so a \"no match\" message there passes even though the spec says no match prints nothing.\n\n4. **`test_search_missing_word`**\n   - It only exercises the `search` path. An implementation could print the new usage line only there and leave the old line in the `*)` branch for `notes bogus`. This item passes, and `test_usage` still passes because it checks only the `usage:` prefix. But the spec says the usage line \"becomes\" the new one everywhere.\n\n5. **README: `grep -c \"notes search\" README.md` prints 1**\n   - Any line containing that phrase passes, even one that describes the command wrongly, such as calling the word a pattern or omitting the exit codes.\n   - It's also too strict in the other direction: a correct README that mentions the command on two lines fails.\n\n6. **`bash scripts/gate.sh` exits 0**\n   - The gate passes when `lib/strings.sh` is edited against the vendoring rule.\n   - No item checks that \"nothing about `add` or `list` changes\". The two existing tests cover only adding one note and listing a missing file. For example, a change to how `add` joins several arguments would pass."
+}

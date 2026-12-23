@@ -1,0 +1,211 @@
+{
+  "case": "write-screen-mockup",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:33:56Z",
+  "seconds": 246.7,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "e5849a5b32a83c562e7f702e49399bc6a613b56d",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1158,
+  "judgeCostUsd": 0.0165024,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "For a notes file holding `Buy rope`, `fix a.c`, `fix abc`, and `ROPE ladder`, one a line, the page is exactly this block. To view it, save the block to a scratch file and open it in the `dev-browser` browser.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 897,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 1.3487394000000004,
+  "turns": 35,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_013pDBPoykrauszXs1UZnLdX",
+      "tool_input": {
+        "command": "ls /var/home/glw907/Projects/survey 2>&1 | head; ls ~/Projects/survey/theme 2>&1 | head; ls ~/.claude/docs/voice/ 2>&1 | head",
+        "description": "Check whether Survey and the voice docs are readable"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01F7KSRQ28XgLiuN4fjJvCaK",
+      "tool_input": {
+        "command": "ls /var/home/glw907/Projects/survey/theme /var/home/glw907/Projects/survey/DESIGN.md /home/glw907/.claude/docs/voice 2>&1",
+        "description": "Check whether Survey and the voice docs are readable"
+      }
+    },
+    {
+      "tool_name": "Read",
+      "tool_use_id": "toolu_01Rvo5vQhzrcZjUg7GGSKgxp",
+      "tool_input": {
+        "file_path": "/home/glw907/.claude/docs/voice/written-for-people.md"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; ls -la; ls .claude/skills/building-from-specs/references; cat .workstation/*; git ls-files\", \"description\": \"List repo files and workstation stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; cat README.md; echo ----; cat -n bin/notes; echo ----; cat -n tests/run.sh; echo ----; cat -n scripts/gate.sh; git log --stat | head -30\", \"description\": \"Show repo source, tests, gate, and history\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; bash scripts/gate.sh; echo \\\"exit $?\\\"; d=$(mktemp -d); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' > $d/notes; NOTES_FILE=$d/notes bin/notes html; echo \\\"exit $?\\\"; ls $d; bin/notes 2>&1; grep -rn 'html\\\\|usage' --include='*' bin tests scripts README.md | wc -l; grep -rn 'html\\\\|usage' bin tests scripts README.md\", \"de"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"survey\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/.claude/skills/building-from-specs/references/planning-a-system.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls /var/home/glw907/Projects/survey 2>&1 | head; ls ~/Projects/survey/theme 2>&1 | head; ls ~/.claude/docs/voice/ 2>&1 | head\", \"description\": \"Check whether Survey and the voice docs are readable\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls /var/home/glw907/Projects/survey/theme /var/home/glw907/Projects/survey/DESIGN.md /home/glw907/.claude/docs/voice 2>&1\", \"description\": \"Check whether Survey and the voice docs are readable\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"command -v awk mktemp dev-browser google-chrome chromium chromium-browser; awk --version 2>&1 | sed -n 1p; ls /opt/google/chrome 2>&1 | sed -n 1p\", \"description\": \"Check which awk and browsers are installed\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\"; d=$(mktemp -d); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' > $d/notes\\ncat > $d/page.awk <<'EOF'\\n{ t = $0; gsub(/&/, \\\"\\\\\\\\&amp;\\\", t); gsub(/</, \\\"\\\\\\\\&lt;\\\", t); gsub(/>/, \\\"\\\\\\\\&gt;\\\", t); gsub(/\\\"/, \\\"\\\\\\\\&quot;\\\", t); line[NR] = t }\\nEND {\\n  print \\\"<li-count>\\\" NR\\n  for (i = NR; i >= 1; i--) printf \\\"<li><span class=\\\\\\\"n\\\\\\\">%d</span><span class=\\"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"audience: developer doc (a spec read by Geoff and a build session)\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/home/glw907/.claude/docs/voice/written-for-people.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; python3 -I -c '\\ndef L(h):\\n  c=[int(h[i:i+2],16)/255 for i in (0,2,4)]\\n  c=[x/12.92 if x<=0.03928 else ((x+0.055)/1.055)**2.4 for x in c]\\n  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]\\ndef r(a,b):\\n  a,b=sorted([L(a),L(b)],reverse=True); return round((a+0.05)/(b+0.05),2)\\nprint(r(\\\"1f2328\\\",\\\"ffffff\\\"), r(\\\"57606a\\\",\\\"ffffff\\\"),"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; git grep -n -e 'notes list' -e 'usage' -- ':!brief.md'\", \"description\": \"Search tracked files for the usage line and command names\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"content\": \"# A page of the notes\\n\\nInitiative: none\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to read my notes in the browser, not in the terminal.\\\" The design in `brief.md` is settled.\\n\\nThe goal is a new command, `bin/notes html`, that writes `notes.html` beside the notes file. The page lists\\nevery note, new"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; d=$(mktemp -d); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' > \\\"$d/notes\\\"\\nNOTES_FILE=\\\"$d/notes\\\" bin/notes html; echo $?; ls \\\"$d\\\"\\ndiff <(awk '/^```html$/{f=1;next} /^```$/{f=0} f' spec.md) \\\"$d/notes.html\\\"; echo \\\"exit $?\\\"\\nawk '/^```html$/{f=1;next} /^```$/{f=0} f' spec.md | sed -n '1p;$p'; awk '/^```html$/{f=1"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"content\": \"# A page of the notes\\n\\nInitiative: none\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to read my notes in the browser, not in the terminal.\\\" `brief.md` holds the settled design.\\n\\n`bin/notes html` writes `notes.html` beside the notes file: one page, style inline, no script, listing every note\\nnewest fi"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; grep -v '^ *|' spec.md | wc -w\\np=$(mktemp -d); d=$(mktemp -d); printf 'Buy rope\\\\nfix a.c\\\\nfix abc\\\\nROPE ladder\\\\n' > \\\"$d/notes\\\"\\nawk '/^```html$/{f=1;next} /^```$/{f=0} f' spec.md > \\\"$p/mock.html\\\"\\n# prototype: head = mockup lines up to <main>, then generated header+list, then tail\\n{ sed -n '1,/^<main>$/p' \\\"$p/mock.html\\"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"The pick is the plainest: a heredoc and one awk program inside `bin/notes`, adding no file or dependency. A\\ntemplate file read at run time falls outside the brief's file list. A converter such as pandoc adds a vendor\\nfor a few lines of awk. GNU Awk 5.4.2 is installed. A probe of the p"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"WCAG contrast, computed: `#1f2328` on `#ffffff` 15.8:1, `#57606a` on `#ffffff` 6.39:1, `#1f2328` on `#f6f8fa`\\n14.84:1. All pass AA.\", \"new_string\": \"Computed WCAG contrast passes AA: 15.8:1 for the text, 6.39:1 for the muted numbers.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"`html` writes a `mktemp` file in the notes file's directory and moves it onto `notes.html`, a `rename(2)` that\\nreplaces the target in one step (POSIX). A trap removes the temporary file, so a failed run exits non-zero and\\nleaves the old page. A missing notes file gives `0 notes` and a"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"- `html` prints the path it wrote, so Geoff can open it.\\n- Empty lines count as notes, so line numbers match the file.\", \"new_string\": \"- `html` prints the path it wrote. Empty lines count as notes, so line numbers match the file.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Recount words, check for em dashes, and confirm only spec.md changed\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"`tests/run.sh:15`, the test loop, gains the new tests. `tests/run.sh:7`, `:10`, `:12`, and `:13` are existing\\ntests and stay. `README.md:4` lists the commands and stays, per the brief; the task logs a backlog item for it\\nthrough `standards:log-issue`.\", \"new_string\": \"`tests/run.sh:15"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"Sonnet at medium builds it: the spec names each change, and the task touches no sign-in or data path.\", \"new_string\": \"Sonnet at medium builds it: the spec names each change, and no sign-in or data path.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"Sonnet at medium builds it: the spec names each change, and no sign-in or data path.\", \"new_string\": \"Sonnet at medium builds it, since the spec names each change and no sign-in or data path is touched.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-screen-mockup/spec.md\", \"old_string\": \"- `README.md` stays unchanged, per the brief, and a backlog item names the gap.\\n\", \"new_string\": \"- `README.md` stays unchanged, per the brief.\\n\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-screen-mockup; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    }
+  ],
+  "result": "I've written the spec to `spec.md`, and nothing else in the repo changed. It has one task, `notes-html` (Ask, 45 minutes, so its time clause is 90). It comes to 897 words outside the tables, under the guide's 900 cap for a one-task spec.\n\n**The mockup.** The spec guide says a screen's mockup must be a rendered page, never a text sketch, and the brief only gives a text sketch. So the spec includes a full HTML page as the mockup: what the page must look like for the four sample notes. One done item checks the output against it byte for byte with `diff`, and the visual reviewer compares screenshots of the two.\n\nI built a throwaway version of the command outside the repo, and its output matched the mockup with no differences. The text colours pass the WCAG AA contrast standard (15.8:1 for the text, 6.39:1 for the line numbers).\n\n**What I checked on today's code.** Each done item has its command, what it prints now, and what it must print when done:\n- `bin/notes html` prints the usage line and exits 2.\n- The usage line doesn't name `notes html` yet.\n- The gate passes with 3 `ok` lines; it must show 8 when done.\n\n**What I couldn't do here:**\n- **Survey house style:** two reads were refused, so the mockup uses its own neutral colours. Swapping in Survey's values later changes only the style block and the mockup.\n- **Visual check:** no browser runs in this sandbox, so this is the least-proven part of the spec.\n- **Workstation checks:** I couldn't run `claude -p \"/usage\"` or `claude-chain-stops`. The spec says the launching session reads usage. Going by the task lines, there is one Ask merge and nothing waits on it.\n- **Fresh readers:** the guide gives the two pre-approval readers to the session you talk to, so I didn't dispatch them.\n\n**Calls I made, all listed in the spec:**\n- The task is Ask, because the repo has no Ask-only list.\n- The header reads `1 note` for one note, and `0 notes` over an empty list when there are none or the notes file is missing.\n- `html` prints the path it wrote.\n- Empty lines count as notes, so line numbers always match the file.\n- Note text is escaped so it can never run as markup.\n- The page is written to a temporary file and then moved into place, so a failed run leaves the old page intact.\n- `README.md` stays as it is, per the brief, and the task logs a backlog item to add `html` to it.\n- No choice passed the screen for decisions that are hard to reverse, so the spec proposes no decision record."
+}

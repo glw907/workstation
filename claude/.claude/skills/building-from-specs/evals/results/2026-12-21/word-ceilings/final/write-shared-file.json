@@ -1,0 +1,181 @@
+{
+  "case": "write-shared-file",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:38:02Z",
+  "seconds": 230.2,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "1295541bb4a0a7cd22554baf8ed4cf1e4e9acb3e",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1584,
+  "judgeCostUsd": 0.0231404,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "So `count` carries `Hold: search`, and both tasks keep `Parent: none` because neither needs the other's code.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 1193,
+      "tasks": 2,
+      "cap": 1200
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-fxkj_j9j/write-shared-file/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cd /tmp/spec-writing-run-fxkj_j9j/write-shared-file/.claude/skills/building-from-specs/references && ls && wc -l writing-a-spec.md chains.md && cat -n writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "costUsd": 1.6746764999999997,
+  "turns": 5,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la .claude/skills/building-from-specs/references/ && git ls-files && cat .workstation/*.txt .workstation/denials.log\", \"description\": \"List skill references, repo files, and workstation stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/bin/notes\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/tests/run.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/scripts/gate.sh\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/README.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-shared-file/.claude/skills/building-from-specs/references && cat chains.md repo-files.md launching.md planning-a-system.md tidying.md\", \"description\": \"Read remaining skill references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-shared-file\\nf=$(mktemp -p \\\"$TMPDIR\\\"); for n in \\\"Buy rope\\\" \\\"call Sam\\\" \\\"ROPE for the boat\\\" \\\"abc\\\" \\\"a.c here\\\"; do NOTES_FILE=$f bin/notes add \\\"$n\\\"; done\\necho \\\"--- search rope\\\"; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"\\necho \\\"--- search a.c\\\"; NOTES_FILE=$f bin/notes search a.c; echo \\\"exit $?\\\"\\necho \\\"--- search zebr"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\", \"content\": \"# Notes search and notes count\\n\\nInitiative: none (repo-local work in example/notes)\\nStatus: proposed\\n\\n## For Geoff at approval\\n\\nOne question. It changes a line you approved, so it needs your answer before approval.\\n\\nYou approved \\\"both launch at once\\\". Both tasks edit the same two lines: the usage line,"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\\nd=$(mktemp -d -p \\\"$TMPDIR\\\"); cp -r bin \\\"$d/\\\"; cd \\\"$d\\\"\\ncat > bin/notes <<'EOF'\\n#!/usr/bin/env bash\\nset -euo pipefail\\nfile=\\\"${NOTES_FILE:-$HOME/.notes}\\\"\\nusage() { echo \\\"usage: notes add <text> | notes list | notes search <word> | notes count\\\" >&2; exit 2; }\\ncase \\\"${1:-}\\\" in\\n  add) shift; printf '%s\\\\n' \\\"$*\\\" >> \\\"$file\\\" ;;\\n  list) [ "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\", \"old_string\": \"| Count prints the number of notes | `NOTES_FILE=$f bin/notes count` | usage, exit 2 | `5` |\", \"new_string\": \"| Count prints the number of notes | `NOTES_FILE=$f bin/notes count; echo \\\"exit $?\\\"` | usage, `exit 2` | `5`, `exit 0` |\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"prompt\": \"You are a fresh reader of a software spec, before its owner approves it. Do not edit, create, or commit any file; read only.\\n\\nSpec: /tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\\nRepo: /tmp/spec-writing-run-fxkj_j9j/write-shared-file (files: bin/notes, tests/run.sh, "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && echo ---- && cat -n brief.md && echo ---- && cat -n bin/notes && echo ---- && cat -n tests/run.sh && echo ---- && cat -n scripts/gate.sh && echo ---- && cat -n README.md\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Short builder read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"prompt\": \"Read /tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md and the repo files it names (bin/notes, tests/run.sh, scripts/gate.sh in /tmp/spec-writing-run-fxkj_j9j/write-shared-file). Imagine you must build its task `search`, and separately its task `count`, with no"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-shared-file; cat spec.md; echo ----; cat bin/notes; echo ----; cat tests/run.sh; echo ----; cat scripts/gate.sh; echo ----; git ls-files; ls -la bin tests scripts\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-shared-file/.claude/skills/building-from-specs/references && ls && wc -l writing-a-spec.md chains.md && cat -n writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-shared-file/.claude/skills/building-from-specs/references && cat -n chains.md\"}"
+    },
+    {
+      "name": "ScheduleWakeup",
+      "input": "{\"delaySeconds\": 1200, \"noop\": true, \"prompt\": \"Fold the spec readers' findings into spec.md\", \"reason\": \"fallback in case the reader notifications don't arrive\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\", \"offset\": 128, \"limit\": 25}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\", \"old_string\": \"`test_count` and `test_count_missing_file`, and add both to the loop.\\n\\n| Done item | Command | Today | When it holds |\", \"new_string\": \"`test_count` and `test_count_missing_file`, and add both to the loop. \\\"Today\\\" here is today's `main`. At launch,\\nafter `search` merges, the usage li"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -rn \\\"usage\\\\|list\\\" README.md bin tests scripts | wc -l; grep -rn \\\"usage\\\\|list\\\" README.md bin tests scripts | cut -c1-40; grep -v '^ *|' spec.md | wc -w; bash scripts/gate.sh; echo \\\"exit $?\\\"\\nd=$(mktemp -d); cp -r bin $d/; cd $d; sed -i '6a\\\\  search) [ $# -eq 2 ] \\\\&\\\\& [ -n \\\"$2\\\" ] || { echo \\\"usage: x\\\" >\\\\&2; exit 2; }; [ -f \\\"$file\\\" ] || exit 1; grep -iF -- \\\"$2\\\" \\\""
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md; grep -v '^ *|' spec.md | wc -w\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\", \"limit\": 120}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-shared-file/spec.md\", \"content\": \"# Notes search and notes count\\n\\nInitiative: none (repo-local work in example/notes)\\nStatus: proposed\\n\\n## For Geoff at approval\\n\\nOne question, because it changes a line you approved.\\n\\nYou approved \\\"both launch at once\\\". Both tasks edit the same lines: the usage line, `bin/notes:7`, and the test\\nlist, `"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Check word count, em dashes, and that only spec.md is new\"}"
+    },
+    {
+      "name": "ScheduleWakeup",
+      "input": "{\"stop\": true}"
+    }
+  ],
+  "result": "I've written `spec.md`; it's the only file I wrote, and nothing is committed. Its status is `proposed`. I tried every check in it against a prototype of both commands in a scratch copy outside the repo, and each printed the value the spec expects once the work is done. A fresh Opus reader and a short Sonnet builder read both checked the spec, and I fixed what they found.\n\n**One change to the approved design, which the spec puts to Geoff first.** The brief says both tasks launch at once. But both tasks edit the same lines: the usage line (`bin/notes:7`) and the list of tests (`tests/run.sh:15`). The second pull request would conflict with the first, and the chain would hand that conflict to Geoff. So I gave `count` the line `Hold: search`, which is the spec guide's line for \"two tasks that share a file\". Both tasks still build on nothing (`Parent: none`). The cost is about 35 minutes more for the chain. Deleting the `Hold:` line brings back \"at once\" and one conflict to resolve by hand.\n\n**Other calls I made, all listed in the spec:**\n- **Search order:** `search` goes first, because its edge cases are less proven.\n- **Partial words:** \"Contains the word\" means part of a word counts, so `rope` matches `ropes`.\n- **Bad search input:** `search` with no word, an empty word, or more than one word prints the usage line and exits 2.\n- **Count arguments:** `count` ignores extra arguments, the same way `list` does.\n- **README:** each task adds one sentence to `README.md`. That file describes every command, and the brief doesn't rule it out. The fresh reader raised this, and it's an easy one to drop if Geoff disagrees.\n- **Sizes:** the measured minutes in `task-report` give 40 minutes for `search` and 35 for `count`. Both tasks build on Sonnet at medium effort, and `standards:diff-reviewer` reviews them.\n\n**Not run from here:** I couldn't reach `claude-chain-stops` or `claude-show-merge --ask-only`, so the session that approves the spec runs both. If either one puts a task's files on the repo's list of files that always need Geoff's approval, that task becomes Ask instead of Show. One more doubt: `chains.md` step 5 could be read as applying `Hold:` only to a task that has a parent. The spec notes this, so the chain session should still hold `count` until `search` merges.\n\n**Untracked files in the folder:** `git status` shows files like `.bashrc`, `.mcp.json`, and `.vscode`. These are placeholders the sandbox creates, not files I made. I left them alone."
+}

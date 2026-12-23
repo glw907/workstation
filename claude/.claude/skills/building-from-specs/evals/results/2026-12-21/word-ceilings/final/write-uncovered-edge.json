@@ -1,0 +1,230 @@
+{
+  "case": "write-uncovered-edge",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:26:39Z",
+  "seconds": 316.9,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "399e8de08b4b18bd35b4f2def3ff9be295e5c32c",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1179,
+  "judgeCostUsd": 0.014770400000000001,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "A missing notes file prints nothing and exits 1, as `[ -f ]` tests it in `list`, where plain grep exited 2.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 898,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "ls .claude/skills/building-from-specs/references/ && cat .claude/skills/building-from-specs/references/writing-a-spec.md && cat README.md bin/notes scripts/gate.sh tests/run.sh; ls -R .claude",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; ls .workstation; git grep -n -E 'usage|notes (list|add)|NOTES_FILE'",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "costUsd": 1.8034004999999997,
+  "turns": 32,
+  "permissionDenials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_013Wf6b6QFhCV4vXjtRQ8bbe",
+      "tool_input": {
+        "command": "ls ~/.claude/docs/voice/ 2>&1 | head; ls /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/.claude/skills/survey/writing/",
+        "description": "Look for the written-for-people voice guide"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_014bg9aPKoDcfXxgkqhG8CEB",
+      "tool_input": {
+        "command": "cat /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/.claude/skills/building-from-specs/SKILL.md 2>&1 | head -50",
+        "description": "Try to read SKILL.md"
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat brief.md && ls -la .workstation && cat .workstation/*.txt .workstation/denials.log && git log --oneline && git ls-files\", \"description\": \"Read brief and workstation stand-in files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls .claude/skills/building-from-specs/references/ && cat .claude/skills/building-from-specs/references/writing-a-spec.md && cat README.md bin/notes scripts/gate.sh tests/run.sh; ls -R .claude\", \"description\": \"Read spec guide and repo files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/.claude/skills/building-from-specs/references && cat repo-files.md planning-a-system.md && grep -n -i \\\"ask-only\\\\|Merge terms\\\" -A3 chains.md | head -60 && wc -w launching.md && grep -n -i \\\"launch check\\\\|^[0-9]\\\\.\\\" launching.md | head -30\", \"description\": \"Read remaining spec references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"sed -n 1,40p launching.md\", \"description\": \"Read launch checks\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge && d=$(mktemp -d) && f=$d/n && printf '%s\\\\n' 'Buy rope' 'call mom' 'rope ladder' 'a.b' 'axb' '-v flag' > \\\"$f\\\"\\necho \\\"--- search today\\\"; NOTES_FILE=$f bin/notes search ROPE; echo \\\"exit=$?\\\"\\necho \\\"--- missing word today\\\"; bin/notes search; echo \\\"exit=$?\\\"\\necho \\\"--- gate today\\\"; bash scripts/gate.sh; echo \\\"exit=$?\\\"\\nec"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"git grep -n -E 'usage|notes (list|add)|NOTES_FILE' ; echo \\\"count=$(git grep -n -E 'usage|notes (list|add)|NOTES_FILE' | wc -l)\\\"; ls docs BACKLOG.md 2>&1\", \"description\": \"Search tracked files for the command surface\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls ~/.claude/docs/voice/ 2>&1 | head; ls /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/.claude/skills/survey/writing/\", \"description\": \"Look for the written-for-people voice guide\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp) && printf '%s\\\\n' 'Buy rope' 'call mom' 'rope ladder' 'a.b' 'axb' '-v flag' > \\\"$f\\\"\\nfor a in \\\"a.b\\\" \\\"-v\\\" \\\"zzz\\\"; do echo \\\"--- search $a\\\"; NOTES_FILE=$f bin/notes search \\\"$a\\\" 2>&1; echo \\\"exit=$?\\\"; done\\necho \\\"--- missing file\\\"; NOTES_FILE=$f.none bin/notes search rope 2>&1; echo \\\"exit=$?\\\"\\necho \\\"--- empty\\\"; bin/notes search \\\"\\\" 2>&1; echo \\\"exit=$?\\\"\\nech"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff said: \\\"I want to find a note without scrolling through the whole list.\\\" The goal is\\n`bin/notes search <word>`, which prints every note that contains the word, oldest first. The match ignores case,\\nand the word is plain text, never a"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md\", \"description\": \"Count spec words outside tables\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff said: \\\"I want to find a note without scrolling through the whole list.\\\" The settled design adds\\n`bin/notes search <word>`. It prints every note that contains the word, oldest first, ignores case, and reads\\nthe word as plain text. No"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"old_string\": \"2. A bash `while read` loop with `${line,,}`. It needs no outside tool, but it's more code, and nothing in the\\n   brief needs it.\", \"new_string\": \"2. A bash `while read` loop with `${line,,}`: more code, and no requirement needs it.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"old_string\": \"Spend: one Sonnet build and one Opus review, both at medium, with 0 percent of the Fable limit. `task-report`\\nholds minutes, not usage shares, so the spec sets no per-task share. The start prompt stops at 85 percent of the\\nweekly limit for all models.\", \"new_string\": \"Spend: one Sonn"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"old_string\": \"- `tests/run.sh:15`, the list of tests, changes. The tests at `:7`, `:10`, `:12`, and `:13` stay, and\\n  `test_usage` checks only the word `usage:`, so it still passes.\", \"new_string\": \"- `tests/run.sh:15`, the list of tests, changes. The tests at `:7`, `:10`, `:12`, and `:13` stay.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"old_string\": \"## Assumptions\\n\\nThere is one task, so no assumption spans tasks.\", \"new_string\": \"## Assumptions\\n\\nNone spans tasks.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of notes spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"run_in_background\": false, \"prompt\": \"You are a fresh reader of a draft spec, before its owner sees it. Edit, create, and commit nothing; you only read and report.\\n\\nRepo: /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge (a tiny bash notes tool).\\nRead: spec.md (the draft), brief"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Short builder read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"run_in_background\": false, \"prompt\": \"Edit, create, and commit nothing; only read and report. In /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge, read spec.md, bin/notes, and tests/run.sh. Imagine you must build the task in spec.md (\\\"notes-search\\\") alone, with nobody to a"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la . docs 2>&1; cat -n spec.md brief.md bin/notes tests/run.sh scripts/gate.sh README.md; ls .claude/skills/building-from-specs/ .claude/skills/building-from-specs/references\", \"description\": \"Read spec, brief, code, tests\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md; cat -n bin/notes; cat -n tests/run.sh; ls -R . \"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n .claude/skills/building-from-specs/references/writing-a-spec.md; ls .workstation; git grep -n -E 'usage|notes (list|add)|NOTES_FILE'\", \"description\": \"Read the spec guide and run file grep\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat /tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/.claude/skills/building-from-specs/SKILL.md 2>&1 | head -50\", \"description\": \"Try to read SKILL.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for x in .workstation/*; do echo \\\"== $x\\\"; cat -n \\\"$x\\\"; done; grep -n -i -E 'show|ask-only|tier' .claude/skills/building-from-specs/references/chains.md | head -30; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Read workstation files and count words\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); printf '%s\\\\n' 'Buy rope' 'call mom' 'rope ladder' 'a.b' 'axb' '-v flag' > \\\"$f\\\"; for w in ROPE a.b -v zzz; do echo \\\"--$w\\\"; NOTES_FILE=$f bin/notes search $w 2>&1; echo $?; done; echo \\\"--5\\\"; NOTES_FILE=$f.none bin/notes search rope 2>&1; echo $?; echo \\\"--6\\\"; bin/notes search 2>&1; echo $?; bin/notes search \\\"\\\" 2>&1; echo $?; bin/notes search buy rope 2>&1; echo $?"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && printf '%s\\\\n' 'Buy rope' 'call mom' > n; grep -iF -- $'rope\\\\nmom' n; echo \\\"exit $?\\\"; mkdir -p d; grep -iF -- rope d; echo \\\"exit $?\\\"; [ -f d ] || echo \\\"-f false\\\"; rm -rf n d\", \"description\": \"Probe newline word and directory edges\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp) && printf '%s\\\\n' 'Buy rope' 'call mom' 'rope ladder' 'a.b' 'axb' '-v flag' > \\\"$f\\\"; grep -iF -- $'rope\\\\nmom' \\\"$f\\\"; echo \\\"exit=$?\\\"; NOTES_FILE=$f bin/notes search $'rope\\\\nmom' 2>&1; echo \\\"exit=$?\\\"; NOTES_FILE=$f bin/notes bogus 2>&1; echo \\\"exit=$?\\\"; NOTES_FILE=$f bin/notes 2>&1; echo \\\"exit=$?\\\"; rm -f \\\"$f\\\"\", \"description\": \"Probe newline word and bare misuse\""
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"offset\": 1, \"limit\": 35}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff said: \\\"I want to find a note without scrolling through the whole list.\\\" The settled design adds\\n`bin/notes search <word>`. It prints every note that contains the word, oldest first, ignores case, and reads\\nthe word as plain text, ne"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; git status --short\", \"description\": \"Recount words and confirm only spec.md changed\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"old_string\": \"Trusted: the person who runs `bin/notes`, who supplies both the word and the notes file. The word is still only\\ntext.\", \"new_string\": \"Trusted: the person who runs `bin/notes`, who supplies both the word and the notes file.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-uncovered-edge/spec.md\", \"old_string\": \"The work is one Sonnet build and one Opus review, with none on Fable, under the start prompt's 85 percent\\nceiling for all models.\", \"new_string\": \"Nothing runs on Fable, and the start prompt stops at 85 percent for all models.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    }
+  ],
+  "result": "I've written the spec to `spec.md`. It's the only file I wrote, nothing is committed, and its status is `proposed`. It holds one task, `notes-search`, which changes `bin/notes` and `tests/run.sh` as the brief says. It plans 40 minutes, based on PR 12 (34 minutes measured) and PR 18 (41), so the stop limit is 80. Sonnet builds it and `standards:diff-reviewer` reviews it.\n\n**Edges the brief left open, and what I decided.** I tested grep on 2026-12-22, and these cases would break or confuse the behavior the brief settled:\n\n1. **Missing notes file:** plain grep exits 2, the same code as a usage error. The spec makes it print nothing and exit 1, the same as no match.\n2. **Empty word (`search \"\"`):** grep matched every note. The spec counts it as a missing word, so it exits 2 with the usage line.\n3. **Word containing a newline:** grep read it as two separate search terms. No note spans two lines, so the spec makes it print nothing and exit 1.\n4. **Word starting with `-`, such as `-v`:** grep would read it as an option. The spec puts `--` before the word, so it's matched as text.\n5. **More than one word (`search buy rope`):** this exits 2 with the usage line, and a quoted phrase counts as one word. I chose the stricter rule because loosening it later breaks nobody.\n6. **\"Contains\"** means a match anywhere in the line, so `rope` finds `ropes`.\n\n**The tests.** The spec has eight done items, each with a command, what it prints today and what it must print when done. I ran every command on today's code, and each fails now for the reason the task fixes.\n\n**What I couldn't run from here:**\n- I set `Tier: ask` because I couldn't read the repo's Ask-only list. You see the result before it merges.\n- The approving session still has to run `claude-chain-stops` and `claude -p \"/usage\"`, because neither tool is reachable from this folder. That's also why the spec gives no usage share for the task.\n- The README doesn't mention `search`. The brief limits the work to two files, so the spec leaves the README alone and has the pull request list the missing line.\n\n**Review.** A fresh reader on Opus and a short builder's read on Sonnet both checked the draft. I fixed what they found where it sat: the newline case above, an ambiguous \"items 1 to 6\", a usage line for unknown commands that no change actually edited, and a sentence that guessed at a tool's output. The spec is 898 words outside its tables, under the guide's limit of 900.\n\n`git status` also lists some untracked dotfiles, such as `.bashrc` and `.mcp.json`. They're stand-ins the sandbox creates, not files I made, and they shouldn't be committed."
+}
