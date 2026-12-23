@@ -59,6 +59,12 @@
       "Bash(claude --help)",
       "Bash(claude-tooling-sync verify *)",
       "Bash(claude-kill *)",
+      "Bash(claude-sessions *)",
+      "Bash(claude-worktree-busy *)",
+      "Bash(claude-waiting *)",
+      "Bash(check-backlog *)",
+      "Bash(flatpak list *)",
+      "Bash(flatpak remotes)",
       "Bash(pass-access)",
       "Bash(claude-pass --status)",
       "Bash(claude-pass find *)",
@@ -342,7 +348,8 @@
     "tui-design@tui-design-marketplace": true,
     "standards@glw907-standards": true,
     "typescript-lsp@claude-plugins-official": true,
-    "gopls-lsp@claude-plugins-official": true
+    "gopls-lsp@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "glw907-standards": {
