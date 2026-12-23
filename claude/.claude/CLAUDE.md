@@ -101,7 +101,7 @@ Interaction is batched and front-loaded: before approval, probe until the spec c
 After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`. Method and architecture calls are Claude's;
 Geoff's are product, taste, priority, scope, and budget. One commit Geoff asked for in the session lands directly when it passes the repo's gate, touches no sign-in or data path, and,
 in a path that runs unattended work, changes only wording: `building-from-specs` "Direct changes".
-Work on his machines, accounts, or household with him present may land as "Light work".
+Work on his machines, accounts, or household with him present, changing no sign-in or access to a secret, may land as "Light work".
 
 ## Writing voice
 

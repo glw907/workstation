@@ -303,8 +303,8 @@ Work lands with no spec, pull request, or review subagent when all three hold (G
 2. Geoff is in the session while it runs.
 3. It doesn't change who can sign in or read a secret.
 
-A change to what an unattended Claude run does is full work. Claude names the lane when the work starts, and Geoff
-can overrule it. Read `references/light-work.md` before the first step: it holds the edge cases and the steps.
+A change to what an unattended Claude session or its launcher does is full work. Claude names the lane when the
+work starts, and Geoff can overrule it. Read `references/light-work.md` before the first step: it holds the edge cases and the steps.
 
 ## Direct changes
 

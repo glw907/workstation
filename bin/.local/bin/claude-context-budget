@@ -28,8 +28,8 @@ RULE_BUDGET="${RULE_BUDGET:-1000}"
 # The word ceiling of each process file and the global CLAUDE.md, by path from the repo root. An
 # approved spec may raise a ceiling by exactly the net words it adds, stated in its pull request.
 WORD_CEILINGS='
-1118 claude/.claude/CLAUDE.md
-4345 claude/.claude/skills/building-from-specs/SKILL.md
+1126 claude/.claude/CLAUDE.md
+4348 claude/.claude/skills/building-from-specs/SKILL.md
 1950 claude/.claude/skills/building-from-specs/references/chains.md
 750 claude/.claude/skills/building-from-specs/references/launching.md
 200 claude/.claude/skills/building-from-specs/references/watcher.md
