@@ -12,7 +12,6 @@
 
 Live defects, worked before the next milestone.
 
-
 - [ ] **#164** Hand the daisyUI Blueprint MCP server only its two values, from a pinned version `#bug` `#security` `#workstation` *(2026-12-06)*
   `bin/.local/bin/daisyui-blueprint-mcp:8` sources all of `~/.local/secrets`, whose lines export every name, then `exec npx -y daisyui-blueprint@latest` at `:12`. Every Claude session therefore starts an unpinned npm package that holds all 123 secrets. Read the two values in a subshell, as `blogdeploy` reads its token (`bash/.bash_blog_functions`), and pin the package to a version the vendor rules accept. Found by the security review of workstation pull request 324.
   Placement: now.
@@ -35,8 +34,8 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### claude-config-alignment
 
-- [ ] **#115** Rework the monthly review for the spec-based process, with research into published practice `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22)* *(swept 2026-12-04)*
-  Geoff asked on 2026-11-22 for "a broader consideration of the monthly review process in light of the process changes, complete with research into best practice." The monthly review, launched by `model-review-notify`, predates `building-from-specs` and the skill tests. The work is a spec: read what the review does today, read Anthropic's pages and community practice on reviewing an agent setup over time, and say what the review should check each month now. One part is already asked for. A planning miss becomes a rule in `claude/.claude/skills/building-from-specs/references/writing-a-spec.md` on the day it happens, one rule at a time, and nothing measures the sum. The trial runs of 2026-11-22 found the cost: a session with the guide wrote 2,759 to 3,550 words for a one-task change, and a session with no guide wrote 1,056 and 1,090. The review should read the misses recorded since the last one: the rows in `~/Projects/cc-desk/docs/follow-ups/desk-round-lessons.md`, the `task-score` lines that `task-report` reads, and Geoff's rulings. Each miss becomes a case in the spec-writing suite first and is kept as evidence: the spec, the wrong line, and what it cost. The guide or the `standards:brainstorming` skill changes only where the new case fails, and the whole suite reruns after the edit. The review runs monthly: asked about the cadence, Geoff answered on 2026-11-22, "I assume the monthly review should run ... monthly?" Claude's two refinements are the spec's to propose and his to approve with it: skip a month in which no miss was recorded, and run at once after a switch of model. The spec waits for the spec-writing test to merge (`~/Projects/initiatives/claude-config-alignment/specs/2026-11-22-spec-writing-test-spec.md`).
+- [ ] **#115** Decide whether the monthly review skips a month with no recorded miss `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-11-22)* *(swept 2026-12-04)*
+  What is left after workstation pull request 371, which reworked the review to read feeds, `/doctor`, and misses every month. Claude proposed on 2026-11-22 that a month with no recorded miss be skipped, and Geoff has not ruled on it. The light lane spec leaves it out.
   Placement: milestone claude-config-alignment.
 ### dev-speed
 
@@ -47,6 +46,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 ## On touch
 
 Each item fires when a task changes the path it names, or when the event it names happens.
+
+- [ ] **#199** Point the Dakota move card's repo fixes at "Light work" `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-22)*
+  The line in `bluefin/DAKOTA-MOVE.md` that starts "A fix the repo needs during move step 7" sends fixes through "Direct changes", which is narrower than "Light work", so a light fix would wait for task 6. Found by task `light-work` (workstation pull request 372).
+  Placement: on touch `bluefin/DAKOTA-MOVE.md`.
 
 - [ ] **#187** Move the model pins from Opus 5.5 and Sonnet 5.5 to 5.6 `#improvement` `#workstation` `#initiative:monthly-model-review` *(2026-12-21)*
   The `opus` and `sonnet` aliases resolve to 5.6 since Claude Code 2.1.354, so builders run on 5.6 while reviewers stay on 5.5. Thirteen agents pin `claude-opus-5-5`: `cairn-register-editor` and `prose-voice-reviewer` here, eight in glw907/standards, `docs-fact-checker` and `engine-triage` in cairn-cms, and `poplar-reviewer` in poplar.
@@ -79,9 +82,6 @@ Each item fires when a task changes the path it names, or when the event it name
   The form `source ~/.local/secrets && command`, in `claude/.claude/CLAUDE.md` "Secrets" and `claude/.claude/docs/bluefin-admin/secrets.md`, exports every secret to the command and to its build tools, because the file's lines carry `export`. `blogdeploy` now uses `NAME="$(. ~/.local/secrets && printf '%s' "$NAME")" command`, which hands over one value. Document that form as the default, and keep the whole-file form for a command that needs several values. Found by the security review of workstation pull request 324.
   Placement: on touch `claude/.claude/docs/bluefin-admin/secrets.md`.
 
-- [ ] **#127** Make small desktop config changes land directly on main `#improvement` `#workstation` *(2026-11-26)* *(swept 2026-11-30)*
-  What is left after workstation pull request 286, whose "Direct changes" now covers one commit Geoff asked for: Geoff's idea of a small `config-change` skill that a desktop tweak triggers (edit the live setting, record it in its manifest, run the fast lane, commit to main, one-line report), so the session never starts down the spec path. Interim: memory `feedback-small-config-ceremony`.
-  Placement: trigger the next small desktop config change Geoff asks for.
 - [ ] **#126** Use the Proton Pass access tokens more effectively `#improvement` `#workstation` *(2026-11-26)* *(swept 2026-11-30)*
   Geoff plans a full design session for this the week of 2026-11-30. An agent token's session lasts two hours, but `claude-pass` and `ws-pass-key` log in and out on every call. That trips Proton's login throttle after about four calls, which is why `check-drift --titles` sleeps 150 s between vaults. Geoff approved reusing a short-lived session (2026-11-26). Also in scope:
   - Allow `agent monitor` alone in `claude-pass`, so the monthly review can read the access log and its reasons.

@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#127** Make small desktop config changes land directly on main `#improvement` `#workstation` *(2026-11-26 → 2026-12-22)*
+  What is left after workstation pull request 286, whose "Direct changes" now covers one commit Geoff asked for: Geoff's idea of a small `config-change` skill that a desktop tweak triggers (edit the live setting, record it in its manifest, run the fast lane, commit to main, one-line report), so the session never starts down the spec path. Interim: memory `feedback-small-config-ceremony`.
+  Done: workstation pull request 372, whose "Light work" replaces the `config-change` skill idea.
+
 - [x] **#166** Teach the spec-writing runner's guide-read check to expand shell variables `#improvement` `#workstation` `#initiative:claude-config-alignment` *(2026-12-06 → 2026-12-22)*
   `guide_check` in `claude/.claude/skills/building-from-specs/evals/run_evals.py` misses a read of the guide through a variable set earlier in the same Bash call, such as `R=…; cat $R/writing-a-spec.md`, so a writer that read the guide can be graded as not having read it. Expand those variables, then rerun the suite. Found by task `guide-cap` (workstation pull request 323), which left it to keep its one final run current.
   Done: workstation pull request 369.
