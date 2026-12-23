@@ -20,6 +20,8 @@ brew "sqlite"
 brew "imagemagick"
 brew "ffmpeg"
 brew "rsync"
+# Claude Code's sandbox won't start without socat; the spec-writing eval suite runs in it (2026-12-22).
+brew "socat"
 brew "vale"
 # Self-hosting initiative (2026-10-17): the household-it repo's gate and scripts.
 brew "hcloud"
