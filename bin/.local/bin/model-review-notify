@@ -92,21 +92,19 @@ status=0
 
 # Plain /doctor ends on a question, which -p leaves unanswered. A failure is a
 # gap the review names, never a reason to skip the review.
-doctor_ok=1
-env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor" > "$report_doctor" < /dev/null \
-    || doctor_ok=0
+if env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor" > "$report_doctor" < /dev/null; then
+    doctor_note=" The /doctor report is at $report_doctor."
+else
+    echo "/doctor failed; the review runs without it"
+    doctor_note=" The /doctor check failed this run: note that gap in your hand-over."
+fi
 
 if env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor prompt-audit" > "$report"; then
     # A /goal keeps an unattended session going until the condition holds, so
     # a text-only end of turn with steps still owed does not end the run.
     # The condition carries the whole task, since /goal takes no other text.
     prompt="/goal Follow every step of $repo/docs/model-review/prompt.txt. The workstation audit report is at $report."
-    if (( doctor_ok )); then
-        prompt+=" The /doctor report is at $report_doctor."
-    else
-        echo "/doctor failed; the review runs without it"
-        prompt+=" The /doctor check failed this run: note that gap in your hand-over."
-    fi
+    prompt+="$doctor_note"
     if audit_standards; then
         prompt+=" The standards plugin audit report is at $report_standards."
     else

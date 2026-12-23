@@ -58,9 +58,8 @@ Steps, in order:
    A section (a `##` or `###` heading) is needed when its quoted heading appears, within 90 days,
    in a merged pull request's `## Planning misses`, `## Decisions`, or `## Review`, or in a row of
    this host's ~/.local/state/claude-denials.jsonl. A section's age dates from its heading's first
-   commit (`git log -S"<heading>" --format=%as --reverse -- <file>`), and a section under
-   90 days old is never a cut. Propose as cuts the sections over 90 days old that aren't needed,
-   at least as many as the additions. An addition is a new sentence that sets an obligation.
+   commit (`git log -S"<heading>" --format=%as --reverse -- <file>`). Propose as cuts only the
+   sections over 90 days old that aren't needed, at least as many as the additions. An addition is a new sentence that sets an obligation.
    A core section comes up with its citation count, and Geoff decides. With fewer cuts than
    additions, name the shortfall in your spec. Never pad the cuts or drop a needed fix.
 
