@@ -2,9 +2,9 @@
 set -uo pipefail
 
 # model-review-notify: timer-facing launcher for the monthly Claude model,
-# effort, and skill review. Runs Anthropic's prompt audit on the workstation and
-# on the standards plugin, then an unattended review session in a fresh
-# worktree, driven by /goal from docs/model-review/prompt.txt.
+# effort, and skill review. Runs /doctor, then Anthropic's prompt audit on the
+# workstation and on the standards plugin, then an unattended review session in
+# a fresh worktree, driven by /goal from docs/model-review/prompt.txt.
 # --dry-run skips the pull and tells the session to commit locally and stop:
 # no push, no PR, no notification. Logs to the journal.
 #
@@ -20,7 +20,8 @@ dry_run=0
 repo=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)
 report=$(mktemp /tmp/model-review-audit.XXXXXX)
 report_standards=$(mktemp /tmp/model-review-audit-standards.XXXXXX)
-trap 'rm -f "$report" "$report_standards"' EXIT
+report_doctor=$(mktemp /tmp/model-review-doctor.XXXXXX)
+trap 'rm -f "$report" "$report_standards" "$report_doctor"' EXIT
 
 # The standards checkout sits on a feature branch, so it is never pulled. A
 # detached worktree of it moves to origin/main each run and carries the plugin
@@ -89,11 +90,21 @@ echo "monthly model review starting from $repo (dry run: $dry_run)"
 
 status=0
 
+# Plain /doctor ends on a question, which -p leaves unanswered. A failure is a
+# gap the review names, never a reason to skip the review.
+if env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor" > "$report_doctor" < /dev/null; then
+    doctor_note=" The /doctor report is at $report_doctor."
+else
+    echo "/doctor failed; the review runs without it"
+    doctor_note=" The /doctor check failed this run: note that gap in your hand-over."
+fi
+
 if env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor prompt-audit" > "$report"; then
     # A /goal keeps an unattended session going until the condition holds, so
     # a text-only end of turn with steps still owed does not end the run.
     # The condition carries the whole task, since /goal takes no other text.
     prompt="/goal Follow every step of $repo/docs/model-review/prompt.txt. The workstation audit report is at $report."
+    prompt+="$doctor_note"
     if audit_standards; then
         prompt+=" The standards plugin audit report is at $report_standards."
     else
