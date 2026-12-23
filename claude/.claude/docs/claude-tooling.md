@@ -160,10 +160,14 @@ the diff, point the agents that need it at the skill file, commit skills and man
   and tested in `glw907/standards`.
 - **Plugins:** frontend-design (Anthropic), tui-design, and standards (this
   workstation's portable skills and reviewers). The language servers are `typescript-lsp` and
-  `gopls-lsp` (both from `claude-plugins-official`, with `gopls` in the Brewfile). A local
-  `svelte-lsp` plugin was removed on 2026-11-11 (backlog #71). The cloudflare plugin was removed on 2026-11-22, and its
-  documentation server kept. The code-review, code-simplifier, skill-creator, and superpowers
-  plugins are gone; the built-in `/code-review` and `/simplify` and
+  `gopls-lsp` (both from `claude-plugins-official`, with `gopls` in the Brewfile). `hookify`
+  (from `claude-plugins-official`) is enabled at user scope on both hosts. It reads
+  `.claude/hookify.*.local.md` in the session's working folder, so its rules are per repo. It adds
+  four hooks (PreToolUse, PostToolUse, Stop, UserPromptSubmit); with no rules, the PreToolUse run
+  took 26 to 43 ms. It is removed by deleting its `enabledPlugins` line in `settings.json`. A local
+  `svelte-lsp` plugin was removed on 2026-11-11 (backlog #71). The cloudflare plugin was removed on
+  2026-11-22, and its documentation server kept. The code-review, code-simplifier, skill-creator,
+  and superpowers plugins are gone; the built-in `/code-review` and `/simplify` and
   `anthropic-skills:skill-creator` replaced them.
 
 The placement rule for a skill or agent (Geoff, 2026-10-31): plugin when a second repository needs
