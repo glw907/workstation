@@ -82,6 +82,8 @@ dotfiles_moved=
 # session, and only a fast-forward. A repo left behind shows in `check-drift --work-only`.
 forward() { # repo
     local repo=$1 def old behind
+    # A local-only repo has nothing to fetch.
+    git -C "$repo" remote get-url origin >/dev/null 2>&1 || return
     timeout 60 git -C "$repo" fetch -q origin || { fail "fetch ${repo##*/}"; return; }
     def=$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
     def=${def#origin/}
@@ -158,7 +160,11 @@ step install workstation-install "$dotfiles/bluefin"
 step "tool updates" workstation-update
 step syncthing workstation-syncthing
 echo "== drift"
-drift=$(check-drift 2>&1 | tee /dev/stderr | grep -c '^  x')
+# Opening /dev/stderr by name truncates a log file and fails on the journal's socket, so the report
+# goes out through the open descriptor.
+report=$(check-drift 2>&1)
+printf '%s\n' "$report" >&2
+drift=$(grep -c '^  x' <<<"$report")
 left=$(check-drift --work-only 2>/dev/null | grep -c '^  !')
 summary="$drift drift, $left left to look at"
 if [ "${#failures[@]}" -gt 0 ]; then

@@ -62,6 +62,7 @@ mkdir "$root"
 git clone -q "$origin" "$dot"
 for name in plain dirty branch live dead sub worktree other; do git clone -q "$origin" "$root/$name"; done
 git -C "$root/branch" switch -q -c pass
+git init -q "$root/local"
 touch "$root/dirty/edit" && git -C "$root/dirty" add edit
 # run() names session "self" as the one that started the sync.
 printf '[{"status":"busy","cwd":"%s"},{"status":null,"cwd":"%s"},{"status":"idle","cwd":"%s"},{"status":"busy","cwd":"%s"},{"status":"busy","cwd":"%s","sessionId":"self"},{"status":"busy","cwd":"%s","sessionId":"peer"}]' \
@@ -126,6 +127,10 @@ printf '  ! dirty: 1 uncommitted\n  x brew\n' >"$tmp/work.txt"
 run
 refute "left work and drift never interrupt" "notify --urgency" "$(cat "$calls")"
 check "status counts them" "1 drift, 1 left" "$(cat "$tmp/state/result")"
+PATH="$stubs:$PATH" CLAUDE_CODE_SESSION_ID=self SYNC_DOTFILES=$dot SYNC_ROOT=$root SYNC_STATE=$tmp/state \
+    SYNC_PROBE=$origin "$bin/workstation-sync" >"$tmp/sync.log" 2>&1
+check "a log file keeps the steps before the drift report" "== stow" "$(cat "$tmp/sync.log")"
+check "a log file holds the drift report" "  x brew" "$(cat "$tmp/sync.log")"
 : >"$tmp/work.txt"
 
 # A failed session listing rules nothing out, so no repo moves.
