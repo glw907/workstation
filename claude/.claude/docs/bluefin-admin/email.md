@@ -24,7 +24,7 @@ Contacts and GNOME Calendar, fed by a CalDAV/CardDAV account for ward (`https://
 Hylki reads the Evolution Data Server address books and adds invitations to the calendar.
 
 Stalwart's mail rules file Geoff's mail to six folders: the Inbox, `Lists`, `Records`, `Dev`, `Newsletters`,
-and `Marketing`. Mail in `Records` and `Marketing` arrives read. Light Phone mail lands in the Inbox
+and `Marketing`. Mail in `Dev`, `Records`, and `Marketing` arrives read. Light Phone mail lands in the Inbox
 (Geoff, 2026-12-19). Hylki's sidebar lists `Newsletters` and `Marketing` on both hosts. The rules also
 mark each message with a `kind-` keyword. Those stay hidden: Hylki shows a keyword only when its
 `tags.toml` names it, so don't add them there. Hylki's `privacy.toml` sets
