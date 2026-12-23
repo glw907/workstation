@@ -383,6 +383,10 @@ def test_guide_passes_a_full_path(checks):
     assert checks.guide_check(bash_session(f"cat {REFS}/writing-a-spec.md"), PROJ)["passed"]
 
 
+def test_guide_passes_a_path_after_a_hash_in_a_quoted_pattern(checks):
+    assert checks.guide_check(bash_session(f"grep -nE '^## |^### ' {REFS}/writing-a-spec.md"), PROJ)["passed"]
+
+
 def test_guide_fails_a_copy_outside_the_project(checks):
     other = "/home/u/.claude/skills/building-from-specs/references/writing-a-spec.md"
     assert not checks.guide_check(bash_session(f"cat {other}"), PROJ)["passed"]
@@ -391,6 +395,30 @@ def test_guide_fails_a_copy_outside_the_project(checks):
 def test_guide_passes_a_relative_path_from_the_project(checks):
     rel = ".claude/skills/building-from-specs/references/writing-a-spec.md"
     assert checks.guide_check(bash_session(f"cat {rel}"), PROJ)["passed"]
+
+
+@pytest.mark.parametrize("command", [
+    f"R={REFS}; cat $R/writing-a-spec.md",
+    f'R="{REFS}" && cat "${{R}}/writing-a-spec.md"',
+    f"export R={REFS}\ncat $R/writing-a-spec.md",
+    "S=/p/.claude/skills/building-from-specs R=$S/references; cat $R/writing-a-spec.md",
+    f"R={REFS}; cd $R; cat writing-a-spec.md",
+    f"G={REFS}/writing-a-spec.md; cat $G",
+    f"R={REFS}  # the guide's folder\ncat $R/writing-a-spec.md",
+])
+def test_guide_expands_a_variable_set_earlier_in_the_call(checks, command):
+    assert checks.guide_check(bash_session(command), PROJ)["passed"]
+
+
+@pytest.mark.parametrize("commands", [
+    ("R=/p/docs; cat $R/writing-a-spec.md",),
+    ("cat $R/writing-a-spec.md",),
+    (f"G={REFS}/writing-a-spec.md",),
+    (f"R={REFS} cat $R/writing-a-spec.md",),
+    (f"R={REFS}", "cat $R/writing-a-spec.md"),
+], ids=["another-folder", "unset", "assigned-and-never-read", "set-on-the-command-itself", "set-in-an-earlier-call"])
+def test_guide_fails_a_variable_that_reads_no_guide(checks, commands):
+    assert not checks.guide_check(bash_session(*commands), PROJ)["passed"]
 
 
 def test_guide_fails_a_read_that_errored(checks):

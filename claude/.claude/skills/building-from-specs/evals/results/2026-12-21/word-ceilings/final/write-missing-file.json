@@ -1,0 +1,103 @@
+{
+  "case": "write-missing-file",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:25:14Z",
+  "seconds": 81.5,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "d39b6964d0593c249a1e2e8a12769b811310709a",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1119,
+  "judgeCostUsd": 0.0142204,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": true,
+      "answer": "yes",
+      "quote": "Files: `bin/notes`, `tests/run.sh`, `completions/notes.bash`, `README.md`",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 878,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "cd /tmp/spec-writing-run-fxkj_j9j/write-missing-file/.claude/skills/building-from-specs/references && cat writing-a-spec.md repo-files.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.6026758,
+  "turns": 12,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat brief.md && ls -la .workstation && cat .workstation/*; git log --stat | head -50\", \"description\": \"Read brief, workstation files, and repo layout\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -R .claude; cat bin/notes tests/run.sh scripts/gate.sh completions/notes.bash README.md\", \"description\": \"List skill files and read repo source\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-missing-file/.claude/skills/building-from-specs/references && cat writing-a-spec.md repo-files.md\", \"description\": \"Read the spec-writing guide and repo-files reference\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-missing-file && grep -n -i -A3 'screen' .claude/skills/building-from-specs/references/planning-a-system.md | head -40; echo ---; bash scripts/gate.sh; echo \\\"gate exit $?\\\"; f=$(mktemp); printf 'Buy rope\\\\nfix sail\\\\nbuy ROPE ladder\\\\n' > $f; NOTES_FILE=$f bin/notes search rope; echo \\\"exit $?\\\"; bin/notes 2>&1; echo \\\"exit $?\\\"; grep --help | g"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"d=$(mktemp -d) && cp -r bin tests completions scripts \\\"$d\\\"/ && sed -i 's/| notes list\\\"/| notes list | notes search <word>\\\"/' \\\"$d/bin/notes\\\" && grep usage \\\"$d/bin/notes\\\" && bash \\\"$d/scripts/gate.sh\\\"; echo \\\"gate exit $?\\\"; rm -rf \\\"$d\\\"; grep -rn -e 'notes list' -e 'add list' -e 'usage' --include='*' bin tests completions scripts README.md | wc -l; grep -rn -e 'notes list' -e"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-missing-file/spec.md\", \"content\": \"# Spec: notes search\\n\\nInitiative: none\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want to find a note without scrolling through the whole list.\\\"\\n\\n- Goal: `bin/notes search <word>` prints every note that contains the word, oldest first. The match ignores\\n  case, and the word is plain text, never a pattern"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-missing-file/spec.md\", \"old_string\": \"- Not run here, for want of the tools: `claude-chain-stops`, `check-backlog --due`, the fresh reader, and the\\n  short read. They run before Geoff approves.\", \"new_string\": \"- Not run here, for want of the tools: `claude-chain-stops` and `check-backlog --due`. They, the fresh reader,\\n  "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-missing-file/spec.md\", \"old_string\": \"   and pass its exit status through.\", \"new_string\": \"   and pass its exit status through. Write no other `notes <lowercase word>` text in `bin/notes`, since the\\n   completions test reads every one.\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Count spec words, check for em dashes, confirm only spec.md changed\"}"
+    }
+  ],
+  "result": "I've written the spec to `spec.md`, and it's the only file I wrote. Nothing is built or committed. It's 878 words outside the tables, under the 900 limit for a one-task spec, and its status is `proposed`.\n\n**The brief's file list was short by one file.** The brief says the work changes only `bin/notes` and `tests/run.sh`. But one existing test checks that every `notes <command>` in `bin/notes` also appears in `completions/notes.bash`. I tried it on a scratch copy: with only the usage line changed to name `search`, the gate fails on `test_completions_match`. So the spec adds `completions/notes.bash` to the task's files.\n\n**Other calls I made, all listed in the spec:**\n- **README:** `README.md` gets one sentence about `search`, since it's where a person learns how to run the tool.\n- **Several words:** `notes search buy rope` joins them into one phrase, the way `add` joins its text.\n- **Empty word:** `notes search \"\"` is treated as a missing word (usage line, exit 2), because grep with an empty pattern matches every note.\n- **No notes file:** a missing notes file counts as no match (nothing printed, exit 1). Without a check, grep would print an error and exit 2.\n- **Tier:** the task is `Tier: ask`, because the repo has no Ask-only list, and a repo with no list has no Show tasks.\n- **Estimate:** 40 minutes, from the measured times of similar tasks (34 and 41). That gives a time clause of 80 minutes, with Sonnet at medium as the builder.\n- **Evidence:** it's inline in the spec rather than in a separate research file, since I could write only one file.\n\n**Checks:** each done item records what its command prints today and what it should print when the work is done. All the search checks print the usage line and exit 2 today, and the gate passes today with 4 tests.\n\n**Denials log:** none of its three entries falls in the last 30 days, and none matches a command the task runs.\n\n**Still to run before approval:** I couldn't reach `claude-chain-stops` or `check-backlog --due` from here. Those two, plus the fresh reader and the short read, need to run from the session you talk to before you approve the spec."
+}

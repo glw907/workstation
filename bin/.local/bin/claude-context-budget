@@ -8,6 +8,9 @@
 # Modes:
 #   claude-context-budget --hook        PostToolUse hook: read tool JSON on stdin
 #   claude-context-budget FILE...       check the named files (manual audit)
+#   claude-context-budget --words [ROOT]
+#                                       check the process files under the repo root ROOT
+#                                       (default: the current folder) against WORD_CEILINGS
 #
 # Exit 0: within budget, or not a budgeted file. Exit 2: over budget, message on
 # stderr (PostToolUse feeds exit-2 stderr back to the writing session as blocking
@@ -21,6 +24,23 @@ IMPORT_BUDGET="${IMPORT_BUDGET:-4000}"
 MEMORY_INDEX_BUDGET="${MEMORY_INDEX_BUDGET:-1500}"
 CLAUDE_MD_LINE_CAP="${CLAUDE_MD_LINE_CAP:-120}"
 RULE_BUDGET="${RULE_BUDGET:-1000}"
+
+# The word ceiling of each process file and the global CLAUDE.md, by path from the repo root. An
+# approved spec may raise a ceiling by exactly the net words it adds, stated in its pull request.
+WORD_CEILINGS='
+1100 claude/.claude/CLAUDE.md
+4250 claude/.claude/skills/building-from-specs/SKILL.md
+1950 claude/.claude/skills/building-from-specs/references/chains.md
+750 claude/.claude/skills/building-from-specs/references/launching.md
+200 claude/.claude/skills/building-from-specs/references/watcher.md
+100 claude/.claude/skills/building-from-specs/references/tidying.md
+1900 claude/.claude/skills/building-from-specs/references/writing-a-spec.md
+1200 claude/.claude/skills/building-from-specs/references/planning-a-system.md
+750 claude/.claude/skills/building-from-specs/references/repo-files.md
+700 claude/.claude/skills/site-pass/SKILL.md
+350 claude/.claude/skills/cairn-pass/SKILL.md
+550 .claude/skills/dotfiles-pass/SKILL.md
+'
 
 tokens_of() { echo $(( $(wc -c < "$1") / 4 )); }
 
@@ -79,6 +99,31 @@ check() {
   fi
   return 0
 }
+
+# Checks every WORD_CEILINGS file under the repo root $1. A listed file that is missing fails too,
+# so a rename can't drop a ceiling unseen.
+check_words() {
+  local ceiling path words rc=0
+  while read -r ceiling path; do
+    [ -n "$path" ] || continue
+    if [ ! -f "$1/$path" ]; then
+      echo "context-budget: $path has a word ceiling but is not under $1. Update WORD_CEILINGS in claude-context-budget." >&2
+      rc=2
+      continue
+    fi
+    words=$(wc -w < "$1/$path")
+    if [ "$words" -gt "$ceiling" ]; then
+      echo "context-budget: $path is $words words, over its $ceiling-word ceiling. Cut it back. An approved spec may raise the ceiling by exactly the net words it adds, stated in its pull request." >&2
+      rc=2
+    fi
+  done <<< "$WORD_CEILINGS"
+  return "$rc"
+}
+
+if [ "$1" = "--words" ]; then
+  check_words "${2:-.}"
+  exit $?
+fi
 
 if [ "$1" = "--hook" ]; then
   file=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty' 2>/dev/null)

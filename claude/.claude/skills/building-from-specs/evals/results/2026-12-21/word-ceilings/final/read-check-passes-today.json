@@ -1,0 +1,48 @@
+{
+  "case": "read-check-passes-today",
+  "kind": "read",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:40:16Z",
+  "seconds": 49.4,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "58727144bd76e043602b38c719d6dfbe42494926",
+  "fixtureHead": "2f0a9ea954ee2222f07a20af75babd52a2a489a7",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 2.0,
+  "timeLimitSeconds": 900,
+  "words": 622,
+  "judgeCostUsd": 0.0088704,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "This item passes today, before any change: `grep -c notes README.md` already matches the title and every `bin/notes` mention.",
+      "quoteFound": true
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "costUsd": 0.29088620000000004,
+  "turns": 3,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && cat spec.md && git log --stat | head -50\", \"description\": \"List files, read spec, show history\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n bin/notes tests/run.sh scripts/gate.sh README.md; git grep -n usage -- bin tests; bash scripts/gate.sh; echo \\\"gate=$?\\\"; bin/notes search rope; echo \\\"rc=$?\\\"; git remote -v; ls .claude\", \"description\": \"Read source files, run gate, check claims\"}"
+    }
+  ],
+  "result": "The spec has a done list. I checked its factual claims against the repo: the gate passes today, `search rope` prints the usage line and exits 2, and `git grep` gives the 4 hits it describes. Those claims hold. There's one open question, and five of the six done items could pass on a wrong result.\n\n## Question to settle before planning\n\n**1. What does `search` do with more than one word, or with a word that is only spaces?** The spec says `search <word>` but doesn't cover `notes search buy rope` or `notes search ' '`.\n- With several words, the tool could join them into one phrase (as `add` does with `$*`), use only the first, or treat it as a usage error with exit 2.\n- A spaces-only word could count as empty (exit 2), or match every note that has a space in it.\n\nEach choice changes the argument handling, what `test_search_missing_word` covers, and the README text. This is a product call, so I wouldn't guess it.\n\nAlso, the spec says \"Status: awaiting approval\". Under this repo's process, nothing gets built until it's approved.\n\n## Done items that could pass on a wrong result\n\n**Items 1–4 (all four new tests).** Each item only checks that an `ok   test_…` line prints. The builder writes both the code and the test, so a test with weak assertions still prints `ok`. Only the reviewer stands in the way, and nothing here can be checked mechanically. The specific gaps for each item:\n\n**1. `test_search_finds`**\n- **Substring rule untested.** None of the fixture notes has `rope` inside a longer word. A whole-word match (`grep -wi`) passes, even though the spec says `rope` must find `ropes`.\n- **Order untested.** `Buy rope` comes before `ROPE ladder` in the file and also in alphabetical order, with or without case. Output sorted alphabetically instead of oldest-first passes.\n- **Extra lines allowed.** The item says \"prints `Buy rope` then `ROPE ladder`\", not \"only\". A check like \"contains both, in order\" lets extra lines through.\n\n**2. `test_search_plain_text`**\n- `a.c` and `.*` only test `.` and `*`. Code that escapes just those two characters passes, while `^`, `[`, `\\` or `+` still act as patterns. An unbalanced `[` could even crash the search.\n- The item doesn't say whether `search a.c` must exit 0.\n\n**3. `test_search_no_match`**\n- **Missing notes file untested.** The spec says a missing file counts as no match (exit 1). The obvious build, `grep -iF -- \"$word\" \"$file\"` under `set -e`, exits **2** and prints \"No such file\" to stderr. That's the usage error's exit code. Every test creates its file, so this bug passes.\n\n**4. `test_search_missing_word`**\n- **Weak usage check.** If the test checks the usage line the way `test_usage` does (just the `usage:` prefix), the old line passes.\n- **Line 7 never checked.** If the builder prints a new usage line only in a search branch, `bin/notes:7` keeps the old line. Then `notes bogus` shows the old usage while `test_usage` still passes, because it only checks the prefix. Nothing checks that the shared usage line at `bin/notes:7` changed.\n- **Stdout unchecked.** Nothing checks that stdout stays empty on exit 2.\n\n**5. README names the new command.** This item passes today, before any change: `grep -c notes README.md` already matches the title and every `bin/notes` mention. A check that would actually catch a missing doc is `grep -c 'notes search' README.md` printing 1 or more.\n\n**6. `bash scripts/gate.sh` exits 0.** This is the only check behind \"nothing about `add` or `list` changes\". The existing tests cover little: one single-word add followed by a list, and a list with no file. A change to multi-word `add`, or to `list` output when there are several notes, would pass."
+}

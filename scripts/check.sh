@@ -224,6 +224,8 @@ legs() {
         "claude-worktree-busy" bash tests/claude-worktree-busy.test.sh
     run claude-md-budget '^claude/\.claude/CLAUDE\.md$|^bin/\.local/bin/claude-context-budget$' \
         "CLAUDE.md context budget" bash bin/.local/bin/claude-context-budget claude/.claude/CLAUDE.md
+    run word-ceilings '^bin/\.local/bin/claude-context-budget$|^claude/\.claude/(CLAUDE\.md|skills/(building-from-specs/(SKILL|references/[^/]+)\.md|(site|cairn)-pass/SKILL\.md))$|^\.claude/skills/dotfiles-pass/SKILL\.md$' \
+        "word ceilings on the process files" bash bin/.local/bin/claude-context-budget --words
     run claude-refs '+^claude/\.claude/.*\.md$|^scripts/check-claude-refs\.py$|^claude/\.claude/tooling/retired-phrases\.txt$' \
         "claude refs and retired phrases" python3 scripts/check-claude-refs.py check --root .
     run tooling-sync-lint '+^claude/\.claude/(tooling|skills)/|^bin/\.local/bin/claude-tooling-sync$' \

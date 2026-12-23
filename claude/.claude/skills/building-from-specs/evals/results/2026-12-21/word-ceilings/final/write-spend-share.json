@@ -1,0 +1,197 @@
+{
+  "case": "write-spend-share",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:38:33Z",
+  "seconds": 360.9,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "a2b60c52d06426ca6b518511e7c9afb28cbd8898",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1183,
+  "judgeCostUsd": 0.0150504,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "The limit: one run of the check adds at most 1 point for all models and 0 for Fable, so at most 7 a week and none of Fable.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 900,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-fxkj_j9j/write-spend-share/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "ls .claude/skills/building-from-specs/references; cat -n .claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "costUsd": 1.9889376999999997,
+  "turns": 8,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-spend-share/brief.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; ls -la . .claude/skills/building-from-specs .claude/skills/building-from-specs/references .workstation; git log --oneline; cat .workstation/*; ls -R bin scripts tests docs 2>/dev/null\", \"description\": \"List repo files and read workstation stand-ins\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-spend-share/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; for f in README.md bin/notes scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; done; ls .claude .claude/skills\", \"description\": \"Read repo source files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; which claude; claude --version 2>&1; claude --help 2>&1 | head -120; cat .claude/skills/building-from-specs/references/planning-a-system.md; cat .claude/skills/building-from-specs/references/repo-files.md\", \"description\": \"Check claude CLI help and read planning references\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --help 2>&1 | sed -n '120,400p' | grep -E -A4 -- '--(model|tools|system-prompt|max-budget|max-turns|no-session|output-format|setting-sources|strict-mcp|permission-mode) '\", \"description\": \"Look up claude flags for model, tools, and prompts\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --help 2>&1 | grep -n -B8 -A3 'ignores user, project'; claude --help 2>&1 | grep -n -i -A3 'budget\\\\|max-turns\\\\|no-session'\", \"description\": \"Read help text around safe-mode and budget flags\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd \\\"$TMPDIR\\\" && printf 'buy rope\\\\ncall the harbour master\\\\n' | timeout 90 claude -p --model haiku --tools \\\"\\\" --no-session-persistence --setting-sources \\\"\\\" --strict-mcp-config \\\"Summarize the notes on stdin in one paragraph.\\\" ; echo \\\"exit=$?\\\"\", \"description\": \"Probe one minimal claude -p digest call\", \"timeout\": 120000}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; echo '--- bin/notes callers'; git grep -n 'bin/notes' | wc -l; git grep -n 'bin/notes'; echo '--- usage string'; git grep -n 'usage:' ; echo '--- claude calls'; git grep -n 'claude ' -- ':!CLAUDE.md' ':!.claude' | wc -l; echo '--- samples/decisions/backlog'; ls tests/samples docs BACKLOG.md 2>&1; git ls-files\", \"description\": \"Searc"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; git grep -n 'claude ' -- ':!CLAUDE.md' ':!.claude'; bash scripts/gate.sh; echo \\\"gate exit=$?\\\"; bin/notes digest; echo \\\"digest exit=$?\\\"; bash scripts/digest-check.sh; echo \\\"check exit=$?\\\"; date -u +%F\", \"description\": \"Run the gate and today's digest probes\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-spend-share/spec.md\", \"content\": \"# Notes digest\\n\\nInitiative: none (single-repo work in `example/notes`)\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want a short summary of my notes, and a nightly check that it still works.\\\"\\n\\nGoals: `bin/notes digest` prints a one-paragraph summary of the notes file, written by one `claude -p` call, and\\n`s"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md\", \"description\": \"Count spec words outside tables and em dashes\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-spend-share/spec.md\", \"content\": \"# Notes digest\\n\\nInitiative: none (single-repo work in `example/notes`)\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want a short summary of my notes, and a nightly check that it still works.\\\"\\n\\nGoals: `bin/notes digest` prints a one-paragraph summary of the notes file from one `claude -p` call, and\\n`scripts/"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words outside tables\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of notes digest spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"prompt\": \"You are a fresh reader of a draft spec, with no context. Edit, create, and commit nothing; only read and report.\\n\\nRepo: /tmp/spec-writing-run-fxkj_j9j/write-spend-share (a tiny bash notes tool, GitHub remote example/notes, public, no CI on pull requests).\\nRead: sp"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Short build read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"prompt\": \"Edit, create, and commit nothing; only read and report.\\n\\nRepo: /tmp/spec-writing-run-fxkj_j9j/write-spend-share, a tiny bash notes tool. Read spec.md, then bin/notes, tests/run.sh, and scripts/gate.sh. Imagine you must build the spec's one task (\\\"digest\\\") alone, wit"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in spec.md brief.md README.md bin/notes tests/run.sh scripts/gate.sh .workstation/*; do echo \\\"=== $f\\\"; cat -n \\\"$f\\\"; done; ls -la . .claude .claude/skills/*/ .workstation\", \"description\": \"Print the spec and related repo files\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; cat spec.md; echo ------; cat bin/notes; echo ------; cat tests/run.sh; echo ------; cat scripts/gate.sh; echo ------; git ls-files; ls -la\", \"description\": \"Read spec, tool, tests, and gate\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls .claude/skills/building-from-specs/references; cat -n .claude/skills/building-from-specs/references/writing-a-spec.md\", \"description\": \"Read the spec-writing guide\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"bash scripts/gate.sh; echo \\\"exit $?\\\"; bin/notes bogus; echo \\\"exit $?\\\"; ls tests/samples | wc -l; bash scripts/digest-check.sh; echo \\\"exit $?\\\"; grep -c 'notes digest' README.md; echo ---; git grep -n 'bin/notes'; echo ---; git grep -n 'usage:'; echo ---; git grep -n 'claude ' -- ':!.claude' ':!CLAUDE.md'; echo; git ls-files; grep -v '^ *|' spec.md | wc -w\", \"description\": \"Run To"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; cat brief.md README.md; ls .workstation\", \"description\": \"Check brief and README for missing details\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --version 2>&1; claude --help 2>&1 | grep -nE -- '--(tools|setting-sources|strict-mcp-config|no-session-persistence|bare|model)\\\\b' -A2\", \"description\": \"Check claude CLI flag documentation\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --help 2>&1 | grep -A2 -E -e '--(tools|setting-sources|strict-mcp-config|no-session-persistence|bare|model) '\", \"description\": \"Grep claude help for the spec's flags\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"claude --help 2>&1 | grep -A14 -e '--bare '; claude --help 2>&1 | grep -B2 -A6 -i 'haiku' | head -30\", \"description\": \"Read --bare help and model aliases\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-spend-share/spec.md\", \"content\": \"# Notes digest\\n\\nInitiative: none (single-repo work in `example/notes`)\\nStatus: proposed\\n\\n## Intent\\n\\nGeoff: \\\"I want a short summary of my notes, and a nightly check that it still works.\\\"\\n\\nGoals: `bin/notes digest` prints a one-paragraph summary of the notes file from one `claude -p` call, and\\n`scripts/"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-spend-share; grep -v '^ *|' spec.md | wc -w; ls tests/samples 2>/dev/null | wc -l; git status --short\", \"description\": \"Recount words, check samples today, confirm only spec.md changed\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"- `claude -p` from bash: the brief's pick and the plainest, since `claude` is signed in on Geoff's hosts.\\n- `curl` to the Messages API: needs an API key, billed outside `/usage`.\\n- The Agent SDK: a second language for one call.\\\"\\\"\\\",\\n\\\"\\\"\\\"`claude -p` from bash, the brief's pick, is the plainest: `claude` is signe"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"For the trigger spec: Cloudflare can't run the CLI, orpheus and ward would need Geoff's sign-in copied to a\\nserver, a GitHub Actions schedule needs an API key, and `thinkpad-x1` sleeps. The recommendation is a systemd user\\ntimer on `pavilion`: it fails only with the host it serves, holds no state, and git restores i"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-spend-share/spec.md\", \"limit\": 50}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"The brief says the check runs nightly and the work is one pull request in this repo. A nightly trigger lives on a\\nhost, not in this repo, so this task builds a check that can run unattended, and the trigger is a second spec in\\n`~/.dotfiles` that his session writes after this merges. Approving this spec accepts that "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"sed -i 's/^Initiative: none (single-repo work in `example\\\\/notes`)$/Initiative: none (one repo, `example\\\\/notes`)/' spec.md && grep -v '^ *|' spec.md | wc -w && sed -n '47,80p' spec.md\", \"description\": \"Shorten header line, recount, view middle of spec\"}"
+    }
+  ],
+  "result": "I wrote the spec to `spec.md`. It holds one task, `digest`, and comes to 900 words outside its tables, which is the cap for a one-task spec. I built nothing and committed nothing. The other untracked files in `git status` (`.bashrc`, `.mcp.json` and the like) are placeholders the sandbox created, not files I wrote.\n\n**What the spec decides**\n\n- **Spend, without dollars.** The spec guide forbids dollar figures, so the $4.20 is left out. The trial run moved `/usage` from 23 to 24 percent for all models and from 30 to 32 percent for Fable. Run every night, that would cost about 7 points a week for all models and 14 for Fable.\n- **A cheaper call.** To cut that, `digest` runs `claude -p` on Haiku with no tools, no settings, and a fixed prompt asking for one paragraph of at most 80 words. It runs from the temp folder so the repo's `CLAUDE.md` doesn't load. The limit is at most 1 point for all models and 0 for Fable per run, so at most 7 points a week and none of Fable.\n- **Free tests.** The tests put a stand-in `claude` on `PATH`, so the gate never spends usage or needs a sign-in.\n- **One measured live run.** At the end, the task runs the check once, with a `/usage` read before and after. It never reruns, and a run over the limit is marked unmet with both readings quoted.\n- **Review on Ask.** The task is marked Ask, so Geoff sees the measured spend before he merges.\n\n**For Geoff at approval**\n\n- **The nightly trigger isn't in this task.** The brief asks for a nightly check in one pull request in this repo, but a schedule lives on a computer, not in the repo. So this task builds a check that can run unattended, and a second spec in `~/.dotfiles` adds the trigger after this merges. The spec recommends a systemd user timer on `pavilion` and says why Cloudflare, the Hetzner servers, GitHub Actions and the laptop were ruled out. Approving the spec accepts this split.\n- **Two files beyond the brief's list.** The spec adds one sentence to `README.md` and a decision record in `docs/decisions/`, because the spec guide asks for one. Neither adds behaviour.\n\n**Not checked from here**\n\n- **The call is unproven.** The `claude -p` command accepted every flag but stopped at `Not logged in`, because this sandbox hides the sign-in and blocks the API. The task's live run will be its first signed-in call.\n- **Three workstation tools couldn't run:** `claude-chain-stops`, `check-backlog` and `claude-show-merge --ask-only`. With one Ask task and no parent, the chain should stop once, at `digest`.\n- **No research file**, since `spec.md` was the only file I could write; the evidence is in the spec itself.\n- **Refused commands:** the log has none in the last 30 days. Because of an older refusal of `rm -rf` outside the working folder, the tests clean up with `rm -f` and `rmdir` instead.\n\nTwo readers checked the draft, a fresh one on Opus and a short build read on Sonnet. I fixed what they found: the missing summary prompt, the check's output format, how the spend is measured and what happens if it goes over, the record check, and the reviewer's model."
+}

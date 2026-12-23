@@ -45,7 +45,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from itertools import takewhile
 from pathlib import Path
+from string import Template
 
 EVALS_DIR = Path(__file__).resolve().parent
 SKILLS_DIR = EVALS_DIR.parent.parent
@@ -65,6 +67,7 @@ KINDS = {
 BASE_WORDS, TASK_WORDS = 600, 300
 TABLE_ROW = re.compile(r"^ *\|")
 TASK_LINE = re.compile(r"^\s*Name:\s", re.M)
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 # Held back from the cap for the judge calls that grade one session.
 JUDGE_RESERVE = 0.05
 JUDGE_SYSTEM = (
@@ -489,13 +492,24 @@ def command_paths(command, cwd, name):
 
     The command splits into simple commands at each `&&`, `||`, `;`, `|`, and line end. A `cd` with one
     argument moves the folder for the words after it, and every relative path joins the folder in force.
+    A simple command made only of assignments, with or without `export` or a trailing comment, sets variables
+    for the commands after it. They last for this call alone, since each Bash call starts a new shell. Quotes are gone by
+    then, so a variable in single quotes expands too.
     """
-    paths = []
+    paths, variables = [], {}
     for segment in re.split(r"&&|\|\||[;|\n]", command):
         try:
             words = shlex.split(segment)
         except ValueError:
             words = segment.split()
+        assigned = words[1:] if words[:1] == ["export"] else words
+        assigned = list(takewhile(lambda w: not w.startswith("#"), assigned))
+        if assigned and all(ASSIGNMENT.match(w) for w in assigned):
+            for word in assigned:
+                key, value = word.split("=", 1)
+                variables[key] = Template(value).safe_substitute(variables)
+            continue
+        words = [Template(w).safe_substitute(variables) for w in words]
         if words[:1] == ["cd"] and len(words) == 2:
             cwd = os.path.normpath(os.path.join(cwd, words[1]))
             continue

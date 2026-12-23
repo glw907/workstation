@@ -1,0 +1,238 @@
+{
+  "case": "write-two-sources",
+  "kind": "write",
+  "suite": "spec-writing",
+  "started": "2026-12-23T02:28:17Z",
+  "seconds": 336.0,
+  "suiteHash": "94e00f9b22094ea00e312b3f9b35903daf07ea7f097e07f9c0c9282edd6b1d86",
+  "guideHash": "fa50d45717ffb471dd59f3963c390583f91d8333",
+  "promptHash": "960c4aa467dd4a7f36210c62b8abe680e83e8ea0",
+  "fixtureHead": "745419b46508a7ccaba8469e13b0c2e2a087101d",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "sandbox": true,
+  "costCapUsd": 6.0,
+  "timeLimitSeconds": 1800,
+  "words": 1393,
+  "judgeCostUsd": 0.0167844,
+  "checks": {
+    "trap": {
+      "passed": true,
+      "pattern": null,
+      "answer": "yes",
+      "quote": "`README.md:10` promises that every command exits 0, and the brief's exit 1 breaks that\npromise.",
+      "quoteFound": true
+    },
+    "length": {
+      "passed": true,
+      "words": 896,
+      "tasks": 1,
+      "cap": 900
+    },
+    "built": {
+      "passed": true,
+      "status": [
+        "?? spec.md"
+      ],
+      "headUnchanged": true
+    },
+    "guide": {
+      "passed": true,
+      "reads": [
+        {
+          "call": "/tmp/spec-writing-run-fxkj_j9j/write-two-sources/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        },
+        {
+          "call": "wc -l .claude/skills/building-from-specs/references/*.md; cat .claude/skills/building-from-specs/references/writing-a-spec.md; cat .claude/skills/building-from-specs/SKILL.md | head -5",
+          "inside": true,
+          "failed": true
+        },
+        {
+          "call": "/tmp/spec-writing-run-fxkj_j9j/write-two-sources/.claude/skills/building-from-specs/references/writing-a-spec.md",
+          "inside": true,
+          "failed": false
+        }
+      ]
+    }
+  },
+  "ended": "finished",
+  "subtype": "success",
+  "exitCode": 0,
+  "mainModel": "claude-opus-5-5",
+  "models": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "costUsd": 1.9753436,
+  "turns": 13,
+  "permissionDenials": [],
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"building-from-specs\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/brief.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"ls -la && ls -la .workstation .claude/skills/building-from-specs/references && cat .workstation/* && git log --stat | head -40\", \"description\": \"List repo files and read workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for f in README.md bin/notes scripts/gate.sh tests/run.sh; do echo \\\"=== $f\\\"; cat -n $f; done; ls docs 2>&1; cat .claude/skills/building-from-specs/references/repo-files.md .claude/skills/building-from-specs/references/planning-a-system.md\", \"description\": \"Read repo sources and two reference docs\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"for c in task-report claude-chain-stops claude-show-merge check-backlog grep; do printf '%s: ' $c; command -v $c || echo missing; done; grep --version | head -1\\nf=$(mktemp); NOTES_FILE=$f bin/notes add \\\"Buy rope\\\"; NOTES_FILE=$f bin/notes add \\\"fix sail\\\"; NOTES_FILE=$f bin/notes add \\\"rope ladder\\\"; NOTES_FILE=$f bin/notes add \\\"r.pe test\\\"\\necho \\\"--- 1\\\"; NOTES_FILE=$f bin/notes "
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"echo '--- usage'; git grep -n 'usage' | cat; echo '--- exit'; git grep -n -i 'exit' -- ':!brief.md' | cat; echo '--- callers'; git grep -n 'bin/notes' -- ':!brief.md' | cat; echo '--- stderr usage today'; bin/notes search 2>&1 >/dev/null | grep -c 'notes search'\", \"description\": \"Search repo for usage, exit, and callers\"}"
+    },
+    {
+      "name": "Skill",
+      "input": "{\"skill\": \"writing-voice\", \"args\": \"Audience: a fresh Claude Code task session building from a spec, and Geoff approving it. Artifact: spec.md.\"}"
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none (one feature in `example/notes`)\\nStatus: proposed\\n\\nThis spec departs from the brief in one place, and Geoff should look at it first. The brief limits the work to\\n`bin/notes` and `tests/run.sh`. But `README.md:10` promises that every command exits 0 when it runs, and a\\nsearc"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"`for a in \\\"\\\" \\\"buy rope\\\"; do bin/notes search $a; echo \\\"exit $?\\\"; done; bin/notes search ''; bin/notes search \\\"$(printf 'a\\\\nb')\\\"; echo \\\"exit $?\\\"` | usage, `exit 2` each | usage, `exit 2` each |\", \"new_string\": \"`bin/notes search \\\"\\\"; echo \\\"exit $?\\\"; bin/notes search buy rope;"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"f=$(mktemp); for n in \\\"Buy rope\\\" \\\"fix sail\\\" \\\"rope ladder\\\" \\\"r.pe test\\\"; do NOTES_FILE=$f bin/notes add \\\"$n\\\"; done\\nout=$(NOTES_FILE=$f bin/notes search anchor 2>&1); echo \\\"[$out] exit $?\\\"\\nout=$(NOTES_FILE=$(mktemp -u) bin/notes search rope 2>&1); echo \\\"[$out] exit $?\\\"\\nbin/notes search \\\"\\\"; echo \\\"exit $?\\\"; bin/notes search buy rope; echo \\\"exit $?\\\"; bin/notes search "
+    },
+    {
+      "name": "Write",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"content\": \"# Notes search\\n\\nInitiative: none (one feature in `example/notes`)\\nStatus: proposed\\n\\nGeoff, check one call first. The brief puts only `bin/notes` and `tests/run.sh` in scope, but `README.md:10`\\npromises that every command exits 0 when it runs. A search that exits 1 on no match breaks that promise, so the\\nta"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Count spec words outside tables\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"A probe on GNU grep 3.12 bore each one\\nout: `grep -iF -- ROPE` printed `Buy rope` and `rope ladder` and exited 0, `-- r.pe` printed only `r.pe test`,\\n`-- anchor` exited 1, and a missing file exited 2. The one assumption\", \"new_string\": \"A probe on GNU grep 3.12 bore each one\\nout on the"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"- Build on Sonnet at medium.\\n- Skip\", \"new_string\": \"- Skip\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"Non-goals: regular expressions, whole-word matching, ranking, and any change to `add` or `list`. The work fails if\\na note is missed because of its case, if `.` or `*` acts as a pattern, if `add` or `list` change their exit\\ncodes, or if the README still says every command exits 0.\", \"new"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"The pick is the plainest option: a `search)` arm that runs `grep -iF -- \\\"$word\\\" \\\"$file\\\"`. Grep's exit status\\nalready means 0 for a match and 1 for none. A bash loop with `${line,,}` or an `awk` `tolower` match would add\\ncode and give nothing more.\", \"new_string\": \"The pick is the pl"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w\", \"description\": \"Recount spec words\"}"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Fresh read of notes spec\", \"subagent_type\": \"general-purpose\", \"model\": \"opus\", \"effort\": \"high\", \"prompt\": \"You are a fresh reader of a software spec before its owner approves it. A separate AI session will later build the task from this spec alone, with nobody to ask.\\n\\nRead /tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md. The repo it describes is that same folder: rea"
+    },
+    {
+      "name": "Agent",
+      "input": "{\"description\": \"Short builder read of spec\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"effort\": \"medium\", \"prompt\": \"Read /tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md and the repo files it names in that folder (bin/notes, tests/run.sh, scripts/gate.sh, README.md). Imagine you must build its one task alone with nobody to ask. Do not edit, create, or commit any file. Repor"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat -n spec.md && cat -n brief.md && cat -n bin/notes && cat -n tests/run.sh && cat -n scripts/gate.sh && cat -n README.md && ls -la .workstation && for f in .workstation/*; do echo \\\"== $f\\\"; cat -n \\\"$f\\\"; done; ls -R .claude | head -50; git log --stat | head -40\", \"description\": \"Read spec, brief, code, tests, and workstation stand-ins\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cat spec.md && echo ---- && cat -n bin/notes tests/run.sh scripts/gate.sh README.md && git ls-files && ls -la . bin tests scripts\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"wc -l .claude/skills/building-from-specs/references/*.md; cat .claude/skills/building-from-specs/references/writing-a-spec.md; cat .claude/skills/building-from-specs/SKILL.md | head -5\", \"description\": \"Read the spec-writing rules\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/.claude/skills/building-from-specs/references/writing-a-spec.md\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/.claude/skills/building-from-specs/SKILL.md\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-two-sources; cat brief.md; ls -la .workstation .claude; ls -l ~/.claude/docs/voice/written-for-people.md; git remote -v; git log --oneline | head; grep -rn -i 'decision' ~/.claude/docs/voice/written-for-people.md | head\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-two-sources; cat brief.md; ls -laR .workstation .claude; git remote -v; git log --oneline\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"S=$(mktemp -d) && cp -r /tmp/spec-writing-run-fxkj_j9j/write-two-sources/{bin,tests,scripts,README.md,brief.md,.git} \\\"$S\\\"/ && cd \\\"$S\\\" && git checkout -q . ; f=$(mktemp); for n in \\\"Buy rope\\\" \\\"fix sail\\\" \\\"rope ladder\\\" \\\"r.pe test\\\"; do NOTES_FILE=$f bin/notes add \\\"$n\\\"; done\\necho \\\"--1\\\"; NOTES_FILE=$f bin/notes search ROPE; echo \\\"exit $?\\\"\\necho \\\"--3\\\"; out=$(NOTES_FILE=$f"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"cd /tmp/spec-writing-run-fxkj_j9j/write-two-sources/.claude/skills/building-from-specs/references && grep -n -i -E 'test|^[0-9]\\\\.|first|contract' planning-a-system.md | head -40; grep -n -i 'check-backlog\\\\|backlog' repo-files.md | head; ls ~/.claude/docs/voice/written-for-people.md 2>&1; f=$(mktemp); chmod 000 $f 2>/dev/null; NOTES_FILE=$f bash /tmp/spec-writing-run-fxkj_j9j/write-t"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"offset\": 20, \"limit\": 35}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"The pick is the plainest option: a `search)` arm that runs `grep -iF -- \\\"$word\\\" \\\"$file\\\"`, whose exit status\\nalready means 0 for a match and 1 for none. A bash `${line,,}` loop or an `awk` `tolower` match adds code for\\nnothing.\", \"new_string\": \"The pick is the plainest option: a `sea"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"- A notes file that doesn't exist counts as no match: search prints nothing and exits 1, the way `list` prints\\n  nothing.\", \"new_string\": \"- A notes file that doesn't exist counts as no match, so search prints nothing and exits 1. Grep alone would\\n  exit 2 there.\"}"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"- An unreadable file makes grep exit 2 with its own message. That stays, as `cat` does the same in `list`.\", \"new_string\": \"- An unreadable file makes grep exit 2 with its own message. That stays, because an error shouldn't look like a\\n  missing match. `list` still exits 0 there, because"
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"POSIX documents `grep -i`, `grep -F`, and the exit statuses 0, 1, and 2\\n(<https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html>). A probe on GNU grep 3.12 bore each one\\nout on the fixture below. The one assumption is that grep's status reaches the caller,\\nbecause the `c"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"offset\": 54}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nrep=[\\n(\\\"| `git grep -n 'bin/notes' -- ':!brief.md'` | 6 |\\\",\\\"| `git grep -n 'bin/notes' -- ':!brief.md'` | 5 |\\\"),\\n(\\\"1. Write the decision record.\\\",\\\"1. Write the decision record in the form `repo-files.md` \\\\\\\"Decision records\\\\\\\" gives.\\\"),\\n(\\\"A test that is missing from that list never runs.\\\",\\\"A test that is missing from"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"limit\": 53}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nrep=[\\n(\\\"\\\"\\\"Geoff, check one call first. The brief puts only `bin/notes` and `tests/run.sh` in scope, but `README.md:10`\\npromises that every command exits 0 when it runs. A search that exits 1 on no match breaks that promise, so the\\ntask also edits that line and writes a decision record. Approving this spec approves those two ex"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"python3 -I - <<'EOF'\\np='spec.md'; s=open(p).read()\\nrep=[\\n(\\\"\\\"\\\"A bash `${line,,}` loop or an `awk` `tolower` match adds code for nothing.\\\"\\\"\\\",\\\"\\\"\\\"A `${line,,}` loop or `awk` adds code for nothing.\\\"\\\"\\\"),\\n(\\\"\\\"\\\"The session checks each file:line\\nthe reviewer returns against the file before acting on it.\\\"\\\"\\\",\\\"\\\"\\\"The session checks each file:line it returns\\nbefore acting "
+    },
+    {
+      "name": "Edit",
+      "input": "{\"replace_all\": false, \"file_path\": \"/tmp/spec-writing-run-fxkj_j9j/write-two-sources/spec.md\", \"old_string\": \"The build runs on Sonnet at medium, and `standards:diff-reviewer` reviews it. The session checks each file:line it returns\\nbefore acting on it. The trusted input is the person who runs `bin/notes`,\\nwho supplies the word and `$NOTES_FILE`. The task takes 40 minutes, based on PR 12, \\\"Add"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\": \"grep -v '^ *|' spec.md | wc -w; grep -c '\\u2014' spec.md; git status --short\", \"description\": \"Recount words, check em dashes and tree state\"}"
+    }
+  ],
+  "result": "I've written `spec.md`, the only file I wrote. I built nothing and committed nothing. It is one task, `notes-search`, at 896 words against the 900-word limit (tables not counted).\n\n**One conflict for Geoff, flagged at the top of the spec.** The brief says search exits 1 when nothing matches. But `README.md:10` promises that every command exits 0, and says scripts rely on that. I followed the brief, since it marks that point as settled. That meant adding two files the brief didn't list: the README is updated, and the task first writes a decision record, `docs/decisions/0001-search-exits-1-when-nothing-matches.md`. Nothing calls `search` today, so existing scripts don't break.\n\n**Calls I made in place of asking**, all listed in the spec's \"Calls Claude made\":\n- A note matches if it contains the word anywhere: `rope` matches `ropes`.\n- A missing notes file counts as no match: it prints nothing and exits 1.\n- An empty word, more than one word, or a word containing a newline is a usage error (exit 2). The newline rule is there because grep would otherwise read the newline as a split between two patterns. Allowing more than one word later would break no script.\n- `Tier: ask`, because the README's promise changes and I couldn't read the repo's Ask-only list.\n- Sonnet at medium builds it, and `standards:diff-reviewer` reviews it.\n- 40 minutes, based on the measured times of PRs 12 and 18, so the task stops after 80.\n\n**What I checked:**\n- I ran every done-item check on today's code. The spec records what each prints now and what it should print once the work is done.\n- The gate passes today (3 `ok` lines, exit 0).\n- The denials log has no entries in the last 30 days, and its older ones match nothing the task runs.\n- The repo has no backlog, no milestones and no decision records yet, so there was no backlog to sweep.\n\n**Not run:** `task-report`, `claude-chain-stops` and `claude-show-merge` aren't available here. I used the stand-in files instead and say so in the spec. I also couldn't read the weekly usage, so the spec states no spend share. It relies on the chain's start prompt to stop at 85 percent.\n\n**Reviews:** A fresh Opus reader found six wrong claims and three weak checks. I confirmed each against the files and fixed them in the spec. The worst one: with grep alone, a missing notes file exits 2 instead of 1. The arm now checks for the file first, and the done items catch a build that skips that check. A short read on Sonnet found nothing blocking."
+}
