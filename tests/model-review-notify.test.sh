@@ -30,7 +30,9 @@ case " $* " in
   *" fetch "*) exit "${STUB_FETCH_RC:-0}" ;;
 esac
 exit 0'
-stub claude 'echo "claude $*" >> "$STUB_LOG"; echo "stub report"'
+stub claude 'echo "claude $*" >> "$STUB_LOG"; echo "stub report"
+[[ "${!#}" == /doctor ]] && exit "${STUB_DOCTOR_RC:-0}"
+exit 0'
 stub notify-send 'echo "notify-send $*" >> "$STUB_LOG"'
 stub survey-writing-review 'echo "survey-writing-review $*" >> "$STUB_LOG"'
 stub cairn-docs-cycle 'echo "cairn-docs-cycle $*" >> "$STUB_LOG"'
@@ -73,10 +75,13 @@ assert_eq "$rc" "1" "branch check error exit"
 grep -q '^notify-send' <<< "$log" || { echo "FAIL: branch check error: no notify-send"; fail=1; }
 grep -q '^claude' <<< "$log" && { echo "FAIL: branch check error reached claude"; fail=1; }
 
-# The normal path runs both audits and the /goal session, then both follow-on launchers.
+# The normal path runs /doctor first, both audits, and the /goal session, then both follow-on launchers.
 run_case normal
 assert_eq "$rc" "0" "normal exit"
-assert_eq "$(grep -c '^claude' <<< "$log")" "3" "normal claude calls"
+assert_eq "$(grep -c '^claude' <<< "$log")" "4" "normal claude calls"
+assert_eq "$(grep -m1 '^claude' <<< "$log")" "claude -p --model opus --effort medium /doctor" "first claude call"
+grep -q '^claude .*/goal .*/doctor report is at' <<< "$log" \
+  || { echo "FAIL: normal: /goal call lacks the /doctor report path"; fail=1; }
 grep -q '^claude .*prompt-audit plugins/standards' <<< "$log" \
   || { echo "FAIL: normal: no standards audit"; fail=1; }
 grep -q '^claude .*/goal .*standards plugin audit report is at' <<< "$log" \
@@ -89,6 +94,13 @@ STUB_FETCH_RC=1 run_case audit-failure
 assert_eq "$rc" "0" "audit failure exit"
 grep -q '^claude .*/goal .*standards plugin audit failed this run' <<< "$log" \
   || { echo "FAIL: audit failure: goal lacks the gap note"; fail=1; }
+
+# A /doctor that fails lets the review go on, and the goal names the gap.
+STUB_DOCTOR_RC=1 run_case doctor-failure
+assert_eq "$rc" "0" "doctor failure exit"
+assert_eq "$(grep -c '^claude' <<< "$log")" "4" "doctor failure claude calls"
+grep -q '^claude .*/goal .*/doctor check failed this run' <<< "$log" \
+  || { echo "FAIL: doctor failure: goal lacks the gap note"; fail=1; }
 
 # A dry run on another host skips the gates and the follow-on launchers, and its goal says to stop.
 STUB_HOST=thinkpad-x1 run_case dry-run --dry-run

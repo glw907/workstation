@@ -100,10 +100,6 @@
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2",
       "sha256": "c20db12661c1cea8594aaf29a20dc2ad460437200f6ffbbbf8d3086b9c724c5d"
     },
-    "advisor": {
-      "url": "https://code.claude.com/docs/en/advisor",
-      "sha256": "3dabbf3a2f501bd6bedd90f23db51104dabe28a5c3376f784a10ea7b328399e6"
-    },
     "fable-on-plan": {
       "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan",
       "sha256": "dcf51dd57d0c00a2e75daa00c5cb95c9020edc1729ceb853a00662739de2612b"
