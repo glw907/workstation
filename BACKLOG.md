@@ -47,6 +47,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#201** Have a task's `Files:` line cover what reads a file the task moves or matches `#improvement` `#workstation` *(2026-12-24)*
+  Three tasks of the cairn-cms setup-local chain missed a file at planning. `writing-a-spec.md:86` says what a `Files:` glob covers and not the readers of a deleted or reworded thing: pull request 481's search for `npm install` covered three folders and missed `scripts/gate/grade.mjs`, and 482 missed two scripts that read a deleted file, and a `BACKLOG.md` path the gate checks that the spec barred the task from editing. Left alone, a task stops as a draft or breaks a later run. Found in glw907/cairn-cms pull requests 477, 481, and 482, under `## Planning misses`.
+  Placement: on touch `claude/.claude/skills/building-from-specs/references/writing-a-spec.md`.
+
 - [ ] **#200** Let the chain closeout take a spec whose tasks build in two repos `#bug` `#workstation` `#initiative:claude-config-alignment` *(2026-12-22)*
   `merged_tasks` in `bin/.local/bin/claude-chain-closeout` looks for every task in the one `--repo`, so it refuses a spec that builds in two repos and the session writes the records by hand. Found closing the light lane spec (household-it and workstation).
   Placement: on touch `bin/.local/bin/claude-chain-closeout`.
