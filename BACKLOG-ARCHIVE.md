@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#202** Say in the auto-mode text that `claude-show-merge --terms` merges covered Ask tasks `#bug` `#workstation` *(2026-12-25 → 2026-12-25)*
+  `claude/.claude/settings.json` line 405 tells the classifier that the script "merges only a Show task of an approved spec". With `--terms` it also merges an Ask task that the spec's merge terms cover, so the classifier can refuse a merge Geoff approved in advance, which stops an unattended chain. Found by the review of branch `guarded-merge-terms`.
+  Done: `claude/.claude/settings.json` line 405 names `--terms`, in the commit that closes this.
+
 - [x] **#127** Make small desktop config changes land directly on main `#improvement` `#workstation` *(2026-11-26 → 2026-12-22)*
   What is left after workstation pull request 286, whose "Direct changes" now covers one commit Geoff asked for: Geoff's idea of a small `config-change` skill that a desktop tweak triggers (edit the live setting, record it in its manifest, run the fast lane, commit to main, one-line report), so the session never starts down the spec path. Interim: memory `feedback-small-config-ceremony`.
   Done: workstation pull request 372, whose "Light work" replaces the `config-change` skill idea.
