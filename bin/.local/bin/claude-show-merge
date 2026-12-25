@@ -175,10 +175,11 @@ GUARDED_TERMS = {
     # tasks change, then the configs that class leaves out and the names a tool reads ahead of one.
     "glw907/dubplate": [
         ".github/**", "scripts/**", "Makefile", "GNUmakefile", "makefile", ".golangci.*",
-        ".gitleaks.toml", ".gitleaksignore", ".gitignore", ".vale.ini", ".vale/**", "ruff.toml",
-        ".ruff.toml", "go.mod", "go.sum", "web/package.json", "web/package-lock.json",
-        "web/scripts/gates/**", "web/scripts/rendered/run.ts", "web/scripts/rendered/test-events.ts",
-        "web/eslint.config.*", "web/tsconfig.json", "tools/photos/**", *SESSION_FILES,
+        ".gitleaks.toml", ".gitleaksignore", ".gitignore", ".vale.ini", ".vale/**", "**/ruff.toml",
+        "**/.ruff.toml", "go.mod", "go.sum", "go.work", "**/.npmrc", "web/package.json",
+        "web/package-lock.json", "web/scripts/gates/**", "web/scripts/rendered/run.ts",
+        "web/scripts/rendered/test-events.ts", "web/**/eslint.config.*", "web/vite.config.*",
+        "web/tsconfig.json", "tools/photos/**", *SESSION_FILES,
     ],
 }
 NO_CI_PASSES = {"glw907/workstation"}
@@ -395,8 +396,8 @@ def merge_terms(lines: list[str], live: list,
     """Return the text of a spec's `## Merge terms` section and its Covers and Guarded names.
 
     All three are empty unless the spec has one such section. Each list of names is empty unless the
-    section has one line with that label, unindented, that holds only backticked names between blank
-    lines.
+    section has one line with that label, unindented, that holds only backticked names, with no line
+    of text directly above or below it.
     """
     starts = [index for index, line in live if re.fullmatch(r"##\s+Merge terms\s*", line)]
     if len(starts) != 1:
@@ -410,7 +411,8 @@ def merge_terms(lines: list[str], live: list,
             return []
         at = found[0]
         # Markdown joins a line of text on either side to this one, so it can hold a condition.
-        if "".join(lines[max(start, at - 1):at] + lines[at + 1:end][:1]).strip():
+        beside = lines[max(start, at - 1):at] + lines[at + 1:end][:1]
+        if any(line.strip() and not HEADING.match(line) for line in beside):
             return []
         return BACKTICKED.findall(lines[at])
 
@@ -430,7 +432,7 @@ def task_section(text: str, task: str) -> dict:
     tier, which merge terms can answer, and `problems`, all the others. `named` is true when exactly
     one section has the name. `terms` is the text of the spec's merge terms, `covered` is true
     when their Covers line names the task, and `guarded` when their Guarded line does too and the
-    task's Files line holds only globs, with no text wrapped onto it.
+    task's Files line holds only globs, none an exclusion, with no line of text beside it.
     """
     lines = text.splitlines()
     live, quoted = split_fences(lines)
@@ -495,9 +497,12 @@ def task_section(text: str, task: str) -> dict:
         found["globs"] = BACKTICKED.findall(files[0])
     # A guarded task's globs are its only bound, so words such as "but never" can't go unread.
     at = [index for index, line in live if start <= index < end and labelled([line.strip()], "Files")]
-    below = "".join(lines[at[0] + 1:end][:1]).strip() if at else ""
-    if len(at) != 1 or not NAMES_LINE.fullmatch(lines[at[0]].rstrip()) or (
-            below and not TASK_LABEL.match(below)):
+    beside = lines[max(start, at[0] - 1):at[0]] + lines[at[0] + 1:end][:1] if at else []
+    if (len(at) != 1 or not NAMES_LINE.fullmatch(lines[at[0]].rstrip())
+            or any(line.strip() and not HEADING.match(line) and not TASK_LABEL.match(line.strip())
+                   for line in beside)
+            # Neither form excludes anything here: full_match reads both characters literally.
+            or any(glob.startswith("!") or "[^" in glob for glob in found["globs"])):
         found["guarded"] = False
     return found
 

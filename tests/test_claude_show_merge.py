@@ -1359,7 +1359,10 @@ def test_guarded_needs_a_files_line(fx):
 @pytest.mark.parametrize("files", [
     "Files: `internal/store/**`, but never `internal/auth/**`",
     "Files: `internal/**`\nexcept `internal/auth/**`",
-], ids=["same-line", "next-line"])
+    "Never `internal/auth/**`, whatever this says:\nFiles: `internal/**`",
+    "Files: `internal/**`, `!internal/auth/**`",
+    "Files: `internal/[^a]*/**`",
+], ids=["same-line", "next-line", "line-above", "bang", "caret"])
 def test_guarded_needs_a_files_line_of_globs_alone(fx, files):
     with_guarded(fx, files=files)
     fx.state["files"] = [[entry("internal/auth/a.go", 1)]]
@@ -1371,6 +1374,12 @@ def test_guarded_needs_a_files_line_of_globs_alone(fx, files):
 @pytest.mark.parametrize("below", ["Exempt: `web/gen/**`", "Parent: none", "Hold: other"])
 def test_guarded_files_line_can_sit_above_another_label(fx, below):
     with_guarded(fx, files=f"Files: {GUARDED_FILES}\n{below}")
+    result = run_terms(fx)
+    assert result.returncode == 0, result.stdout
+
+
+def test_names_lines_can_sit_right_under_a_heading(fx):
+    with_guarded(fx, terms="## Merge terms\nCovers: `demo`\n\n### Past the caps\nGuarded: `demo`\n\n")
     result = run_terms(fx)
     assert result.returncode == 0, result.stdout
 
@@ -1413,7 +1422,8 @@ def test_guarded_keeps_the_files_globs(fx):
     ".github/workflows/ci.yml", "scripts/gate.sh", "Makefile", ".gitleaks.toml", ".gitleaksignore",
     ".claude/rules/web.md", "CLAUDE.md", "web/CLAUDE.md", "web/scripts/gates/g1.ts",
     "web/scripts/rendered/run.ts", "web/eslint.config.js", "web/tsconfig.json", ".golangci.yaml",
-    ".ruff.toml", "GNUmakefile"])
+    ".ruff.toml", "GNUmakefile", "web/.npmrc", "web/src/eslint.config.js", "tools/x/ruff.toml",
+    "web/vite.config.ts", "go.work"])
 def test_guarded_never_covers_what_the_other_checks_rest_on(fx, path):
     with_guarded(fx, files="Files: `**`, `*`")
     fx.state["files"] = [[entry("internal/store/a.go", 1), entry(path, 1)]]
