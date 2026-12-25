@@ -219,7 +219,7 @@ Each item fires when a task changes the path it names, or when the event it name
 Swept first. Each sweep places these items or drops them.
 
 - [ ] **#203** Add dubplate's gate configs to its Ask-only list `#bug` `#workstation` *(2026-12-25)*
-  `DUBPLATE` in `bin/.local/bin/claude-show-merge` holds `scripts/**` and `Makefile` but not `.golangci.yml`, `web/scripts/gates/**`, `web/package.json`, or the other machinery paths of dubplate's `scripts/check.sh` `classify_path`. A Show task under 400 lines can loosen the gate that checks it and merge with no word from Geoff. The list also decides a task's tier, so `dubplate-build`'s risk map changes with it. Found by the review of branch `guarded-merge-terms`.
+  `DUBPLATE` in `bin/.local/bin/claude-show-merge` holds `scripts/**` and `Makefile` but not `.golangci.yml`, `web/scripts/gates/**`, `web/package.json`, or the other machinery paths of dubplate's `scripts/check.sh` `classify_path`. A Show task under 400 lines can loosen the gate that checks it and merge with no word from Geoff. The list also decides a task's tier, so `dubplate-build`'s risk map changes with it. Add `internal/queue/**` to both as well: dubplate's decision-queue spec creates that package, and it decides what a member may read and who may settle an upload. Found by the review of branch `guarded-merge-terms`.
   Placement: unplaced.
 
 - [ ] **#198** Rerun `claude-task-close` after a failed step instead of running its steps by hand `#improvement` `#workstation` *(2026-12-22)*
