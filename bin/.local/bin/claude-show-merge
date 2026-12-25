@@ -21,8 +21,8 @@ Ask. `Tier: ask` always is.
 With --terms, the spec check also passes an Ask task that the `Covers:` line of the spec's
 `## Merge terms` section names. Every other check still runs, so a changed path on the Ask-only list
 still makes the pull request an ask, unless the section's `Guarded:` line names the task too. That line
-counts only in a repo that GUARDED_TERMS lists and only for a task with a Files line. It lifts the
-Ask-only list and the size cap, except for the paths GUARDED_TERMS keeps.
+counts only in a repo that GUARDED_TERMS lists, and only for a task whose Files line holds nothing but
+globs. It lifts the Ask-only list and the size cap, except for the paths GUARDED_TERMS keeps.
 
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
@@ -171,8 +171,15 @@ ASK_ONLY = {
 # The repos where a spec's Guarded line counts, each with the globs that stay an ask even then. A change
 # to one of these could weaken the CI, gate, or review that every other check rests on.
 GUARDED_TERMS = {
-    "glw907/dubplate": [".github/**", "scripts/**", "Makefile", ".gitleaks.toml", ".gitleaksignore",
-                        *SESSION_FILES],
+    # The machinery paths of scripts/check.sh, less web/scripts/rendered/, whose pages' tests most web
+    # tasks change, then the configs that class leaves out and the names a tool reads ahead of one.
+    "glw907/dubplate": [
+        ".github/**", "scripts/**", "Makefile", "GNUmakefile", "makefile", ".golangci.*",
+        ".gitleaks.toml", ".gitleaksignore", ".gitignore", ".vale.ini", ".vale/**", "ruff.toml",
+        ".ruff.toml", "go.mod", "go.sum", "web/package.json", "web/package-lock.json",
+        "web/scripts/gates/**", "web/scripts/rendered/run.ts", "web/scripts/rendered/test-events.ts",
+        "web/eslint.config.*", "web/tsconfig.json", "tools/photos/**", *SESSION_FILES,
+    ],
 }
 NO_CI_PASSES = {"glw907/workstation"}
 # The day the rule for a missing Tier line changed. Geoff approved each older spec when a task with
@@ -190,7 +197,8 @@ STOPS = re.compile(r"[\W\d_]*stops\s*(\([^)]*\))?[\W_]*:(?P<rest>.*)|#+\W*stops\
 # A list item, a table row, or an indented line, which carries on the item above it.
 LIST_LINE = re.compile(r"\s+\S|[-*+|]|\d+[.)]")
 # The whole line has to be names, so `Covers: all but `x`` covers nothing.
-NAMES_LINE = re.compile(r"(Covers|Guarded):\s*`[^`]+`(,\s*`[^`]+`)*\.?")
+NAMES_LINE = re.compile(r"(Covers|Guarded|Files):\s*`[^`]+`(,\s*`[^`]+`)*\.?")
+TASK_LABEL = re.compile(r"(Name|Tier|Files|Exempt|Parent|Hold):")
 BACKTICKED = re.compile(r"`([^`]+)`")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
@@ -387,8 +395,8 @@ def merge_terms(lines: list[str], live: list,
     """Return the text of a spec's `## Merge terms` section and its Covers and Guarded names.
 
     All three are empty unless the spec has one such section. Each list of names is empty unless the
-    section has one line with that label, it holds only backticked names, and no line of text follows
-    it directly.
+    section has one line with that label, unindented, that holds only backticked names between blank
+    lines.
     """
     starts = [index for index, line in live if re.fullmatch(r"##\s+Merge terms\s*", line)]
     if len(starts) != 1:
@@ -398,12 +406,13 @@ def merge_terms(lines: list[str], live: list,
     def names(label: str) -> list[str]:
         found = [index for index, line in live
                  if start <= index < end and labelled([line.strip()], label)]
-        if len(found) != 1 or not NAMES_LINE.fullmatch(lines[found[0]].strip()):
+        if len(found) != 1 or not NAMES_LINE.fullmatch(lines[found[0]].rstrip()):
             return []
-        # Markdown joins the next line to this one, so a condition can wrap onto it.
-        if "".join(lines[found[0] + 1:end][:1]).strip():
+        at = found[0]
+        # Markdown joins a line of text on either side to this one, so it can hold a condition.
+        if "".join(lines[max(start, at - 1):at] + lines[at + 1:end][:1]).strip():
             return []
-        return BACKTICKED.findall(lines[found[0]])
+        return BACKTICKED.findall(lines[at])
 
     return "\n".join(lines[start:end]).strip(), names("Covers"), names("Guarded")
 
@@ -420,7 +429,8 @@ def task_section(text: str, task: str) -> dict:
     are both empty when nothing in the spec's text makes the task Ask: `asks`, the problems with its
     tier, which merge terms can answer, and `problems`, all the others. `named` is true when exactly
     one section has the name. `terms` is the text of the spec's merge terms, `covered` is true
-    when their Covers line names the task, and `guarded` when their Guarded line does too.
+    when their Covers line names the task, and `guarded` when their Guarded line does too and the
+    task's Files line holds only globs, with no text wrapped onto it.
     """
     lines = text.splitlines()
     live, quoted = split_fences(lines)
@@ -483,6 +493,12 @@ def task_section(text: str, task: str) -> dict:
     if len(files) == 1:
         found["files"] = files[0]
         found["globs"] = BACKTICKED.findall(files[0])
+    # A guarded task's globs are its only bound, so words such as "but never" can't go unread.
+    at = [index for index, line in live if start <= index < end and labelled([line.strip()], "Files")]
+    below = "".join(lines[at[0] + 1:end][:1]).strip() if at else ""
+    if len(at) != 1 or not NAMES_LINE.fullmatch(lines[at[0]].rstrip()) or (
+            below and not TASK_LABEL.match(below)):
+        found["guarded"] = False
     return found
 
 
@@ -574,7 +590,7 @@ class Run:
     def guarded(self) -> bool:
         """Report whether the spec's merge terms lift the Ask-only list and the size cap."""
         return bool(self.terms and self.repo in GUARDED_TERMS and self.section
-                    and self.section["guarded"] and self.section["globs"])
+                    and self.section["guarded"])
 
     def tier(self) -> str:
         """Return `show` when the spec and the changed files allow it, and `ask` otherwise."""

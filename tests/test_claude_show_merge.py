@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -19,6 +19,7 @@ DOTFILES_PASS = ROOT / ".claude/skills/dotfiles-pass/SKILL.md"
 SETTINGS = ROOT / "claude/.claude/settings.json"
 CAIRN_BUILD = Path.home() / "Projects/cairn-cms/.claude/skills/cairn-build/SKILL.md"
 DUBPLATE_BUILD = Path.home() / "Projects/dubplate/.claude/skills/dubplate-build/SKILL.md"
+DUBPLATE_CHECK = Path.home() / "Projects/dubplate/scripts/check.sh"
 HOUSEHOLD_ROLES = Path.home() / "Projects/household-it/roles"
 # A role left off household-it's list, with the reason.
 EXEMPT_ROLES = {"health": "posts a heartbeat, and holds no mail, files, photos, or user sign-in"}
@@ -1288,7 +1289,7 @@ def test_terms_need_an_approved_spec(fx):
 
 GUARDED = TERMS + "Guarded: `demo`\n\n"
 DUBPLATE_REPO = "glw907/dubplate"
-GUARDED_FILES = "`internal/store/**` `web/**`"
+GUARDED_FILES = "`internal/store/**`, `web/**`"
 
 
 def with_guarded(fx, terms: str = GUARDED, files: str = f"Files: {GUARDED_FILES}") -> None:
@@ -1324,9 +1325,12 @@ def test_guarded_counts_only_with_the_flag(fx):
     TERMS + "Guarded: `other`, not `demo`\n\n",
     TERMS + "Guarded: `demo`\nonce Geoff has seen it.\n\n",
     TERMS + "Guarded: `demo`\n\nGuarded: `other`\n\n",
+    TERMS + "Not yet approved:\nGuarded: `demo`\n\n",
+    TERMS + "    Guarded: `demo`\n\n",
     TERMS + "```text\nGuarded: `demo`\n```\n\n",
     TERMS + "## Notes\n\nGuarded: `demo`\n\n",
-], ids=["no-line", "other-name", "prose", "not", "wrapped", "two-lines", "fenced", "later-section"])
+], ids=["no-line", "other-name", "prose", "not", "wrapped", "two-lines", "under-text", "indented", "fenced",
+        "later-section"])
 def test_guarded_line_that_does_not_name_the_task_lifts_nothing(fx, terms):
     with_guarded(fx, terms=terms)
     result = run_terms(fx)
@@ -1352,6 +1356,51 @@ def test_guarded_needs_a_files_line(fx):
     assert "Ask-only: internal/store/a.go" in assert_only(result, "files")
 
 
+@pytest.mark.parametrize("files", [
+    "Files: `internal/store/**`, but never `internal/auth/**`",
+    "Files: `internal/**`\nexcept `internal/auth/**`",
+], ids=["same-line", "next-line"])
+def test_guarded_needs_a_files_line_of_globs_alone(fx, files):
+    with_guarded(fx, files=files)
+    fx.state["files"] = [[entry("internal/auth/a.go", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "Ask-only: internal/auth/a.go" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("below", ["Exempt: `web/gen/**`", "Parent: none", "Hold: other"])
+def test_guarded_files_line_can_sit_above_another_label(fx, below):
+    with_guarded(fx, files=f"Files: {GUARDED_FILES}\n{below}")
+    result = run_terms(fx)
+    assert result.returncode == 0, result.stdout
+
+
+def test_guarded_files_line_widened_after_the_pull_request_opened_fails(fx):
+    with_guarded(fx)
+    fx.commit_text(fx.spec.read_text().replace(GUARDED_FILES, f"{GUARDED_FILES}, `internal/auth/**`"),
+                   "2026-11-15T00:00:00Z")
+    fx.state["files"] = [[entry("internal/auth/a.go", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "differs in its Files" in assert_only(result, "spec")
+
+
+def test_guarded_list_holds_dubplates_gate_machinery():
+    if not DUBPLATE_CHECK.exists():
+        pytest.skip("no dubplate checkout")
+    case = DUBPLATE_CHECK.read_text().split("classify_path() {", 1)[1].split(")\n", 1)[0]
+    paths = re.sub(r"[\\|]", " ", case.split('case "$p" in', 1)[1]).split()
+    assert {"go.mod", "web/scripts/gates/*"} <= set(paths)
+    script = subprocess.run(
+        [sys.executable, "-I", "-c",
+         "import runpy, sys; print('\\n'.join(runpy.run_path(sys.argv[1])['GUARDED_TERMS']"
+         "['glw907/dubplate']))", str(SCRIPT)], capture_output=True, text=True, check=True)
+    kept = script.stdout.split()
+    missed = [path for path in paths if path != "web/scripts/rendered/*"
+              and not any(PurePosixPath(path.replace("*", "x")).full_match(glob) for glob in kept)]
+    assert missed == []
+
+
 def test_guarded_keeps_the_files_globs(fx):
     with_guarded(fx)
     fx.state["files"] = [[entry("internal/store/a.go", 1), entry("internal/auth/a.go", 1)]]
@@ -1362,9 +1411,11 @@ def test_guarded_keeps_the_files_globs(fx):
 
 @pytest.mark.parametrize("path", [
     ".github/workflows/ci.yml", "scripts/gate.sh", "Makefile", ".gitleaks.toml", ".gitleaksignore",
-    ".claude/rules/web.md", "CLAUDE.md", "web/CLAUDE.md"])
+    ".claude/rules/web.md", "CLAUDE.md", "web/CLAUDE.md", "web/scripts/gates/g1.ts",
+    "web/scripts/rendered/run.ts", "web/eslint.config.js", "web/tsconfig.json", ".golangci.yaml",
+    ".ruff.toml", "GNUmakefile"])
 def test_guarded_never_covers_what_the_other_checks_rest_on(fx, path):
-    with_guarded(fx, files="Files: `**` `*`")
+    with_guarded(fx, files="Files: `**`, `*`")
     fx.state["files"] = [[entry("internal/store/a.go", 1), entry(path, 1)]]
     result = run_terms(fx)
     assert result.returncode == 1

@@ -24,7 +24,7 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
 4. In chain order, a ready task that `claude-waiting` prints as `tier show`, or that the spec's merge terms cover
    ("Merge terms"), and whose pull request has no `ask` row for its head commit, or with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a
    second run there posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec
-   <path> --task <name>` itself, with `--terms` added for a covered task that prints `tier ask`, and with the path
+   <path> --task <name>` itself, with `--terms` added for a covered task, and with the path
    and name from the body's `From spec <path>, task <name>.` line, and never
    `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
    On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
