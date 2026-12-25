@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -19,6 +19,7 @@ DOTFILES_PASS = ROOT / ".claude/skills/dotfiles-pass/SKILL.md"
 SETTINGS = ROOT / "claude/.claude/settings.json"
 CAIRN_BUILD = Path.home() / "Projects/cairn-cms/.claude/skills/cairn-build/SKILL.md"
 DUBPLATE_BUILD = Path.home() / "Projects/dubplate/.claude/skills/dubplate-build/SKILL.md"
+DUBPLATE_CHECK = Path.home() / "Projects/dubplate/scripts/check.sh"
 HOUSEHOLD_ROLES = Path.home() / "Projects/household-it/roles"
 # A role left off household-it's list, with the reason.
 EXEMPT_ROLES = {"health": "posts a heartbeat, and holds no mail, files, photos, or user sign-in"}
@@ -1284,3 +1285,173 @@ def test_terms_need_an_approved_spec(fx):
     result = run_terms(fx)
     assert result.returncode == 1
     assert "not approved" in assert_only(result, "spec")
+
+
+GUARDED = TERMS + "Guarded: `demo`\n\n"
+DUBPLATE_REPO = "glw907/dubplate"
+GUARDED_FILES = "`internal/store/**`, `web/**`"
+
+
+def with_guarded(fx, terms: str = GUARDED, files: str = f"Files: {GUARDED_FILES}") -> None:
+    """Commit a covered demo task of dubplate whose pull request changes a guarded path."""
+    fx.repo = DUBPLATE_REPO
+    with_terms(fx, terms=terms)
+    text = fx.spec.read_text()
+    old = next(line for line in text.splitlines() if line.startswith("Files:"))
+    fx.commit_text(text.replace(f"{old}\n", f"{files}\n" if files else "", 1), "2026-11-01T00:00:02Z")
+    fx.state["files"] = [[entry("internal/store/a.go", 10)]]
+
+
+def test_guarded_task_merges_an_ask_only_path_over_the_cap(fx):
+    with_guarded(fx)
+    fx.state["files"] = [[entry("internal/store/a.go", 1200, 300)]]
+    result = run_terms(fx)
+    assert result.returncode == 0, result.stdout
+    assert [(row["result"], row["lines"]) for row in fx.rows()] == [("merged", 1500)]
+
+
+def test_guarded_counts_only_with_the_flag(fx):
+    with_guarded(fx)
+    fx.state["files"] = [[entry("internal/store/a.go", 401)]]
+    lines = verdicts(fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo").stdout)
+    assert {name for name, text in lines.items() if text != f"pass {name}"} == {
+        "spec", "files", "size"}
+
+
+@pytest.mark.parametrize("terms", [
+    TERMS,
+    TERMS + "Guarded: `other`\n\n",
+    TERMS + "Guarded: every task\n\n",
+    TERMS + "Guarded: `other`, not `demo`\n\n",
+    TERMS + "Guarded: `demo`\nonce Geoff has seen it.\n\n",
+    TERMS + "Guarded: `demo`\n\nGuarded: `other`\n\n",
+    TERMS + "Not yet approved:\nGuarded: `demo`\n\n",
+    TERMS + "    Guarded: `demo`\n\n",
+    TERMS + "```text\nGuarded: `demo`\n```\n\n",
+    TERMS + "## Notes\n\nGuarded: `demo`\n\n",
+], ids=["no-line", "other-name", "prose", "not", "wrapped", "two-lines", "under-text", "indented", "fenced",
+        "later-section"])
+def test_guarded_line_that_does_not_name_the_task_lifts_nothing(fx, terms):
+    with_guarded(fx, terms=terms)
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "Ask-only: internal/store/a.go" in assert_only(result, "files")
+    # The first run's ask row would block a second run at the same head.
+    (fx.state_dir / "claude-show-merge.jsonl").unlink()
+    fx.state["files"] = [[entry("web/a.ts", 401)]]
+    assert "over the cap of 400" in assert_only(run_terms(fx), "size")
+
+
+def test_guarded_needs_the_task_on_the_covers_line(fx):
+    with_guarded(fx, terms=GUARDED.replace("Covers: `other`, `demo`", "Covers: `other`"))
+    lines = verdicts(run_terms(fx).stdout)
+    assert "section names `demo`" in lines["spec"]
+    assert "Ask-only: internal/store/a.go" in lines["files"]
+
+
+def test_guarded_needs_a_files_line(fx):
+    with_guarded(fx, files="")
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "Ask-only: internal/store/a.go" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("files", [
+    "Files: `internal/store/**`, but never `internal/auth/**`",
+    "Files: `internal/**`\nexcept `internal/auth/**`",
+    "Never `internal/auth/**`, whatever this says:\nFiles: `internal/**`",
+    "Files: `internal/**`, `!internal/auth/**`",
+    "Files: `internal/[^a]*/**`",
+], ids=["same-line", "next-line", "line-above", "bang", "caret"])
+def test_guarded_needs_a_files_line_of_globs_alone(fx, files):
+    with_guarded(fx, files=files)
+    fx.state["files"] = [[entry("internal/auth/a.go", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "Ask-only: internal/auth/a.go" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("below", ["Exempt: `web/gen/**`", "Parent: none", "Hold: other"])
+def test_guarded_files_line_can_sit_above_another_label(fx, below):
+    with_guarded(fx, files=f"Files: {GUARDED_FILES}\n{below}")
+    result = run_terms(fx)
+    assert result.returncode == 0, result.stdout
+
+
+def test_names_lines_can_sit_right_under_a_heading(fx):
+    with_guarded(fx, terms="## Merge terms\nCovers: `demo`\n\n### Past the caps\nGuarded: `demo`\n\n")
+    result = run_terms(fx)
+    assert result.returncode == 0, result.stdout
+
+
+def test_guarded_files_line_widened_after_the_pull_request_opened_fails(fx):
+    with_guarded(fx)
+    fx.commit_text(fx.spec.read_text().replace(GUARDED_FILES, f"{GUARDED_FILES}, `internal/auth/**`"),
+                   "2026-11-15T00:00:00Z")
+    fx.state["files"] = [[entry("internal/auth/a.go", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "differs in its Files" in assert_only(result, "spec")
+
+
+def test_guarded_list_holds_dubplates_gate_machinery():
+    if not DUBPLATE_CHECK.exists():
+        pytest.skip("no dubplate checkout")
+    case = DUBPLATE_CHECK.read_text().split("classify_path() {", 1)[1].split(")\n", 1)[0]
+    paths = re.sub(r"[\\|]", " ", case.split('case "$p" in', 1)[1]).split()
+    assert {"go.mod", "web/scripts/gates/*"} <= set(paths)
+    script = subprocess.run(
+        [sys.executable, "-I", "-c",
+         "import runpy, sys; print('\\n'.join(runpy.run_path(sys.argv[1])['GUARDED_TERMS']"
+         "['glw907/dubplate']))", str(SCRIPT)], capture_output=True, text=True, check=True)
+    kept = script.stdout.split()
+    missed = [path for path in paths if path != "web/scripts/rendered/*"
+              and not any(PurePosixPath(path.replace("*", "x")).full_match(glob) for glob in kept)]
+    assert missed == []
+
+
+def test_guarded_keeps_the_files_globs(fx):
+    with_guarded(fx)
+    fx.state["files"] = [[entry("internal/store/a.go", 1), entry("internal/auth/a.go", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "outside the Files globs: internal/auth/a.go" in assert_only(result, "files")
+
+
+@pytest.mark.parametrize("path", [
+    ".github/workflows/ci.yml", "scripts/gate.sh", "Makefile", ".gitleaks.toml", ".gitleaksignore",
+    ".claude/rules/web.md", "CLAUDE.md", "web/CLAUDE.md", "web/scripts/gates/g1.ts",
+    "web/scripts/rendered/run.ts", "web/eslint.config.js", "web/tsconfig.json", ".golangci.yaml",
+    ".ruff.toml", "GNUmakefile", "web/.npmrc", "web/src/eslint.config.js", "tools/x/ruff.toml",
+    "web/vite.config.ts", "go.work"])
+def test_guarded_never_covers_what_the_other_checks_rest_on(fx, path):
+    with_guarded(fx, files="Files: `**`, `*`")
+    fx.state["files"] = [[entry("internal/store/a.go", 1), entry(path, 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert assert_only(result, "files") == f"fail files: Ask-only: {path}"
+
+
+def test_guarded_line_added_after_the_pull_request_opened_counts_for_nothing(fx):
+    with_guarded(fx, terms=TERMS)
+    fx.commit_text(fx.spec.read_text().replace(TERMS, GUARDED), "2026-11-15T00:00:00Z")
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "differs in its Merge terms" in assert_only(result, "spec")
+
+
+def test_guarded_keeps_every_other_check(fx):
+    with_guarded(fx)
+    fx.pr["body"] = fx.body(extra="\n## For Geoff\n").replace('"unmet": 0', '"unmet": 1')
+    red(fx, ("gate", "gate", "fail"))
+    lines = verdicts(run_terms(fx).stdout)
+    assert {name for name, text in lines.items() if text != f"pass {name}"} == {
+        "ci", "review", "body"}
+
+
+def test_guarded_counts_only_in_a_repo_the_script_lists(fx):
+    with_terms(fx, terms=GUARDED)
+    fx.state["files"] = [[entry("show/a.txt", 1), entry("scripts/a.sh", 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "Ask-only: scripts/a.sh" in assert_only(result, "files")

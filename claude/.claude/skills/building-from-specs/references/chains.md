@@ -24,7 +24,7 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
 4. In chain order, a ready task that `claude-waiting` prints as `tier show`, or that the spec's merge terms cover
    ("Merge terms"), and whose pull request has no `ask` row for its head commit, or with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a
    second run there posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec
-   <path> --task <name>` itself, with `--terms` added for a covered task that prints `tier ask`, and with the path
+   <path> --task <name>` itself, with `--terms` added for a covered task, and with the path
    and name from the body's `From spec <path>, task <name>.` line, and never
    `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
    On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
@@ -110,11 +110,12 @@ the main checkout of `<r>`.
 
 A spec may hold a `## Merge terms` section, approved with it, that gives Geoff's merge of the Ask tasks on its
 `Covers:` line in advance (`writing-a-spec.md`). Each tick reads the section from the spec on the default branch, so
-it survives a restart. No word typed in a session adds to it, and it never covers a pull request that changes an
-Ask-only path.
+it survives a restart. No word typed in a session adds to it. It covers a pull request that changes an Ask-only
+path only when its `Guarded:` line names the task too.
 
 A covered task merges only through `claude-show-merge --terms` at step 4. The flag answers the script's tier
-question and no other, so the review, size, and body checks all still run. A pull request that fails one is an ask.
+question, and for a guarded task lifts the Ask-only list and the 400-line cap. Every other check still runs, and a
+pull request that fails one is an ask.
 
 ## A parent sent back or rejected
 
