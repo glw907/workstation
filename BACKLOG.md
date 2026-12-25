@@ -218,6 +218,14 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#203** Add dubplate's gate configs to its Ask-only list `#bug` `#workstation` *(2026-12-25)*
+  `DUBPLATE` in `bin/.local/bin/claude-show-merge` holds `scripts/**` and `Makefile` but not `.golangci.yml`, `web/scripts/gates/**`, `web/package.json`, or the other machinery paths of dubplate's `scripts/check.sh` `classify_path`. A Show task under 400 lines can loosen the gate that checks it and merge with no word from Geoff. The list also decides a task's tier, so `dubplate-build`'s risk map changes with it. Found by the review of branch `guarded-merge-terms`.
+  Placement: unplaced.
+
+- [ ] **#202** Say in the auto-mode text that `claude-show-merge --terms` merges covered Ask tasks `#bug` `#workstation` *(2026-12-25)*
+  `claude/.claude/settings.json` line 405 tells the classifier that the script "merges only a Show task of an approved spec". With `--terms` it also merges an Ask task that the spec's merge terms cover, so the classifier can refuse a merge Geoff approved in advance, which stops an unattended chain. Found by the review of branch `guarded-merge-terms`.
+  Placement: unplaced.
+
 - [ ] **#198** Rerun `claude-task-close` after a failed step instead of running its steps by hand `#improvement` `#workstation` *(2026-12-22)*
   `claude/.claude/skills/building-from-specs/SKILL.md` "Merging" step 5 runs the printed steps by hand. A session still alive could push in between, and a second run of the script repeats its checks. Found by workstation pull request 358.
   Placement: unplaced.
