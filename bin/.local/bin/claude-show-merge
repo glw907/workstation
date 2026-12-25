@@ -20,7 +20,9 @@ Ask. `Tier: ask` always is.
 
 With --terms, the spec check also passes an Ask task that the `Covers:` line of the spec's
 `## Merge terms` section names. Every other check still runs, so a changed path on the Ask-only list
-still makes the pull request an ask.
+still makes the pull request an ask, unless the section's `Guarded:` line names the task too. That line
+counts only in a repo that GUARDED_TERMS lists and only for a task with a Files line. It lifts the
+Ask-only list and the size cap, except for the paths GUARDED_TERMS keeps.
 
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
@@ -166,6 +168,12 @@ ASK_ONLY = {
     "glw907/cc-desk": CC_DESK + SESSION_FILES,
     "glw907/standards": STANDARDS + SESSION_FILES,
 }
+# The repos where a spec's Guarded line counts, each with the globs that stay an ask even then. A change
+# to one of these could weaken the CI, gate, or review that every other check rests on.
+GUARDED_TERMS = {
+    "glw907/dubplate": [".github/**", "scripts/**", "Makefile", ".gitleaks.toml", ".gitleaksignore",
+                        *SESSION_FILES],
+}
 NO_CI_PASSES = {"glw907/workstation"}
 # The day the rule for a missing Tier line changed. Geoff approved each older spec when a task with
 # no such line was Ask.
@@ -182,7 +190,7 @@ STOPS = re.compile(r"[\W\d_]*stops\s*(\([^)]*\))?[\W_]*:(?P<rest>.*)|#+\W*stops\
 # A list item, a table row, or an indented line, which carries on the item above it.
 LIST_LINE = re.compile(r"\s+\S|[-*+|]|\d+[.)]")
 # The whole line has to be names, so `Covers: all but `x`` covers nothing.
-COVERS = re.compile(r"Covers:\s*`[^`]+`(,\s*`[^`]+`)*\.?")
+NAMES_LINE = re.compile(r"(Covers|Guarded):\s*`[^`]+`(,\s*`[^`]+`)*\.?")
 BACKTICKED = re.compile(r"`([^`]+)`")
 FROM_SPEC = re.compile(r"^From spec (\S+), task (\S+?)\.\s*$", re.MULTILINE)
 
@@ -374,25 +382,30 @@ def stops_text(live: list[tuple[int, str]]) -> str:
     return " ".join(kept)
 
 
-def merge_terms(lines: list[str], live: list, headings: list[tuple[int, int]]) -> tuple[str, list]:
-    """Return the text of a spec's `## Merge terms` section and the tasks its Covers line names.
+def merge_terms(lines: list[str], live: list,
+                headings: list[tuple[int, int]]) -> tuple[str, list, list]:
+    """Return the text of a spec's `## Merge terms` section and its Covers and Guarded names.
 
-    Both are empty unless the spec has one such section, and the names are empty unless the section
-    has one Covers line that holds only backticked names and no line of text follows it directly.
+    All three are empty unless the spec has one such section. Each list of names is empty unless the
+    section has one line with that label, it holds only backticked names, and no line of text follows
+    it directly.
     """
     starts = [index for index, line in live if re.fullmatch(r"##\s+Merge terms\s*", line)]
     if len(starts) != 1:
-        return "", []
+        return "", [], []
     start, end = section_bounds(headings, starts[0] + 1, len(lines))
-    text = "\n".join(lines[start:end]).strip()
-    covers = [index for index, line in live
-              if start <= index < end and labelled([line.strip()], "Covers")]
-    if len(covers) != 1 or not COVERS.fullmatch(lines[covers[0]].strip()):
-        return text, []
-    # Markdown joins the next line to this one, so a condition can wrap onto it.
-    if "".join(lines[covers[0] + 1:end][:1]).strip():
-        return text, []
-    return text, BACKTICKED.findall(lines[covers[0]])
+
+    def names(label: str) -> list[str]:
+        found = [index for index, line in live
+                 if start <= index < end and labelled([line.strip()], label)]
+        if len(found) != 1 or not NAMES_LINE.fullmatch(lines[found[0]].strip()):
+            return []
+        # Markdown joins the next line to this one, so a condition can wrap onto it.
+        if "".join(lines[found[0] + 1:end][:1]).strip():
+            return []
+        return BACKTICKED.findall(lines[found[0]])
+
+    return "\n".join(lines[start:end]).strip(), names("Covers"), names("Guarded")
 
 
 def task_section(text: str, task: str) -> dict:
@@ -406,8 +419,8 @@ def task_section(text: str, task: str) -> dict:
     problem, and so is the task's name in the spec's `Stops:` line. The result holds two lists that
     are both empty when nothing in the spec's text makes the task Ask: `asks`, the problems with its
     tier, which merge terms can answer, and `problems`, all the others. `named` is true when exactly
-    one section has the name. `terms` is the text of the spec's merge terms, and `covered` is true
-    when they name the task.
+    one section has the name. `terms` is the text of the spec's merge terms, `covered` is true
+    when their Covers line names the task, and `guarded` when their Guarded line does too.
     """
     lines = text.splitlines()
     live, quoted = split_fences(lines)
@@ -417,8 +430,9 @@ def task_section(text: str, task: str) -> dict:
     names = [index for index, line in live if line.strip() == f"Name: {task}"]
     found = {"status": status, "tier": "", "files": "", "globs": [], "exempt": "",
              "exempt_globs": [], "problems": [], "asks": [], "named": len(names) == 1}
-    found["terms"], covers = merge_terms(lines, live, headings)
+    found["terms"], covers, guarded = merge_terms(lines, live, headings)
     found["covered"] = task in covers
+    found["guarded"] = task in covers and task in guarded
     if not status.startswith("Status: approved"):
         found["problems"].append(f"its Status line reads `{status or 'nothing'}`, not approved")
     if not names:
@@ -556,6 +570,11 @@ class Run:
                 if isinstance(entry, dict) and entry.get(key):
                     found.append(entry[key])
         return list(dict.fromkeys(found))
+
+    def guarded(self) -> bool:
+        """Report whether the spec's merge terms lift the Ask-only list and the size cap."""
+        return bool(self.terms and self.repo in GUARDED_TERMS and self.section
+                    and self.section["guarded"] and self.section["globs"])
 
     def tier(self) -> str:
         """Return `show` when the spec and the changed files allow it, and `ask` otherwise."""
@@ -754,7 +773,7 @@ class Run:
         entries = self.files()
         if len(entries) >= FILES_CAP:
             return "fail", f"the files list holds {len(entries)} entries, the API's most"
-        ask_only = ASK_ONLY.get(self.repo, [])
+        ask_only = (GUARDED_TERMS if self.guarded() else ASK_ONLY).get(self.repo, [])
         paths = self.paths()
         problems = []
         if self.section is None:
@@ -774,7 +793,7 @@ class Run:
             return "fail", (f"the files list holds {len(self.files())} entries, the API's most, "
                             "so its lines can't be counted")
         counted, exempt = counts
-        if counted <= SIZE_CAP:
+        if counted <= SIZE_CAP or self.guarded():
             return "pass", ""
         more = f", with {exempt} more exempt" if exempt else ""
         return "fail", f"{counted} changed lines, over the cap of {SIZE_CAP}{more}"
@@ -939,7 +958,8 @@ def parser() -> UsageParser:
     built.add_argument("--spec", help="the approved spec's path, the file the body's From spec line names")
     built.add_argument("--task", help="the task's Name: in that spec")
     built.add_argument("--terms", action="store_true",
-                       help="pass an Ask task that the spec's merge terms cover, never an Ask-only path")
+                       help="pass an Ask task that the spec's merge terms cover, and an Ask-only path "
+                            "only when their Guarded line names the task")
     built.add_argument("--dry-run", action="store_true",
                        help="run every check, merge nothing, and write no record")
     built.add_argument("--report", action="store_true",

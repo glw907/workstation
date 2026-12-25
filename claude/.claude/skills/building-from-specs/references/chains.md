@@ -110,11 +110,12 @@ the main checkout of `<r>`.
 
 A spec may hold a `## Merge terms` section, approved with it, that gives Geoff's merge of the Ask tasks on its
 `Covers:` line in advance (`writing-a-spec.md`). Each tick reads the section from the spec on the default branch, so
-it survives a restart. No word typed in a session adds to it, and it never covers a pull request that changes an
-Ask-only path.
+it survives a restart. No word typed in a session adds to it. It covers a pull request that changes an Ask-only
+path only when its `Guarded:` line names the task too.
 
 A covered task merges only through `claude-show-merge --terms` at step 4. The flag answers the script's tier
-question and no other, so the review, size, and body checks all still run. A pull request that fails one is an ask.
+question, and for a guarded task lifts the Ask-only list and the 400-line cap. Every other check still runs, and a
+pull request that fails one is an ask.
 
 ## A parent sent back or rejected
 

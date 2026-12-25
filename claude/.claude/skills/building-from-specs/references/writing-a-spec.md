@@ -74,8 +74,11 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
 
   `claude-show-merge --terms` reads that line as it stood before the pull request opened. A phrase such as "every
   task" covers none, and so does a `Covers:` line with text on the line below it. To withdraw terms, delete the
-  section, since the script reads one inside an HTML comment. Never cover a task that changes an Ask-only path
-  (`chains.md` "Merge terms").
+  section, since the script reads one in an HTML comment.
+
+  A covered task changing an Ask-only path, or over 400 lines, stays an ask unless a ``Guarded: `store` `` line,
+  between blank lines, names it. It needs a `Files:` line and a repo in the script's `GUARDED_TERMS`, whose
+  paths stay asks.
 
   A `Hold:` line may follow `Parent:`, naming by their `Name:` the other tasks, comma-separated, that must merge
   before this one launches, so two tasks that share a file never run side by side (`chains.md` "A tick" step 5).
