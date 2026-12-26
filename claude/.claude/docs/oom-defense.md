@@ -87,8 +87,8 @@ Claude session into a scope of its own, `claude-cmd-<pid>-<time>.scope`, in `app
 
 A command over its limit loses a process to the kernel, usually with exit 137, and its neighbours live. When the pool
 as a whole is full, the kernel kills the largest process in it, whichever session started that one. Hooks, MCP
-servers, and Claude itself stay outside. A gate keeps the caps `cairn-run-gate` sets, and it counts against the pool
-only once that script passes `--slice=app-claude.slice`.
+servers, and Claude itself stay outside. A gate keeps the caps `cairn-run-gate` sets and counts against the pool. When
+the pool's ceiling kills part of a gate, the gate reports no result, and a re-issue reruns it.
 
 - **Turn it off:** `touch ~/.local/state/claude-pool-off`. The next command in every session, open ones included, runs
   plainly. Remove the file to turn the pool back on.
