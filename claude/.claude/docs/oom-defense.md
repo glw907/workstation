@@ -72,6 +72,39 @@ monitor. It does nothing while the daemon is down. Each run appends one row to
 `~/.local/state/claude-respawn-idle.jsonl` with the tab's `anon`, `file`, and swap bytes and its
 five largest processes, before and after, plus each session's verdict.
 
+## Amendment, 2026-12-25: every command Claude runs shares one pool
+
+The caps above add up to more than the machine holds, since each terminal tab may use 18 GB and a gate another 15.
+`CLAUDE_CODE_SHELL_PREFIX` in `settings.json` names `claude-pool`, which moves each Bash and Monitor command from any
+Claude session into a scope of its own, `claude-cmd-<pid>-<time>.scope`, in `app-claude.slice`
+(`systemd/.config/systemd/user/app-claude.slice`).
+
+| Limit | The whole pool | One command |
+| --- | --- | --- |
+| RAM | 62 percent, 19.3 GB on pavilion | 33 percent, 10.3 GB on pavilion |
+| Swap | 4 GB | 2 GB |
+| CPU weight | 20, against an app's 100 | none of its own |
+
+A command over its limit loses a process to the kernel, usually with exit 137, and its neighbours live. When the pool
+as a whole is full, the kernel kills the largest process in it, whichever session started that one. Hooks, MCP
+servers, and Claude itself stay outside. A gate keeps the caps `cairn-run-gate` sets, and it counts against the pool
+only once that script passes `--slice=app-claude.slice`.
+
+- **Turn it off:** `touch ~/.local/state/claude-pool-off`. The next command in every session, open ones included, runs
+  plainly. Remove the file to turn the pool back on.
+- **Every Bash call is blocked:** the wrapper is missing or broken, and Geoff runs the fix in a terminal. In a
+  checkout with the wrapper deleted or edited, that is
+  `git -C ~/.dotfiles checkout -- bin/.local/bin/claude-pool`. When only its link is missing, it is
+  `stow -d ~/.dotfiles -t ~ bin`.
+- **Removing the setting is not an off switch.** Open sessions keep the prefix until they end.
+- **See what is in it:** `systemd-cgls --user-unit app-claude.slice`. After a command that did notable work, the
+  journal holds a `Consumed ... memory peak` line for its scope.
+
+The wrapper tells a command from a hook by an unset `CLAUDE_PROJECT_DIR`, which Claude Code doesn't document. If a
+release starts setting it for commands, the pool stops filling and the tab caps are what is left. The choice is
+recorded in `docs/decisions/0014-claude-commands-share-one-pool.md`, and the probes are in
+`docs/research/2026-12-25-shared-workstation.md`.
+
 ## Recommendation Report: Memory-Pressure Defense for This Workstation
 
 ### 1. Mechanism findings (confirmed against this machine, not inferred)

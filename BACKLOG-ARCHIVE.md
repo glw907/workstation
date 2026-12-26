@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#194** List `claude-chain-closeout` as unattended work in `dotfiles-pass` `#bug` `#workstation` *(2026-12-22 → 2026-12-25)*
+  `.claude/skills/dotfiles-pass/SKILL.md` "Paths" omits `bin/.local/bin/claude-chain-closeout`, so a behavior edit to it could land without a pull request. Found by workstation pull request 367.
+  Done: the pull request for task `claude-pool` of `docs/specs/2026-12-25-shared-workstation-design.md`.
+
 - [x] **#202** Say in the auto-mode text that `claude-show-merge --terms` merges covered Ask tasks `#bug` `#workstation` *(2026-12-25 → 2026-12-25)*
   `claude/.claude/settings.json` line 405 tells the classifier that the script "merges only a Show task of an approved spec". With `--terms` it also merges an Ask task that the spec's merge terms cover, so the classifier can refuse a merge Geoff approved in advance, which stops an unattended chain. Found by the review of branch `guarded-merge-terms`.
   Done: `claude/.claude/settings.json` line 405 names `--terms`, in the commit that closes this.

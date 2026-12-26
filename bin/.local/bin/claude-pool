@@ -1,0 +1,21 @@
+#!/usr/bin/bash
+# Run one Claude Code shell command inside the shared pool. $1 is the command line.
+# CLAUDE_CODE_SHELL_PREFIX names this script, so every Bash and Monitor command goes through it. Hooks
+# and MCP servers do too, but they carry CLAUDE_PROJECT_DIR and stay outside the pool. Any failure to
+# reach the pool runs the command plainly. ~/.claude/docs/oom-defense.md has the limits and the off file.
+if [ -z "${CLAUDE_PROJECT_DIR:-}" ] && [ ! -e "$HOME/.local/state/claude-pool-off" ]; then
+  u=claude-cmd-$$-$EPOCHSECONDS.scope
+  if busctl --user --timeout=2 -q call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+      org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' "$u" fail 6 \
+      PIDs au 1 $$ Slice s app-claude.slice Description s "Claude command" \
+      CollectMode s inactive-or-failed MemoryMaxScale u 1417339207 MemorySwapMax t 2147483648 0 \
+      </dev/null >/dev/null 2>&1; then
+    # systemd answers before it has moved this process, and a child started early would stay outside.
+    for _ in {1..50}; do
+      read -r cg </proc/self/cgroup
+      [[ $cg == */"$u" ]] && break
+      sleep 0.002
+    done
+  fi
+fi
+exec bash -c "$1"

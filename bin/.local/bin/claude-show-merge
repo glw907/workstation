@@ -66,8 +66,8 @@ WORKSTATION_SECRETS = (
 )
 WORKSTATION_GATE = ("claude-show-merge", "claude-sessions", "cairn-run-gate", "ci-green",
                     "ci-green-lib.mjs")
-# The scripts that stop or restart processes for unattended sessions.
-WORKSTATION_PROCESS = ("claude-kill", "claude-deny-guard", "claude-respawn-idle")
+# The scripts that run, stop, or restart processes for unattended sessions.
+WORKSTATION_PROCESS = ("claude-kill", "claude-deny-guard", "claude-respawn-idle", "claude-pool")
 # The scripts that launch, watch, close, and score a chain's tasks.
 WORKSTATION_CHAIN = ("claude-as", "task-report", "claude-task-close", "claude-task-launch",
                      "claude-task-watch", "claude-chain-stops", "claude-chain-closeout")
