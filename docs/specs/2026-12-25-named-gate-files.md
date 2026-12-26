@@ -1,6 +1,6 @@
 # Advance approval covers a protected dubplate file only when the spec names it
 
-Status: approved 2026-12-25 (Geoff: "approved, and start the build")
+Status: done 2026-12-26, approved 2026-12-25, Geoff: "approved, and start the build"
 Initiative: claude-config-alignment
 
 ## Intent
