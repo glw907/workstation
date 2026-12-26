@@ -239,6 +239,10 @@ The gates were:
   runs every unit test and the whole browser component project.
 - dubplate at `e141bf16`, `bash scripts/check.sh --merge`.
 
+Each ran in its own detached worktree through `cairn-run-gate`, with `CAIRN_GATE_PARALLEL=1`, `GOFLAGS=-count=1`,
+and `--fresh`. The test held `machine.lock` throughout the counted runs. The Go build and lint caches were filled
+before round 1, so that the first run wasn't slowed by a cold start.
+
 ### The pair that was stopped
 
 The first try at round 1's pair has no result and isn't in the table. About five minutes in, a `go test` that
