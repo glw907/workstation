@@ -218,6 +218,10 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#204** Hold `dotfiles-pass`'s unattended-work list to the merge script's groups with a test `#improvement` `#workstation` *(2026-12-25)*
+  `tests/test_claude_show_merge.py` checks the skill's secrets list against `claude-show-merge --ask-only`, and nothing checks the unattended list. `claude-as` is in `WORKSTATION_CHAIN` and missing from that list, the gap #194 fixed for `claude-chain-closeout`. Test that every name in `WORKSTATION_PROCESS`, `WORKSTATION_CHAIN`, and `WORKSTATION_GATE` is listed, and add `claude-as`. Found by task `claude-pool`.
+  Placement: unplaced.
+
 - [ ] **#203** Add dubplate's gate configs to its Ask-only list `#bug` `#workstation` *(2026-12-25)*
   `DUBPLATE` in `bin/.local/bin/claude-show-merge` holds `scripts/**` and `Makefile` but not `.golangci.yml`, `web/scripts/gates/**`, `web/package.json`, or the other machinery paths of dubplate's `scripts/check.sh` `classify_path`. A Show task under 400 lines can loosen the gate that checks it and merge with no word from Geoff. The list also decides a task's tier, so `dubplate-build`'s risk map changes with it. Add `internal/queue/**` to both as well: dubplate's decision-queue spec creates that package, and it decides what a member may read and who may settle an upload. Found by the review of branch `guarded-merge-terms`.
   Placement: unplaced.

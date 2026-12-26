@@ -21,7 +21,11 @@ bad() { echo "FAIL: $1"; fail=1; }
 is() { # name want got
     if [ "$2" = "$3" ]; then ok "$1"; else bad "$1: want '$2', got '$3'"; fi
 }
-in_pool() { [[ $1 == */app-claude.slice/claude-cmd-*.scope ]]; }
+pooled() { # name yes|no cgroup
+    local got=no
+    [[ $3 == */app-claude.slice/claude-cmd-*.scope ]] && got=yes
+    if [ "$got" = "$2" ]; then ok "$1"; else bad "$1: ran in '$3'"; fi
+}
 
 # The command line keeps its exit code, standard input, output, and folder.
 "$pool" 'exit 7'
@@ -35,7 +39,7 @@ DBUS_SESSION_BUS_ADDRESS="unix:path=$tmp/no-bus" XDG_RUNTIME_DIR="$tmp/no-runtim
     "$pool" "echo ran >>'$tmp/runs'; cat /proc/self/cgroup >'$tmp/plain'; exit 5"
 is "no D-Bus keeps the exit code" 5 "$?"
 is "no D-Bus runs the command once" 1 "$(wc -l <"$tmp/runs")"
-in_pool "$(cat "$tmp/plain")" && bad "no D-Bus still reached the pool" || ok "no D-Bus runs the command plainly"
+pooled "no D-Bus runs the command plainly" no "$(cat "$tmp/plain")"
 
 if ! busctl --user --timeout=2 -q status org.freedesktop.systemd1 >/dev/null 2>&1; then
     echo "SKIP: no systemd user manager, so the scope cases did not run"
@@ -43,17 +47,17 @@ if ! busctl --user --timeout=2 -q status org.freedesktop.systemd1 >/dev/null 2>&
 fi
 
 cg=$("$pool" 'cat /proc/self/cgroup')
-in_pool "$cg" && ok "a command runs in its own scope" || bad "a command ran in $cg"
+pooled "a command runs in its own scope" yes "$cg"
 cg=$("$pool" 'bash -c "bash -c \"cat /proc/self/cgroup\"; true"; true')
-in_pool "$cg" && ok "a grandchild is in the scope" || bad "a grandchild ran in $cg"
+pooled "a grandchild is in the scope" yes "$cg"
 
 # A hook or an MCP server carries CLAUDE_PROJECT_DIR and stays outside.
 cg=$(CLAUDE_PROJECT_DIR=/x "$pool" 'cat /proc/self/cgroup')
-in_pool "$cg" && bad "a set CLAUDE_PROJECT_DIR reached the pool" || ok "a set CLAUDE_PROJECT_DIR stays outside"
+pooled "a set CLAUDE_PROJECT_DIR stays outside" no "$cg"
 
 touch "$HOME/.local/state/claude-pool-off"
 cg=$("$pool" 'cat /proc/self/cgroup')
-in_pool "$cg" && bad "the off file left the pool on" || ok "the off file turns the pool off"
+pooled "the off file turns the pool off" no "$cg"
 rm "$HOME/.local/state/claude-pool-off"
 
 # A command over its limit dies alone: its shell and a neighbour in the pool live.
@@ -63,7 +67,7 @@ grep -q 'MemoryMax t 104857600 MemorySwapMax t 0 ' "$tmp/low" || bad "the lowere
 "$pool" "cat /proc/self/cgroup >'$tmp/neighbour'; exec sleep 60" &
 neighbour=$!
 for _ in {1..100}; do [ -s "$tmp/neighbour" ] && break; sleep 0.05; done
-in_pool "$(cat "$tmp/neighbour")" && ok "the neighbour is in the pool" || bad "the neighbour never reached the pool"
+pooled "the neighbour is in the pool" yes "$(cat "$tmp/neighbour")"
 out=$("$tmp/low" 'python3 -c "x = b\"x\" * 400_000_000; print(\"lived\")"; echo "rc=$?"' 2>/dev/null)
 is "a command over its limit is killed and its shell lives" "rc=137" "$out"
 kill -0 "$neighbour" 2>/dev/null && ok "the neighbour lives" || bad "the neighbour died"
