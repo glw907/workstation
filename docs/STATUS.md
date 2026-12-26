@@ -35,11 +35,10 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 - **Process work.** Planning above the spec runs as `system-design` (`~/Projects/initiatives/claude-config-alignment/STATUS.md`).
 - **Chain tab handoff.** `claude-as chain --tab` (pull request 332, record 0004; Ghostty since 344) has never
   opened a real chain tab. Unfixed: `Status: approvedish` passes as approved. Pull request 325 has chains run in a background session, which 332 rules out.
-- **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`: all six tasks
-  merged and installed on pavilion on 2026-12-10 (`claude-kill`, the 03:00 respawn timer, the restart order,
-  the standards kill line, `claude-deny-guard`, and the new `autoMode` block). #39, #106, and #107 are closed. Still
-  owed: the first real timer run at 03:00 on 2026-12-11 (its log row in `~/.local/state/claude-respawn-idle.jsonl`
-  should not read `dryRun`), the same pull and `claude-tooling-sync apply` on thinkpad-x1, the oomd module there
+- **Shared workstation.** Spec `docs/specs/2026-12-25-shared-workstation-design.md`, approved 2026-12-25. Launch prompt:
+  `Start the chain for docs/specs/2026-12-25-shared-workstation-design.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm /loop 15m Run one chain tick for docs/specs/2026-12-25-shared-workstation-design.md, by building-from-specs "Chains".`
+- **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`, merged and installed
+  on pavilion, and its 03:00 timer has run for real since 2026-12-11. Still owed: the oomd module on thinkpad-x1
   (`etc-drift.md`), and a check of the stopped `stock-loader` session's `shipped-source.mjs` edit before it resumes.
 - **Backlog process.** Spec `docs/specs/2026-11-30-backlog-process-design.md`, approved 2026-11-30.
   Adopted and swept: standards, `~/.dotfiles`, cairn-cms, dubplate, poplar, survey, cairn-themes, and
