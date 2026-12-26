@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#205** Keep Claude's background service out of the command pool `#bug` `#workstation` `#initiative:dev-speed` *(2026-12-26)*
+  A pooled command that has to start the service (`claude --bg` with none running) leaves it in that command's `claude-cmd-*` scope. The service and every background session then share one command's cap, 10.3 GB and 2 GB of swap on pavilion. Seen on 2026-12-26 when `claude-task-launch` launched `pair-test`; its seven processes were moved into `claude-daemon-moved.scope` under `app.slice` by hand. The shared-workstation spec listed this as not tested and keeps Claude's own processes out of the pool.
+  Placement: now.
+
 - [ ] **#164** Hand the daisyUI Blueprint MCP server only its two values, from a pinned version `#bug` `#security` `#workstation` *(2026-12-06)*
   `bin/.local/bin/daisyui-blueprint-mcp:8` sources all of `~/.local/secrets`, whose lines export every name, then `exec npx -y daisyui-blueprint@latest` at `:12`. Every Claude session therefore starts an unpinned npm package that holds all 123 secrets. Read the two values in a subshell, as `blogdeploy` reads its token (`bash/.bash_blog_functions`), and pin the package to a version the vendor rules accept. Found by the security review of workstation pull request 324.
   Placement: now.
