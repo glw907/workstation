@@ -37,6 +37,7 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   opened a real chain tab. Unfixed: `Status: approvedish` passes as approved. Pull request 325 has chains run in a background session, which 332 rules out.
 - **Shared workstation.** Spec `docs/specs/2026-12-25-shared-workstation-design.md`, approved 2026-12-25. Launch prompt:
   `Start the chain for docs/specs/2026-12-25-shared-workstation-design.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm /loop 15m Run one chain tick for docs/specs/2026-12-25-shared-workstation-design.md, by building-from-specs "Chains".`
+- **Named gate files.** Spec `docs/specs/2026-12-25-named-gate-files.md`, approved 2026-12-25; its one task waits for Geoff's "Merge".
 - **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`, merged and installed
   on pavilion, and its 03:00 timer has run for real since 2026-12-11. Still owed: the oomd module on thinkpad-x1
   (`etc-drift.md`), and a check of the stopped `stock-loader` session's `shipped-source.mjs` edit before it resumes.
