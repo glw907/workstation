@@ -1456,3 +1456,79 @@ def test_guarded_counts_only_in_a_repo_the_script_lists(fx):
     result = run_terms(fx)
     assert result.returncode == 1
     assert "Ask-only: scripts/a.sh" in assert_only(result, "files")
+
+
+GATE_FILE = "web/scripts/gates/g9.ts"
+OTHER_GATE_FILE = "web/scripts/gates/g1.ts"
+
+
+def run_named(fx, *entries: str, changed: tuple[str, ...]):
+    """Run a covered dubplate task whose Files line adds `entries` and whose pull request changes `changed`."""
+    files = ", ".join([GUARDED_FILES, *(f"`{item}`" for item in entries)])
+    with_guarded(fx, files=f"Files: {files}")
+    fx.state["files"] = [[entry("internal/store/a.go", 1), *(entry(path, 1) for path in changed)]]
+    return run_terms(fx)
+
+
+def assert_ask_for(result, path: str) -> None:
+    assert result.returncode == 1, result.stdout
+    assert assert_only(result, "files") == f"fail files: Ask-only: {path}"
+
+
+@pytest.mark.parametrize("path", [GATE_FILE, "Makefile", ".github/workflows/check.yml"])
+def test_exact_name_lifts_a_kept_file(fx, path):
+    result = run_named(fx, path, changed=(path,))
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("pattern", ["web/scripts/gates/**", "web/scripts/gates/g?.ts",
+                                     "web/scripts/gates/g[9].ts", f"./{GATE_FILE}"])
+def test_pattern_lifts_no_kept_file(fx, pattern):
+    assert_ask_for(run_named(fx, pattern, changed=(GATE_FILE,)), GATE_FILE)
+
+
+def test_entry_with_a_wildcard_is_never_an_exact_name(fx):
+    assert_ask_for(run_named(fx, "scripts/*", changed=("scripts/*",)), "scripts/*")
+
+
+def test_exact_name_beside_a_pattern_lifts_only_that_file(fx):
+    result = run_named(fx, "web/scripts/gates/*.ts", GATE_FILE,
+                       changed=(GATE_FILE, OTHER_GATE_FILE))
+    assert_ask_for(result, OTHER_GATE_FILE)
+
+
+@pytest.mark.parametrize("path", ["CLAUDE.md", "web/CLAUDE.md", ".claude/settings.json"])
+def test_exact_name_never_lifts_a_session_file(fx, path):
+    assert_ask_for(run_named(fx, path, changed=(path,)), path)
+
+
+@pytest.mark.parametrize("new, old", [(OTHER_GATE_FILE, GATE_FILE), (GATE_FILE, OTHER_GATE_FILE)],
+                         ids=["from-the-named-file", "to-the-named-file"])
+def test_renamed_kept_file_needs_both_names(fx, new, old):
+    with_guarded(fx, files=f"Files: {GUARDED_FILES}, `{GATE_FILE}`")
+    fx.state["files"] = [[entry(new, 1, previous_filename=old)]]
+    assert_ask_for(run_terms(fx), OTHER_GATE_FILE)
+
+
+def test_exact_name_added_after_the_pull_request_opened_counts_for_nothing(fx):
+    with_guarded(fx)
+    fx.commit_text(fx.spec.read_text().replace(GUARDED_FILES, f"{GUARDED_FILES}, `{GATE_FILE}`"),
+                   "2026-11-15T00:00:00Z")
+    fx.state["files"] = [[entry(GATE_FILE, 1)]]
+    result = run_terms(fx)
+    assert result.returncode == 1
+    assert "differs in its Files" in assert_only(result, "spec")
+
+
+def test_exact_name_needs_the_guarded_line(fx):
+    with_guarded(fx, terms=TERMS, files=f"Files: {GUARDED_FILES}, `Makefile`")
+    # The guarded tests' usual store change is Ask-only without the line, so it stays out.
+    fx.state["files"] = [[entry("Makefile", 1)]]
+    assert_ask_for(run_terms(fx), "Makefile")
+
+
+def test_exact_name_counts_only_in_a_repo_the_script_lists(fx):
+    with_guarded(fx, files=f"Files: {GUARDED_FILES}, `scripts/a.sh`")
+    fx.repo = "glw907/workstation"
+    fx.state["files"] = [[entry("scripts/a.sh", 1)]]
+    assert_ask_for(run_terms(fx), "scripts/a.sh")
