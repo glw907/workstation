@@ -49,11 +49,13 @@ These paths run unattended work (`building-from-specs` "Direct changes"):
 `claude/.claude/{skills,agents}/**`,
 `claude/.claude/settings.json`, `claude/.claude/tooling/**`, `.claude/skills/**`, `scripts/**`,
 `tests/**`,
+`systemd/.config/systemd/user/app-claude.slice`,
+`bin/.local/bin/claude-chain-closeout`,
 `bin/.local/bin/claude-chain-stops`,
 `bin/.local/bin/claude-task-close`,
 `bin/.local/bin/claude-task-launch`,
 `bin/.local/bin/claude-task-watch`, and
-`bin/.local/bin/{cairn-run-gate,ci-green,ci-green-lib.mjs,claude-context-budget,claude-deny-guard,claude-git-guard,claude-kill,claude-respawn-idle,claude-sessions,claude-show-merge,claude-tooling-sync,claude-worktree-busy,task-report}`.
+`bin/.local/bin/{cairn-run-gate,ci-green,ci-green-lib.mjs,claude-context-budget,claude-deny-guard,claude-git-guard,claude-kill,claude-pool,claude-respawn-idle,claude-sessions,claude-show-merge,claude-tooling-sync,claude-worktree-busy,task-report}`.
 
 A task of a spec can be Show (`building-from-specs` "Merging") only outside the paths that
 `claude-show-merge --ask-only glw907/workstation` prints, one glob per line.

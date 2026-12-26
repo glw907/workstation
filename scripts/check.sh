@@ -196,6 +196,8 @@ legs() {
         "ci-green test" node tests/ci-green.test.mjs
     run cairn-run-gate '^tests/cairn-run-gate\.test\.sh$|^bin/\.local/bin/cairn-run-gate$|^claude/\.claude/agents/site-implementer\.md$' \
         "cairn-run-gate vanish handling" bash tests/cairn-run-gate.test.sh
+    run claude-pool '^tests/claude-pool\.test\.sh$|^bin/\.local/bin/claude-pool$|^systemd/\.config/systemd/user/app-claude\.slice$' \
+        "claude-pool wrapper and slice" bash tests/claude-pool.test.sh
     run claude-denied-log '^tests/claude-denied-log\.test\.sh$|^bin/\.local/bin/claude-denied-log$' \
         "claude-denied-log hook" bash tests/claude-denied-log.test.sh
     run claude-notify '^tests/claude-notify\.test\.sh$|^bin/\.local/bin/claude-notify$' \

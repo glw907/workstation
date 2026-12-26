@@ -1,0 +1,7 @@
+[Unit]
+Description=Every command Claude Code runs
+
+[Slice]
+MemoryMax=62%
+MemorySwapMax=4G
+CPUWeight=20

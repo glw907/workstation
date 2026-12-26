@@ -238,10 +238,6 @@ Swept first. Each sweep places these items or drops them.
   `bin/.local/bin/claude-task-close` matches a session only by its recorded worktree. Without that record it would remove the worktree and leave the session running. Not reproduced. Found by workstation pull request 364.
   Placement: unplaced.
 
-- [ ] **#194** List `claude-chain-closeout` as unattended work in `dotfiles-pass` `#bug` `#workstation` *(2026-12-22)*
-  `.claude/skills/dotfiles-pass/SKILL.md` "Paths" omits `bin/.local/bin/claude-chain-closeout`, so a behavior edit to it could land without a pull request. Found by workstation pull request 367.
-  Placement: unplaced.
-
 - [ ] **#193** Let the chain closeout close a spec whose tasks span two repos `#improvement` `#workstation` *(2026-12-22)*
   `bin/.local/bin/claude-chain-closeout` takes one `--repo`, so it can't close a spec with tasks in two. Found by workstation pull request 367.
   Placement: unplaced.
