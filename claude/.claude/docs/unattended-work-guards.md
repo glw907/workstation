@@ -119,7 +119,7 @@ a single invocation" (<https://code.claude.com/docs/en/goal>).
 
 Facts that shape the launch form:
 
-- `claude -p "/goal <condition>"` is the whole form. The condition is the directive, up to 4,000
+- `claude -p "/goal <condition>"` is the whole form. The condition is the directive, up to 8,000
   characters, so any file path or instruction the session needs goes inside it.
 - A goal doesn't change the permission mode. Unattended goal turns need `--permission-mode auto`.
 - A small fast model checks the condition at each end of turn with no background work running. A
@@ -184,28 +184,27 @@ until `NNN` runs out. Stop the `systemd-inhibit` process it started, found by it
 
 ## Shared gate lanes
 
-Gates queue on one machine-wide lock per lane, and every gate runs in a memory-capped scope
+Gates queue by lane across the whole machine, and every gate runs in a memory-capped scope
 (`cairn-run-gate`'s header holds the caps). Born 2026-09-14: the motion pass's two chains ran their
 full gates side by side, each with headless Chromium, the kernel OOM-killed a browser six times,
 and systemd-oomd then killed GNOME Shell, which took every open app and both sessions with it.
 
-- **One full gate per machine at a time.** The heavy lane serializes browser-bearing gates. A gate
-  that launches no browser takes the light lane (`CAIRN_GATE_LANE=light`): its own lock and a 3G
-  cap, so it never waits behind a browser gate, and one light gate beside one heavy gate still fits
-  in RAM. Put a gate on the light lane only when its measured peak fits that cap
-  (`systemd-run --user --wait -P -d -E PATH="$PATH" <command>` prints `Memory peak:`). Born
+- **A second full gate starts when it fits.** The heavy lane, for gates that launch a browser, runs up
+  to two at once. `cairn-run-gate` reads each gate's expected peak from that repo and command's recent
+  passing runs, and starts the second only when both fit in the machine's memory and the Claude pool.
+  A gate with fewer than three recorded passes runs alone. Waiting gates start in the order they
+  queued, so no session messages another about its gates.
+- **A failure can come from the neighbor.** A failed gate that overlapped another says so. When its log
+  shows a timeout or a lost browser, it also prints the command that reruns it alone, with
+  `RUN_GATE_ALONE=1` and `--fresh`. Run that before looking for a cause in the code.
+- **Browserless gates take the light lane** (`CAIRN_GATE_LANE=light`): its own lock and a 3G cap, so
+  one never waits behind a browser gate. Put a gate on the light lane only when its measured peak fits
+  that cap (`systemd-run --user --wait -P -d -E PATH="$PATH" <command>` prints `Memory peak:`). Born
   2026-09-20: a one-minute Go gate queued behind another session's e2e gates on nearly every task
   of cairn Go tool pass A, two to three hours in all.
-- **Sessions sharing the heavy lock coordinate** (cairn-cms and dubplate sessions, agreed
-  2026-10-05). An agent waiting on the lock re-issues its gate every ten minutes, and each
-  re-issue is a paid turn, so four rules keep the queue cheap. (1) Before a heavy gate expected to
-  run over 15 minutes, send the other live session one line through `SendMessage` (what, rough
-  length, roughly when); a gate under 10 minutes needs no message. (2) Never re-run a full gate on
-  an unchanged tree: `cairn-run-gate --receipt '<gate>'` finds a passing receipt, and CI green on
-  the commit already stands as the full gate where CI is the full-suite home. (3) Browserless
-  steps stay on the light lane. (4) A session that knows its next heavy gate is more than about
-  30 minutes away says so if the other has heavy work queued, so the other can launch into the
-  gap. `ListAgents` shows the live peer sessions.
+- **Never re-run a full gate on an unchanged tree**, except to rerun an overlapped failure alone.
+  `cairn-run-gate --receipt '<gate>'` finds a passing receipt, and CI green on the commit already
+  stands as the full gate where CI is the full-suite home.
 - **Never edit a script a running gate executes** (dubplate, 2026-10-10). Bash reads a script
   incrementally, so a mid-run edit shifts the bytes it has yet to read: a header-comment edit to
   dubplate's `check.sh` made the gate exit 127 (`line 609: e: command not found`). Serialize any

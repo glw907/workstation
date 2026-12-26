@@ -425,7 +425,7 @@ flock "$gatedir/machine.lock" "$real_sleep" 4 &
 holder=$!
 sleep 0.5
 out=$(heavy env RUN_GATE_IF_BUSY=defer "$SCRIPT" 'echo defer1' 2>&1)
-assert_eq "$?" "76" "defer: a busy heavy lock exits 76"
+assert_eq "$?" "76" "defer: a held machine lock exits 76"
 assert_contains "$out" "push's CI" "defer: the line leaves the leg to CI"
 assert_not_contains "$out" "gate started" "defer: nothing starts"
 assert_eq "$(rec_lines "$recD")" "0" "defer: nothing is recorded"
@@ -554,6 +554,179 @@ if systemctl --user set-property --runtime "$pslice" MemoryMax=150M MemorySwapMa
   assert_eq "$(last_record | jq -c '[.exit, .oomKill, .peakBytes > 0]')" "[3,0,true]" "missing slice: the record still has the counters"
 else
   echo "SKIP: no systemd user manager, so the pool cases did not run"
+fi
+
+# --- the heavy lane's slots. Each gate writes its start and end to one file, so a case reads the
+# order gates ran in rather than a clock. seed gives a gate string three passing runs at one peak.
+recS="$fixture_root/rec-slots"
+mkdir -p "$recS"
+events="$fixture_root/slot-events"
+sslice="claudegateslot$$.slice"
+slot() { (cd "$lrepo" && CAIRN_GATE_SLICE="$sslice" CAIRN_GATE_RECORDS_DIR="$recS" CAIRN_GATE_POLL_INTERVAL=0.2 CAIRN_GATE_WAIT=60 "$@"); }
+slot_gate() { echo "echo +$1 >>$events; $real_sleep $2; echo -$1 >>$events; exit ${3:-0}"; }
+seed() {
+  local i
+  for i in 1 2 3; do
+    jq -nc --arg gate "$1" --argjson peak "$2" --arg top "${3:-$lrepo}" --argjson exit "${4:-0}" --arg lane "${5:-heavy}" \
+      '{kind: "gate", gate: $gate, toplevel: $top, lane: $lane, outcome: "exit", exit: $exit, peakBytes: $peak}'
+  done >>"$recS/runs.jsonl"
+}
+# start <output name> <command...>: runs a call in the background and keeps its output.
+start() { local name="$1"; shift; slot "$@" >"$fixture_root/slot-$name.out" 2>&1 & }
+wait_event() {
+  local i
+  for i in $(seq 1 200); do
+    grep -qxF -- "$1" "$events" 2>/dev/null && return 0
+    "$real_sleep" 0.1
+  done
+  echo "FAIL: slots: $1 never happened"; fail=1
+  return 1
+}
+# in_line <n>: waits until n runs wait on the queue lock or hold it.
+in_line() {
+  local i inode
+  inode=$(stat -c %i "$gatedir/queue.lock")
+  for i in $(seq 1 100); do
+    [ "$(grep -cE ":$inode +0 +EOF" /proc/locks)" -ge "$1" ] && return 0
+    "$real_sleep" 0.1
+  done
+  echo "FAIL: slots: $1 runs never queued"; fail=1
+}
+order() { paste -sd' ' "$events"; }
+overlapped() { jq -Rr --arg gate "$1" 'fromjson? | select(.gate == $gate and has("overlapped")) | .overlapped' "$recS/runs.jsonl" | tail -n 1; }
+MB=1000000 TB=1000000000000
+
+# No history: the second gate waits, though nothing else stops it.
+: >"$events"
+a=$(slot_gate a 2) b=$(slot_gate b 0)
+start a "$SCRIPT" "$a"; wait_event +a
+start b "$SCRIPT" "$b"; wait
+assert_eq "$(order)" "+a -a +b -b" "slots: gates with no history run one at a time"
+assert_eq "$(overlapped "$a") $(overlapped "$b")" "false false" "slots: neither record says it overlapped"
+
+# An old copy holds machine.lock exclusively, and waits for it the same way.
+: >"$events"
+flock "$gatedir/machine.lock" bash -c "echo +old >>$events; $real_sleep 2; echo -old >>$events" &
+wait_event +old
+start c "$SCRIPT" "$(slot_gate c 2)"; wait_event +c
+flock "$gatedir/machine.lock" bash -c "echo +old2 >>$events" &
+wait
+assert_eq "$(order)" "+old -old +c -c +old2" "slots: an old copy and a new one never run side by side"
+
+# Defer while a gate holds a slot.
+: >"$events"
+start d "$SCRIPT" "$(slot_gate d 2)"; wait_event +d
+out=$(slot env RUN_GATE_IF_BUSY=defer "$SCRIPT" 'echo deferred' 2>&1)
+assert_eq "$?" "76" "slots: defer exits 76 while a gate holds a slot"
+assert_not_contains "$out" "gate started" "slots: a deferred call starts nothing"
+wait
+
+# A killed holder frees its slot, and the next gate starts.
+: >"$events"
+killme=$(slot_gate k 300)
+start k env CAIRN_GATE_WAIT=1 "$SCRIPT" "$killme"; wait_event +k
+start after "$SCRIPT" "$(slot_gate after 0)"; in_line 1
+assert_eq "$(order)" "+k" "slots: the next gate waits for a live holder"
+kstate="$gatedir/$(key_for "$lrepo" "$killme")"
+kill_tree() { local c; for c in $(pgrep -P "$1"); do kill_tree "$c"; done; kill -KILL "$1" 2>/dev/null; }
+kill_tree "$(cat "$kstate/pid")"
+wait_event -after
+wait
+assert_eq "$(order)" "+k +after -after" "slots: a killed holder frees its slot"
+
+if systemctl --user set-property --runtime "$sslice" MemoryMax=2G 2>/dev/null; then
+  trap 'systemctl --user revert "$pslice" "$sslice" >/dev/null 2>&1; systemctl --user stop "$pslice" "$sslice" 2>/dev/null; rm -rf "$fixture_root" "$work_dir"' EXIT
+  ceiling() { systemctl --user set-property --runtime "$sslice" MemoryMax="$1"; }
+
+  # pair <label> <first's peak> <second's peak>: runs two gates and leaves their order in events.
+  pair() {
+    : >"$events"
+    one=$(slot_gate "$1-one" 3) two=$(slot_gate "$1-two" 3)
+    [ -n "$2" ] && seed "$one" "$2"
+    [ -n "$3" ] && seed "$two" "$3"
+    start one "$SCRIPT" "$one"; wait_event "+$1-one"
+    start two "$SCRIPT" "$two"
+    wait
+  }
+  pair fit $((50 * MB)) $((50 * MB))
+  assert_eq "$(order)" "+fit-one +fit-two -fit-one -fit-two" "pair: two gates that fit run together"
+  assert_eq "$(overlapped "$one") $(overlapped "$two")" "true true" "pair: both records say they overlapped"
+  pair pool $((1500 * MB)) $((1500 * MB))
+  assert_eq "$(order)" "+pool-one -pool-one +pool-two -pool-two" "pair: two gates over the slice's ceiling take turns"
+  assert_eq "$(overlapped "$one") $(overlapped "$two")" "false false" "pair: taking turns isn't an overlap"
+  pair new "" $((50 * MB))
+  assert_eq "$(order)" "+new-one -new-one +new-two -new-two" "pair: a holder with no history runs alone"
+  ceiling 100T
+  pair ram $((10 * TB)) $((10 * TB))
+  assert_eq "$(order)" "+ram-one -ram-one +ram-two -ram-two" "pair: two gates over the machine's memory take turns"
+  ceiling infinity
+  pair none $((50 * MB)) $((50 * MB))
+  assert_eq "$(order)" "+none-one -none-one +none-two -none-two" "pair: a slice with no ceiling takes one gate"
+  ceiling 2G
+
+  # History: the commit hash in a gate string and the worktree it ran in don't matter. A failed run
+  # or a light one doesn't count, and the peak is the second-highest of the last ten.
+  peak() { (cd "$lrepo" && records_dir="$recS" gate="$1" bash -c 'source <(sed -n "/^gate_repo()/,/^}/p;/^expected_peak()/,/^}/p" "$1"); expected_peak' _ "$SCRIPT"); }
+  old=26a498d19 new=50360337d6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1
+  seed "hist $old..HEAD" 5 "$lrepo/.claude/worktrees/gone"
+  assert_eq "$(peak "hist $new..HEAD")" "5" "history: another commit and another worktree count"
+  assert_eq "$(peak "hist $new..main")" "" "history: another command doesn't"
+  seed "elsewhere" 5 /some/other/repo
+  assert_eq "$(peak elsewhere)" "" "history: another repo doesn't"
+  seed "red" 5 "$lrepo" 1
+  assert_eq "$(peak red)" "" "history: failed runs don't"
+  seed "small" 5 "$lrepo" 0 light
+  assert_eq "$(peak small)" "" "history: light runs don't"
+  seed "ten" 900
+  for i in 11 12 13 14 15 16 17 18 40 50; do
+    jq -nc --arg top "$lrepo" --argjson peak "$i" \
+      '{kind: "gate", gate: "ten", toplevel: $top, lane: "heavy", outcome: "exit", exit: 0, peakBytes: $peak}' >>"$recS/runs.jsonl"
+  done
+  jq -nc '{torn: true}' >>"$recS/runs.jsonl"; echo '{"kind":"gate","torn' >>"$recS/runs.jsonl"
+  assert_eq "$(peak ten)" "40" "history: the second-highest of the last ten"
+
+  # A third gate waits for a slot. The one behind it fits and still doesn't pass it.
+  : >"$events"
+  g1=$(slot_gate g1 3) g2=$(slot_gate g2 6) big=$(slot_gate big 0) tiny=$(slot_gate tiny 0)
+  seed "$g1" $MB; seed "$g2" $MB; seed "$big" $((10 * TB)); seed "$tiny" $MB
+  start g1 "$SCRIPT" "$g1"; wait_event +g1
+  start g2 "$SCRIPT" "$g2"; wait_event +g2
+  start big "$SCRIPT" "$big"; in_line 1
+  start tiny "$SCRIPT" "$tiny"
+  wait
+  # The last two may overlap once the big one is through, so only their starts have an order.
+  assert_eq "$(grep -vx -- '-big\|-tiny' "$events" | paste -sd' ' -)" "+g1 +g2 -g1 -g2 +big +tiny" "third: it waits, and the queue keeps its order"
+
+  # RUN_GATE_ALONE waits for the running gate, then keeps a gate that would fit out.
+  : >"$events"
+  p1=$(slot_gate p1 3) solo=$(slot_gate solo 2) p2=$(slot_gate p2 0)
+  seed "$p1" $MB; seed "$solo" $MB; seed "$p2" $MB
+  start p1 "$SCRIPT" "$p1"; wait_event +p1
+  start solo env RUN_GATE_ALONE=1 "$SCRIPT" "$solo"; in_line 1
+  start p2 "$SCRIPT" "$p2"
+  wait
+  assert_eq "$(order)" "+p1 -p1 +solo -solo +p2 -p2" "alone: RUN_GATE_ALONE runs with no neighbor"
+  assert_eq "$(overlapped "$solo")" "false" "alone: its record says so"
+
+  # A failure that overlapped says so, and prints the command to rerun only for a timeout or a lost
+  # browser.
+  : >"$events"
+  n1=$(slot_gate n1 5) plain=$(slot_gate plain 0 1) slow="$(slot_gate slow 0); echo 'Test timed out in 5000ms'; exit 1"
+  slow="${slow/; exit 0/}"
+  seed "$n1" $MB; seed "$plain" $MB; seed "$slow" $MB
+  start n1 "$SCRIPT" "$n1"; wait_event +n1
+  out=$(slot "$SCRIPT" "$plain" 2>&1)
+  assert_contains "$out" "NOTE: another heavy gate ran beside this one" "overlap: a failure says so"
+  assert_not_contains "$out" "RUN_GATE_ALONE" "overlap: a plain failure prints no command"
+  out=$(slot "$SCRIPT" "$slow" 2>&1)
+  assert_contains "$out" "RUN_GATE_ALONE=1 cairn-run-gate --fresh 'echo +slow" "overlap: a timeout prints the command"
+  assert_contains "$out" "echo '\''Test timed out in 5000ms'\''" "overlap: the command quotes the gate string"
+  wait
+  assert_not_contains "$(cat "$fixture_root/slot-n1.out")" "beside" "overlap: a pass says nothing"
+  out=$(slot "$SCRIPT" --fresh "$slow" 2>&1)
+  assert_not_contains "$out" "beside" "overlap: a failure that ran alone says nothing"
+else
+  echo "SKIP: no systemd user manager, so the pair cases did not run"
 fi
 
 # --- gate.sh passes --fresh and refuses anything else.

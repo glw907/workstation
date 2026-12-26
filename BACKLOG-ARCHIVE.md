@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#196** Correct the goal length limit in the unattended-work guards `#bug` `#workstation` *(2026-12-22 → 2026-12-26)*
+  `claude/.claude/docs/unattended-work-guards.md` line 122 says a goal holds 4,000 characters. The 2026-12-21 probe ran 8,000. Found by workstation pull request 364.
+  Done: the pull request for task `second-gate` of `docs/specs/2026-12-25-shared-workstation-design.md`.
+
 - [x] **#194** List `claude-chain-closeout` as unattended work in `dotfiles-pass` `#bug` `#workstation` *(2026-12-22 → 2026-12-25)*
   `.claude/skills/dotfiles-pass/SKILL.md` "Paths" omits `bin/.local/bin/claude-chain-closeout`, so a behavior edit to it could land without a pull request. Found by workstation pull request 367.
   Done: the pull request for task `claude-pool` of `docs/specs/2026-12-25-shared-workstation-design.md`.
