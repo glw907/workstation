@@ -200,6 +200,63 @@ command as its own call. Nothing refused `busctl`, `systemd-run`, or `flock`, an
 48. Local gates run 6.2 minutes at the median. The timed test's minutes come from the green run times above: a round
 is one of each gate alone, about 23 minutes, and a pair, about 17, so three rounds take 120.
 
+## The timed test
+
+Pairing: keep
+
+Two gates run together finished 6 to 8 percent slower than each did alone, well under the 40 percent limit. All
+twelve runs passed, and the kernel killed nothing in any of them. The test ran on pavilion on 2026-12-26, from 10:56
+to 13:15.
+
+| Gate | Median alone | Median paired | Median slowdown | Slowdown by round |
+| --- | --- | --- | --- | --- |
+| cairn-cms | 12.5 min | 13.4 min | 8 percent | 12, 7, 6 |
+| dubplate | 15.3 min | 16.1 min | 6 percent | 6, 6, 7 |
+
+The median slowdown is the paired median over the alone median. A pair took 16.1 to 16.3 minutes, where the two
+gates one after the other took about 28.
+
+Each row is one run, in the order they started. Peaks are the gate scope's `memory.peak`, in GiB.
+
+| Round | Gate | Run | Minutes | Peak | Exit code |
+| --- | --- | --- | --- | --- | --- |
+| 1 | cairn-cms | alone | 12.0 | 7.5 | 0 |
+| 1 | dubplate | alone | 15.3 | 5.4 | 0 |
+| 1 | cairn-cms | paired | 13.4 | 8.4 | 0 |
+| 1 | dubplate | paired | 16.1 | 5.1 | 0 |
+| 2 | cairn-cms | paired | 13.4 | 7.9 | 0 |
+| 2 | dubplate | paired | 16.1 | 4.1 | 0 |
+| 2 | dubplate | alone | 15.2 | 4.1 | 0 |
+| 2 | cairn-cms | alone | 12.5 | 9.5 | 0 |
+| 3 | dubplate | alone | 15.3 | 5.2 | 0 |
+| 3 | cairn-cms | paired | 13.7 | 7.8 | 0 |
+| 3 | dubplate | paired | 16.3 | 4.1 | 0 |
+| 3 | cairn-cms | alone | 12.9 | 8.6 | 0 |
+
+The gates were:
+
+- cairn-cms at `26a498d19`, `npm run lane:fast -- --range 50360337d..HEAD` with the range's full hash. This range
+  runs every unit test and the whole browser component project.
+- dubplate at `e141bf16`, `bash scripts/check.sh --merge`.
+
+### The pair that was stopped
+
+The first try at round 1's pair has no result and isn't in the table. About five minutes in, a `go test` that
+another session ran in a dubplate worktree grew to about 8 GiB. The machine's available memory fell to 4.1 GiB, and
+Claude Code stopped the test's background script because memory was low. Both gates ended with it, without a run
+record. Their scopes had peaked at 6.6 and 1.0 GiB, and the kernel log shows no kill. The pair started again once
+that `go test` had gone, and passed.
+
+It isn't counted as a memory kill, because neither the pair nor the kernel caused it. It does show that a third
+command can end a pair, and that Claude Code can stop a gate that a background command started.
+
+### What the test doesn't cover
+
+- Other sessions kept working. Only heavy gates waited, so some runs shared the machine with other commands. The
+  lowest available memory during a counted run was 6.3 GiB, in round 2 with dubplate alone.
+- It timed one commit of each repo. The largest cairn-cms peak here was 9.5 GiB, and the 14-day record holds 12.8.
+- It didn't time two cairn-cms gates together, or two dubplate gates.
+
 ## Proposed decision records
 
 The first task writes the first record and the last task the second, each before the code that builds on it. The
