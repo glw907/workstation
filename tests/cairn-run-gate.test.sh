@@ -494,12 +494,11 @@ assert_eq "$(grep -c '^[0-9]*$' <<<"$out")" "40" "tail: an exit-1 run prints 40 
 
 # --- the pool and the kill verdict. Each case joins a slice of its own with a low ceiling, so
 # nothing here can reach the real pool's. They need a systemd user manager and skip without one.
-slice_max() { systemctl --user show "$1" -p MemoryMax --value 2>/dev/null; }
 pslice="claudegatetest$$.slice"
 if systemctl --user set-property --runtime "$pslice" MemoryMax=150M MemorySwapMax=0 2>/dev/null; then
   trap 'systemctl --user revert "$pslice" >/dev/null 2>&1; systemctl --user stop "$pslice" 2>/dev/null; rm -rf "$fixture_root" "$work_dir"' EXIT
   recP="$fixture_root/rec-pool"
-  pool() { (cd "$lrepo" && CAIRN_GATE_SLICE="$pslice" CAIRN_GATE_SWAP_MAX=0 CAIRN_GATE_RECORDS_DIR="$recP" CAIRN_GATE_LANE=light CAIRN_GATE_POLL_INTERVAL=1 "$@"); }
+  pool() { (cd "$lrepo" && CAIRN_GATE_SLICE="$pslice" CAIRN_GATE_SWAP_MAX=0 CAIRN_GATE_RECORDS_DIR="$recP" CAIRN_GATE_LANE=light CAIRN_GATE_POLL_INTERVAL=0.2 "$@"); }
   last_record() { tail -n 1 "$recP/runs.jsonl"; }
   eat='python3 -c "x = b\"x\" * 400_000_000"'
 
@@ -546,7 +545,7 @@ if systemctl --user set-property --runtime "$pslice" MemoryMax=150M MemorySwapMa
   assert_not_contains "$out" "runs outside" "slice: the off file quiets the note"
 
   # A slice with no ceiling, as on a machine that lacks the unit: the gate runs under its own caps.
-  assert_eq "$(slice_max "claudegatenone$$.slice")" "infinity" "missing slice: the fixture has no ceiling"
+  assert_eq "$(systemctl --user show "claudegatenone$$.slice" -p MemoryMax --value)" "infinity" "missing slice: the fixture has no ceiling"
   out=$(pool env CLAUDECODE=1 CAIRN_GATE_SLICE="claudegatenone$$.slice" "$SCRIPT" 'cat /proc/self/cgroup; exit 3' 2>&1)
   assert_eq "$?" "3" "missing slice: the gate runs"
   assert_contains "$out" "run-" "missing slice: it still has a scope of its own"

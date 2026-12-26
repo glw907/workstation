@@ -214,9 +214,11 @@ append_record() {
   return 0
 }
 
-# write_gate_record <outcome> <exit code or null> <start epoch> <lock wait seconds> <head> <lane> [<peak bytes> <oom> <oom_kill>]
+# write_gate_record <outcome> <exit code or null> <start epoch> <lock wait seconds> <head> <lane>
 write_gate_record() {
   local outcome="$1" code="$2" start_epoch="$3" lock_wait="$4" head="$5" lane="$6" top branch tree line
+  local peak=null oom=null oom_kill=null mem_cap killed
+  [ "$outcome" = exit ] && read_memory
   command -v jq >/dev/null 2>&1 || { echo "cairn-run-gate: record not written (jq not found on PATH)" >&2; return 0; }
   top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
   branch=$(git branch --show-current 2>/dev/null) || branch=""
@@ -225,7 +227,7 @@ write_gate_record() {
     --arg head "$head" --arg lane "$lane" --arg outcome "$outcome" \
     --arg start "$(date -u -d "@$start_epoch" +%FT%TZ 2>/dev/null)" --arg end "$(date -u +%FT%TZ)" \
     --argjson wait "${lock_wait:-0}" --argjson code "$code" \
-    --argjson peak "${7:-null}" --argjson oom "${8:-null}" --argjson kill "${9:-null}" \
+    --argjson peak "$peak" --argjson oom "$oom" --argjson kill "$oom_kill" \
     '{kind: "gate", gate: $gate, tree: $tree, toplevel: $top, branch: $branch, head: $head, lane: $lane,
       start: $start, end: $end, lockWaitSeconds: $wait, exit: $code, outcome: $outcome,
       peakBytes: $peak, oom: $oom, oomKill: $kill}' 2>/dev/null) \
@@ -297,10 +299,13 @@ clear_state() {
     "$state/head" "$state/memory" "$state/record-warning" "$state/reported"
 }
 
-# Sets peak, oom, oom_kill, and mem_cap from the counters the run left, or to null without them.
+# Sets peak, oom, oom_kill, and mem_cap from the counters the run left, or to null without them, and
+# killed to 1 when the kernel killed something in the run.
 read_memory() {
-  peak=null oom=null oom_kill=null mem_cap=
+  peak=null oom=null oom_kill=null mem_cap='' killed=0
   [ -f "$state/memory" ] && read -r peak oom oom_kill mem_cap <"$state/memory"
+  [ "$oom_kill" != null ] && [ "$oom_kill" -gt 0 ] && killed=1
+  return 0
 }
 
 # A finished run that a call already reported stays for repeat calls while the tree is the one
@@ -342,12 +347,12 @@ if [ ! -e "$pidfile" ]; then
   esac
   scope=() scope_cap=
   if command -v systemd-run >/dev/null 2>&1; then
+    scope_cap="${CAIRN_GATE_MEMORY_MAX:-$mem_max}"
     # OOMPolicy=continue keeps systemd from ending the scope at a kill, before the counters are read.
     scope=(systemd-run --user --scope -q -p OOMPolicy=continue
       -p "MemoryHigh=${CAIRN_GATE_MEMORY_HIGH:-$mem_high}"
-      -p "MemoryMax=${CAIRN_GATE_MEMORY_MAX:-$mem_max}"
+      -p "MemoryMax=$scope_cap"
       -p "MemorySwapMax=${CAIRN_GATE_SWAP_MAX:-$swap_max}")
-    scope_cap="${CAIRN_GATE_MEMORY_MAX:-$mem_max}"
     slice="${CAIRN_GATE_SLICE:-app-claude.slice}"
     # An unloaded slice reads "infinity", and joining it would add no limit.
     if [[ $(systemctl --user show "$slice" -p MemoryMax --value 2>/dev/null) =~ ^[0-9]+$ ]]; then
@@ -413,9 +418,7 @@ if [ ! -e "$pidfile" ]; then
     rc=$?
     queued_at=$(cat "$state/queued" 2>/dev/null || date +%s)
     acquired_at=$(cat "$state/acquired" 2>/dev/null || echo "$queued_at")
-    read_memory
-    write_gate_record exit "$rc" "$queued_at" "$((acquired_at - queued_at))" "$(cat "$state/head" 2>/dev/null)" "$lane" \
-      "$peak" "$oom" "$oom_kill" 2>>"$state/record-warning"
+    write_gate_record exit "$rc" "$queued_at" "$((acquired_at - queued_at))" "$(cat "$state/head" 2>/dev/null)" "$lane" 2>>"$state/record-warning"
     echo "$rc" >"$statusfile" ) </dev/null &
   echo $! >"$pidfile"
   [ -n "$start_fp" ] && printf '%s %s\n' "$!" "$start_fp" >"$state/fingerprint"
@@ -505,7 +508,7 @@ no_result=
 if [ "$status" != 0 ]; then
   if grep -qF 'parallel golangci-lint is running' "$log" 2>/dev/null; then
     no_result="another repo's golangci-lint held the lock"
-  elif [ "$oom_kill" != null ] && [ "$oom_kill" -gt 0 ] && [ "$oom" = 0 ]; then
+  elif [ "$killed" = 1 ] && [ "$oom" = 0 ]; then
     no_result="no result: memory ran out outside this gate's own cap (the Claude pool or the whole machine), and the kernel killed $oom_kill of the gate's processes"
   fi
 fi
@@ -536,7 +539,7 @@ fi
 [ "$reprinted" = 1 ] && echo "NOTE: reprinted from a finished run on this unchanged tree; re-issue with --fresh to rerun it."
 echo "gate exit: $status (log: $log, $(wc -l <"$log") lines)"
 if [ "$status" != 0 ]; then
-  if [ "$oom_kill" != null ] && [ "$oom_kill" -gt 0 ]; then
+  if [ "$killed" = 1 ]; then
     echo "NOTE: this gate reached its own memory cap of $mem_cap (CAIRN_GATE_MEMORY_MAX), and the kernel killed $oom_kill of its processes."
   fi
   echo "--- last 40 lines ---"
