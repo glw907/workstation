@@ -210,7 +210,7 @@ to 13:15.
 
 | Gate | Median alone | Median paired | Median slowdown | Slowdown by round |
 | --- | --- | --- | --- | --- |
-| cairn-cms | 12.5 min | 13.4 min | 8 percent | 12, 7, 6 |
+| cairn-cms | 12.5 min | 13.4 min | 8 percent | 11, 7, 6 |
 | dubplate | 15.3 min | 16.1 min | 6 percent | 6, 6, 7 |
 
 The median slowdown is the paired median over the alone median. A pair took 16.1 to 16.3 minutes, where the two
@@ -231,7 +231,7 @@ Each row is one run, in the order they started. Peaks are the gate scope's `memo
 | 3 | dubplate | alone | 15.3 | 5.2 | 0 |
 | 3 | cairn-cms | paired | 13.7 | 7.8 | 0 |
 | 3 | dubplate | paired | 16.3 | 4.1 | 0 |
-| 3 | cairn-cms | alone | 12.9 | 8.6 | 0 |
+| 3 | cairn-cms | alone | 12.9 | 8.5 | 0 |
 
 The gates were:
 
@@ -248,7 +248,7 @@ before round 1, so that the first run wasn't slowed by a cold start.
 The first try at round 1's pair has no result and isn't in the table. About five minutes in, a `go test` that
 another session ran in a dubplate worktree grew to about 8 GiB. The machine's available memory fell to 4.1 GiB, and
 Claude Code stopped the test's background script because memory was low. Both gates ended with it, without a run
-record. Their scopes had peaked at 6.6 and 1.0 GiB, and the kernel log shows no kill. The pair started again once
+record. Their scopes had peaked at 6.6 and 0.9 GiB, and the kernel log shows no kill. The pair started again once
 that `go test` had gone, and passed.
 
 It isn't counted as a memory kill, because neither the pair nor the kernel caused it. It does show that a third
