@@ -22,7 +22,9 @@ With --terms, the spec check also passes an Ask task that the `Covers:` line of 
 `## Merge terms` section names. Every other check still runs, so a changed path on the Ask-only list
 still makes the pull request an ask, unless the section's `Guarded:` line names the task too. That line
 counts only in a repo that GUARDED_TERMS lists, and only for a task whose Files line holds nothing but
-globs. It lifts the Ask-only list and the size cap, except for the paths GUARDED_TERMS keeps.
+globs. It lifts the Ask-only list and the size cap, except for the paths GUARDED_TERMS keeps. A kept
+path passes only when the Files line names it exactly, with no wildcard. A rename needs both names,
+and a session file never passes.
 
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
 $XDG_STATE_HOME/claude-show-merge.jsonl (default ~/.local/state). The row's `lines` and `exemptLines`
@@ -168,8 +170,9 @@ ASK_ONLY = {
     "glw907/cc-desk": CC_DESK + SESSION_FILES,
     "glw907/standards": STANDARDS + SESSION_FILES,
 }
-# The repos where a spec's Guarded line counts, each with the globs that stay an ask even then. A change
-# to one of these could weaken the CI, gate, or review that every other check rests on.
+# The repos where a spec's Guarded line counts, each with the globs that stay an ask even then, unless
+# the Files line names the path exactly. A change to one of these could weaken the CI, gate, or review
+# that every other check rests on.
 GUARDED_TERMS = {
     # The machinery paths of scripts/check.sh, less web/scripts/rendered/, whose pages' tests most web
     # tasks change, then the configs that class leaves out and the names a tool reads ahead of one.
@@ -597,6 +600,11 @@ class Run:
         return bool(self.terms and self.repo in GUARDED_TERMS and self.section
                     and self.section["guarded"])
 
+    def named(self, path: str) -> bool:
+        """Report whether a guarded task's Files line names a path exactly, session files aside."""
+        return (self.guarded() and path in self.section["globs"] and not re.search(r"[*?[]", path)
+                and not matches(path, SESSION_FILES))
+
     def tier(self) -> str:
         """Return `show` when the spec and the changed files allow it, and `ask` otherwise."""
         try:
@@ -803,7 +811,7 @@ class Run:
             outside = [path for path in paths if not matches(path, globs)]
             if outside:
                 problems.append(f"outside the Files globs: {', '.join(outside)}")
-        reserved = [path for path in paths if matches(path, ask_only)]
+        reserved = [path for path in paths if matches(path, ask_only) and not self.named(path)]
         if reserved:
             problems.append(f"Ask-only: {', '.join(reserved)}")
         return ("fail", "; ".join(problems)) if problems else ("pass", "")
