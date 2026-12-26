@@ -216,8 +216,9 @@ gate_repo() {
 }
 
 # Prints this gate's expected peak in bytes (see "Slots" in the header), or nothing without enough
-# history. Records from before the repo field name a worktree by its toplevel. A light run's cap
-# would hide what the gate needs, so only heavy runs count.
+# history. Records from before 2026-12-26 have no repo field, so the toplevel stands in for it; drop
+# that fallback once the gates in use have newer runs. A light run's cap would hide what the gate
+# needs, so only heavy runs count.
 expected_peak() {
   local repo
   repo=$(gate_repo)
@@ -355,32 +356,52 @@ held_memory() {
   echo $((held > 0 ? held : 0))
 }
 
+# Prints the slice's memory ceiling, or fails when it has none. An unloaded slice reads "infinity".
+slice_ceiling() {
+  local max
+  max=$(systemctl --user show "$slice" -p MemoryMax --value 2>/dev/null)
+  [[ $max =~ ^[0-9]+$ ]] && echo "$max"
+}
+
 # Succeeds when a gate expecting $1 bytes fits beside the gate that holds slot $2. The neighbor's
 # growth is its expected peak less what it holds now, or the whole peak before its scope exists.
 fits_beside() {
-  local mine="$1" theirs their_state their_cgroup='' ceiling='' pool_cgroup='' pool held growth available name value
+  local mine="$1" theirs their_state their_cgroup='' ceiling pool held growth available
   [ -n "$mine" ] || return 1
   read -r theirs their_state <"$gatedir/slot-$2" || return 1
   [ "$theirs" != none ] || return 1
-  while IFS='=' read -r name value; do
-    case "$name" in MemoryMax) ceiling=$value ;; ControlGroup) pool_cgroup=$value ;; esac
-  done < <(systemctl --user show "$slice" -p MemoryMax -p ControlGroup 2>/dev/null)
-  [[ $ceiling =~ ^[0-9]+$ ]] || return 1
-  pool=$(held_memory "$pool_cgroup") || return 1
+  ceiling=$(slice_ceiling) || return 1
+  pool=$(held_memory "$(systemctl --user show "$slice" -p ControlGroup --value 2>/dev/null)") || return 1
   [ -f "$their_state/cgroup" ] && read -r their_cgroup <"$their_state/cgroup"
   held=$(held_memory "$their_cgroup") || held=0
   growth=$((mine + (theirs > held ? theirs - held : 0)))
-  while read -r name value _; do
-    [ "$name" = MemAvailable: ] && available=$((value * 1024)) && break
-  done </proc/meminfo
+  available=$(awk '/^MemAvailable:/ {printf "%.0f", $2 * 1024}' /proc/meminfo)
   [ $((${available:-0} - growth)) -ge $((2 * 1024 * 1024 * 1024)) ] && [ $((pool + growth)) -le "$ceiling" ]
 }
 
+# Takes a free slot if this gate may run now. Sets take_lane's slot, and other to the slot a
+# neighbor holds.
+try_slot() {
+  slot='' other=''
+  if flock -n 5; then
+    slot=1
+    flock -n 6 || other=2
+  elif flock -n 6; then
+    slot=2 other=1
+  else
+    return 1
+  fi
+  if [ -z "$other" ] || fits_beside "$mine" "$other"; then return 0; fi
+  flock -u $((slot + 4))
+  return 1
+}
+
 # Waits for this run's turn in its lane and takes the lane's locks on fds 5, 6, and 9, which the gate
-# inherits, so a gate that outlives this process keeps its slot. Sets slot in the heavy lane: 1, 2,
-# or "alone". Everything that writes slot-<n> or slot-<n>.overlap holds the queue lock on fd 7.
+# inherits, so a gate that outlives this process keeps its slot. In the heavy lane, writes whether
+# another gate ran beside this one to the overlapped file, here and in the neighbor's state. A child
+# that waits closes the queue lock's fd 7, so killing this process frees the queue.
 take_lane() {
-  local mine other
+  local mine slot='' other=''
   [ "${CAIRN_GATE_PARALLEL:-0}" = 1 ] && return 0
   if [ "$lane" = light ]; then
     exec 9>>"$gatedir/machine-light.lock"
@@ -389,36 +410,23 @@ take_lane() {
   fi
   exec 7>>"$gatedir/queue.lock" 9>>"$gatedir/machine.lock"
   flock 7 || return
+  echo false >"$state/overlapped"
   if [ "${RUN_GATE_ALONE:-}" = 1 ]; then
-    flock 9 || return
-    slot=alone
+    flock 9 7>&- || return
     exec 7>&-
     return 0
   fi
   mine=$(expected_peak)
   exec 5>>"$gatedir/slot-1.lock" 6>>"$gatedir/slot-2.lock"
-  while :; do
-    if flock -n -s 9; then
-      other=''
-      if flock -n 5; then
-        slot=1
-        flock -n 6 || other=2
-      elif flock -n 6; then
-        slot=2 other=1
-      fi
-      if [ -n "$slot" ]; then
-        if [ -z "$other" ] || fits_beside "$mine" "$other"; then break; fi
-        flock -u $((slot + 4))
-        slot=''
-      fi
-    fi
-    # The sleep must not keep the queue lock if this process is killed.
-    sleep "$poll_s" 5>&- 6>&- 7>&- 9>&-
-  done
+  flock -s 9 7>&- || return
+  until try_slot; do sleep "$poll_s" 5>&- 6>&- 7>&- 9>&-; done
   if [ "$slot" = 1 ]; then exec 6>&-; else exec 5>&-; fi
   printf '%s %s\n' "${mine:-none}" "$state" >"$gatedir/slot-$slot"
-  rm -f "$gatedir/slot-$slot.overlap"
-  [ -n "$other" ] && : >"$gatedir/slot-$slot.overlap" && : >"$gatedir/slot-$other.overlap"
+  if [ -n "$other" ]; then
+    echo true >"$state/overlapped"
+    read -r _ other <"$gatedir/slot-$other"
+    echo true >"$other/overlapped"
+  fi
   exec 7>&-
 }
 
@@ -429,6 +437,17 @@ read_memory() {
   [ -f "$state/memory" ] && read -r peak oom oom_kill mem_cap <"$state/memory"
   [ "$oom_kill" != null ] && [ "$oom_kill" -gt 0 ] && killed=1
   return 0
+}
+
+# Says that a failed gate ran beside another, and how to rerun it alone when the log shows the kind of
+# failure a busy machine causes.
+note_overlap() {
+  [ "$(cat "$state/overlapped" 2>/dev/null)" = true ] || return 0
+  echo "NOTE: another heavy gate ran beside this one for part of its run."
+  if grep -qiE 'timed out|timeout (of )?[0-9]+|deadline exceeded|ETIMEDOUT|(browser|target|page|context)( connection)?( has| was| is)?( been| unexpectedly)? (closed|crashed|disconnected|lost)' "$log" 2>/dev/null; then
+    echo "NOTE: its log shows a timeout or a lost browser, which a busy machine can cause. To rerun it alone:"
+    printf "NOTE:   RUN_GATE_ALONE=1 cairn-run-gate --fresh %s\n" "${gate@Q}"
+  fi
 }
 
 # A finished run that a call already reported stays for repeat calls while the tree is the one
@@ -453,7 +472,7 @@ if [ ! -e "$pidfile" ]; then
     rmdir "$state" 2>/dev/null
     exit 76
   fi
-  rm -f "$statusfile"
+  clear_state
   : >"$log"
   # Run the gate in its own transient cgroup with a memory ceiling, so a runaway headless
   # browser is throttled and then killed inside the gate instead of driving system-wide
@@ -476,8 +495,8 @@ if [ ! -e "$pidfile" ]; then
       -p "MemoryHigh=${CAIRN_GATE_MEMORY_HIGH:-$mem_high}"
       -p "MemoryMax=$scope_cap"
       -p "MemorySwapMax=${CAIRN_GATE_SWAP_MAX:-$swap_max}")
-    # An unloaded slice reads "infinity", and joining it would add no limit.
-    if [[ $(systemctl --user show "$slice" -p MemoryMax --value 2>/dev/null) =~ ^[0-9]+$ ]]; then
+    # Joining a slice with no ceiling would add no limit.
+    if slice_ceiling >/dev/null; then
       scope+=("--slice=$slice")
       if [ -n "${CLAUDECODE:-}" ] && [ ! -e "$HOME/.local/state/claude-pool-off" ] \
         && ! grep -qF "/$slice/" /proc/self/cgroup; then
@@ -497,23 +516,22 @@ if [ ! -e "$pidfile" ]; then
   date +%s >"$state/queued"
   echo "$lane" >"$state/lane"
   # The receipt's start fingerprint and HEAD; the fingerprint is written with the run's pid below.
-  rm -f "$state/fingerprint" "$state/memory" "$state/cgroup" "$state/overlapped" "$state/record-warning"
   start_fp=$(gate_fingerprint)
   git rev-parse HEAD >"$state/head" 2>/dev/null || echo none >"$state/head"
-  # What runs inside the lock and the scope: $1 the acquired stamp, $2 the gate, $3 the counters
-  # file, $4 the scope's cap (empty with no scope, whose counters would be the caller's), $5 the file
-  # that names the scope's cgroup, for a gate that asks whether it fits beside this one. The scope's
-  # cgroup goes away with its last process, so this shell outlives the gate to read the counters.
+  # What runs inside the lock and the scope: $1 the state directory, $2 the gate, $3 the scope's cap
+  # (empty with no scope, whose counters would be the caller's). It names the scope's cgroup first, for
+  # a gate that asks whether it fits beside this one. The cgroup goes away with its last process, so
+  # this shell outlives the gate to read the counters.
   # shellcheck disable=SC2016 # expands in the inner shell
-  runner='date +%s >"$1"
-    if [ -n "$4" ]; then
+  runner='date +%s >"$1/acquired"
+    if [ -n "$3" ]; then
       read -r cg </proc/self/cgroup
       cg=${cg#0::}
-      echo "$cg" >"$5"
+      echo "$cg" >"$1/cgroup"
     fi
     bash -c "$2"
     rc=$?
-    if [ -n "$4" ]; then
+    if [ -n "$3" ]; then
       peak=null oom=null oom_kill=null
       cg=/sys/fs/cgroup$cg
       [ -r "$cg/memory.peak" ] && read -r peak <"$cg/memory.peak"
@@ -522,21 +540,17 @@ if [ ! -e "$pidfile" ]; then
           case "$name" in oom) oom=$count ;; oom_kill) oom_kill=$count ;; esac
         done <"$cg/memory.events"
       fi
-      echo "$peak $oom $oom_kill $4" >"$3"
+      echo "$peak $oom $oom_kill $3" >"$1/memory"
     fi
     exit "$rc"'
   # The exit record is written here, after the gate exits and before the status file: the caller
   # deletes the run's state once the status appears, and may have gone away entirely. Its warning
   # lands in a file the caller prints, since this process outlives the call that started it.
   ( export CAIRN_RUN_GATE_ACTIVE=$BASHPID
-    slot=''
     {
-      take_lane && "${scope[@]}" "${keep_awake[@]}" bash -c "$runner" _ "$state/acquired" "$gate" "$state/memory" "$scope_cap" "$state/cgroup"
+      take_lane && "${scope[@]}" "${keep_awake[@]}" bash -c "$runner" _ "$state" "$gate" "$scope_cap"
     } >"$log" 2>&1
     rc=$?
-    if [ -n "$slot" ]; then
-      if [ -e "$gatedir/slot-$slot.overlap" ]; then echo true; else echo false; fi >"$state/overlapped"
-    fi
     # Unlock, not only close: something the gate left running still has these descriptors.
     for fd in 5 6 9; do [ -e "/proc/self/fd/$fd" ] && flock -u "$fd"; done 2>/dev/null
     exec 5>&- 6>&- 9>&-
@@ -628,16 +642,6 @@ rm -f "$vanishfile"
 # the gate's own cap didn't run out of: the run proves nothing, so keep nothing for replay and write
 # no receipt.
 read_memory
-# Says that a failed gate ran beside another, and how to rerun it alone when the log shows the kind of
-# failure a busy machine causes.
-note_overlap() {
-  [ "$(cat "$state/overlapped" 2>/dev/null)" = true ] || return 0
-  echo "NOTE: another heavy gate ran beside this one for part of its run."
-  if grep -qiE 'timed out|timeout (of )?[0-9]+|deadline exceeded|ETIMEDOUT|(browser|target|page|context)( connection)?( has| was| is)?( been| unexpectedly)? (closed|crashed|disconnected|lost)' "$log" 2>/dev/null; then
-    echo "NOTE: its log shows a timeout or a lost browser, which a busy machine can cause. To rerun it alone:"
-    printf "NOTE:   RUN_GATE_ALONE=1 cairn-run-gate --fresh '%s'\n" "${gate//\'/\'\\\'\'}"
-  fi
-}
 no_result=
 if [ "$status" != 0 ]; then
   if grep -qF 'parallel golangci-lint is running' "$log" 2>/dev/null; then
