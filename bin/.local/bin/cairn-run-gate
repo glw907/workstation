@@ -39,7 +39,13 @@
 #        cairn-run-gate --records <toplevel> <branch>
 # Memory: the gate runs in a transient user scope capped by CAIRN_GATE_MEMORY_HIGH (one gigabyte
 # under the max), CAIRN_GATE_MEMORY_MAX (half the host's RAM, at least 8G), and
-# CAIRN_GATE_SWAP_MAX (4G); override per call as needed.
+# CAIRN_GATE_SWAP_MAX (4G); override per call as needed. The scope joins app-claude.slice, the pool
+# every Claude command shares (~/.claude/docs/oom-defense.md), when that slice has a ceiling, and
+# runs under its own caps alone when it has none. CAIRN_GATE_SLICE names another slice, for tests.
+# Kills: before the scope ends, the run reads its memory.peak and its memory.events counters. When
+# a gate fails and the kernel killed something in it (oom_kill above 0), oom says whose limit did it.
+# At 0 the memory ran out above the gate, so the run proves nothing: like lock contention it keeps no
+# replay state and no receipt. Above 0 the gate reached its own cap, which stays a failure and says so.
 # Lanes: gates queue on one machine-wide lock per lane. The default lane, heavy, is for a
 # browser-bearing gate that peaks near the machine's RAM. CAIRN_GATE_LANE=light is for a gate
 # that launches no browser (a Go `make check`, a lint-only run): it queues on its own lock, so
@@ -79,7 +85,8 @@
 # can score its gate and CI time from one file. A gate line carries kind "gate", gate, tree,
 # toplevel, branch, head, lane, start, end (ISO 8601 UTC), lockWaitSeconds (the time the run queued
 # on the machine lock), exit, and outcome. The detached run writes the "exit" line after its gate
-# command exits and before it writes the status file, so a caller that abandons the run still
+# command exits and before it writes the status file, with peakBytes, oom, and oomKill from the
+# scope's counters (null on every other line, and where no scope or counter exists), so a caller that abandons the run still
 # leaves a record and a re-issued call writes none. The caller writes "vanished" when it detects a
 # lost run and "receipt" on a receipt hit. A CI wait line (kind "ci", written by ci-green) shares
 # the file. A record write is best effort: an unwritable directory, a jq missing from the run's
@@ -210,6 +217,8 @@ append_record() {
 # write_gate_record <outcome> <exit code or null> <start epoch> <lock wait seconds> <head> <lane>
 write_gate_record() {
   local outcome="$1" code="$2" start_epoch="$3" lock_wait="$4" head="$5" lane="$6" top branch tree line
+  local peak=null oom=null oom_kill=null mem_cap killed
+  [ "$outcome" = exit ] && read_memory
   command -v jq >/dev/null 2>&1 || { echo "cairn-run-gate: record not written (jq not found on PATH)" >&2; return 0; }
   top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
   branch=$(git branch --show-current 2>/dev/null) || branch=""
@@ -218,8 +227,10 @@ write_gate_record() {
     --arg head "$head" --arg lane "$lane" --arg outcome "$outcome" \
     --arg start "$(date -u -d "@$start_epoch" +%FT%TZ 2>/dev/null)" --arg end "$(date -u +%FT%TZ)" \
     --argjson wait "${lock_wait:-0}" --argjson code "$code" \
+    --argjson peak "$peak" --argjson oom "$oom" --argjson kill "$oom_kill" \
     '{kind: "gate", gate: $gate, tree: $tree, toplevel: $top, branch: $branch, head: $head, lane: $lane,
-      start: $start, end: $end, lockWaitSeconds: $wait, exit: $code, outcome: $outcome}' 2>/dev/null) \
+      start: $start, end: $end, lockWaitSeconds: $wait, exit: $code, outcome: $outcome,
+      peakBytes: $peak, oom: $oom, oomKill: $kill}' 2>/dev/null) \
     || { echo "cairn-run-gate: record not written (jq failed)" >&2; return 0; }
   append_record "$line"
 }
@@ -285,7 +296,16 @@ vanishfile="$state/vanished"
 
 clear_state() {
   rm -f "$pidfile" "$statusfile" "$state/queued" "$state/acquired" "$state/lane" "$state/fingerprint" \
-    "$state/head" "$state/record-warning" "$state/reported"
+    "$state/head" "$state/memory" "$state/record-warning" "$state/reported"
+}
+
+# Sets peak, oom, oom_kill, and mem_cap from the counters the run left, or to null without them, and
+# killed to 1 when the kernel killed something in the run.
+read_memory() {
+  peak=null oom=null oom_kill=null mem_cap='' killed=0
+  [ -f "$state/memory" ] && read -r peak oom oom_kill mem_cap <"$state/memory"
+  [ "$oom_kill" != null ] && [ "$oom_kill" -gt 0 ] && killed=1
+  return 0
 }
 
 # A finished run that a call already reported stays for repeat calls while the tree is the one
@@ -325,12 +345,23 @@ if [ ! -e "$pidfile" ]; then
     light) mem_high=2G mem_max=3G swap_max=1G ;;
     *) echo "cairn-run-gate: unknown CAIRN_GATE_LANE '$lane' (heavy or light)" >&2; rm -rf "$state"; exit 2 ;;
   esac
-  scope=()
+  scope=() scope_cap=
   if command -v systemd-run >/dev/null 2>&1; then
-    scope=(systemd-run --user --scope -q
+    scope_cap="${CAIRN_GATE_MEMORY_MAX:-$mem_max}"
+    # OOMPolicy=continue keeps systemd from ending the scope at a kill, before the counters are read.
+    scope=(systemd-run --user --scope -q -p OOMPolicy=continue
       -p "MemoryHigh=${CAIRN_GATE_MEMORY_HIGH:-$mem_high}"
-      -p "MemoryMax=${CAIRN_GATE_MEMORY_MAX:-$mem_max}"
+      -p "MemoryMax=$scope_cap"
       -p "MemorySwapMax=${CAIRN_GATE_SWAP_MAX:-$swap_max}")
+    slice="${CAIRN_GATE_SLICE:-app-claude.slice}"
+    # An unloaded slice reads "infinity", and joining it would add no limit.
+    if [[ $(systemctl --user show "$slice" -p MemoryMax --value 2>/dev/null) =~ ^[0-9]+$ ]]; then
+      scope+=("--slice=$slice")
+      if [ -n "${CLAUDECODE:-}" ] && [ ! -e "$HOME/.local/state/claude-pool-off" ] \
+        && ! grep -qF "/$slice/" /proc/self/cgroup; then
+        echo "NOTE: this Claude command runs outside $slice, so claude-pool isn't putting commands in the pool (see ~/.claude/docs/oom-defense.md)."
+      fi
+    fi
   fi
   # One gate per machine at a time: a browser-bearing gate peaks near the machine's RAM, so
   # concurrent gates from parallel chains queue on a shared lock instead of running side
@@ -356,14 +387,34 @@ if [ ! -e "$pidfile" ]; then
   date +%s >"$state/queued"
   echo "$lane" >"$state/lane"
   # The receipt's start fingerprint and HEAD; the fingerprint is written with the run's pid below.
-  rm -f "$state/fingerprint" "$state/record-warning"
+  rm -f "$state/fingerprint" "$state/memory" "$state/record-warning"
   start_fp=$(gate_fingerprint)
   git rev-parse HEAD >"$state/head" 2>/dev/null || echo none >"$state/head"
+  # What runs inside the lock and the scope: $1 the acquired stamp, $2 the gate, $3 the counters
+  # file, $4 the scope's cap (empty with no scope, whose counters would be the caller's). The scope's
+  # cgroup goes away with its last process, so this shell outlives the gate to read the counters.
+  # shellcheck disable=SC2016 # expands in the inner shell
+  runner='date +%s >"$1"
+    bash -c "$2"
+    rc=$?
+    if [ -n "$4" ]; then
+      peak=null oom=null oom_kill=null
+      read -r cg </proc/self/cgroup
+      cg=/sys/fs/cgroup${cg#0::}
+      [ -r "$cg/memory.peak" ] && read -r peak <"$cg/memory.peak"
+      if [ -r "$cg/memory.events" ]; then
+        while read -r name count; do
+          case "$name" in oom) oom=$count ;; oom_kill) oom_kill=$count ;; esac
+        done <"$cg/memory.events"
+      fi
+      echo "$peak $oom $oom_kill $4" >"$3"
+    fi
+    exit "$rc"'
   # The exit record is written here, after the gate exits and before the status file: the caller
   # deletes the run's state once the status appears, and may have gone away entirely. Its warning
   # lands in a file the caller prints, since this process outlives the call that started it.
   ( export CAIRN_RUN_GATE_ACTIVE=$BASHPID
-    "${lock[@]}" "${scope[@]}" "${keep_awake[@]}" bash -c 'date +%s >"$1"; exec bash -c "$2"' _ "$state/acquired" "$gate" >"$log" 2>&1
+    "${lock[@]}" "${scope[@]}" "${keep_awake[@]}" bash -c "$runner" _ "$state/acquired" "$gate" "$state/memory" "$scope_cap" >"$log" 2>&1
     rc=$?
     queued_at=$(cat "$state/queued" 2>/dev/null || date +%s)
     acquired_at=$(cat "$state/acquired" 2>/dev/null || echo "$queued_at")
@@ -449,12 +500,22 @@ else
 fi
 rm -f "$vanishfile"
 
-# Another repo's golangci-lint held the shared lock: the run proves nothing, so keep nothing for
-# replay and write no receipt.
-if [ "$status" != 0 ] && grep -qF 'parallel golangci-lint is running' "$log" 2>/dev/null; then
+# Another repo's golangci-lint held the shared lock, or the kernel killed part of the gate for memory
+# the gate's own cap didn't run out of: the run proves nothing, so keep nothing for replay and write
+# no receipt.
+read_memory
+no_result=
+if [ "$status" != 0 ]; then
+  if grep -qF 'parallel golangci-lint is running' "$log" 2>/dev/null; then
+    no_result="another repo's golangci-lint held the lock"
+  elif [ "$killed" = 1 ] && [ "$oom" = 0 ]; then
+    no_result="no result: memory ran out outside this gate's own cap (the Claude pool or the whole machine), and the kernel killed $oom_kill of the gate's processes"
+  fi
+fi
+if [ -n "$no_result" ]; then
   [ -s "$state/record-warning" ] && cat "$state/record-warning" >&2
   clear_state
-  echo "cairn-run-gate: another repo's golangci-lint held the lock; re-issue reruns it (log: $log)"
+  echo "cairn-run-gate: $no_result; re-issue reruns it (log: $log)"
   exit "$status"
 fi
 
@@ -478,6 +539,9 @@ fi
 [ "$reprinted" = 1 ] && echo "NOTE: reprinted from a finished run on this unchanged tree; re-issue with --fresh to rerun it."
 echo "gate exit: $status (log: $log, $(wc -l <"$log") lines)"
 if [ "$status" != 0 ]; then
+  if [ "$killed" = 1 ]; then
+    echo "NOTE: this gate reached its own memory cap of $mem_cap (CAIRN_GATE_MEMORY_MAX), and the kernel killed $oom_kill of its processes."
+  fi
   echo "--- last 40 lines ---"
   tail -40 "$log"
 fi

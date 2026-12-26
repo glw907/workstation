@@ -492,6 +492,70 @@ assert_not_contains "$out" "--- last" "tail: an exit-0 run prints no tail"
 out=$(lean 'seq 1 100; exit 1' 2>&1)
 assert_eq "$(grep -c '^[0-9]*$' <<<"$out")" "40" "tail: an exit-1 run prints 40 log lines"
 
+# --- the pool and the kill verdict. Each case joins a slice of its own with a low ceiling, so
+# nothing here can reach the real pool's. They need a systemd user manager and skip without one.
+pslice="claudegatetest$$.slice"
+if systemctl --user set-property --runtime "$pslice" MemoryMax=150M MemorySwapMax=0 2>/dev/null; then
+  trap 'systemctl --user revert "$pslice" >/dev/null 2>&1; systemctl --user stop "$pslice" 2>/dev/null; rm -rf "$fixture_root" "$work_dir"' EXIT
+  recP="$fixture_root/rec-pool"
+  pool() { (cd "$lrepo" && CAIRN_GATE_SLICE="$pslice" CAIRN_GATE_SWAP_MAX=0 CAIRN_GATE_RECORDS_DIR="$recP" CAIRN_GATE_LANE=light CAIRN_GATE_POLL_INTERVAL=0.2 "$@"); }
+  last_record() { tail -n 1 "$recP/runs.jsonl"; }
+  eat='python3 -c "x = b\"x\" * 400_000_000"'
+
+  # The pool's ceiling is under the gate's cap: no result, no receipt, and a re-issue reruns it.
+  gatePool="echo x >>$fixture_root/pool-count; $eat"
+  out=$(pool "$SCRIPT" "$gatePool" 2>&1)
+  assert_eq "$?" "137" "pool kill: the call exits with the gate's status"
+  assert_contains "$out" "no result: memory ran out outside this gate's own cap" "pool kill: the line says no result"
+  assert_not_contains "$out" "gate exit:" "pool kill: no terminal line"
+  assert_eq "$(last_record | jq -c '[.exit, .oom, .oomKill, .peakBytes > 0]')" "[137,0,1,true]" "pool kill: the record has the counts and the peak"
+  assert_eq "$(grep -rlF "pool-count" "$CAIRN_GATE_RECEIPT_DIR" 2>/dev/null | wc -l)" "0" "pool kill: no receipt is written"
+  pool "$SCRIPT" "$gatePool" >/dev/null 2>&1
+  assert_eq "$(wc -l <"$fixture_root/pool-count")" "2" "pool kill: a re-issue runs the gate again"
+
+  # The gate's cap is under the pool's ceiling: a failure that names the cap, kept for a repeat call.
+  capped() { pool env CAIRN_GATE_MEMORY_HIGH=infinity CAIRN_GATE_MEMORY_MAX=100M "$SCRIPT" "$@" 2>&1; }
+  out=$(capped "$eat")
+  assert_eq "$?" "137" "own cap: the call exits with the gate's status"
+  assert_contains "$out" "gate exit: 137" "own cap: it stays a failure"
+  assert_contains "$out" "its own memory cap of 100M" "own cap: the output names the cap"
+  assert_eq "$(last_record | jq -c '[.exit, .oom > 0, .oomKill]')" "[137,true,1]" "own cap: the record has the counts"
+  out=$(capped "$eat")
+  assert_contains "$out" "reprinted from a finished run" "own cap: a repeat call reprints"
+  assert_contains "$out" "its own memory cap of 100M" "own cap: the reprint names the cap"
+
+  # A kill the gate survives leaves a pass, with a receipt and the count in its record.
+  out=$(pool "$SCRIPT" "$eat; true" 2>&1)
+  assert_eq "$?" "0" "survived kill: the gate passes"
+  assert_contains "$out" "gate exit: 0" "survived kill: the terminal line prints"
+  assert_eq "$(last_record | jq -c '[.exit, .oomKill]')" "[0,1]" "survived kill: the record has the count"
+  pool "$SCRIPT" --receipt "$eat; true" >/dev/null
+  assert_eq "$?" "0" "survived kill: the receipt stands"
+  assert_eq "$(last_record | jq -c '[.outcome, .peakBytes, .oom, .oomKill]')" '["receipt",null,null,null]' "survived kill: a receipt line claims no counters"
+
+  # The scope is in the slice. A Claude command outside it says so, and nobody else does.
+  out=$(pool env CLAUDECODE=1 HOME="$fixture_root" "$SCRIPT" "grep -q '/$pslice/run-.*scope' /proc/self/cgroup" 2>&1)
+  assert_eq "$?" "0" "slice: the gate's scope is in it"
+  assert_contains "$out" "NOTE: this Claude command runs outside $pslice" "slice: a Claude caller outside it gets the note"
+  out=$(pool env -u CLAUDECODE "$SCRIPT" 'echo slice2' 2>&1)
+  assert_not_contains "$out" "runs outside" "slice: a caller that isn't Claude gets no note"
+  mkdir -p "$fixture_root/.local/state"
+  touch "$fixture_root/.local/state/claude-pool-off"
+  out=$(pool env CLAUDECODE=1 HOME="$fixture_root" "$SCRIPT" 'echo slice3' 2>&1)
+  assert_not_contains "$out" "runs outside" "slice: the off file quiets the note"
+
+  # A slice with no ceiling, as on a machine that lacks the unit: the gate runs under its own caps.
+  assert_eq "$(systemctl --user show "claudegatenone$$.slice" -p MemoryMax --value)" "infinity" "missing slice: the fixture has no ceiling"
+  out=$(pool env CLAUDECODE=1 CAIRN_GATE_SLICE="claudegatenone$$.slice" "$SCRIPT" 'cat /proc/self/cgroup; exit 3' 2>&1)
+  assert_eq "$?" "3" "missing slice: the gate runs"
+  assert_contains "$out" "run-" "missing slice: it still has a scope of its own"
+  assert_not_contains "$out" "claudegatenone" "missing slice: the scope doesn't join it"
+  assert_not_contains "$out" "runs outside" "missing slice: no note"
+  assert_eq "$(last_record | jq -c '[.exit, .oomKill, .peakBytes > 0]')" "[3,0,true]" "missing slice: the record still has the counters"
+else
+  echo "SKIP: no systemd user manager, so the pool cases did not run"
+fi
+
 # --- gate.sh passes --fresh and refuses anything else.
 out=$(bash "$REPO_ROOT/scripts/gate.sh" --bogus 2>&1)
 assert_eq "$?" "2" "gate.sh: an unknown argument exits 2"
