@@ -1,6 +1,6 @@
 # Every command Claude runs shares one capped pool, and a second gate starts when it fits
 
-Status: approved 2026-12-25 (Geoff: "approved", asked about the spec and its 19 GB limit)
+Status: done 2026-12-26, approved 2026-12-25 (Geoff: "approved", asked about the spec and its 19 GB limit)
 Initiative: dev-speed
 
 Probes, measurements, sources, and the full wrapper: `../research/2026-12-25-shared-workstation.md`.
