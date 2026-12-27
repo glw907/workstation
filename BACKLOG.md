@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#207** Read Navidrome's new integer scan time in `artist-photos` `#bug` `#workstation` *(2026-12-27)*
+  `bin/.local/bin/artist-photos:531` (`parse_scan_time`) calls `.strip()` on Navidrome's `last_scan_at`, which the installed Navidrome now stores as an integer, so `artist-photos.service` stops with an `AttributeError`. Until it's fixed, no new artist gets a photo. Accept an integer as well as the old text, check its unit (seconds, milliseconds, or nanoseconds) against the live database, and add a test for it. Seen on pavilion on 2026-12-27, the first run after the move to Dakota.
+  Placement: now.
+
 - [ ] **#205** Keep Claude's background service out of the command pool `#bug` `#workstation` `#initiative:dev-speed` *(2026-12-26)*
   A pooled command that has to start the service (`claude --bg` with none running) leaves it in that command's `claude-cmd-*` scope. The service and every background session then share one command's cap, 10.3 GB and 2 GB of swap on pavilion. Seen on 2026-12-26 when `claude-task-launch` launched `pair-test`; its seven processes were moved into `claude-daemon-moved.scope` under `app.slice` by hand. The shared-workstation spec listed this as not tested and keeps Claude's own processes out of the pool.
   Placement: now.
@@ -50,6 +54,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 ## On touch
 
 Each item fires when a task changes the path it names, or when the event it names happens.
+
+- [ ] **#208** Have check-drift report a pavilion timer that's switched off `#improvement` `#workstation` *(2026-12-27)*
+  Nothing in `bin/.local/bin/check-drift` or `bluefin/bootstrap.sh` names `music-backup.timer`, `artist-photos.timer`, or `claude-respawn-idle.timer`. The move to Dakota left all three off, and no check noticed; a comparison with the old system's backup found them. Left alone, the next reinstall stops the nightly music backup the same way. Have the bootstrap enable them on pavilion and check-drift report any that are off.
+  Placement: on touch `bin/.local/bin/check-drift`.
 
 - [ ] **#206** Stop asking for a pull request on a small change Geoff approved in chat `#improvement` `#workstation` *(2026-12-27)*
   A session opened household-it pull request 76 for two mail-sorting rules Geoff had already approved in chat, then planned a second for two more. He said neither needed one (2026-12-27). Two lines ask for it. `claude/.claude/skills/mail-tend/SKILL.md:84` says "A rule change takes a pull request" and overrides "Light work", which these changes meet: his household, him in the session, no change to sign-in or secrets. "Direct changes" in `claude/.claude/skills/building-from-specs/SKILL.md` allows one commit only and bars any change but wording in a path that runs unattended. Left alone, each small mail rule costs him a needless approval. Let a mail rule he approved in chat land as "Light work", and check the other house skills for the same line.
