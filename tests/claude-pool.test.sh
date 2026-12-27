@@ -60,10 +60,11 @@ cg=$("$pool" 'cat /proc/self/cgroup')
 pooled "the off file turns the pool off" no "$cg"
 rm "$HOME/.local/state/claude-pool-off"
 
-# A command over its limit dies alone: its shell and a neighbour in the pool live.
-sed 's/MemoryMaxScale u [0-9]*/MemoryMax t 104857600/; s/MemorySwapMax t [0-9]*/MemorySwapMax t 0/' "$pool" >"$tmp/low"
+# A command over its limit dies alone: its shell and a neighbour in the pool live. GNOME warns that
+# memory is nearly full when a scope fails by a kill, and OOMPolicy=continue in the copy prevents that.
+sed 's/" fail 6 /" fail 7 /; s/CollectMode s/OOMPolicy s continue CollectMode s/; s/MemoryMaxScale u [0-9]*/MemoryMax t 104857600/; s/MemorySwapMax t [0-9]*/MemorySwapMax t 0/' "$pool" >"$tmp/low"
 chmod 755 "$tmp/low"
-grep -q 'MemoryMax t 104857600 MemorySwapMax t 0 ' "$tmp/low" || bad "the lowered copy kept the real limit"
+grep -q 'OOMPolicy s continue .*MemoryMax t 104857600 MemorySwapMax t 0 ' "$tmp/low" || bad "the lowered copy kept the real limit"
 "$pool" "cat /proc/self/cgroup >'$tmp/neighbour'; exec sleep 60" &
 neighbour=$!
 for _ in {1..100}; do [ -s "$tmp/neighbour" ] && break; sleep 0.05; done
