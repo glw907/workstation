@@ -13,6 +13,29 @@ and its sign-in ban limits are in
 `~/Projects/household-it/docs/systems/mail.md#unban-a-client-from-stalwarts-auto-ban`. The
 `mail-tend` skill covers mail filing.
 
+## Search Geoff's mail
+
+Use `mail-search` for any question about Geoff's mail (Geoff, 2026-12-27). It searches a local copy of
+his ward mailbox, so it is faster than JMAP and it matches phrases in message bodies.
+
+```bash
+mail-search find 'from:hp.com and date:2022..2023'   # newest first; -n sets the count, --no-sync skips the refresh
+mail-search show 'id:...'                            # one message's text; --save DIR writes its attachments
+```
+
+A query uses notmuch syntax: words, `"a phrase"`, `from:`, `subject:`, `folder:Records`,
+`folder:"Deleted Items"`, `attachment:pdf`, and `date:`. English words match their other forms, so `order` finds
+`ordered`, except after `subject:` or `from:`, where `subject:invoice*` finds `invoices`. The index covers the text of
+PDF, Word (`.docx`), and Excel (`.xlsx`) attachments, but not scanned pages. Every folder but Junk Mail is copied.
+
+A search refreshes a copy older than five minutes, and no timer runs. The sync only pulls, so nothing
+done to the copy reaches the server. A message deleted on ward leaves the copy at the next refresh. The
+copy is in `~/.local/share/mail`. To rebuild it, delete that folder and run `mail-search sync`.
+
+Go to JMAP on ward for what the copy lacks: a message's keywords, Junk Mail, or a code that is due any second.
+
+## Clients and folders
+
 poplar, a bubbletea terminal email client in `~/Projects/poplar/`, is in development and not in
 daily use.
 

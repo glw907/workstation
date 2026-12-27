@@ -31,4 +31,4 @@ your task; a reference by old section name (`bluefin-admin.md "Secrets"`) finds 
 - Secrets: installing, receiving, and Proton Pass: `~/.claude/docs/bluefin-admin/secrets.md`. Covers installing and receiving secrets, `claude-pass`, and the store-check order.
 - Phone checks without a phone (Geoff, 2026-10-29): `~/.claude/docs/bluefin-admin/phone-checks.md`. Covers `phone-check` and the voip.ms number that stands in for a phone.
 - Google Workspace (gws, clasp): `~/.claude/docs/bluefin-admin/google-workspace.md`. Covers `gws` and `clasp`: tools, tokens, scopes, and sign-ins.
-- Email: `~/.claude/docs/bluefin-admin/email.md`. Covers the household's Stalwart mail on ward and how clients reach it.
+- Email: `~/.claude/docs/bluefin-admin/email.md`. Covers searching Geoff's mail locally with `mail-search`, the household's Stalwart mail on ward, and how clients reach it.

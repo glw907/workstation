@@ -86,6 +86,11 @@ brew "libxml2"      # xmllint for dubplate's XML contract tier; pinned (`brew pi
 # Geoff reads the code with zbarimg and answers with voipms-sms.
 brew "zbar"
 
+# mail-search: mbsync copies Geoff's mailbox and notmuch indexes it (2026-12-27). notmuch pulls in
+# Homebrew's gnupg and pinentry, kept unlinked (`brew unlink gnupg pinentry`) so the image's gpg runs.
+brew "isync"
+brew "notmuch"
+
 # Language server for TypeScript code intelligence in Claude Code (2026-10-31).
 # Pulls Homebrew's node as a dependency; mise's node stays first on PATH.
 brew "typescript-language-server"
