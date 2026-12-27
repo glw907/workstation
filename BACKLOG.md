@@ -51,6 +51,10 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#206** Stop asking for a pull request on a small change Geoff approved in chat `#improvement` `#workstation` *(2026-12-27)*
+  A session opened household-it pull request 76 for two mail-sorting rules Geoff had already approved in chat, then planned a second for two more. He said neither needed one (2026-12-27). Two lines ask for it. `claude/.claude/skills/mail-tend/SKILL.md:84` says "A rule change takes a pull request" and overrides "Light work", which these changes meet: his household, him in the session, no change to sign-in or secrets. "Direct changes" in `claude/.claude/skills/building-from-specs/SKILL.md` allows one commit only and bars any change but wording in a path that runs unattended. Left alone, each small mail rule costs him a needless approval. Let a mail rule he approved in chat land as "Light work", and check the other house skills for the same line.
+  Placement: trigger Geoff next updates the workstation's rules or skills.
+
 - [ ] **#201** Have a task's `Files:` line cover what reads a file the task moves or matches `#improvement` `#workstation` *(2026-12-24)*
   Three tasks of the cairn-cms setup-local chain missed a file at planning. `writing-a-spec.md:86` says what a `Files:` glob covers and not the readers of a deleted or reworded thing: pull request 481's search for `npm install` covered three folders and missed `scripts/gate/grade.mjs`, and 482 missed two scripts that read a deleted file, and a `BACKLOG.md` path the gate checks that the spec barred the task from editing. Left alone, a task stops as a draft or breaks a later run. Found in glw907/cairn-cms pull requests 477, 481, and 482, under `## Planning misses`.
   Placement: on touch `claude/.claude/skills/building-from-specs/references/writing-a-spec.md`.
