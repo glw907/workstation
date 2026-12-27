@@ -252,6 +252,12 @@ setup_etc_drops() {
         fi
         run_sudo install -D -m 0644 "$gdm" /etc/gdm/custom.conf || return 1
     fi
+
+    # Steam's window scale for the 4K monitor, pavilion only.
+    if [[ "$(hostname 2> /dev/null)" == pavilion ]]; then
+        run_sudo install -D -m 0644 "$BLUEFIN_DIR/etc/environment.d/60-steam-scale.conf" \
+            /etc/environment.d/60-steam-scale.conf || return 1
+    fi
 }
 
 setup_dx_group() {
@@ -311,7 +317,10 @@ setup_flatpaks() {
         refs[$app]="$url"
     done < <(read_list "$BLUEFIN_DIR/flatpakrefs.txt")
     for app in "${apps[@]}"; do
-        if [[ -n "${refs[$app]:-}" ]]; then
+        # A gaming image ships Steam itself, and a second copy would split the library.
+        if [[ "$app" == com.valvesoftware.Steam && -x "${STEAM_BIN:-/usr/bin/steam}" ]]; then
+            echo "$app: the image ships Steam, skipping"
+        elif [[ -n "${refs[$app]:-}" ]]; then
             flatpak info "$app" > /dev/null 2>&1 ||
                 run_sudo flatpak install -y --system --from "${refs[$app]}" || rc=1
         else

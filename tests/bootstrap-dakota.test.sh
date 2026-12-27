@@ -157,6 +157,15 @@ assert_lacks "$dakota_checklist" "restorecon" "no restorecon, no SELinux block"
 out=$(boot "$dakota" STUB_HOST=pavilion -- setup)
 assert_has "$(sudo_calls)" "sudo install -D -m 0644 $dot/bluefin/etc/gdm/custom.conf.pavilion /etc/gdm/custom.conf" \
   "pavilion gets its own GDM drop"
+assert_has "$(sudo_calls)" "/etc/environment.d/60-steam-scale.conf" "pavilion gets Steam's window scale"
+# An image that ships Steam doesn't get the Flatpak as well; the laptop's image doesn't ship it.
+printf '#!/bin/sh\n' > "$root/steam"
+chmod +x "$root/steam"
+out=$(boot "$dakota" STEAM_BIN="$root/steam" -- setup)
+assert_lacks "$(grep "^flatpak install" "$root/log")" "com.valvesoftware.Steam" "an image with Steam skips the Flatpak"
+assert_lacks "$(sudo_calls)" "60-steam-scale.conf" "the laptop gets no Steam window scale"
+out=$(boot "$dakota" STEAM_BIN="$root/no-steam" -- setup)
+assert_has "$(grep "^flatpak install" "$root/log")" "com.valvesoftware.Steam" "an image without Steam gets the Flatpak"
 # Auto-login only on thinkpad-x1: an unset host name gets the drop without it.
 out=$(boot "$dakota" STUB_HOST= -- setup)
 assert_has "$(sudo_calls)" "sudo install -D -m 0644 $dot/bluefin/etc/gdm/custom.conf.pavilion /etc/gdm/custom.conf" \

@@ -349,6 +349,10 @@ check_etc() {
             etc_pair "$BLUEFIN/etc/systemd/system/$unit" "/etc/systemd/system/$unit"
         done
     fi
+    # Steam's window scale for the 4K monitor, pavilion only.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/environment.d/60-steam-scale.conf" /etc/environment.d/60-steam-scale.conf
+    fi
     # The clean room's user and the sudoers rule that lets glw907 act as it, pavilion only.
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/sysusers.d/cleanroom.conf" /etc/sysusers.d/cleanroom.conf
@@ -489,6 +493,10 @@ stock=$(grep -hoP '^flatpak "\K[^"]+' \
     /usr/share/ublue-os/homebrew/system-dx-flatpaks.Brewfile 2>/dev/null | sort -u)
 installed=$(flatpak list --app --columns=application 2>/dev/null | sort -u)
 manifest=$(read_list "$BLUEFIN/flatpaks.txt" | sort -u)
+# A gaming image ships Steam itself, so the Flatpak isn't expected there. Same rule as bootstrap.sh.
+if [[ -x "${STEAM_BIN:-/usr/bin/steam}" ]]; then
+    manifest=$(grep -vxF com.valvesoftware.Steam <<< "$manifest")
+fi
 missing=$(comm -23 <(echo "$manifest") <(echo "$installed"))
 [[ -n "$missing" ]] && { bad "in manifest but not installed:"; sed 's/^/      /' <<< "$missing"; } \
     || ok "every manifest entry installed"

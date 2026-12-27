@@ -12,6 +12,7 @@ com.belmoussaoui.Authenticator
 com.discordapp.Discord
 app.rufin.rufin
 org.jeffvli.feishin
+# Skipped where the image ships Steam itself, as Dakota's gaming image does.
 com.valvesoftware.Steam
 co.hyprlab.Hylki
 io.github.pwr_solaar.solaar
