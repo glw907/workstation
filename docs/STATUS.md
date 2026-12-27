@@ -36,8 +36,6 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 - **Process work.** Planning above the spec runs as `system-design` (`~/Projects/initiatives/claude-config-alignment/STATUS.md`).
 - **Chain tab handoff.** `claude-as chain --tab` (pull request 332, record 0004; Ghostty since 344) has never
   opened a real chain tab. Unfixed: `Status: approvedish` passes as approved. Pull request 325 has chains run in a background session, which 332 rules out.
-- **Shared workstation.** Spec `docs/specs/2026-12-25-shared-workstation-design.md`, approved 2026-12-25. Launch prompt:
-  `Start the chain for docs/specs/2026-12-25-shared-workstation-design.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm /loop 15m Run one chain tick for docs/specs/2026-12-25-shared-workstation-design.md, by building-from-specs "Chains".`
 - **Runaway-process containment.** Spec `docs/specs/2026-12-10-runaway-process-tooling-design.md`, merged and installed
   on pavilion, and its 03:00 timer has run for real since 2026-12-11. Still owed: the oomd module on thinkpad-x1
   (`etc-drift.md`), and a check of the stopped `stock-loader` session's `shipped-source.mjs` edit before it resumes.
