@@ -238,10 +238,6 @@ Swept first. Each sweep places these items or drops them.
   `bin/.local/bin/claude-waiting` prints `failing` for a check the default branch also fails, which no longer blocks a merge. Found by workstation pull request 363.
   Placement: unplaced.
 
-- [ ] **#196** Correct the goal length limit in the unattended-work guards `#bug` `#workstation` *(2026-12-22)*
-  `claude/.claude/docs/unattended-work-guards.md` line 122 says a goal holds 4,000 characters. The 2026-12-21 probe ran 8,000. Found by workstation pull request 364.
-  Placement: unplaced.
-
 - [ ] **#195** Have `claude-task-close` find a session that has no recorded worktree `#bug` `#workstation` *(2026-12-22)*
   `bin/.local/bin/claude-task-close` matches a session only by its recorded worktree. Without that record it would remove the worktree and leave the session running. Not reproduced. Found by workstation pull request 364.
   Placement: unplaced.
