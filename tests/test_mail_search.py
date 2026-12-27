@@ -60,6 +60,22 @@ def test_failed_pull_reports_and_retries(stubs, monkeypatch):
     assert stubs.read_text().count("mbsync -q") == 2
 
 
+def test_first_search_starts_one_background_copy(stubs, monkeypatch, capsys):
+    started = []
+    monkeypatch.setattr(ms.subprocess, "Popen", lambda *a, **k: started.append((a, k)))
+    monkeypatch.setattr(ms.sys, "argv", ["mail-search", "find", "lenovo"])
+    with pytest.raises(SystemExit) as stop:
+        ms.main()
+    assert stop.value.code == ms.FIRST_COPY
+    assert started[0][0][0][-1] == "sync" and started[0][1]["start_new_session"]
+    assert "nothing was searched" in capsys.readouterr().err
+    assert not stubs.exists()
+    with open(ms.ROOT / "lock", "w") as lock:
+        ms.fcntl.flock(lock, ms.fcntl.LOCK_EX)
+        ms.start_first_copy()
+    assert len(started) == 1
+
+
 def test_body_falls_back_to_html_without_markup():
     m = parse(b"Content-Type: text/html\n\n<style>x{}</style><p>HP&nbsp;Envy</p><p>x360</p>")
     assert ms.body(m).split() == ["HP", "Envy", "x360"]

@@ -32,6 +32,9 @@ A search refreshes a copy older than five minutes, and no timer runs. The sync o
 done to the copy reaches the server. A message deleted on ward leaves the copy at the next refresh. The
 copy is in `~/.local/share/mail`. To rebuild it, delete that folder and run `mail-search sync`.
 
+`workstation-sync` installs the tool on each host. A host's first search starts the download (about 6 GB) in
+the background, says so, and exits 75 without searching. Run the search again when the download is done.
+
 Go to JMAP on ward for what the copy lacks: a message's keywords, Junk Mail, or a code that is due any second.
 
 ## Clients and folders

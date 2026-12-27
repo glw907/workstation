@@ -30,6 +30,7 @@ import zipfile
 HOME = Path.home()
 ROOT = Path(os.environ.get("MAIL_SEARCH_ROOT") or HOME / ".local/share/mail")
 STALE = 300
+FIRST_COPY = 75
 TEXT = ".attachment-text"
 HAS_DOCUMENT = "(attachment:pdf or attachment:docx or attachment:xlsx or mimetype:application/pdf)"
 MAX_XML = 50_000_000
@@ -102,6 +103,24 @@ def refresh(max_age):
         if pull.returncode == 0:
             stamp.touch()
         return pull.returncode == 0
+
+
+def start_first_copy():
+    """Start the first download in the background, unless one is running, and return its log's path.
+
+    It takes minutes, longer than a Claude command may run. A stopped one resumes at the next search.
+    """
+    ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
+    log = ROOT / "first-copy.log"
+    with open(ROOT / "lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return log
+    with open(log, "w") as out:
+        subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), "sync"], stdin=subprocess.DEVNULL,
+                         stdout=out, stderr=out, start_new_session=True)
+    return log
 
 
 def document_text(part):
@@ -264,6 +283,11 @@ def main():
 
     if args.verb == "sync":
         sys.exit(0 if refresh(0) else 1)
+    if args.verb == "find" and not args.no_sync and not (ROOT / "last-sync").exists():
+        log = start_first_copy()
+        print("mail-search: this computer has no full copy of the mail yet, so nothing was searched. "
+              f"It is downloading in the background, about 6 GB. Try again in ten minutes. Log: {log}", file=sys.stderr)
+        sys.exit(FIRST_COPY)
     if args.verb == "find" and not args.no_sync and not refresh(STALE):
         print("mail-search: refresh failed, so newer mail may be missing", file=sys.stderr)
     print(BANNER)
