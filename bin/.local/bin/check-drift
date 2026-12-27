@@ -327,10 +327,6 @@ check_etc() {
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/NetworkManager/conf.d/wifi-powersave-off.conf" /etc/NetworkManager/conf.d/wifi-powersave-off.conf
     fi
-    # Avahi on IPv4 only, so pavilion keeps the name pavilion.local, pavilion only.
-    if [[ "$(hostname)" == pavilion ]]; then
-        etc_pair "$BLUEFIN/etc/avahi/avahi-daemon.conf.pavilion" /etc/avahi/avahi-daemon.conf
-    fi
     # The Fresh Tracks inbox share for Oliver, pavilion only: its config, its user,
     # the SELinux label that lets Samba into ~/Fresh Tracks, and the firewall rule for Warwick.
     if [[ "$(hostname)" == pavilion ]]; then

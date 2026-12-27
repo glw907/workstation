@@ -56,12 +56,10 @@ ETC_PATHS=(
     etc/modprobe.d
     etc/systemd/system
     etc/systemd/logind.conf.d
-    etc/systemd/resolved.conf.d
     etc/systemd/user.conf.d
     etc/systemd/zram-generator.conf.d
     etc/sysusers.d
     etc/sudoers.d
-    etc/avahi/avahi-daemon.conf
     etc/samba/smb.conf
 )
 

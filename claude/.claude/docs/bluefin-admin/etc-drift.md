@@ -38,14 +38,6 @@ stays the record of what's actually on disk. Current captured files:
   hosts. `ExecStart=` runs the main checkout's `scripts/check/nightly.sh`, so the checkout needs
   `npm ci` after a pull that changes its dependencies. After installing: `sudo -A systemctl daemon-reload && sudo -A systemctl enable --now
   phonebook-nightly.timer phonebook-gate.timer` <!-- host-ok -->
-- `bluefin/etc/avahi/avahi-daemon.conf.pavilion` → `/etc/avahi/avahi-daemon.conf` (pavilion only, <!-- host-ok -->
-  2026-11-24): a whole copy of the stock file with `use-ipv6=no` and `publish-aaaa-on-ipv4=no`.
-  The household's Thread border routers keep adding and dropping pavilion's IPv6 ULAs, and each
-  change set off a false host name conflict, so Avahi renamed pavilion `pavilion-3.local` and the
-  iPad's music client lost the server (avahi bug, Launchpad 831022). On IPv4 alone, Avahi
-  publishes `pavilion.local` at the fixed lease `192.168.1.159`. Diff it against
-  `/usr/etc/avahi/avahi-daemon.conf` after an Avahi upgrade. After a change: <!-- host-ok -->
-  `sudo -A systemctl restart avahi-daemon`, then `avahi-resolve -n pavilion.local`
 - `bluefin/etc/samba/smb.conf.pavilion` → `/etc/samba/smb.conf` and <!-- host-ok -->
   `bluefin/etc/sysusers.d/music-share.conf` → `/etc/sysusers.d/` (pavilion only, Geoff <!-- host-ok -->
   2026-11-24): the `Fresh Tracks` share, `~/Fresh Tracks` read-write for Geoff and Oliver from <!-- host-ok -->
@@ -69,12 +61,6 @@ stays the record of what's actually on disk. Current captured files:
   `: * ? " < > | \` or end in a space or dot. GNOME Files and Dolphin can't negotiate it, and
   Samba refuses those characters from them with `NT_STATUS_OBJECT_NAME_INVALID` before any VFS
   module could rename them, so `vfs_catia` can't help (tested 2026-11-24)
-- `bluefin/etc/systemd/resolved.conf.d/10-cloudflare-dns.conf` → `/etc/systemd/resolved.conf.d/` <!-- host-ok -->
-  (pavilion, Geoff 2026-11-10: "The home router is a lousey place for a DNS lookup."): every lookup
-  goes to Cloudflare's resolvers over DNS-over-TLS, ahead of each link's DNS. The router's forwarder
-  dropped about 1 lookup in 200 and failed cairn's clean-room runs. thinkpad-x1 does not install it,
-  because a captive portal can block DNS-over-TLS until sign-in. After a change:
-  `sudo -A systemctl restart systemd-resolved`, then `resolvectl status` shows `+DNSOverTLS` <!-- host-ok -->
 - `bluefin/etc/systemd/system/maintain-projects.{timer,service}` → `/etc/systemd/system/` (pavilion
   only, Geoff 2026-11-01): the monthly `maintain-projects` run at 01:00 `America/Anchorage`, built
   like the phonebook units so it wakes pavilion and finishes before the 04:00 nightly. After
