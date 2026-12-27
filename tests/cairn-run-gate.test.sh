@@ -636,6 +636,28 @@ release c
 wait
 assert_eq "$(order)" "+old -old +c -c +old2" "slots: an old copy and a new one never run side by side"
 
+# A gate leaves the locks its caller holds alone, whatever descriptors they are on.
+for how in CAIRN_GATE_PARALLEL=1 CAIRN_GATE_LANE=light; do
+  for fd in 5 6 7 9; do
+    eval "exec $fd>\"$fixture_root/caller.lock\""
+    flock "$fd"
+    slot env "$how" "$SCRIPT" --fresh true >/dev/null 2>&1
+    flock -n "$fixture_root/caller.lock" true
+    assert_eq "$?" "1" "slots: a $how gate keeps its caller's lock on fd $fd"
+    eval "exec $fd>&-"
+  done
+done
+
+# A run that vanishes for the third time beside another gate names it.
+: >"$events"
+lost="true # lost beside a neighbor"
+lstate="$gatedir/$(key_for "$lrepo" "$lost")"
+mkdir -p "$lstate"
+echo "$(dead_pid)" >"$lstate/pid"; echo 2 >"$lstate/vanished"; echo true >"$lstate/overlapped"; : >"$lstate/gate.log"
+out=$(slot env CAIRN_GATE_GRACE=1 "$SCRIPT" "$lost" 2>&1)
+assert_contains "$out" "vanished 3 times" "slots: the third vanish fails"
+assert_contains "$out" "another heavy gate ran beside this one" "slots: and names its neighbor"
+
 # Defer while a gate holds a slot.
 : >"$events"
 start d "$SCRIPT" "$(slot_gate d hold)"; wait_event +d

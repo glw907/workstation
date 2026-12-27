@@ -547,6 +547,8 @@ if [ ! -e "$pidfile" ]; then
   # deletes the run's state once the status appears, and may have gone away entirely. Its warning
   # lands in a file the caller prints, since this process outlives the call that started it.
   ( export CAIRN_RUN_GATE_ACTIVE=$BASHPID
+    # A caller's descriptors under these numbers share its locks, and the unlock below would drop them.
+    exec 5>&- 6>&- 7>&- 9>&-
     {
       take_lane && "${scope[@]}" "${keep_awake[@]}" bash -c "$runner" _ "$state" "$gate" "$scope_cap"
     } >"$log" 2>&1
@@ -624,6 +626,7 @@ if [ ! -e "$statusfile" ]; then
   queued_at=$(cat "$state/queued" 2>/dev/null || date +%s)
   acquired_at=$(cat "$state/acquired" 2>/dev/null || echo "$queued_at")
   write_gate_record vanished null "$queued_at" "$((acquired_at - queued_at))" "$(cat "$state/head" 2>/dev/null || git rev-parse HEAD 2>/dev/null || echo none)" "$(cat "$state/lane" 2>/dev/null || echo "${CAIRN_GATE_LANE:-heavy}")"
+  [ "$vanish_count" -ge 3 ] && note_overlap
   clear_state
   if [ "$vanish_count" -ge 3 ]; then
     rm -f "$vanishfile"
