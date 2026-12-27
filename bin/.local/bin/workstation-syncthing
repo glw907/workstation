@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # workstation-syncthing: pair this host's Syncthing with the hosts in bluefin/syncthing-devices.txt
-# and share Claude's memory and ~/Documents with them. Safe to rerun; it only adds. A host whose ID
-# is not in the list prints the line to commit and changes nothing, and the other host picks the
+# and share Claude's memory, ~/Documents, and Hylki's settings with them. Safe to rerun; it only
+# adds. A host whose ID is not in the list prints the line to commit and changes nothing, and the other host picks the
 # line up on its next pull. Git repos and secrets stay out of Syncthing: they travel through GitHub.
 set -uo pipefail
 
@@ -20,6 +20,7 @@ esac
 list=${SYNCTHING_DEVICES:-$HOME/.dotfiles/bluefin/syncthing-devices.txt}
 memory=${SYNCTHING_MEMORY:-$HOME/.claude/projects}
 documents=${SYNCTHING_DOCUMENTS:-$HOME/Documents}
+hylki=${SYNCTHING_HYLKI:-$HOME/.var/app/co.hyprlab.Hylki/config/hylki}
 host=$(hostname)
 
 # Syncthing renames the older side of a conflict, which would silently drop that side's new
@@ -47,13 +48,22 @@ merge_indexes() {
     done
 }
 
-# Share nothing unless this is in place: a shared folder with no ignore file sends transcripts.
-write_ignore() {
-    local want tmp
-    want=$'!/*/memory\n!/*/memory/**\n*'
-    [ "$(cat "$memory/.stignore" 2>/dev/null)" != "$want" ] || return 0
-    tmp=$(mktemp "$memory/.merge.XXXXXX") || return 1
-    printf '%s\n' "$want" >"$tmp" && mv -T "$tmp" "$memory/.stignore" || { rm -f "$tmp"; return 1; }
+# Share nothing unless this is in place: a shared folder with no ignore file sends everything in it.
+write_ignore() { # folder patterns
+    local tmp
+    [ "$(cat "$1/.stignore" 2>/dev/null)" != "$2" ] || return 0
+    tmp=$(mktemp "$1/.merge.XXXXXX") || return 1
+    printf '%s\n' "$2" >"$tmp" && mv -T "$tmp" "$1/.stignore" || { rm -f "$tmp"; return 1; }
+}
+
+# Hylki keeps settings, window sizes, and sign-in records in one directory. Only the settings travel,
+# with any conflict copy of them. Passwords are in the keyring.
+hylki_settings=(accounts calendar contacts filters focus grammar privacy sidebar smart_folders sound
+    tags toolbar translation unsubscribed)
+hylki_ignore() {
+    printf '!/%s.toml\n' "${hylki_settings[@]}"
+    printf '!/%s.sync-conflict-*.toml\n' "${hylki_settings[@]}"
+    printf '*'
 }
 
 share() { # id path
@@ -83,5 +93,8 @@ done < <(grep -vE "^[[:space:]]*(#|$)|^$host " "$list")
 [ "${#peers[@]}" -gt 0 ] || exit 0
 
 # The first match wins, so only each project's memory syncs and the transcripts stay local.
-write_ignore || exit 1
-share claude-memory "$memory" && share documents "$documents"
+write_ignore "$memory" $'!/*/memory\n!/*/memory/**\n*' || exit 1
+share claude-memory "$memory" && share documents "$documents" || exit 1
+# Hylki makes the directory on its first start; until then this host has nothing to share.
+[ -d "$hylki" ] || exit 0
+write_ignore "$hylki" "$(hylki_ignore)" && share hylki "$hylki"

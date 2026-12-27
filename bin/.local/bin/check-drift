@@ -71,6 +71,7 @@ check_work() {
         warn "sync conflict: $copy"
         found=1
     done < <(find "${WORK_DOCUMENTS:-$HOME/Documents}" "${WORK_MEMORY:-$HOME/.claude/projects}" \
+        "${WORK_HYLKI:-$HOME/.var/app/co.hyprlab.Hylki/config/hylki}" \
         -path '*/.stversions' -prune -o -name '*.sync-conflict-*' -print 2>/dev/null)
     [[ -n "$found" ]] || ok "nothing left here"
 }
