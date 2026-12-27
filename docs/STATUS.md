@@ -13,6 +13,7 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
 - **Gate**: `bash scripts/gate.sh`. Work is built by the `building-from-specs` skill
   (`claude/.claude/skills/building-from-specs/`), and `dotfiles-pass` holds this repo's gate and checklists.
 - The chain of `claude-config-alignment/specs/2026-12-21-chains-streamline-spec.md` is done: all 12 tasks merged by 2026-12-22.
+- The chain of `docs/specs/2026-12-25-shared-workstation-design.md` is done: all 4 tasks merged by 2026-12-26.
 
 ## Open steps
 
