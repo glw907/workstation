@@ -1547,8 +1547,12 @@ def with_rule(fx, *lines: str, header: str = RULE, tier: str = "Tier: ask",
     fx.commit_text(text.replace("Tier: show\nFiles: `show/*.txt`", task, 1), date)
 
 
+def run_facts(fx) -> subprocess.CompletedProcess:
+    return fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+
+
 def facts(fx) -> dict:
-    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+    result = run_facts(fx)
     assert result.returncode == 0, result.stdout + result.stderr
     return json.loads(result.stdout)
 
@@ -1589,9 +1593,7 @@ def test_rule_reads_no_stops_covers_or_guarded_line(fx):
 
 
 def test_rule_never_merges_by_terms(fx):
-    with_rule(fx)
-    text = fx.spec.read_text().replace("## Task 1", f"{TERMS}## Task 1", 1)
-    fx.commit_text(text, "2026-11-01T00:00:02Z")
+    with_terms(fx, f"{RULE}\n\n{TERMS}")
     assert_no_verdict(fx, run_terms(fx))
 
 
@@ -1624,7 +1626,7 @@ def test_rule_ignores_a_publishes_line_that_says_none(fx):
 
 
 def test_facts_refuse_a_spec_without_the_line(fx):
-    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+    result = run_facts(fx)
     assert (result.returncode, result.stdout) == (1, "")
     assert "Merge rule" in result.stderr
 
@@ -1632,7 +1634,7 @@ def test_facts_refuse_a_spec_without_the_line(fx):
 def test_facts_report_a_failed_read(fx):
     with_rule(fx)
     fx.state["fail"] = ["api"]
-    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+    result = run_facts(fx)
     assert (result.returncode, result.stdout) == (2, "")
     assert "read failed" in result.stderr
 
@@ -1739,8 +1741,8 @@ def test_an_always_wait_file_stops_the_merge(fx, path):
 
 def test_renaming_an_always_wait_file_stops_the_merge(fx):
     with_rule(fx)
-    fx.state["files"] = [[{**entry("show/a.txt", 1), "status": "renamed",
-                           "previous_filename": "bin/.local/bin/claude-git-guard"}]]
+    fx.state["files"] = [[entry("show/a.txt", 1, status="renamed",
+                                previous_filename="bin/.local/bin/claude-git-guard")]]
     assert "stop 8" in assert_only(fx.run(), "files")
 
 

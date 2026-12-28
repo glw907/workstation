@@ -205,8 +205,7 @@ ALWAYS_WAIT = [
 # paths of its .github/workflows/catalog.yml.
 PUBLISH_ON_PUSH = {
     # 907-life's GitHub repo carries the -legacy name until the site's rebuild takes the plain one.
-    **{f"glw907/{site}": ["**"] for site in ("ecxc-ski", "907-life", "907-life-legacy",
-                                             "aksailingclub-org", "cairn-pub")},
+    **{f"glw907/{site}": ["**"] for site in (*SITE_ADDS, "907-life")},
     "glw907/cairn-cms": [
         "src/lib/themes/**", "sets/**", "schema/cairn-catalog-1.schema.json", "scripts/catalog/**",
         "scripts/theme/**", "definitions/**", ".github/workflows/catalog.yml",
@@ -368,6 +367,12 @@ def labelled(lines: list[str], label: str) -> list[str]:
     return [line for line in lines if re.match(rf"[\W_]*{label}[\W_]*:", line, re.IGNORECASE)]
 
 
+def stated(section: list[str], label: str) -> list[str]:
+    """Return a section's lines with the label, leaving out one that says `none`."""
+    return [line for line in labelled(section, label)
+            if line.split(":", 1)[1].strip(" *_.").lower() != "none"]
+
+
 def follows_deviation(text: str) -> bool:
     """Report whether a spec's header, the lines above its first section, opts in to the deviation rule."""
     header = []
@@ -468,10 +473,10 @@ def task_section(text: str, task: str) -> dict:
     when the task's Name, Tier, or Files line sits only there. An Exempt line is optional and
     exempts nothing from a fence. The Tier and Files lines are optional too, and `tier` is empty with
     no Tier line. Since that can mean Show, a tier named in any other form or place is then a
-    problem, and so is the task's name in the spec's `Stops:` line. The result holds two lists that
-    are both empty when nothing in the spec's text makes the task Ask: `asks`, the problems with its
-    tier, which merge terms can answer, and `problems`, all the others. `path_problems` repeats the
-    problems that come from the Files and Exempt lines. `named` is true when exactly
+    problem, and so is the task's name in the spec's `Stops:` line. The result holds three lists that
+    are all empty when nothing in the spec's text makes the task Ask: `asks`, the problems with its
+    tier, which merge terms can answer, `path_problems`, those with its Files and Exempt lines, and
+    `problems`, all the others. `named` is true when exactly
     one section has the name. `terms` is the text of the spec's merge terms, `covered` is true
     when their Covers line names the task, and `guarded` when their Guarded line does too and the
     task's Files line holds only globs, none an exclusion, with no line of text beside it. `waits`
@@ -503,14 +508,12 @@ def task_section(text: str, task: str) -> dict:
     start, end = section_bounds(headings, names[0], len(lines))
     section = [line.strip() for index, line in live if start <= index < end]
     tiers, files = labelled(section, "Tier"), labelled(section, "Files")
-    waits, publishes = ([line for line in labelled(section, label)
-                         if line.split(":", 1)[1].strip(" *_.").lower() != "none"]
-                        for label in ("Wait", "Publishes"))
-    found["waits"], found["publishes"] = waits, bool(publishes)
-    before = len(found["problems"])
+    found["waits"] = stated(section, "Wait")
+    found["publishes"] = bool(stated(section, "Publishes"))
     exempts = [line for line in section if line.startswith("Exempt:")]
     hidden = [line for index, line in quoted if start <= index < end]
-    for label, kept, problems in (("Tier", tiers, found["asks"]), ("Files", files, found["problems"])):
+    for label, kept, problems in (("Tier", tiers, found["asks"]),
+                                  ("Files", files, found["path_problems"])):
         if not kept and labelled(hidden, label):
             problems.append(f"the section's only {label} line sits inside a code fence")
     if tiers and tiers != ["Tier: show"]:
@@ -533,12 +536,11 @@ def task_section(text: str, task: str) -> dict:
                      re.IGNORECASE):
             found["asks"].append(f"the spec's Stops line names `{task}`, which has no Tier line")
     if files and (len(files) != 1 or not BACKTICKED.findall(files[0])):
-        found["problems"].append(f"the `Name: {task}` section holds {len(files)} Files lines, "
-                                 "and a Files line needs one with a backticked glob")
+        found["path_problems"].append(f"the `Name: {task}` section holds {len(files)} Files "
+                                      "lines, and a Files line needs one with a backticked glob")
     if exempts and (len(exempts) != 1 or not BACKTICKED.findall(exempts[0])):
-        found["problems"].append(f"the `Name: {task}` section holds {len(exempts)} Exempt lines, "
-                                 "and an Exempt line needs one with a backticked glob")
-    found["path_problems"] = found["problems"][before:]
+        found["path_problems"].append(f"the `Name: {task}` section holds {len(exempts)} Exempt "
+                                      "lines, and an Exempt line needs one with a backticked glob")
     found["tier"] = tiers[0] if len(tiers) == 1 else ""
     if len(exempts) == 1:
         found["exempt"] = exempts[0]
@@ -575,7 +577,7 @@ class Run:
         # When the task's newest session started, once the session check has read it.
         self.started: int = 0
         self._deviates: bool | None = None
-        self._then: tuple[str, str] | None = None
+        self._then: tuple[str, str] | ReadError | None = None
 
     def pr(self) -> dict:
         if self._pr is None:
@@ -657,20 +659,33 @@ class Run:
         return (self.guarded() and path in self.section["globs"] and not re.search(r"[*?[]", path)
                 and not matches(path, SESSION_FILES))
 
+    def spec_place(self) -> tuple[Path, str] | None:
+        """Return the spec's repo root and its path from there, or None outside a git repo."""
+        path = spec_file(self.spec)
+        top = command(["git", "-C", str(path.parent), "rev-parse", "--show-toplevel"])
+        if top.returncode != 0:
+            return None
+        root = Path(top.stdout.strip())
+        return root, path.relative_to(root.resolve()).as_posix()
+
     def spec_then(self) -> tuple[str, str]:
-        """Return the commit and text of the spec as of the pull request's opening, or two empty strings."""
+        """Return the commit and text of the spec when the pull request opened, or two empty strings."""
         if self._then is None:
-            path = spec_file(self.spec)
-            top = command(["git", "-C", str(path.parent), "rev-parse", "--show-toplevel"])
-            if top.returncode != 0:
-                return "", ""
-            root = Path(top.stdout.strip())
-            relative = path.relative_to(root.resolve()).as_posix()
-            sha = read(["git", "-C", str(root), "rev-list", "-1",
-                        f"--before={self.pr().get('createdAt', '')}", "HEAD", "--", relative]).strip()
-            text = read(["git", "-C", str(root), "show", f"{sha}:{relative}"]) if sha else ""
-            self._then = sha, text
+            try:
+                self._then = self.read_spec_then()
+            except ReadError as error:
+                self._then = error
+        if isinstance(self._then, ReadError):
+            raise self._then
         return self._then
+
+    def read_spec_then(self) -> tuple[str, str]:
+        if not (place := self.spec_place()):
+            return "", ""
+        root, relative = place
+        sha = read(["git", "-C", str(root), "rev-list", "-1",
+                    f"--before={self.pr().get('createdAt', '')}", "HEAD", "--", relative]).strip()
+        return sha, read(["git", "-C", str(root), "show", f"{sha}:{relative}"]) if sha else ""
 
     def deviates(self) -> bool:
         """Report whether the deviation rule governs this pull request.
@@ -687,7 +702,7 @@ class Run:
             except ReadError:
                 if follows_deviation(path.read_text()):
                     raise
-                return False
+                self._deviates = False
         return self._deviates
 
     def facts(self) -> dict:
@@ -743,11 +758,9 @@ class Run:
         # Parsed before the repo checks, so the files check has the globs even when this one fails.
         self.section = task_section(self.spec_then()[1] if self.deviates() else path.read_text(),
                                     self.task)
-        top = command(["git", "-C", str(path.parent), "rev-parse", "--show-toplevel"])
-        if top.returncode != 0:
+        if not (place := self.spec_place()):
             return "fail", f"{path} is not in a git repo"
-        root = Path(top.stdout.strip())
-        relative = path.relative_to(root.resolve()).as_posix()
+        root, relative = place
         if command(["git", "-C", str(root), "ls-files", "--error-unmatch", "--",
                     relative]).returncode != 0:
             return "fail", f"{path} is not tracked in {root}"
@@ -762,7 +775,8 @@ class Run:
                         f"in a spec first committed before {INFER_FROM}")
         if asks and self.terms and not covered:
             asks.append(f"no `Covers:` line of a `## Merge terms` section names `{self.task}`")
-        if problems := self.section["problems"] + ([] if covered else asks):
+        if problems := (self.section["problems"] + self.section["path_problems"]
+                        + ([] if covered else asks)):
             return "fail", "; ".join(problems)
         created = self.pr().get("createdAt", "")
         sha, text = self.spec_then()
@@ -777,7 +791,7 @@ class Run:
             return "fail", (f"the spec as committed at {sha[:12]}, before the pull request opened at "
                             f"{created}, differs in its {', '.join(differ)}, and a change "
                             "after the task started counts for nothing")
-        if problems := then["problems"] + ([] if covered else then["asks"]):
+        if problems := then["problems"] + then["path_problems"] + ([] if covered else then["asks"]):
             return "fail", f"the spec as committed at {sha[:12]}: {'; '.join(problems)}"
         return "pass", ""
 
@@ -789,9 +803,8 @@ class Run:
         """
         for section, when in ((today, ""),
                               (self.section, f"the spec as committed at {self.spec_then()[0][:12]}: ")):
-            if problems := [problem for problem in section["problems"]
-                            if problem not in section["path_problems"]]:
-                return "fail", when + "; ".join(problems)
+            if section["problems"]:
+                return "fail", when + "; ".join(section["problems"])
         if waits := list(dict.fromkeys(self.section["waits"] + today["waits"])):
             return "fail", f"stop 6, a stop the spec declares: {'; '.join(waits)}"
         return "pass", ""
@@ -893,8 +906,7 @@ class Run:
                 if isinstance(job, dict) and job.get("conclusion") == "failure"}
 
     def check_review(self):
-        # The deviation rule leaves an unmet goal item to its reviewer.
-        kind, unmet = ("back", ()) if self.deviates() else ("fail", (("unmet", 0),))
+        kind = "back" if self.deviates() else "fail"
         found = TASK_SCORE.search(self.pr().get("body") or "")
         if not found:
             return kind, "the body has no task-score comment"
@@ -904,8 +916,11 @@ class Run:
             return kind, "the task-score comment is not JSON"
         if not isinstance(score, dict):
             return kind, "the task-score comment is not a JSON object"
-        problems = [f"{key} is {json.dumps(score.get(key))}"
-                    for key, want in (("verdict", "accept"), ("openFindings", 0), *unmet)
+        wanted = {"verdict": "accept", "openFindings": 0, "unmet": 0}
+        if self.deviates():
+            # Its reviewer reads the goal items.
+            del wanted["unmet"]
+        problems = [f"{key} is {json.dumps(score.get(key))}" for key, want in wanted.items()
                     if score.get(key) != want or isinstance(score.get(key), bool)]
         # An accepted review of another commit stays a failure, as the head check always was.
         if not problems:
@@ -917,9 +932,9 @@ class Run:
 
     def check_body(self):
         lines = [line.strip() for line in (self.pr().get("body") or "").splitlines()]
-        # Under the deviation rule a For Geoff section stops nothing.
-        stop, names = (("stop 7, a step only Geoff can do: ", ("Before merge",)) if self.deviates()
-                       else ("", ("Before merge", "For Geoff")))
+        stop, names = "", ["Before merge", "For Geoff"]
+        if self.deviates():
+            stop, names = "stop 7, a step only Geoff can do: ", ["Before merge"]
         problems = [f"{stop}it holds a `## {name}` heading" for name in names
                     if any(re.fullmatch(rf"#+\s*{name}\s*#*", line) for line in lines)]
         named = [FROM_SPEC.fullmatch(line) for line in lines]
@@ -1002,16 +1017,11 @@ class Run:
             results.append(("wait", "verdict", "no verdict yet"))
         return results
 
-    def spend_send_back(self) -> tuple[bool, bool]:
-        """Return whether this send-back is new, and whether the task has none left for it.
-
-        A rerun at the same head with no newer session is the same send-back.
-        """
-        spent = [(row.get("head"), row.get("sessionStarted")) for row in record_rows()
-                 if (row.get("repo"), row.get("number"), row.get("result"))
-                 == (self.repo, self.number, "sent-back")]
-        new = spent[-1:] != [(self.pr().get("headRefOid"), self.started)]
-        return new, new and len(spent) >= SEND_BACK_CAP
+    def send_backs(self) -> list[tuple]:
+        """Return the head commit and session start of each send-back in the record, oldest first."""
+        return [(row.get("head"), row.get("sessionStarted")) for row in record_rows()
+                if (row.get("repo"), row.get("number"), row.get("result"))
+                == (self.repo, self.number, "sent-back")]
 
 
 def line(kind: str, name: str, reason: str) -> str:
@@ -1036,16 +1046,18 @@ def merge(run: Run) -> int:
     kinds = {kind for kind, _, _ in results}
     code = next((code for code, kind in enumerate(("fail", "error", "wait", "back"), 1)
                  if kind in kinds), 0)
-    counted = True
+    repeat = False
     if code == 4:
-        counted, spent = run.spend_send_back()
-        if spent:
+        sent = run.send_backs()
+        # A rerun at the same head with no newer session is the send-back already counted.
+        repeat = sent[-1:] == [(run.pr().get("headRefOid"), run.started)]
+        if not repeat and len(sent) >= SEND_BACK_CAP:
             code = 1
             result = ("fail", "send-backs", f"stop 9, the task was sent back {SEND_BACK_CAP} times "
                       "and still can't merge")
             results.append(result)
             print(line(*result))
-    if run.dry_run or code == 3 or not counted:
+    if run.dry_run or code == 3 or repeat:
         return code
     merged = ""
     if code == 0:
