@@ -39,8 +39,8 @@ the inventory are in `~/.claude/docs/claude-tooling.md`.
    and the model-specific prompting page it links for the model in use.
    Anything beyond the request goes to the backlog through `standards:log-issue`, never into a
    task.
-5. **Land the change through a PR** whose commit messages and body cite the guidance URL, unless
-   it meets `building-from-specs` "Direct changes" or "Light work".
+5. **Land the change directly**, by `building-from-specs` "Direct changes", which also says when it
+   takes a spec instead. The commit message cites the guidance URL.
 6. **Audit** with `/doctor prompt-audit`, `/skill-doctor`, and Anthropic's `skill-creator`. Run
    them; their output is the audit, not a restatement here.
 

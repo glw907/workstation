@@ -290,39 +290,63 @@ merge with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass sk
 one. A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
 `claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
 
-"Revert" from Geoff undoes a Show merge. His session branches from the default branch, runs `git revert -m 1
-<merge sha>`, runs the repo's gate, opens a pull request, and merges it with `--merge`, his word approving both.
-It then runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one. A revert that
-conflicts becomes an ask.
+"Revert" from Geoff undoes a Show merge. His session runs step 4's pull in the main checkout, then `git revert
+-m 1 <merge sha>` there, and lands it by "Direct changes". It then runs the repo pass skill's "After a merge" when
+it has one. A revert that conflicts, or a pull that step 4's conditions stop, becomes an ask.
 
 ## Light work
 
-Work lands with no spec, pull request, or review subagent when all three hold (Geoff, 2026-12-21):
+Work takes no spec or review subagent when all three hold (Geoff, 2026-12-21):
 
 1. It's for Geoff's machines, accounts, or household.
 2. Geoff is in the session while it runs.
 3. It doesn't change who can sign in or read a secret.
 
-A change to what an unattended Claude session or its launcher does is full work. Claude names the lane when the
-work starts, and Geoff can overrule it. Read `references/light-work.md` before the first step: it holds the edge cases and the steps.
+Claude names the lane when the work starts, and Geoff can overrule it. Read `references/light-work.md` before the
+first step: it holds the edge cases and the steps. "Direct changes" says how a change to a repo lands.
 
 ## Direct changes
 
-A change lands on the default branch with no spec, pull request, or review when Geoff asked for it in the
-session, it is one commit, it passes the repo's gate, and it touches no sign-in or data path (Geoff, 2026-10-17
-and 2026-11-28). In a path that runs unattended work, it changes wording only.
+Work Geoff agrees to in the session lands on the default branch with no spec, pull request, or review, in as many
+commits as it needs (Geoff, 2026-12-27). A revert he asks for lands the same way. These conditions hold:
+
+1. The repo's gate passes, once, on the commit that is pushed.
+2. The work isn't spec-sized. Spec-sized work is work a fresh session builds unattended, or a design Geoff wants
+   to approve first. Claude says which it is when the work starts, and he can overrule it.
+3. It doesn't change who can sign in or read a secret. That is full work and gets its security review.
+4. His go-ahead covers publishing where a push publishes. Every push to `main` publishes in ecxc-ski, 907-life,
+   aksailingclub-org, and cairn-pub. In cairn-cms, a push to a path that `.github/workflows/catalog.yml` lists does.
+
+A direct change may touch a path that runs unattended work. `settings.json`, a hook, and a permission rule keep
+tighter limits. One commit that changes only wording lands directly, and so does one allow rule that Geoff asked
+for and that names its command. `references/light-work.md` says which other changes to them are light, and the rest
+are full work.
+
+Outside a spec's task, a pull request needs one of three reasons, stated ahead of the command:
+
+```bash
+CLAUDE_PR_REASON=<spec|github-tests|geoff> gh pr create
+```
+
+- `spec`: Geoff approves a spec in it.
+- `github-tests`: the change needs tests that only GitHub can run.
+- `geoff`: he asked for a pull request.
+
+A repo whose GitHub rules require a pull request (only `glw907/standards` today) needs no reason. For small work
+there, and for `github-tests`, Claude merges it itself with `gh pr merge <n> --repo <r> --merge` once its checks
+pass.
 
 When every changed file is Markdown that the repo's `.vale.ini` covers, and the repo's gate checks that
 Markdown with Vale alone, the gate for the commit is `vale` on those files with no errors (Geoff, 2026-12-13).
 A warning inside quoted words may stay. A gate with its own docs leg, such as household-it's, still runs.
 
-One allow rule added at Geoff's request, naming the command, also lands directly.
-
 ## Records
 
 A repo's `docs/STATUS.md` and an initiative's `STATUS.md` are written in the present tense and hold 60 lines or
 fewer. The session Geoff is talking to keeps them, and a task session leaves them alone, because two sessions
-writing one file collide. A hand-over and a chain's closeout commit directly and take no pull request.
+writing one file collide. Status files, backlog lines, spec documents, hand-overs, and a chain's closeout are
+committed straight to the default branch, with or without Geoff in the session. The gate and publishing conditions
+of "Direct changes" don't apply to them.
 
 ## Models
 

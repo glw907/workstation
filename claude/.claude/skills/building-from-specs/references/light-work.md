@@ -1,7 +1,7 @@
 # Light work
 
-Light work lands with no spec, pull request, or review subagent. "Not everything I do needs a full PR ceremony,
-and not all work fits a software development process." (Geoff, 2026-12-21)
+"Not everything I do needs a full PR ceremony, and not all work fits a software development process." (Geoff,
+2026-12-21)
 
 ## The three tests
 
@@ -13,9 +13,9 @@ Work is light when all three hold:
 
 Work that fails a test is full. It runs by `SKILL.md`'s four steps, unless "Direct changes" covers it.
 
-A change to what an unattended Claude session or its launcher does is full too. The `workstation-*` scripts, the
-`building-from-specs` skill, and `settings.json` are the usual places. Mail rules and server timers stay light, as
-does a guard that only refuses bad input (Geoff, 2026-12-02).
+A change to `settings.json`, a hook, or a permission rule is full too when it changes what an unattended Claude
+session or its launcher does. A guard that only refuses bad input stays light (Geoff, 2026-12-02), as do mail
+rules and server timers.
 
 Judge by what the edit does. A repo's list of sensitive paths doesn't make an edit full: a `GOPATH` line in
 `bash/.bashrc` is light, though that file also sources the secrets (Geoff, 2026-12-17). The Ask-only lists aren't
