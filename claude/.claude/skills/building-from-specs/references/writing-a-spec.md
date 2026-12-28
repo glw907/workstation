@@ -35,7 +35,8 @@ owns is named and never restated. A point with nothing to say gets one line. A p
 a done item or a label rests on it. A fresh reader's finding is fixed where it lands, and the spec carries no
 account of the read. Before the fresh reader sees the spec, the author cuts each sentence a builder would not miss.
 
-- A header of `Initiative:` and `Status:` lines, and an optional `Next:` line. `Next:` names, from its repo's root,
+- A header, above the first section, of `Initiative:`, `Status:`, and `Merge rule: deviation` lines, and an optional
+  `Next:` line. `SKILL.md` "The deviation rule" says what the merge rule does. `Next:` names, from its repo's root,
   the one approved spec whose chain starts without asking Geoff once every task here has merged
   (`chains.md` "Closeout"). Leave it out when he has to decide between the two.
 - The intent in Geoff's words, with goals, non-goals, and what would make the work a failure.
@@ -59,36 +60,26 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
 
   ```text
   Name: <the task's launch name>
-  Tier: show
   Files: `<glob>`, `<glob>`
-  Exempt: `<glob>`
   Parent: <the Name of the task it builds on, or none>
   ```
 
-  A `## Merge terms` section, ahead of the tasks, is optional. It gives Geoff's merge of the Ask tasks it covers in
-  advance, quotes his words with the date, and names each task on one line that holds only backticked names:
+  `Files:` has backticked globs that cover every path the task will change. A file outside them stops no merge, but
+  the merge's reviewer accounts for it. Four more lines are optional:
 
-  ```text
-  Covers: `store`, `web`
-  ```
+  - `Hold:` names by their `Name:` the other tasks, comma-separated, that must merge before this one launches, so
+    two tasks that share a file never run side by side (`chains.md` "A tick" step 5).
+  - `Wait:` says what Geoff wants to see before the merge, such as a new screen. The merge then waits for him.
+  - `Publishes:` says what the task publishes, deploys, changes in live data, or can't undo. Without it, a build
+    that does any of these waits for him.
+  - `Exempt:` names, in backticked globs, the generated or fixture paths whose lines are counted apart.
 
-  `claude-show-merge --terms` reads that line as it stood before the pull request opened. A phrase such as "every
-  task" covers none, and so does a `Covers:` line with text just above or below. To withdraw terms, delete the
-  section, since the script reads one in an HTML comment.
+  Write each on one line, since the script reads no second line. A new spec has no `Tier:` line, `Stops:` line, or
+  `## Merge terms` section, which serve only pull requests the `Merge rule:` line doesn't govern.
 
-  A covered task changing an Ask-only path, or over 400 lines, needs a ``Guarded: `store` `` line, between
-  blank lines, a globs-only `Files:` line, and a repo in `GUARDED_TERMS`. Its paths stay asks unless
-  `Files:` names them exactly. Session files stay asks.
-
-  A `Hold:` line may follow `Parent:`, naming by their `Name:` the other tasks, comma-separated, that must merge
-  before this one launches, so two tasks that share a file never run side by side (`chains.md` "A tick" step 5).
-
-  `Exempt:` is optional. It names, in backticked globs, the generated or fixture paths that a Show task's 400-line
-  limit leaves out of its count (`SKILL.md` "Merging"). `Tier:` reads `show` or `ask`. A task with no `Tier:` line
-  is Show when no path it changes is on its repo's Ask-only list. Write `Tier: ask` where Geoff has to see the
-  result first. A Show task's `Files:` line is optional. When present, it has backticked globs that cover every
-  path the task will change, and none reaches into its repo's Ask-only list. Geoff approves each written tier with
-  the spec, and a task session never picks its own.
+  A change to a settings file, a guard hook, or the merge or launch script waits for Geoff even when the spec names
+  it (`ALWAYS_WAIT` in `claude-show-merge` lists the files). A spec whose task names one tells him that its merge
+  waits.
 
   Tasks run setup first, then the foundation every feature needs, then one phase per feature in priority order
   (Spec Kit, <https://github.github.com/spec-kit/>). A task that builds on nothing is Spec Kit's parallel mark,
@@ -157,11 +148,12 @@ and the list, and the short read. A new system's spec gets the two readers of `p
 fresh reader's questions are sorted into three piles: answered already, minor calls Claude makes and marks, and
 questions only Geoff can answer.
 
-The author runs `claude-chain-stops <spec> --repo <r>` and shows Geoff its output: each Ask merge in merge order,
-with the tasks that wait on it. A task it prints as `unknown` first gets a `Tier:` or `Files:` line. A spec that
+The author runs `claude-chain-stops <spec> --repo <r>` and shows Geoff its output: each merge that waits for
+him, in merge order, with the tasks that wait on it. A task it prints as `unknown` first gets a usable `Files:` line. A spec that
 spans repos takes one run for each, read only for the tasks that build there.
 
 A finding that changes what Geoff approved goes to him as one batched question at his sitting. A change of scope
 is a new spec that he approves.
 
-An amendment that changes a task's parent or its files screens the tier again for each task not yet launched.
+After an amendment that changes a task's parent, files, or `Wait:` line, run `claude-chain-stops` again and show
+Geoff any new wait.
