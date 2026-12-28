@@ -10,7 +10,7 @@ run it.
 ## Work is built from specs
 
 Small work Geoff agrees to in the session is committed straight to the default branch once the repo's gate passes, by
-`building-from-specs` "Direct changes". Larger work follows the rest of that skill: Geoff approves a spec, a fresh
+`building-from-specs` "Direct changes". Larger work follows that skill: Geoff approves a spec, a fresh
 session builds each task under `/goal`, a fresh subagent reviews the result against the spec, and the work ends in a
 pull request. Only the session Geoff is talking to merges, and only after he approves the pull request in his
 terminal, or, for a Show task or one its approved spec's merge terms cover, when `claude-show-merge` passes.
