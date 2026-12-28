@@ -13,7 +13,7 @@ of doing it.
 2. A fresh session builds each task under `/goal`. The goal is the task's written definition of done.
 3. A fresh subagent reviews the result against the spec.
 4. The work ends in a pull request. Geoff approves it in his terminal and the session he is talking to merges it,
-   or `claude-show-merge` merges a Show task or one its spec's merge terms cover ("Merging").
+   or `claude-show-merge` merges it without his word when every check passes ("Merging").
 
 A spec is the approved design. A task is one independent piece of it that ends in one pull request. A step is
 one piece of work inside a task. A goal is a task's done items. A session is one Claude Code conversation. Where
@@ -97,8 +97,8 @@ writes `Status: approved` with the date and his words, and commits it before it 
 
 A chain runs in a session of its own, never in the session that designed it, and Geoff is asked every time
 before a session starts one (Geoff, 2026-12-10), except the approved spec a finished chain's `Next:` line names
-(Geoff, 2026-12-21) and a chain that only waited for him to merge an Ask pull request (`references/chains.md` "A
-tick" step 7).
+(Geoff, 2026-12-21) and a chain that only waited for him to merge an Ask pull request or to answer its sitting note under
+the deviation rule (`references/chains.md` "A tick" step 7).
 
 Geoff starts a chain in the session he talks to, from the repo's main checkout and without the launch line's
 `--settings` (this session is the one that merges). He starts it with `claude-as chain`, or the session that
@@ -150,6 +150,7 @@ reading, and a session that waits has stopped the work until his next sitting. I
 | A step that can't be undone | Permission rules refuse it. The session finishes the rest and lists the step. |
 | A missing secret | Leaves the step that needs it, finishes the rest, and lists the secret by name. |
 | A sign-in or data question | Decides like any other. A second reviewer checks the result, and the pull request is flagged for Geoff. |
+| A small problem outside the tasks, found by a chain with nobody in chat | The chain session files a backlog item directly through `standards:log-issue`. Any other fix waits in the sitting note, and unrelated tasks go on. |
 | A goal item nothing can meet | Marks it unmet with the reason. It never drops an item, and never edits the goal or a test to match what it built. |
 | The time clause is reached, or a rule's condition fails | Commits, pushes, writes what is left in the draft pull request, and ends. |
 
@@ -185,7 +186,8 @@ correctness, and skips style.
 - `standards:web-auth-security-reviewer` also reads sign-in and data work.
 - `standards:visual-verifier` also reads rendered UI.
 
-A fix verdict gets one second read. The review names the commit it read, and a product commit after that needs a
+A fix verdict gets one second read. The verdict goes in the `task-score` as a report, and
+under "The deviation rule" no merge rests on it alone. The review names the commit it read, and a product commit after that needs a
 new review before the session ends. BLOCKING findings still open after the second read go under
 `## For Geoff`, and the rest stay in the body. A BLOCKING finding whose fix would add behavior the spec didn't name also goes
 under `## For Geoff`, and the session leaves it unfixed.
@@ -222,9 +224,9 @@ anything waits for Geoff. After that come:
 8. One HTML comment that `task-report` reads for the measured minutes:
    `<!-- task-score {"planPathMin": 75, "actualPathMin": 60, "fixRounds": 1, "attended": 0, "escapes": 0, "verdict": "accept", "openFindings": 0, "unmet": 0, "unmetOnMain": 0, "reviewedSha": "3f9c2a7e5b1d4c8f6a0e9b2d7c4f1a8e3b6d5c90"} -->`.
    `planPathMin` is the spec's minutes for the task and `actualPathMin` the measured ones, from the first commit
-   to ready. Each of those is an integer or `null`. `verdict`, `openFindings`, and `unmet` repeat the review's
-   verdict and counts, for a chain's tick ("Chains"). `reviewedSha` is the full 40-character commit the review
-   read.
+   to ready. Each of those is an integer or `null`. The score is the builder's report. `verdict`, `openFindings`,
+   and `unmet` repeat the review's verdict and counts, for a chain's tick ("Chains") and `claude-show-merge`.
+   `reviewedSha` is the full 40-character commit the review read, and the script merges only when it is the head.
 
 A task of a spec carries the line `From spec <path>, task <name>.` in its body, with the spec's path and the
 task's `Name:`. `claude-show-merge` and the tick read it.
@@ -236,7 +238,11 @@ When the work is done or the time clause is reached, the session writes its repo
 
 ## Merging
 
-Geoff approves the merge of an Ask task in his terminal, in the session he is talking to. That session asks about
+The spec's header decides which tasks merge without Geoff. A spec with the line `Merge rule: deviation` follows
+"The deviation rule", and one without it follows "Show and Ask". The line counts for a pull request only when the
+spec held it before that pull request opened. Every other merge is an ask and takes the steps below.
+
+Geoff approves an ask in his terminal, in the session he is talking to. That session asks about
 each ready pull request by what merging it changes, in plain words, with its CI and review results and everything
 its merge waits on, as `claude-waiting` prints it, and shows the number only as a link. His answer "Merge"
 approves that pull request, and one answer may cover a chain. "Send back" with what is wrong launches a fresh task
@@ -275,6 +281,37 @@ merge terms approve an Ask task in advance, and only `claude-show-merge --terms`
 After the last task of a spec merges, the session that merged it runs `references/chains.md` "Closeout", which
 starts with `claude-chain-closeout`.
 
+### The deviation rule
+
+Approving the spec approves its merges (Geoff, 2026-12-27: "Only where the build has substantially deviated from
+the spec."). `claude-show-merge` runs its checks, starts its own reviewer on the head commit, and merges on that
+verdict unless one of these ten stops applies. The reviewer finds stops 1 to 5, and the script finds the rest.
+
+| Stop | It applies when |
+| --- | --- |
+| 1. A goal item changed | A done item is dropped or changed on purpose. |
+| 2. Behavior the spec didn't name | The build adds behavior a user or caller can observe that no goal item asks for or implies, or leaves out behavior the spec named. A file outside `Files:` is never a deviation by itself. A blocking finding whose fix adds unnamed behavior counts. |
+| 3. Publishing | It publishes, deploys, changes live data, or does something that can't be undone, and the task has no `Publishes:` line that says so. |
+| 4. Sign-in and secrets | It changes who can sign in or read a secret, and the spec doesn't describe that. |
+| 5. The checks that judge it | It weakens, skips, or deletes an assertion, a gate, or a CI check, or edits a gate, CI, merge, or launch script, and the spec doesn't name that. New or stronger tests never count. |
+| 6. A stop the spec declares | The task has a `Wait:` line. |
+| 7. A step only Geoff can do | The pull request has a `## Before merge` section. `## For Geoff` alone stops nothing. |
+| 8. A file that always waits | The diff touches a settings file, a guard hook, or the merge or launch script, even when the spec names it. |
+| 9. Two send-backs spent | The task was sent back twice and still can't merge. |
+| 10. No verdict | The reviewer returned no verdict in three tries. |
+
+Tiers, merge terms, the Ask-only lists, and the 400-line cap stop nothing here. A failed check that is no stop, such
+as red CI, still makes the pull request an ask. An unfinished goal item, a failed review or open finding in the
+`task-score`, or a file the default branch also changed sends the task back (`references/chains.md` "A tick" step
+6). No session briefs the script's reviewer or writes its verdict, because the verdict has to come from outside the
+build.
+
+With no tick, Geoff's session runs the script at the start of each sitting, as "Show and Ask" says, on every ready
+pull request of such a spec, without `--terms`. On exit 3 it runs it again later in the sitting, since the first run
+only starts the review. On exit 4 it launches the send-back itself.
+
+### Show and Ask
+
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
 (Ship/Show/Ask, Wilsenach, <https://www.martinfowler.com/articles/ship-show-ask.html>). A task with no `Tier:`
 line is Show when no path it changes is on its repo's Ask-only list. With no `Tier:` line, a task that its
@@ -290,7 +327,7 @@ merge with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass sk
 one. A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
 `claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
 
-"Revert" from Geoff undoes a Show merge. His session runs step 4's pull in the main checkout, then `git revert
+"Revert" from Geoff undoes a merge made without his word. His session runs step 4's pull in the main checkout, then `git revert
 -m 1 <merge sha>` there, and lands it by "Direct changes". It then runs the repo pass skill's "After a merge" when
 it has one. A revert that conflicts, or a pull that step 4's conditions stop, becomes an ask.
 

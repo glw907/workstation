@@ -19,18 +19,22 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
 3. A task is ready when its `state` is `done` or `blocked`, `isDraft` is `false`, the pull request `state` is
    `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait
    and a failing check that the default branch's newest completed run shares doesn't block.
-   The body's `task-score` comment, parsed as JSON since sessions write it with or without spaces, must read
-   `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`.
-4. In chain order, a ready task that `claude-waiting` prints as `tier show`, or that the spec's merge terms cover
-   ("Merge terms"), and whose pull request has no `ask` row for its head commit, or with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a
-   second run there posts another comment), goes to the script. The tick runs `claude-show-merge <r> <n> --spec
-   <path> --task <name>` itself, with `--terms` added for a covered task, and with the path
-   and name from the body's `From spec <path>, task <name>.` line, and never
+   For a spec whose header holds `Merge rule: deviation`, that is all, since `claude-show-merge` reads the
+   `task-score` itself. For any other spec, the body's `task-score` comment, parsed as JSON since sessions write it
+   with or without spaces, must also read `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`. The line
+   governs only a pull request opened after the commit that added it.
+4. In chain order, a ready task goes to the script when its pull request has no `ask` row for its head commit, or
+   with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a second run there posts another
+   comment). Without the deviation line, it must also be one that `claude-waiting` prints as `tier show` or that the
+   spec's merge terms cover ("Merge terms"). The tick runs `claude-show-merge <r> <n> --spec <path> --task <name>`
+   itself, from the main checkout of `<r>`, with the path and name from the body's `From spec <path>, task <name>.`
+   line. It adds `--terms` only for a covered task of a spec without the line. It never runs
    `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
    On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
    call by step 5, then the repo pass skill's "After a merge", only when it has one.
    Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
-   tick tries once more. Exit 3 is a wait, and the next tick tries again.
+   tick tries once more. Exit 3 is a wait, such as a review still running, and the next tick tries again. Exit 4
+   comes only under the deviation line and sends the task back by step 6.
 5. A task with no session launches at once with no parent, or once its parent has merged and so has every task
    its `Hold:` line names, when it has one. Its parent comes from its
    `Parent:` line in the spec on the default branch, or from the inline parent text of a spec approved before that
@@ -56,7 +60,20 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    with an open one that is neither ready nor waiting on a pending run, ended with a draft or a short `task-score`,
    or whose pull request closed unmerged, stops its branch. The rest of the chain goes on.
 
-   Two cases are sent back once before they stop a branch, when the spec's merge terms cover it
+   Under the deviation line, a task is sent back at most twice, by `launching.md` "A send-back launch". Two things
+   send it back:
+
+   - Exit 4 at step 4. The goal quotes each `back` line the script printed. The script's record holds a `sent-back`
+     row for it.
+   - A time clause that ended, as the next paragraph defines it, even when the body holds a `## For Geoff`
+     heading. The goal is the remaining items. After the launch, the tick comments `Sent back after its time clause
+     at <UTC time>.` on the pull request, since the script records no row for it.
+
+   Before each launch, count the pull request's `sent-back` rows, less the one that exit 4 just wrote or repeated,
+   plus those comments. At two, launch nothing and stop the branch, which is stop 9. A refused launch is no
+   send-back, and the next tick tries it again.
+
+   Without the line, two cases are sent back once before they stop a branch, when the spec's merge terms cover it
    ("Merge terms"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
    `blocked` with a draft pull request whose body holds no `## For Geoff` stop, is relaunched on its branch by
    `launching.md` "A send-back launch", with the remaining items in the pull request body as its goal. A ready
@@ -65,10 +82,12 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    `reviewedSha` included, and pushes only that branch. A pull request that comes back stopped, or conflicting
    again, stops its branch.
 7. When every task of the spec has merged, run "Closeout" first.
-   With no task working, none that can launch before Geoff merges an Ask parent, and no pull request that
-   exited 2 or 3 at step 4 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests
+   With no task working, none that can launch before Geoff merges an Ask parent, no send-back
+   left to launch, and no pull request that exited 2 or 3 at step 4 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests
    in merge order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
-   waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. When the note leaves Geoff
+   waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. Under the deviation line
+   the note asks every waiting question at once, and Geoff's one answer restarts the chain: the session acts on it,
+   then arms the loop again as below without asking. When the note leaves Geoff
    something to do and tasks remain, send `claude-notify --chain waiting '<chain>: <what waits>'` once, with
    the chain session's name less its `-chain` ending as `<chain>`.
 
@@ -76,7 +95,7 @@ Each tick runs these in order, then ends its turn. `<r>` is the repo as `owner/n
    with the launch prompt's `/loop` line, unless its loop is still armed. Any other session that merges runs
    `claude-as chain --tab <spec path>`. When `claude-sessions` shows the chain's session still open, it tells Geoff
    to enter that `/loop` line in the chain's tab instead. Neither asks him first. A stop is a branch step 6 stopped, or a pull
-   request he rejected. After one, the session he is talking to asks him before it starts the chain again. On his
+   request he rejected. After one, unless his answer to a deviation chain's note covered it, the session he is talking to asks him before it starts the chain again. On his
    yes, a chain session runs the STATUS launch prompt itself, and any other session runs
    `claude-as chain --tab <spec path>`.
 
@@ -108,8 +127,11 @@ the main checkout of `<r>`.
 
 ## Merge terms
 
+This section applies only to a spec without the header line `Merge rule: deviation`. Under that line the script
+ignores merge terms, and approving the spec approves its merges.
+
 A spec may hold a `## Merge terms` section, approved with it, that gives Geoff's merge of the Ask tasks on its
-`Covers:` line in advance (`writing-a-spec.md`). Each tick reads the section from the spec on the default branch, so
+`Covers:` line in advance. To withdraw terms, delete the section. Each tick reads the section from the spec on the default branch, so
 it survives a restart. No word typed in a session adds to it. It covers a pull request that changes an Ask-only
 path only when its `Guarded:` line names the task too.
 

@@ -52,5 +52,7 @@ the third would change every other worktree.
    goal also tells it to refresh the `task-score` in the pull request body on every push, its `reviewedSha`
    included, so that the body matches the head the review read.
 
-A chain's tick runs these steps itself for a task that timed out or a pull request that conflicts ("A tick" step 6),
-quoting the reason in the goal in place of Geoff's words, and only when the spec's merge terms cover the task.
+A chain's tick runs these steps itself, quoting the reason in the goal in place of Geoff's words
+(`chains.md` "A tick" step 6). For a spec with the header line `Merge rule: deviation`, it does so at most twice
+a task, when `claude-show-merge` exits 4 or the task's time clause ended. For any other spec it does so once, for a
+task that timed out or a pull request that conflicts, and only when the merge terms cover the task.

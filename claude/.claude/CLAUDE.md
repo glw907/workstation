@@ -12,7 +12,7 @@ run it.
 Small work Geoff agrees to in the session is committed straight to the default branch once the repo's gate passes, by
 `building-from-specs` "Direct changes". Larger work follows that skill: Geoff approves a spec, a fresh
 session builds each task under `/goal`, a fresh subagent reviews the result against the spec, and the work ends in a
-pull request. Only the session Geoff is talking to merges it, and only after he approves it in his terminal, or, for a Show task or one its approved spec's merge terms cover, when `claude-show-merge` passes.
+pull request. A task merges when `claude-show-merge` passes it and waits for Geoff only at a stop, by the skill's "Merging". No task session or subagent merges.
 Questions and reports reach him in his terminal. `cairn-pass`, `site-pass`, and `dotfiles-pass` hold each repo's gate and checklists. A project file that names `pass-core`, a pass, or a plan means this skill, a task, and a spec.
 
 ## Search before you spelunk
