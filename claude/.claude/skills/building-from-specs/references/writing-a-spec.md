@@ -75,7 +75,7 @@ account of the read. Before the fresh reader sees the spec, the author cuts each
   - `Exempt:` names, in backticked globs, the generated or fixture paths whose lines are counted apart.
 
   Write each on one line, since the script reads no second line. A new spec has no `Tier:` line, `Stops:` line, or
-  `## Merge terms` section, which serve only specs without the `Merge rule:` line.
+  `## Merge terms` section, which serve only pull requests the `Merge rule:` line doesn't govern.
 
   A change to a settings file, a guard hook, or the merge or launch script waits for Geoff even when the spec names
   it (`ALWAYS_WAIT` in `claude-show-merge` lists the files). A spec whose task names one tells him that its merge

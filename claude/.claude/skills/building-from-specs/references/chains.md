@@ -15,8 +15,8 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    row with its `name` and the newest `startedAt` whose `cwd` is under the repo's checkout. Its `state` reads `done`, `failed`, `blocked`,
    `stopped`, or `working`. Print each `working` task's `ageMin` beside its clause, `clauseMin`. Read its
    branch from the row's `worktree`, or its `cwd` when that is null, with `git -C <worktree> branch
-   --show-current`, its number `<n>` with `gh pr list --repo <r> --head <branch> --state all --json number`,
-   then `gh pr view <n> --repo <r> --json number,isDraft,state,body,comments`.
+   --show-current`, or take `worktree-<name>` for a task with no row. Read its number `<n>` with
+   `gh pr list --repo <r> --head <branch> --state all --json number`, then `gh pr view <n> --repo <r> --json number,isDraft,state,body,comments`.
 3. A task is ready when its `state` is `done` or `blocked`, `isDraft` is `false`, the pull request `state` is
    `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait
    and a failing check that the default branch's newest completed run shares doesn't block.
@@ -68,12 +68,15 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
 
    For each new send-back, count the `Sent back at` comments on the pull request. At two, launch nothing and stop the
    branch, which is stop 9. Otherwise comment `Sent back at <UTC time>: <reason>.` first, then run `launching.md` "A
-   send-back launch". When the close there refuses, or a step it runs fails again, launch nothing more, stop the
-   branch, and put what it printed in the sitting note.
+   send-back launch". The close there removes the task's session row. An open pull request whose newest `Sent back at`
+   comment has no session row after it is therefore a send-back still to launch, and not a new one. Launch it with
+   that comment's reason, whatever the count, and write no second one.
 
-   The close removes the task's session row. An open pull request that holds a `Sent back at` comment and whose task
-   has no row is therefore a send-back still to launch, and not a new one. Launch it with its last comment's reason,
-   whatever the count, and write no comment.
+   A launch that a check of `claude-task-launch` refuses, such as the lane count, is tried again at the next tick.
+   When the close refuses, a step it runs fails again, or two launches each leave no session row by the next
+   tick, comment `Send-back stopped at <UTC time>: <what it printed>.`, stop the branch, and put that in the sitting
+   note. A pull request whose newest such comment is later than its last `Sent back at` comment is no longer a
+   send-back to launch.
 
    Without the line, two cases are sent back once before they stop a branch, when the spec's merge terms cover it
    ("Merge terms"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
@@ -131,7 +134,8 @@ the main checkout of `<r>`.
 
 ## Merge terms
 
-This section applies only to a spec without the header line `Merge rule: deviation`.
+This section applies only to a pull request that the deviation line doesn't govern. One opened before its spec gained
+the line keeps its merge terms, and `--terms` with them.
 
 A spec may hold a `## Merge terms` section, approved with it, that gives Geoff's merge of the Ask tasks on its
 `Covers:` line in advance. To withdraw terms, delete the section. Each tick reads the section from the spec on the default branch, so

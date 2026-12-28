@@ -30,7 +30,7 @@ RULE_BUDGET="${RULE_BUDGET:-1000}"
 WORD_CEILINGS='
 1126 claude/.claude/CLAUDE.md
 5199 claude/.claude/skills/building-from-specs/SKILL.md
-2310 claude/.claude/skills/building-from-specs/references/chains.md
+2393 claude/.claude/skills/building-from-specs/references/chains.md
 750 claude/.claude/skills/building-from-specs/references/launching.md
 200 claude/.claude/skills/building-from-specs/references/watcher.md
 100 claude/.claude/skills/building-from-specs/references/tidying.md

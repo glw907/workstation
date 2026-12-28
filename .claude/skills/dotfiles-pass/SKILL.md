@@ -58,8 +58,8 @@ These paths run unattended work (`building-from-specs` "Direct changes"):
 `bin/.local/bin/{cairn-run-gate,ci-green,ci-green-lib.mjs,claude-context-budget,claude-deny-guard,claude-git-guard,claude-kill,claude-pool,claude-respawn-idle,claude-sessions,claude-show-merge,claude-tooling-sync,claude-worktree-busy,task-report}`.
 
 `claude-show-merge --ask-only glw907/workstation` prints the Ask-only paths, one glob per line. They
-decide a merge only for a spec without the header line `Merge rule: deviation` (`building-from-specs`
-"Merging"). With the line they are facts for the reviewer.
+decide a merge only for a pull request that `Merge rule: deviation` doesn't govern (`building-from-specs`
+"Merging"). Under that rule they are facts for the reviewer.
 
 These paths touch secrets, so a change there is sign-in or data work. They are
 `secrets/**`, `scripts/secrets/**`, `bash/.bashrc` (it sources the secrets), and
