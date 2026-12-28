@@ -12,8 +12,7 @@ run it.
 Small work Geoff agrees to in the session is committed straight to the default branch once the repo's gate passes, by
 `building-from-specs` "Direct changes". Larger work follows that skill: Geoff approves a spec, a fresh
 session builds each task under `/goal`, a fresh subagent reviews the result against the spec, and the work ends in a
-pull request. Only the session Geoff is talking to merges, and only after he approves the pull request in his
-terminal, or, for a Show task or one its approved spec's merge terms cover, when `claude-show-merge` passes.
+pull request. Only the session Geoff is talking to merges it, and only after he approves it in his terminal, or, for a Show task or one its approved spec's merge terms cover, when `claude-show-merge` passes.
 Questions and reports reach him in his terminal. `cairn-pass`, `site-pass`, and `dotfiles-pass` hold each repo's gate and checklists. A project file that names `pass-core`, a pass, or a plan means this skill, a task, and a spec.
 
 ## Search before you spelunk
@@ -100,8 +99,7 @@ and the STATUS launch prompt. Drop tool output, diffs, and agent transcripts.
 
 Interaction is batched and front-loaded: before approval, probe until the spec carries no open readings, one question at a time.
 After approval, the build runs to completion, with judgment calls in the PR's `## Decisions`. Method and architecture calls are Claude's;
-Geoff's are product, taste, priority, scope, and budget. A direct commit is the default, and a pull request needs a reason:
-`building-from-specs` "Direct changes" has both, and the limits.
+Geoff's are product, taste, priority, scope, and budget. A direct commit is the default, and a pull request needs a reason from `building-from-specs` "Direct changes".
 Work on his machines, accounts, or household with him present, changing no sign-in or access to a secret, follows "Light work".
 
 ## Writing voice

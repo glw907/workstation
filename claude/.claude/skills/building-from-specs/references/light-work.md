@@ -1,6 +1,5 @@
 # Light work
 
-Light work takes no spec or review subagent, and `SKILL.md` "Direct changes" says how a change to a repo lands.
 "Not everything I do needs a full PR ceremony, and not all work fits a software development process." (Geoff,
 2026-12-21)
 

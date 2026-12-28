@@ -81,8 +81,7 @@ to `lists/receipt-words.txt` changes sorting only and protects no mail from expi
 
 1. Follow `mail.md#change-the-mail-rules`. A new or changed rule gets a message in
    `tests/mail-rules/cases.py`.
-2. A sender row or a rule change follows the steps of `building-from-specs` "Light work" and lands
-   directly.
+2. A sender row or a rule change lands by `building-from-specs` "Light work".
 3. After `scripts/apply.sh ward --apply`, run `--check`, and read how many rules changed.
 4. Report what landed. No tool moves stored mail or removes the `Misfiled` tag, so name the messages
    that are still in the wrong folder and say that Geoff moves them and clears the tag in Hylki.
