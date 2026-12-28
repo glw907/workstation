@@ -234,6 +234,21 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#213** Stop an open finding that adds behavior at once, and count every send-back in one place `#improvement` `#workstation` *(2026-12-28)*
+  An open blocking finding whose fix adds behavior the spec didn't name should be an immediate stop, and `claude-show-merge` sends the task back first, so it reaches Geoff after two tries. The script also counts only the send-backs it orders, not those after a time clause, so a chain tick counts pull request comments. Found by the merge-on-deviation chain (workstation pull request 386).
+  Placement: unplaced.
+- [ ] **#212** Send a conflicting pull request with no CI run back to its builder `#bug` `#workstation` *(2026-12-28)*
+  Under `Merge rule: deviation`, a conflicting pull request whose head has no CI run makes `bin/.local/bin/claude-show-merge` exit 1, where the spec's send-back table says 4. It waits for Geoff instead of going back, so it fails safe. Found by the merge-on-deviation chain (workstation pull request 384).
+  Placement: unplaced.
+- [ ] **#211** List every guard hook in `WORKSTATION_HOOKS` `#bug` `#workstation` *(2026-12-28)*
+  The comment on `WORKSTATION_HOOKS` in `bin/.local/bin/claude-show-merge` says it lists the hooks `settings.json` runs, and it omits `claude-deny-guard`, `vale-hook`, `tellgrader`, and `gather-dotfiles.sh`. A change to one can merge without waiting unless another list names it. Found by the merge-on-deviation chain (workstation pull request 384).
+  Placement: unplaced.
+- [ ] **#210** Refuse guarded commands that hide behind a quoted substitution `#bug` `#security` `#workstation` *(2026-12-28)*
+  In a task session `X="$(pwd)" gh pr merge 5 --body "$(cat b.md)"` passes `claude-git-guard`, as does `claude-show-merge` when its whole path is quoted around a substitution. `git commit -m "$(cat m)" .env` and `git add "$(pwd)/.env"` pass `claude-secret-guard`. Found by the merge-on-deviation chain (workstation pull request 383).
+  Placement: unplaced.
+- [ ] **#209** Read a `stop after <n> minutes` clause that wraps a line `#bug` `#workstation` *(2026-12-28)*
+  The pattern at `bin/.local/bin/claude-sessions:32` matches single spaces only, so a goal that wraps inside the phrase gets no `clauseMin` and its session uses no lane. Match any whitespace between the words. Found by the merge-on-deviation chain (workstation pull request 381).
+  Placement: unplaced.
 - [ ] **#204** Hold `dotfiles-pass`'s unattended-work list to the merge script's groups with a test `#improvement` `#workstation` *(2026-12-25)*
   `tests/test_claude_show_merge.py` checks the skill's secrets list against `claude-show-merge --ask-only`, and nothing checks the unattended list. `claude-as` is in `WORKSTATION_CHAIN` and missing from that list, the gap #194 fixed for `claude-chain-closeout`. Test that every name in `WORKSTATION_PROCESS`, `WORKSTATION_CHAIN`, and `WORKSTATION_GATE` is listed, and add `claude-as`. Found by task `claude-pool`.
   Placement: unplaced.
