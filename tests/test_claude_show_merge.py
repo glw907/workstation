@@ -1532,3 +1532,329 @@ def test_exact_name_counts_only_in_a_repo_the_script_lists(fx):
     fx.repo = "glw907/workstation"
     fx.state["files"] = [[entry("scripts/a.sh", 1)]]
     assert_ask_for(run_terms(fx), "scripts/a.sh")
+
+
+RULE = "Merge rule: deviation"
+CATALOG = Path.home() / "Projects/cairn-cms/.github/workflows/catalog.yml"
+
+
+def with_rule(fx, *lines: str, header: str = RULE, tier: str = "Tier: ask",
+              files: str = "Files: `show/*.txt`", date: str = "2026-11-01T00:00:01Z") -> None:
+    """Commit the spec with the header line, and the given lines in the demo task."""
+    text = SPEC.format(status="approved by Geoff on 2026-11-01.", tier="show")
+    text = text.replace("# Spec: demo\n", f"# Spec: demo\n\n{header}\n", 1)
+    task = "\n".join(line for line in (tier, files, *lines) if line)
+    fx.commit_text(text.replace("Tier: show\nFiles: `show/*.txt`", task, 1), date)
+
+
+def facts(fx) -> dict:
+    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+    assert result.returncode == 0, result.stdout + result.stderr
+    return json.loads(result.stdout)
+
+
+def new_head(fx, head: str) -> None:
+    fx.pr.update(headRefOid=head, body=fx.pr["body"].replace(fx.pr["headRefOid"], head))
+
+
+def merges(fx) -> list[list[str]]:
+    return [call for call in fx.calls() if call[:2] == ["pr", "merge"]]
+
+
+def assert_no_verdict(fx, result) -> None:
+    """Assert that nothing stopped the pull request and that it still didn't merge."""
+    assert result.returncode == 3, result.stdout
+    assert "wait verdict: no verdict yet" in result.stdout
+    assert set(verdicts(result.stdout).values()) == {f"pass {name}" for name in CHECKS}
+    assert merges(fx) == [] and fx.rows() == []
+
+
+def assert_sent_back(result, check: str) -> str:
+    assert result.returncode == 4, result.stdout
+    lines = [line for line in result.stdout.splitlines() if line.startswith("back ")]
+    assert len(lines) == 1 and lines[0].startswith(f"back {check}: "), result.stdout
+    return lines[0]
+
+
+@pytest.mark.parametrize("tier", ["Tier: ask", "Tier: show", "", "Tier: maybe"])
+def test_rule_reads_no_tier(fx, tier):
+    with_rule(fx, tier=tier)
+    assert_no_verdict(fx, fx.run())
+
+
+def test_rule_reads_no_stops_covers_or_guarded_line(fx):
+    with_rule(fx, header=f"{RULE}\nStops: `demo`")
+    assert_no_verdict(fx, fx.run())
+    assert_no_verdict(fx, run_terms(fx))
+
+
+def test_rule_never_merges_by_terms(fx):
+    with_rule(fx)
+    text = fx.spec.read_text().replace("## Task 1", f"{TERMS}## Task 1", 1)
+    fx.commit_text(text, "2026-11-01T00:00:02Z")
+    assert_no_verdict(fx, run_terms(fx))
+
+
+def test_rule_makes_size_files_and_ask_only_paths_facts(fx):
+    with_rule(fx, "Publishes: the site")
+    fx.state["files"] = [[entry("show/a.txt", 600, 5), entry("scripts/a.sh", 1)]]
+    assert_no_verdict(fx, fx.run())
+    assert facts(fx) == {"changedLines": 606, "exemptLines": 0, "outsideFiles": ["scripts/a.sh"],
+                         "askOnly": ["scripts/a.sh"], "publishHits": [], "publishesLine": True}
+    assert merges(fx) == [] and fx.rows() == []
+
+
+def test_rule_works_in_a_repo_with_no_ask_only_list(fx):
+    with_rule(fx)
+    fx.repo = "glw907/no-such-repo"
+    assert_no_verdict(fx, fx.run())
+
+
+@pytest.mark.parametrize("files", ["", "Files: show/a.txt"], ids=["missing", "no-glob"])
+def test_rule_reports_an_unusable_files_line_as_a_null_fact(fx, files):
+    with_rule(fx, files=files)
+    assert_no_verdict(fx, fx.run())
+    assert facts(fx)["outsideFiles"] is None
+
+
+def test_rule_ignores_a_publishes_line_that_says_none(fx):
+    with_rule(fx, "Publishes: none", "Wait: none")
+    assert_no_verdict(fx, fx.run())
+    assert facts(fx)["publishesLine"] is False
+
+
+def test_facts_refuse_a_spec_without_the_line(fx):
+    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+    assert (result.returncode, result.stdout) == (1, "")
+    assert "Merge rule" in result.stderr
+
+
+def test_facts_report_a_failed_read(fx):
+    with_rule(fx)
+    fx.state["fail"] = ["api"]
+    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--facts")
+    assert (result.returncode, result.stdout) == (2, "")
+    assert "read failed" in result.stderr
+
+
+@pytest.mark.parametrize(("repo", "path", "hit"), [
+    ("ecxc-ski", "README.md", True), ("907-life", "src/a.ts", True),
+    ("907-life-legacy", "src/a.ts", True), ("aksailingclub-org", ".github/a.yml", True),
+    ("cairn-pub", "a.txt", True), ("cairn-cms", "sets/a/b.json", True),
+    ("cairn-cms", "src/lib/a.ts", False), ("workstation", "README.md", False)])
+def test_publish_hits_follow_the_repo(fx, repo, path, hit):
+    with_rule(fx)
+    fx.repo = f"glw907/{repo}"
+    fx.state["files"] = [[entry(path, 1)]]
+    assert facts(fx)["publishHits"] == ([path] if hit else [])
+
+
+@pytest.mark.skipif(not CATALOG.exists(), reason="no cairn-cms checkout")
+def test_cairn_cms_publish_paths_follow_its_workflow(fx):
+    push = CATALOG.read_text().split("push:", 1)[1].split("paths:", 1)[1]
+    paths = []
+    for line in push.splitlines()[1:]:
+        if line.strip() and not line.strip().startswith("#"):
+            if not (found := re.match(r"\s+- ['\"]?([^'\"#\s]+)", line)):
+                break
+            paths.append(found[1])
+    assert len(paths) >= 7
+    with_rule(fx)
+    fx.repo = "glw907/cairn-cms"
+    changed = [path.replace("**", "a/b.json") for path in paths]
+    fx.state["files"] = [[entry(path, 1) for path in changed]]
+    assert facts(fx)["publishHits"] == changed
+
+
+@pytest.mark.parametrize("header", ["Merge rule: tiers", f"{RULE} later", f"```text\n{RULE}\n```",
+                                    f"## Notes\n\n{RULE}", f"{RULE}\nMerge rule: tiers"])
+def test_only_one_exact_header_line_opts_in(fx, header):
+    with_rule(fx, header=header)
+    result = fx.run()
+    assert result.returncode == 1
+    assert "not `Tier: show`" in assert_only(result, "spec")
+
+
+def test_a_line_added_after_the_pull_request_opened_does_not_count(fx):
+    with_rule(fx, tier="Tier: show", date="2026-11-11T00:00:00Z")
+    result = fx.run()
+    assert result.returncode == 0, result.stdout
+    assert len(merges(fx)) == 1
+
+
+def test_a_line_removed_after_the_pull_request_opened_still_counts(fx):
+    with_rule(fx)
+    fx.commit_spec("approved by Geoff on 2026-11-01.", "show", "2026-11-11T00:00:00Z")
+    assert_no_verdict(fx, fx.run())
+
+
+def test_a_wait_line_stops_the_merge(fx):
+    with_rule(fx, "Wait: the new screen")
+    result = fx.run()
+    assert result.returncode == 1
+    reason = assert_only(result, "spec")
+    assert "stop 6" in reason and "Wait: the new screen" in reason
+    assert [row["result"] for row in fx.rows()] == ["ask"]
+
+
+@pytest.mark.parametrize("late", [True, False], ids=["added", "removed"])
+def test_a_wait_line_counts_from_either_version_of_the_spec(fx, late):
+    with_rule(fx, *([] if late else ["Wait: the new screen"]))
+    with_rule(fx, *(["Wait: the new screen"] if late else []), date="2026-11-11T00:00:00Z")
+    assert "stop 6" in assert_only(fx.run(), "spec")
+
+
+def test_rule_still_needs_an_approved_spec(fx):
+    with_rule(fx)
+    text = fx.spec.read_text().replace("Status: approved by Geoff on 2026-11-01.",
+                                       "Status: proposed")
+    fx.commit_text(text, "2026-11-01T00:00:02Z")
+    result = fx.run()
+    assert result.returncode == 1
+    assert_only(result, "spec")
+
+
+def test_rule_stops_on_before_merge_and_not_on_for_geoff(fx):
+    with_rule(fx)
+    fx.pr["body"] = fx.body(extra="\n## For Geoff\n\nA note.\n")
+    assert_no_verdict(fx, fx.run())
+    fx.pr["body"] = fx.body(extra="\n## Before merge\n\nRun it.\n")
+    result = fx.run()
+    assert result.returncode == 1
+    assert "stop 7" in assert_only(result, "body")
+
+
+@pytest.mark.parametrize("path", [
+    ".claude/settings.json", ".claude/settings.local.json", "claude/.claude/settings.json",
+    "bin/.local/bin/claude-git-guard", "bin/.local/bin/claude-tail-guard",
+    "bin/.local/bin/claude-show-merge", "bin/.local/bin/claude-task-launch"])
+def test_an_always_wait_file_stops_the_merge(fx, path):
+    with_rule(fx, files=f"Files: `{path}`")
+    fx.state["files"] = [[entry(path, 1)]]
+    result = fx.run()
+    assert result.returncode == 1
+    reason = assert_only(result, "files")
+    assert "stop 8" in reason and path in reason
+
+
+def test_renaming_an_always_wait_file_stops_the_merge(fx):
+    with_rule(fx)
+    fx.state["files"] = [[{**entry("show/a.txt", 1), "status": "renamed",
+                           "previous_filename": "bin/.local/bin/claude-git-guard"}]]
+    assert "stop 8" in assert_only(fx.run(), "files")
+
+
+@pytest.mark.parametrize("path", [".claude/skills/a/SKILL.md", "CLAUDE.md"])
+def test_other_session_files_do_not_stop_the_merge(fx, path):
+    with_rule(fx)
+    fx.state["files"] = [[entry(path, 1)]]
+    assert_no_verdict(fx, fx.run())
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ('"verdict": "accept"', '"verdict": "fix"'), ('"openFindings": 0', '"openFindings": 2'),
+    ("task-score", "no-score")], ids=["verdict", "findings", "missing"])
+def test_a_failed_builder_review_is_sent_back(fx, old, new):
+    with_rule(fx)
+    fx.pr["body"] = fx.pr["body"].replace(old, new)
+    assert_sent_back(fx.run(), "review")
+    assert [row["result"] for row in fx.rows()] == ["sent-back"]
+    assert merges(fx) == []
+    assert not [call for call in fx.calls() if call[:2] == ["pr", "comment"]]
+
+
+def test_an_unmet_goal_item_is_left_to_the_reviewer(fx):
+    with_rule(fx)
+    fx.pr["body"] = fx.pr["body"].replace('"unmet": 0', '"unmet": 1')
+    assert_no_verdict(fx, fx.run())
+
+
+def test_an_accepted_review_of_another_commit_still_fails(fx):
+    with_rule(fx)
+    fx.pr["headRefOid"] = PARENT_HEAD
+    result = fx.run()
+    assert result.returncode == 1
+    assert "not the head" in assert_only(result, "review")
+
+
+def test_a_file_the_default_branch_changed_is_sent_back(fx):
+    with_rule(fx)
+    fx.state["compare"] = {"files": [{"filename": "show/a.txt"}]}
+    fx.pr["mergeable"] = "CONFLICTING"
+    reason = assert_sent_back(fx.run(), "current")
+    assert "show/a.txt" in reason and "merge main" in reason
+
+
+def test_a_conflict_with_no_shared_file_is_sent_back(fx):
+    with_rule(fx)
+    fx.pr["mergeable"] = "CONFLICTING"
+    assert "CONFLICTING" in assert_sent_back(fx.run(), "current")
+
+
+def test_an_unknown_mergeable_waits_and_spends_no_send_back(fx):
+    with_rule(fx)
+    fx.pr["mergeable"] = "UNKNOWN"
+    fx.state["compare"] = {"files": [{"filename": "show/a.txt"}]}
+    assert fx.run().returncode == 3
+    assert fx.rows() == []
+
+
+def test_a_stop_outranks_a_send_back(fx):
+    with_rule(fx, "Wait: the new screen")
+    fx.state["compare"] = {"files": [{"filename": "show/a.txt"}]}
+    assert fx.run().returncode == 1
+    assert [row["result"] for row in fx.rows()] == ["ask"]
+
+
+def test_a_third_send_back_is_a_stop(fx):
+    with_rule(fx)
+    fx.state["compare"] = {"files": [{"filename": "show/a.txt"}]}
+    for head in (HEAD, PARENT_HEAD):
+        new_head(fx, head)
+        assert_sent_back(fx.run(), "current")
+        # A tick that reads the same head again spends nothing.
+        assert_sent_back(fx.run(), "current")
+    assert [row["head"] for row in fx.rows()] == [HEAD, PARENT_HEAD]
+    new_head(fx, "e" * 40)
+    result = fx.run()
+    assert result.returncode == 1, result.stdout
+    assert "stop 9" in result.stdout
+    assert [row["result"] for row in fx.rows()] == ["sent-back", "sent-back", "ask"]
+
+
+def test_a_new_session_at_the_same_head_spends_a_send_back(fx):
+    with_rule(fx)
+    fx.state["compare"] = {"files": [{"filename": "show/a.txt"}]}
+    codes = []
+    for start in (10, 11, 12):
+        fx.state["agents"].append({"name": "demo", "state": "done", "startedAt": start})
+        codes.append(fx.run().returncode)
+    assert codes == [4, 4, 1]
+
+
+def test_a_dry_run_records_no_send_back(fx):
+    with_rule(fx)
+    fx.state["compare"] = {"files": [{"filename": "show/a.txt"}]}
+    result = fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--dry-run")
+    assert_sent_back(result, "current")
+    assert fx.rows() == []
+
+
+@pytest.mark.parametrize("change", [{"isDraft": True}, {"baseRefName": "other"}])
+def test_rule_keeps_the_pull_request_checks(fx, change):
+    with_rule(fx)
+    fx.pr.update(change)
+    result = fx.run()
+    assert result.returncode == 1
+    assert_only(result, "pull-request")
+
+
+def test_rule_keeps_the_ci_check(fx):
+    with_rule(fx)
+    fx.state["fail"] = ["pr checks"]
+    assert fx.run().returncode == 2
+    fx.state["fail"] = []
+    fx.state["checks"] = {"exit": 8, "stdout": "gate\tpending\t0\thttps://x\n"}
+    result = fx.run()
+    assert result.returncode == 3
+    assert "no verdict yet" not in result.stdout
