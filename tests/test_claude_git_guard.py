@@ -45,6 +45,7 @@ def run_hook(command, task_session="1"):
         "git status; gh pr merge 5",
         "gh pr view 5 | gh pr merge 5",
         "# note\ngh pr merge 5",
+        "# note \\\ngh pr merge 5",
         "timeout 60 gh pr merge 5",
         "command gh pr merge 5",
         "env FOO=1 gh pr merge 5",
@@ -520,6 +521,9 @@ HEREDOC_BODY = "gh pr create --title x --body \"$(cat <<'EOF'\nIt's a \"body\"\n
     "gh api --method=post https://api.github.com/repos/glw907/workstation/pulls",
     "gh api repos/glw907/workstation/pulls --input - <<'EOF'\n{}\nEOF",
     "gh api repos/glw907/workstation/pulls -f body=\"$(cat b.md)\" -f title=x",
+    'gh api "repos/glw907/workstation/pulls" -f title=x -f body="$(cat b.md)"',
+    'gh api "repos/glw907/workstation/pulls" -f title=x -f body="`cat b.md`"',
+    "# a note \\\ngh pr create --fill",
 ])
 def test_opening_a_pull_request_with_no_reason_is_refused(command, opener):
     refusal, rows = opener(command)
@@ -562,6 +566,7 @@ def test_a_stated_reason_passes_and_is_logged(reason, opener):
     "CLAUDE_PR_REASON='geoff' gh pr create --fill",
     "CLAUDE_PR_REASON=geoff \\\n  gh pr create --fill",
     "CLAUDE_PR_REASON=geoff " + HEREDOC_BODY,
+    'CLAUDE_PR_REASON="geoff" gh pr create --title "x" --body "$(cat b.md)"',
     "CLAUDE_PR_REASON=geoff gh api repos/glw907/workstation/pulls -f title=x",
 ])
 def test_a_reason_is_read_from_each_form(command, opener):
@@ -605,6 +610,8 @@ def test_a_task_session_opens_its_pull_request(opener):
     "gh api repos/glw907/standards/pulls -f title=x",
     HEREDOC_BODY + " --repo glw907/standards",
     HEREDOC_BODY + " --repo=glw907/standards",
+    HEREDOC_BODY + ' --repo "glw907/standards"',
+    'gh pr create --repo "glw907/standards" --title "x" --body "$(cat b.md)"',
 ])
 def test_a_repo_whose_rules_require_a_pull_request_needs_no_reason(command, opener):
     assert opener(command) == (None, [])

@@ -230,19 +230,27 @@ def stages(command: str):
 
     Masked words come from text with quotes blanked, so they say which command is live. Read
     words come from shlex on the same span of the unmasked text, so a quoted argument keeps its
-    value; a span shlex can't split falls back to the masked words.
+    value. A `"$(...)"` argument cuts a span inside its quotes, so such a span gets the missing
+    quote back. One shlex still can't split falls back to the masked words.
     """
-    original = CONTINUATION.sub("  ", blank_heredocs(command))
+    original = blank_heredocs(command)
     masked = mask(original)
+    original = CONTINUATION.sub("  ", original)
     start = 0
     for found in list(SEPARATORS.finditer(masked)) + [None]:
         end = found.start() if found else len(masked)
         live = masked[start:end].split()
         if live:
+            span = original[start:end]
+            head = '"' if original[start - 1:start] in (")", "`") else ""
+            tail = '"' if original[end:end + 1] in ("(", "`") else ""
             try:
-                read = shlex.split(original[start:end], comments=True)
+                read = shlex.split(span, comments=True)
             except ValueError:
-                read = list(live)
+                try:
+                    read = [word for word in shlex.split(head + span + tail, comments=True) if word]
+                except ValueError:
+                    read = list(live)
             yield live, read
         start = end + 1
 
