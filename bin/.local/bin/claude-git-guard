@@ -529,11 +529,11 @@ def placed_stages(command: str, cwd: Path | None):
 
 
 def git_stages(command: str, cwd: Path | None):
-    """Yield each live git stage in order, as a Git."""
+    """Yield each live git stage in order, with its Git last. claude-secret-guard reads this too."""
     for live, read, base in placed_stages(command, cwd):
         words = strip_wrappers(list(live))[0]
         if words and GIT.fullmatch(words[0]):
-            yield Git(read, base)
+            yield live, read, Git(read, base)
 
 
 def origin_repo(directory: Path | None) -> str:
@@ -599,7 +599,7 @@ def decision(command: str, cwd: Path | None, session_id: str = "") -> tuple[str,
         return "deny", VERDICT_REASON
     if task_session and show_merges(command):
         return "deny", SHOW_MERGE_REASON
-    for git in git_stages(command, cwd):
+    for _, _, git in git_stages(command, cwd):
         if git.subcommand == "push" and forced_push_to_main(git):
             return "deny", FORCE_REASON
         if whole_tree(git) and primary_checkout(git):
