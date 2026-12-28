@@ -134,15 +134,15 @@ def git(directory, *args):
                    capture_output=True, text=True)
 
 
-def run_in(command, cwd, exempt="", task_session=None):
+def run_in(command, cwd, exempt="", task_session=None, extra_env=None):
     """Run the hook on a command with a cwd and a replaced exempt list; return the reason or None."""
-    env = hook_env(task_session)
+    env = hook_env(task_session) | (extra_env or {})
     env.pop("CLAUDE_GIT_GUARD_EXEMPT", None)
     if exempt is not None:
         env["CLAUDE_GIT_GUARD_EXEMPT"] = exempt
     result = subprocess.run(
         [sys.executable, str(SCRIPT)],
-        input=json.dumps({"tool_input": {"command": command}, "cwd": str(cwd)}),
+        input=json.dumps({"tool_input": {"command": command}, "cwd": str(cwd), "session_id": "s1"}),
         capture_output=True, text=True, check=False, env=env,
     )
     assert result.returncode == 0, result.stderr
@@ -487,23 +487,13 @@ def opener(repos, tmp_path):
     state = tmp_path / "state"
 
     def run(command, cwd=repos["primary"], task_session=None, reason=None):
-        env = hook_env(task_session)
-        env["XDG_STATE_HOME"] = str(state)
+        env = {"XDG_STATE_HOME": str(state)}
         if reason is not None:
             env["CLAUDE_PR_REASON"] = reason
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT)],
-            input=json.dumps({"tool_input": {"command": command}, "cwd": str(cwd), "session_id": "s1"}),
-            capture_output=True, text=True, check=False, env=env,
-        )
-        assert (result.returncode, result.stderr) == (0, "")
+        refusal = run_in(command, cwd, task_session=task_session, extra_env=env)
         log = state / "claude-pr-reasons.jsonl"
         rows = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
-        if not result.stdout:
-            return None, rows
-        output = json.loads(result.stdout)["hookSpecificOutput"]
-        assert output["permissionDecision"] == "deny"
-        return output["permissionDecisionReason"], rows
+        return refusal, rows
 
     return run
 
@@ -614,6 +604,7 @@ def test_a_task_session_opens_its_pull_request(opener):
     "gh -R glw907/standards pr create --fill",
     "gh api repos/glw907/standards/pulls -f title=x",
     HEREDOC_BODY + " --repo glw907/standards",
+    HEREDOC_BODY + " --repo=glw907/standards",
 ])
 def test_a_repo_whose_rules_require_a_pull_request_needs_no_reason(command, opener):
     assert opener(command) == (None, [])

@@ -249,26 +249,24 @@ def stages(command: str):
 
 def merges(live: list[str], read: list[str]) -> bool:
     """Return whether a stage merges a PR through gh."""
-    words = gh_words(live, read)[0]
+    words = gh_words(live, read)
     if words[:2] == ["pr", "merge"]:
         return True
     if words[:1] != ["api"]:
         return False
-    paths = [word for word in words[1:] if re.search(r"(?:^|/)pulls/[^/\s]+/merge/?$", word)]
-    return api_method(words[1:]) == "PUT" and bool(paths)
+    return api_method(words[1:]) == "PUT" and any(
+        re.search(r"(?:^|/)pulls/[^/\s]+/merge/?$", word) for word in words[1:])
 
 
-def gh_words(live: list[str], read: list[str]) -> tuple[list[str], str]:
-    """Return a gh stage's words from its subcommand on, and the repo a leading -R names."""
+def gh_words(live: list[str], read: list[str]) -> list[str]:
+    """Return a gh stage's words from its subcommand on, or an empty list for another command."""
     live = strip_wrappers(list(live))[0]
     if not live or not GH.fullmatch(live[0]):
-        return [], ""
+        return []
     words = strip_wrappers(list(read))[0][1:]
-    repo = ""
     while words and (words[0] in ("-R", "--repo") or words[0].startswith(("--repo=", "-R"))):
-        repo = named_repo(words[:2])
         del words[: 2 if words[0] in ("-R", "--repo") else 1]
-    return words, repo
+    return words
 
 
 def named_repo(words: list[str]) -> str:
@@ -282,8 +280,8 @@ def named_repo(words: list[str]) -> str:
 
 
 def api_method(rest: list[str]) -> str:
-    """Return the method a gh api call names, in capitals, or an empty string."""
-    method = ""
+    """Return the method a gh api call uses, in capitals; gh posts by default when a field is given."""
+    method = "POST" if any(API_FIELD.fullmatch(word) for word in rest) else "GET"
     for index, word in enumerate(rest):
         if word in ("-X", "--method") and index + 1 < len(rest):
             method = rest[index + 1]
@@ -515,21 +513,38 @@ def placed_stages(command: str, cwd: Path | None):
         if words and words[0] in ("cd", "pushd"):
             target = strip_wrappers(list(read))[0][1:2]
             base = readable_dir(target[0], base) if target else Path.home()
-        elif words:
+        else:
             yield live, read, base
 
 
 def git_stages(command: str, cwd: Path | None):
-    """Yield each live git stage in order."""
+    """Yield each live git stage in order, as a Git."""
     for live, read, base in placed_stages(command, cwd):
-        if GIT.fullmatch(strip_wrappers(list(live))[0][0]):
-            yield live, read, Git(read, base)
+        words = strip_wrappers(list(live))[0]
+        if words and GIT.fullmatch(words[0]):
+            yield Git(read, base)
 
 
 def origin_repo(directory: Path | None) -> str:
     """Return the repo a directory's origin remote names, or an empty string."""
-    lines = run_git(directory, ["remote", "get-url", "origin"], git_env({})) if directory else None
+    lines = Git(["git"], directory).lines("remote", "get-url", "origin")
     return lines[0] if lines else ""
+
+
+def opened_repo(words: list[str]) -> str | None:
+    """Return the repo a gh call opens a pull request in, or None when it opens none.
+
+    An empty string means the call names no repo, so gh reads it from the origin remote.
+    """
+    if words[:2] in (["pr", "create"], ["pr", "new"]):
+        return None if "--help" in words or "-h" in words else ""
+    if words[:1] != ["api"] or api_method(words[1:]) != "POST":
+        return None
+    found = next(filter(None, map(PULLS_PATH.fullmatch, words[1:])), None)
+    if not found:
+        return None
+    repo = found.group("repo")
+    return "" if repo in ("{owner}/{repo}", ":owner/:repo") else repo
 
 
 def openings(command: str, cwd: Path | None):
@@ -540,24 +555,14 @@ def openings(command: str, cwd: Path | None):
     """
     placed = list(placed_stages(command, cwd))
     for index, (live, read, base) in enumerate(placed):
-        words, repo = gh_words(live, read)
-        words = words + [word for later, more, _ in placed[index + 1:] if later[0].startswith("-")
-                         for word in more]
-        if words[:2] in (["pr", "create"], ["pr", "new"]):
-            if "--help" in words or "-h" in words:
-                continue
-            repo = repo or named_repo(words)
-        elif words[:1] == ["api"]:
-            paths = [found for found in map(PULLS_PATH.fullmatch, words[1:]) if found]
-            method = api_method(words[1:]) or (
-                "POST" if any(API_FIELD.fullmatch(word) for word in words[1:]) else "GET")
-            if not paths or method != "POST":
-                continue
-            repo = paths[0].group("repo")
-        else:
+        if not gh_words(live, read):
             continue
-        if not repo or repo in ("{owner}/{repo}", ":owner/:repo"):
-            repo = origin_repo(base)
+        read = read + [word for later, more, _ in placed[index + 1:] if later[0].startswith("-")
+                       for word in more]
+        repo = opened_repo(gh_words(live, read))
+        if repo is None:
+            continue
+        repo = repo or named_repo(read) or origin_repo(base)
         assigned = strip_wrappers(list(read))[1]
         yield (REPO_URL.sub("", repo).lower(),
                assigned.get("CLAUDE_PR_REASON", os.environ.get("CLAUDE_PR_REASON", "")))
@@ -583,7 +588,7 @@ def decision(command: str, cwd: Path | None, session_id: str = "") -> tuple[str,
         return "deny", VERDICT_REASON
     if task_session and show_merges(command):
         return "deny", SHOW_MERGE_REASON
-    for _, _, git in git_stages(command, cwd):
+    for git in git_stages(command, cwd):
         if git.subcommand == "push" and forced_push_to_main(git):
             return "deny", FORCE_REASON
         if whole_tree(git) and primary_checkout(git):
