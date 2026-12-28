@@ -46,6 +46,7 @@ def run_hook(command, task_session="1"):
         "gh pr view 5 | gh pr merge 5",
         "# note\ngh pr merge 5",
         "# note \\\ngh pr merge 5",
+        "X=a#b \\\ngh pr merge 5",
         'PATH="$(npm bin):$PATH" gh pr merge 5',
         '"$(brew --prefix)"/bin/gh pr merge 5',
         '"$(brew --prefix)"/bin/gh pr merge 5 --body "x"',
@@ -672,3 +673,7 @@ def test_the_forced_push_refusal_names_no_pull_request(repos):
 @pytest.mark.parametrize("before", ['X="$(pwd)/y" ', '"$(brew --prefix)"/bin/'])
 def test_a_git_command_after_a_split_quote_is_refused(before, command, repos):
     assert run_in(before + command, repos["primary"]) is not None
+
+
+def test_a_forced_push_after_a_hash_and_a_continuation_is_refused(repos):
+    assert run_in("git push origin fix#1 \\\n--force main", repos["primary"]) is not None

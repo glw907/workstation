@@ -240,12 +240,15 @@ def stages(command: str, repair: bool = False):
     Masked words come from text with quotes blanked, so they say which command is live. Read
     words come from shlex on the same span of the unmasked text, so a quoted argument keeps its
     value. A span shlex can't split falls back to the masked words, which is what refuses a merge
-    or a push beside a `"$(...)"` argument. With `repair`, a span cut inside quotes by such an
-    argument gets the missing quote back first, so its other quoted values stay readable.
+    or a push beside a `"$(...)"` argument. With `repair`, line continuations join, and a span
+    cut inside quotes by such an argument gets the missing quote back, so its other quoted values
+    stay readable. Only the pull request check asks for it: joining and repairing can hide a merge
+    or a push that the plain reading refuses.
     """
     original = blank_heredocs(command)
     masked, opens, closes = mask(original)
-    original = CONTINUATION.sub("  ", original)
+    if repair:
+        original = CONTINUATION.sub("  ", original)
     start = 0
     for found in list(SEPARATORS.finditer(masked)) + [None]:
         end = found.start() if found else len(masked)
