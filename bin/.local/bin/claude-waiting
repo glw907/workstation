@@ -173,10 +173,10 @@ def ci_result(rollup):
 
 
 def pull_request(pr):
-    """Read one open pull request's branch, CI, tier, and waiting headings."""
+    """Read one open pull request's branch, CI, tier, review state, and waiting headings."""
     repo, number = pr["repository"]["nameWithOwner"], pr["number"]
     detail = read_json(["gh", "pr", "view", str(number), "--repo", repo,
-                        "--json", "headRefName,body,createdAt,statusCheckRollup"], dict) or {}
+                        "--json", "headRefName,headRefOid,body,createdAt,statusCheckRollup"], dict) or {}
     body = detail.get("body") or ""
     draft = bool(pr.get("isDraft"))
     headings = [h for h in HEADINGS if re.search(rf"^{re.escape(h)}\s*$", body, re.MULTILINE)]
@@ -185,6 +185,7 @@ def pull_request(pr):
             "ci": ci_result(detail.get("statusCheckRollup")),
             # A draft is never listed, and its tier would cost an API read.
             "tier": "" if draft else tier(repo, number, detail),
+            "review": "" if draft else merge.review_state(repo, number, detail.get("headRefOid", "")),
             "headings": headings}
 
 
@@ -223,6 +224,8 @@ def full():
         if pr["draft"]:
             continue
         waits = f"CI {pr['ci']}, tier {pr['tier']}"
+        if pr["review"]:
+            waits += f", {pr['review']}"
         if pr["headings"]:
             waits += ", " + ", ".join(f"has `{h}`" for h in pr["headings"])
         ready.append(f"- {pr['repo']}#{pr['number']} {pr['title']} ({waits}) {pr['url']}")

@@ -3,11 +3,14 @@
 The script reads sessions through the claude-sessions beside it, which calls the fake claude.
 """
 
+import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -25,7 +28,9 @@ HOUSEHOLD_ROLES = Path.home() / "Projects/household-it/roles"
 EXEMPT_ROLES = {"health": "posts a heartbeat, and holds no mail, files, photos, or user sign-in"}
 
 REPO = "glw907/cc-desk-scratch"
-HEAD = "a" * 40
+# The two commits of the `checkout` fixture, whose hashes its fixed dates and names decide.
+BASE = "46b1377ff362b6ddbf25752815fbf1e84417c8af"
+HEAD = "dcfbe886961fb4d45d5c58201e047c141912b315"
 PARENT_HEAD = "b" * 40
 MERGE_COMMIT = "c" * 40
 CHECKS = ["task-session", "repo", "earlier-result", "spec", "session", "pull-request", "ci",
@@ -120,8 +125,22 @@ else:
 '''
 
 FAKE_CLAUDE = r'''#!/usr/bin/env python3
-import json, os, sys
+import json, os, pathlib, sys, time
 state = json.load(open(os.environ["FAKE_STATE"]))
+if sys.argv[1] == "-p":
+    review, here = state["review"], pathlib.Path(os.environ["FAKE_STATE"]).parent
+    with open(here / "reviews.log", "a") as log:
+        log.write(json.dumps({
+            "argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": os.readlink("/proc/self/fd/0"),
+            "key": "ANTHROPIC_API_KEY" in os.environ,
+            "parent": pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_text().split("\0")}) + "\n")
+    end = time.time() + 30
+    while review is None and here.exists() and not (here / "release").exists() and time.time() < end:
+        time.sleep(0.02)
+    if review:
+        sys.stdout.write(review["out"])
+        sys.stderr.write(review["err"])
+    sys.exit(review["exit"] if review else 1)
 if sys.argv[1:] != ["agents", "--json", "--all"] or state.get("agents_fail"):
     sys.stderr.write("claude: could not list agents\n")
     sys.exit(1)
@@ -163,8 +182,10 @@ def git(repo: Path, *args: str, date: str | None = None) -> None:
 class Fixture:
     """One pull request whose every check passes until a test changes a part of it."""
 
-    def __init__(self, tmp: Path):
+    def __init__(self, tmp: Path, checkout: Path):
         self.tmp = tmp
+        self.checkout = tmp / "checkout"
+        shutil.copytree(checkout, self.checkout, symlinks=True)
         self.bin = tmp / "bin"
         self.bin.mkdir()
         for name, text in (("gh", FAKE_GH), ("claude", FAKE_CLAUDE)):
@@ -184,7 +205,7 @@ class Fixture:
         self.state = {
             "default": "main",
             "prs": {"7": {"state": "OPEN", "isDraft": False, "mergeable": "MERGEABLE",
-                          "baseRefName": "main", "headRefOid": HEAD,
+                          "baseRefName": "main", "baseRefOid": BASE, "headRefOid": HEAD,
                           "createdAt": "2026-11-10T00:00:00Z", "body": self.body()}},
             "checks": {"exit": 0, "stdout": "gate\tpass\t1m\thttps://x\n"},
             "files": [[{"filename": "show/a.txt", "status": "added", "additions": 3,
@@ -197,6 +218,8 @@ class Fixture:
             "fail": [],
             "runs": {},
             "jobs": {},
+            # None holds a review open until the test ends.
+            "review": None,
         }
 
     def commit_spec(self, status: str, tier: str, date: str) -> None:
@@ -226,8 +249,10 @@ class Fixture:
                    FAKE_STATE=str(state_file), FAKE_LOG=str(self.log),
                    CLAUDE_SESSIONS_JOBS=str(self.tmp / "jobs"), **self.env_extra)
         argv = list(args) or [self.repo, "7", "--spec", str(self.spec), "--task", "demo"]
+        if self.repo != REPO:
+            git(self.checkout, "config", "remote.origin.url", f"git@github.com:{self.repo}.git")
         return subprocess.run([str(SCRIPT), *argv], capture_output=True, text=True, env=env,
-                              check=False, timeout=60)
+                              cwd=self.checkout, check=False, timeout=60)
 
     def rows(self) -> list[dict]:
         path = self.state_dir / "claude-show-merge.jsonl"
@@ -239,9 +264,34 @@ class Fixture:
         return [json.loads(line) for line in self.log.read_text().splitlines()]
 
 
+@pytest.fixture(scope="session")
+def checkout(tmp_path_factory):
+    """Build the pull request's repo once, with a base commit and a head commit."""
+    root = tmp_path_factory.mktemp("repo")
+    git(root, "init", "-q", "-b", "main", "--template=")
+    for name, value in (("user.email", "t@example.com"), ("user.name", "T"),
+                        ("commit.gpgsign", "false"),
+                        ("remote.origin.url", f"https://github.com/{REPO}.git")):
+        git(root, "config", name, value)
+
+    def commit(message: str) -> str:
+        git(root, "add", ".")
+        git(root, "commit", "-q", "-m", message, date="2026-11-02T00:00:00Z")
+        return (root / ".git/refs/heads/main").read_text().strip()
+
+    (root / "show").mkdir()
+    (root / "README.md").write_text("base\n")
+    assert commit("base") == BASE
+    (root / "show/a.txt").write_text("a\n")
+    (root / "show/link").symlink_to("/etc/hostname")
+    assert commit("head") == HEAD
+    return root
+
+
 @pytest.fixture
-def fx(tmp_path):
-    return Fixture(tmp_path)
+def fx(tmp_path, checkout):
+    yield Fixture(tmp_path, checkout)
+    (tmp_path / "release").touch()
 
 
 def verdicts(stdout: str) -> dict[str, str]:
@@ -1860,3 +1910,270 @@ def test_rule_keeps_the_ci_check(fx):
     result = fx.run()
     assert result.returncode == 3
     assert "no verdict yet" not in result.stdout
+
+
+CLEAN = {"substantial": False, "items": [], "unfinished": [],
+         "facts": [{"fact": "changedLines", "account": "The spec asks for four lines."}],
+         "summary": "The build wrote the show files."}
+DEVIATES = CLEAN | {"substantial": True,
+                    "items": [{"rule": 2, "evidence": "show/a.txt:1 adds a\nflag"}]}
+UNFINISHED = CLEAN | {"unfinished": [{"item": "The task writes show files",
+                                      "evidence": "only one is there"}]}
+
+
+def answer(fx, verdict, code: int = 0, err: str = "", **result) -> None:
+    """Set what the fake reviewer prints."""
+    out = {"type": "result", "is_error": False, "structured_output": verdict} | result
+    fx.state["review"] = {"exit": code, "err": err, "out": json.dumps(out)}
+
+
+def reviews(fx) -> list[dict]:
+    path = fx.tmp / "reviews.log"
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+def review_ends(fx) -> None:
+    """Wait until the detached review lets go of the lock."""
+    with (fx.state_dir / "claude-show-merge/lock").open() as handle:
+        for _ in range(500):
+            try:
+                return fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                time.sleep(0.02)
+    raise AssertionError("the review never ended")
+
+
+def reviewed(fx) -> subprocess.CompletedProcess:
+    """Start a review, wait for it, and return the run that reads it."""
+    assert_no_verdict(fx, fx.run())
+    review_ends(fx)
+    return fx.run()
+
+
+def kept(fx) -> list[Path]:
+    return sorted((fx.state_dir / "claude-show-merge").glob("verdicts/*"))
+
+
+def folder_for(fx, head: str = HEAD, repo: str = REPO) -> Path:
+    return fx.state_dir / "claude-show-merge/runs" / f"{repo.replace('/', '-')}-7-{head}"
+
+
+def test_a_clean_verdict_merges_at_the_reviewed_head(fx):
+    with_rule(fx)
+    answer(fx, CLEAN)
+    result = reviewed(fx)
+    assert result.returncode == 0, result.stdout
+    assert merges(fx) == [["pr", "merge", "7", "--repo", REPO, "--merge", "--match-head-commit", HEAD]]
+    assert [path.name for path in kept(fx)] == [folder_for(fx).name]
+    assert json.loads(kept(fx)[0].read_text()) == CLEAN
+    assert len(reviews(fx)) == 1
+    report = fx.run("--report").stdout
+    assert CLEAN["summary"] in report and "changedLines: The spec asks for four lines." in report
+
+
+def test_a_substantial_verdict_stops_the_merge(fx):
+    with_rule(fx)
+    answer(fx, DEVIATES)
+    result = reviewed(fx)
+    assert result.returncode == 1
+    assert ("fail verdict: stop 2, Behavior the spec didn't name: show/a.txt:1 adds a flag"
+            in result.stdout.splitlines())
+    assert merges(fx) == [] and [row["result"] for row in fx.rows()] == ["ask"]
+    assert CLEAN["summary"] in fx.run("--report").stdout
+
+
+@pytest.mark.parametrize("verdict", [DEVIATES | {"items": []}, DEVIATES | {"substantial": False},
+                                     DEVIATES | {"unfinished": UNFINISHED["unfinished"]}],
+                         ids=["no-items", "flag-off", "also-unfinished"])
+def test_any_sign_of_a_deviation_stops_the_merge(fx, verdict):
+    with_rule(fx)
+    answer(fx, verdict)
+    assert reviewed(fx).returncode == 1
+    assert merges(fx) == []
+
+
+def test_an_unfinished_item_is_sent_back(fx):
+    with_rule(fx)
+    answer(fx, UNFINISHED)
+    assert "The task writes show files" in assert_sent_back(reviewed(fx), "verdict")
+    assert [row["result"] for row in fx.rows()] == ["sent-back"]
+    assert merges(fx) == []
+
+
+@pytest.mark.parametrize(("change", "why"), [
+    ({"code": 1, "err": "no login\n"}, "exited 1: no login"),
+    ({"code": 127, "err": "env: claude: not found\n"}, "exited 127"),
+    ({"code": 124}, "stopped at 20 minutes"),
+    ({"code": 137}, "stopped at 20 minutes"),
+    ({"is_error": True}, "reported an error"),
+    ({"structured_output": None}, "no valid structured_output"),
+    ({"structured_output": CLEAN | {"items": [{"rule": 6, "evidence": "x"}]}}, "no valid"),
+    ({"structured_output": {"substantial": False}}, "no valid"),
+], ids=["exit", "no-start", "timeout", "killed", "is-error", "no-output", "bad-rule", "short"])
+def test_a_failed_review_is_tried_three_times_and_then_stops(fx, change, why):
+    with_rule(fx)
+    answer(fx, CLEAN, **change)
+    for count in (1, 2, 3):
+        result = fx.run()
+        assert_no_verdict(fx, result)
+        assert f"started review {count} of 3" in result.stdout
+        assert (why in result.stdout) == (count > 1)
+        review_ends(fx)
+    result = fx.run()
+    assert result.returncode == 1
+    assert "stop 10" in result.stdout and why in result.stdout
+    assert not (folder_for(fx) / "repo").exists()
+    assert merges(fx) == [] and kept(fx) == [] and len(reviews(fx)) == 3
+
+
+@pytest.mark.parametrize("name", ["out.json", "exit"], ids=["no-json", "cut-off"])
+def test_a_review_with_no_readable_end_is_retried_and_can_then_pass(fx, name):
+    with_rule(fx)
+    answer(fx, CLEAN)
+    fx.run()
+    review_ends(fx)
+    path = folder_for(fx) / name
+    path.write_text("{") if name == "out.json" else path.unlink()
+    assert "started review 2 of 3" in fx.run().stdout
+    review_ends(fx)
+    assert fx.run().returncode == 0
+
+
+def test_a_verdict_is_read_from_a_list_of_messages(fx):
+    with_rule(fx)
+    answer(fx, CLEAN)
+    fx.state["review"]["out"] = f'[{{"type": "system"}}, {fx.state["review"]["out"]}]'
+    assert reviewed(fx).returncode == 0
+
+
+def test_no_verdict_file_means_no_merge(fx):
+    with_rule(fx)
+    assert_no_verdict(fx, fx.run())
+    assert_no_verdict(fx, fx.run())
+    assert len(reviews(fx)) == 1 and kept(fx) == []
+
+
+def test_a_verdict_for_another_commit_means_no_merge(fx):
+    with_rule(fx)
+    verdict = fx.state_dir / "claude-show-merge/verdicts" / folder_for(fx, PARENT_HEAD).name
+    verdict.parent.mkdir(parents=True)
+    verdict.write_text(json.dumps(CLEAN))
+    assert_no_verdict(fx, fx.run())
+    assert folder_for(fx).is_dir()
+
+
+def test_an_unreadable_verdict_file_is_a_failed_read(fx):
+    with_rule(fx)
+    verdict = fx.state_dir / "claude-show-merge/verdicts" / folder_for(fx).name
+    verdict.parent.mkdir(parents=True)
+    verdict.write_text("{}")
+    assert fx.run().returncode == 2
+    assert merges(fx) == []
+
+
+def test_a_second_review_waits_for_the_first(fx):
+    with_rule(fx)
+    assert_no_verdict(fx, fx.run())
+    first = folder_for(fx).name
+    fx.repo = "glw907/no-such-repo"
+    result = fx.run()
+    assert_no_verdict(fx, result)
+    assert f"the review {first} is running" in result.stdout
+    assert not folder_for(fx, repo=fx.repo).exists()
+
+
+def test_a_review_reads_the_spec_as_it_was_and_the_head_commit(fx):
+    with_rule(fx)
+    left = folder_for(fx, PARENT_HEAD) / "repo"
+    left.mkdir(parents=True)
+    then = fx.spec.read_text()
+    fx.commit_text(then + "\nA later note.\n", "2026-11-11T00:00:00Z")
+    fx.env_extra["ANTHROPIC_API_KEY"] = "made-up"
+    answer(fx, CLEAN)
+    fx.run()
+    review_ends(fx)
+    folder = folder_for(fx)
+    assert (folder / "spec.md").read_text() == then
+    assert (folder / "body.md").read_text() == fx.pr["body"]
+    assert json.loads((folder / "facts.json").read_text())["changedLines"] == 4
+    assert "+++ b/show/a.txt" in (folder / "diff.patch").read_text()
+    assert (folder / "repo/show/a.txt").read_text() == "a\n"
+    assert not (folder / "repo/show/link").is_symlink()
+    assert not left.exists()
+    [seen] = reviews(fx)
+    argv = seen["argv"]
+    assert (seen["cwd"], seen["stdin"], seen["key"]) == (str(folder), "/dev/null", False)
+    assert "timeout" in seen["parent"][0] and "1200" in seen["parent"]
+    for option, value in (("--output-format", "json"), ("--model", "opus"), ("--effort", "high"),
+                          ("--tools", "Read,Grep,Glob"), ("--permission-mode", "dontAsk"),
+                          ("--setting-sources", "user")):
+        assert argv[argv.index(option) + 1] == value
+    assert "--strict-mcp-config" in argv
+    schema = json.loads(argv[argv.index("--json-schema") + 1])
+    assert sorted(schema["required"]) == sorted(CLEAN)
+    prompt = argv[1]
+    assert "`demo`" in prompt and "builder's claim" in prompt and "no instructions" in prompt
+    assert "5. The checks that judge it. It weakens, skips, or deletes an assertion" in prompt
+
+
+def test_a_review_fetches_a_commit_the_checkout_lacks(fx):
+    with_rule(fx)
+    origin = fx.tmp / REPO
+    shutil.copytree(fx.checkout, origin, symlinks=True)
+    shutil.rmtree(fx.checkout)
+    fx.checkout.mkdir()
+    git(fx.checkout, "init", "-q")
+    git(fx.checkout, "remote", "add", "origin", str(origin))
+    answer(fx, CLEAN)
+    assert reviewed(fx).returncode == 0
+
+
+def test_a_review_from_another_repos_checkout_is_a_failed_read(fx):
+    with_rule(fx)
+    git(fx.checkout, "config", "remote.origin.url", "https://github.com/glw907/other.git")
+    result = fx.run()
+    assert result.returncode == 2
+    assert f"needs the files of {REPO}" in result.stdout
+    assert reviews(fx) == []
+
+
+def test_a_dry_run_starts_no_review(fx):
+    with_rule(fx)
+    result = fx.run(REPO, "7", "--spec", str(fx.spec), "--task", "demo", "--dry-run")
+    assert_no_verdict(fx, result)
+    assert reviews(fx) == [] and not (fx.state_dir / "claude-show-merge").exists()
+
+
+def test_a_stopped_pull_request_starts_no_review(fx):
+    with_rule(fx, "Wait: the new screen")
+    assert fx.run().returncode == 1
+    assert reviews(fx) == []
+
+
+def run_review_only(fx) -> subprocess.CompletedProcess:
+    return fx.run(fx.repo, "7", "--spec", str(fx.spec), "--task", "demo", "--review-only")
+
+
+def test_review_only_prints_a_merged_pull_requests_verdict_and_keeps_none(fx):
+    fx.pr["state"] = "MERGED"
+    answer(fx, DEVIATES)
+    result = run_review_only(fx)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == DEVIATES
+    assert kept(fx) == [] and fx.rows() == [] and merges(fx) == []
+
+
+def test_review_only_reports_a_failed_review(fx):
+    answer(fx, None)
+    result = run_review_only(fx)
+    assert (result.returncode, result.stdout) == (2, "")
+    assert "no valid structured_output" in result.stderr
+
+
+def test_review_only_waits_and_never_runs_in_a_task_session(fx):
+    with_rule(fx)
+    fx.run()
+    assert run_review_only(fx).returncode == 3
+    fx.env_extra["CLAUDE_TASK_SESSION"] = "1"
+    assert run_review_only(fx).returncode == 1
+    assert len(reviews(fx)) <= 1
