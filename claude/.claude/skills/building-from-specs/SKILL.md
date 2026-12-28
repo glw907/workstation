@@ -186,9 +186,8 @@ correctness, and skips style.
 - `standards:web-auth-security-reviewer` also reads sign-in and data work.
 - `standards:visual-verifier` also reads rendered UI.
 
-A fix verdict gets one second read. The verdict goes in the `task-score` as a report, and
-under "The deviation rule" no merge rests on it alone. The review names the commit it read, and a product commit after that needs a
-new review before the session ends. BLOCKING findings still open after the second read go under
+A fix verdict gets one second read, and the final verdict goes in the `task-score` as the builder's report. The
+review names the commit it read, and a product commit after that needs a new review before the session ends. BLOCKING findings still open after the second read go under
 `## For Geoff`, and the rest stay in the body. A BLOCKING finding whose fix would add behavior the spec didn't name also goes
 under `## For Geoff`, and the session leaves it unfixed.
 
@@ -281,6 +280,25 @@ merge terms approve an Ask task in advance, and only `claude-show-merge --terms`
 After the last task of a spec merges, the session that merged it runs `references/chains.md` "Closeout", which
 starts with `claude-chain-closeout`.
 
+### Merging by the script
+
+The tick runs `claude-show-merge` ("Chains"). With no tick, Geoff's session runs it at the start of each sitting,
+before any other ask. It lists open pull requests with `gh search prs --owner glw907 --state open --json
+repository,number,body` and takes, in chain order, each ready one of a spec that has no `ask` row for its head
+commit, or with no `head`, in the record (`references/chains.md` "A tick" step 4). Under "Show and Ask" it takes only
+those that `claude-waiting` prints as `tier show`, and, with `--terms`, those whose task the merge terms cover. It
+runs the script from that repo's main checkout, then shows him `claude-show-merge --report` in plain words, each
+merge with its undo.
+
+On exit 0 only, it runs steps 4 and 5, and the repo pass skill's "After a merge" when it has one. Exit 1 is an ask.
+Exit 2 waits for the next sitting, and so does exit 3 under "Show and Ask". Under "The deviation rule", it runs the
+script again later in the sitting on exit 3, since the first run only starts the review. On exit 4 it launches the
+send-back itself, with the count and the comment of `references/chains.md` "A tick" step 6.
+
+"Revert" from Geoff undoes a merge made without his word. His session runs step 4's pull in the main checkout, then
+`git revert -m 1 <merge sha>` there, and lands it by "Direct changes". It then runs the repo pass skill's "After a
+merge" when it has one. A revert that conflicts, or a pull that step 4's conditions stop, becomes an ask.
+
 ### The deviation rule
 
 Approving the spec approves its merges (Geoff, 2026-12-27: "Only where the build has substantially deviated from
@@ -306,10 +324,6 @@ as red CI, still makes the pull request an ask. An unfinished goal item, a faile
 6). No session briefs the script's reviewer or writes its verdict, because the verdict has to come from outside the
 build.
 
-With no tick, Geoff's session runs the script at the start of each sitting, as "Show and Ask" says, on every ready
-pull request of such a spec, without `--terms`. On exit 3 it runs it again later in the sitting, since the first run
-only starts the review. On exit 4 it launches the send-back itself.
-
 ### Show and Ask
 
 A Show task of a spec Geoff approved merges with no word from him when `claude-show-merge` passes every check
@@ -317,19 +331,7 @@ A Show task of a spec Geoff approved merges with no word from him when `claude-s
 line is Show when no path it changes is on its repo's Ask-only list. With no `Tier:` line, a task that its
 spec's `Stops:` line names is Ask. `Tier: ask` makes a task Ask whatever it changes. A repo with no list has no
 Show task, and in a spec first committed before 2026-12-21 a missing line means Ask. A Show pull request that
-changes more than 400 lines, added plus deleted, is an ask. The tick runs the script ("Chains"). With no tick,
-Geoff's session runs it at the start of each sitting, before any other ask: it lists open pull requests with `gh
-search prs --owner glw907 --state open --json repository,number,body`, runs the script, in chain order, on each
-that `claude-waiting` prints as `tier show`, and with `--terms` on each whose task its spec's merge terms cover,
-run from that repo's main checkout, and that has no `ask` row for its head commit, or with no `head`, in the
-record (`references/chains.md` "A tick" step 4), then shows him `claude-show-merge --report` in plain words, each
-merge with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass skill's "After a merge" when it has
-one. A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
-`claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
-
-"Revert" from Geoff undoes a merge made without his word. His session runs step 4's pull in the main checkout, then `git revert
--m 1 <merge sha>` there, and lands it by "Direct changes". It then runs the repo pass skill's "After a merge" when
-it has one. A revert that conflicts, or a pull that step 4's conditions stop, becomes an ask.
+changes more than 400 lines, added plus deleted, is an ask. `claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
 
 ## Light work
 

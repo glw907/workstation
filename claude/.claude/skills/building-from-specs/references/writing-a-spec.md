@@ -36,8 +36,7 @@ a done item or a label rests on it. A fresh reader's finding is fixed where it l
 account of the read. Before the fresh reader sees the spec, the author cuts each sentence a builder would not miss.
 
 - A header, above the first section, of `Initiative:`, `Status:`, and `Merge rule: deviation` lines, and an optional
-  `Next:` line. Under the merge rule, approving the spec approves its merges, and a task waits only at a stop
-  (`SKILL.md` "The deviation rule"). `Next:` names, from its repo's root,
+  `Next:` line. `SKILL.md` "The deviation rule" says what the merge rule does. `Next:` names, from its repo's root,
   the one approved spec whose chain starts without asking Geoff once every task here has merged
   (`chains.md` "Closeout"). Leave it out when he has to decide between the two.
 - The intent in Geoff's words, with goals, non-goals, and what would make the work a failure.
