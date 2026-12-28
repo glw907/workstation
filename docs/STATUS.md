@@ -14,6 +14,7 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   (`claude/.claude/skills/building-from-specs/`), and `dotfiles-pass` holds this repo's gate and checklists.
 - The chain of `claude-config-alignment/specs/2026-12-21-chains-streamline-spec.md` is done: all 12 tasks merged by 2026-12-22.
 - The chain of `docs/specs/2026-12-25-shared-workstation-design.md` is done: all 4 tasks merged by 2026-12-26.
+- The chain of `claude-config-alignment/specs/2026-12-27-merge-on-deviation-spec.md` is done: all 6 tasks merged by 2026-12-28.
 
 ## Open steps
 
