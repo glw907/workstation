@@ -20,9 +20,10 @@ tick reads check 4 again.
    passes, and no job of a workflow that runs on `pull_request` took over 80 percent of its `timeout-minutes` in its last ten completed runs. A tick
    skips this check with `--tick`, because one flaky run would stop every later launch with nobody there to read
    it. A spec waives a repo with the sentence `This spec waives <owner/repo> at launch check 3.`, in those words.
-4. On pavilion, fewer than four sessions are working, a chain's tick included. A row with a `parent` doesn't
-   count, because it is a child of another session, such as an eval run. When `claude-sessions` exits 2, nothing
-   launches.
+4. On pavilion, fewer than four task sessions are working. A `claude-sessions` row counts when its `state` is
+   `working` and its `clauseMin` isn't null, so a tab, a chain's included, never counts. A row with a `parent`
+   doesn't count, because it is a child of another session, such as an eval run. When `claude-sessions`
+   exits 2, nothing launches.
 5. The main checkout isn't `ahead` of the remote, since the task's worktree starts from the remote and would miss
    a local commit. At a chain's start Geoff pushes the commit or drops it. With `--tick` the launch goes on, and
    the script adds a line to the goal that tells the task session to leave those commits alone.
