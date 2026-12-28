@@ -198,8 +198,8 @@ GUARDED_TERMS = {
 # the change. Every repo shares the list, since only the workstation has the paths under bin/.
 ALWAYS_WAIT = [
     ".claude/settings*.json", "claude/.claude/settings.json",
-    *(f"bin/.local/bin/{name}" for name in (*WORKSTATION_HOOKS, "claude-show-merge",
-                                            "claude-task-launch")),
+    *(f"bin/.local/bin/{name}" for name in (*WORKSTATION_HOOKS, "claude-deny-guard",
+                                            "claude-show-merge", "claude-task-launch")),
 ]
 # The paths whose push to the default branch publishes, by repo. The cairn-cms globs are the push
 # paths of its .github/workflows/catalog.yml.

@@ -1728,7 +1728,7 @@ def test_rule_stops_on_before_merge_and_not_on_for_geoff(fx):
 
 @pytest.mark.parametrize("path", [
     ".claude/settings.json", ".claude/settings.local.json", "claude/.claude/settings.json",
-    "bin/.local/bin/claude-git-guard", "bin/.local/bin/claude-tail-guard",
+    "bin/.local/bin/claude-git-guard", "bin/.local/bin/claude-deny-guard",
     "bin/.local/bin/claude-show-merge", "bin/.local/bin/claude-task-launch"])
 def test_an_always_wait_file_stops_the_merge(fx, path):
     with_rule(fx, files=f"Files: `{path}`")
