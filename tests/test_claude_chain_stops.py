@@ -101,3 +101,32 @@ def test_unreadable_spec_and_spec_with_no_task_exit_1(tmp_path):
     missing = run(tmp_path / "none.md")
     assert (missing.returncode, missing.stdout) == (1, "")
     assert "none.md" in missing.stderr
+
+
+def rule_stops(tmp_path, *tasks, repo=REPO):
+    spec = tmp_path / "spec.md"
+    spec.write_text("# A spec\n\nStatus: proposed\nMerge rule: deviation\n\n## Tasks\n\n"
+                    + "\n".join(tasks))
+    return run(spec, repo)
+
+
+@pytest.mark.parametrize(("lines", "want"), [
+    pytest.param(["Wait: the new screen", CLEAR], "Ask", id="wait-line"),
+    pytest.param(["Files: `bin/.local/bin/claude-show-merge`"], "Ask", id="merge-script"),
+    pytest.param(["Files: `.claude/settings.json`"], "Ask", id="settings-file"),
+    pytest.param(["Tier: ask", CLEAR], "Show", id="tier-ask"),
+    pytest.param([LISTED], "Show", id="ask-only-path"),
+    pytest.param(["Wait: none", CLEAR], "Show", id="wait-none"),
+    pytest.param(["Files: `bin/**`"], "unknown", id="wide-glob"),
+    pytest.param(["Tier: show"], "unknown", id="no-files-line"),
+])
+def test_deviation_rule(tmp_path, lines, want):
+    assert tier_of(rule_stops(tmp_path, task("only", *lines))) == want
+
+
+def test_deviation_rule_prints_only_the_tasks_that_stop(tmp_path):
+    result = rule_stops(tmp_path,
+                        task("screen", "Wait: the new screen", CLEAR),
+                        task("docs", "Tier: ask", CLEAR, "Parent: screen"),
+                        repo="glw907/initiatives")
+    assert (result.stdout, result.stderr) == ("screen: Ask, then docs\n", "")

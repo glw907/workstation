@@ -4,6 +4,8 @@
 `claude-chain-stops <spec> --repo <owner/repo>` prints one line per Ask task, in merge order:
 `<name>: Ask, then <tasks>`, where the tasks name it on their `Parent:` or `Hold:` line. A task
 whose tier can't be told prints on stderr as `<name>: unknown` instead, so stdout holds only stops.
+For a spec whose header holds `Merge rule: deviation`, the same line prints for each task that has a
+`Wait:` line or whose `Files:` line names a file that always waits for Geoff.
 
 The task reader and the Ask-only lists come from the claude-show-merge beside this script. Exit 0
 means the spec was read, even with no stops. Exit 1 means it can't be read or names no task.
@@ -68,6 +70,16 @@ def waits_on(lines: list[str]) -> set[str]:
     return names - {"", "none"}
 
 
+def names_one(globs: list[str], listed: list[str]) -> bool:
+    """Report whether a task's globs name a path on the list."""
+    return any(merge.matches(glob, listed) for glob in globs)
+
+
+def clears(globs: list[str], listed: list[str]) -> bool:
+    """Report whether a task's globs can't take in a listed path, as one as wide as `bin/**` does."""
+    return bool(globs) and not any(merge.matches(path, globs) for path in listed)
+
+
 def tier(text: str, name: str, lines: list[str], repo: str) -> str:
     """Return a task's tier: `Ask`, `Show`, or `unknown`."""
     ask_only = merge.ASK_ONLY.get(repo)
@@ -75,17 +87,23 @@ def tier(text: str, name: str, lines: list[str], repo: str) -> str:
         return "Ask"
     task = merge.task_section(text, name)
     globs = task["globs"]
-    if task["tier"] == "Tier: ask" or any(merge.matches(glob, ask_only) for glob in globs):
+    if task["tier"] == "Tier: ask" or names_one(globs, ask_only):
         return "Ask"
     # task_section gives no globs for two Files lines or a path outside backticks.
     if not globs and any(line.startswith("Files:") for line in lines):
         return "unknown"
     if task["tier"] == "Tier: show":
         return "Show"
-    # A glob as wide as `bin/**` takes in a listed path, so it doesn't clear the list.
-    clear = globs and not any(merge.matches(listed, globs) for listed in ask_only)
     tiered = any(line.startswith("Tier:") for line in lines)
-    return "Show" if clear and not tiered else "unknown"
+    return "Show" if clears(globs, ask_only) and not tiered else "unknown"
+
+
+def deviation_tier(text: str, name: str) -> str:
+    """Return `Ask` for a task that stops under the deviation rule, else `Show` or `unknown`."""
+    task = merge.task_section(text, name)
+    if task["waits"] or names_one(task["globs"], merge.ALWAYS_WAIT):
+        return "Ask"
+    return "Show" if clears(task["globs"], merge.ALWAYS_WAIT) else "unknown"
 
 
 def merge_order(waits: dict[str, set[str]]) -> list[str]:
@@ -118,14 +136,16 @@ def main(argv: list[str]) -> int:
         return 1
     waits = {name: waits_on(lines) for name, lines in tasks.items()}
     order = merge_order(waits)
+    deviates = merge.follows_deviation(text)
     for name in order:
-        result = tier(text, name, tasks[name], args.repo)
+        result = deviation_tier(text, name) if deviates else tier(text, name, tasks[name], args.repo)
         if result == "Ask":
             waiting = [other for other in order if name in waits[other]]
             print(f"{name}: Ask, then {', '.join(waiting) or 'nothing'}")
         elif result == "unknown":
-            print(f"{name}: unknown, since neither its Tier line nor its Files line settles it",
-                  file=sys.stderr)
+            settles = ("its Files line doesn't settle it" if deviates
+                       else "neither its Tier line nor its Files line settles it")
+            print(f"{name}: unknown, since {settles}", file=sys.stderr)
     return 0
 
 
