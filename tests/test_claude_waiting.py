@@ -1,5 +1,6 @@
 """Tests for claude-waiting, run on hand-made fixtures with fake claude and gh binaries."""
 
+import fcntl
 import json
 import os
 import shutil
@@ -272,3 +273,34 @@ def test_resolved_spec_path_is_read_from_the_initiatives_repo(listed):
     pr = listed["data"] / "pr-3.json"
     pr.write_text(pr.read_text().replace(str(listed["spec"]), "spec.md"))
     assert "tier show" in line_for(listed, f"{LISTED}#3")
+
+
+def at_head(world, head):
+    """Give pull request 3 a head commit, and return the folder the merge script keeps its state in."""
+    path = world["data"] / "pr-3.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"headRefOid": head}))
+    state = world["root"] / "state"
+    (state / "claude-show-merge").mkdir(parents=True, exist_ok=True)
+    world["env"]["XDG_STATE_HOME"] = str(state)
+    return state
+
+
+def test_a_running_review_is_shown_only_while_it_holds_the_lock(listed):
+    lock = at_head(listed, "a" * 40) / "claude-show-merge/lock"
+    lock.write_text(f"{LISTED.replace('/', '-')}-3-{'a' * 40}")
+    with lock.open() as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        assert "review running" in line_for(listed, f"{LISTED}#3")
+        assert "review running" not in line_for(listed, "example/alpha#1")
+    assert "review running" not in line_for(listed, f"{LISTED}#3")
+
+
+@pytest.mark.parametrize(("result", "words"), [("ask", "stopped by"), ("sent-back", "sent back by")])
+def test_a_stop_or_send_back_shows_its_reason_at_that_head(listed, result, words):
+    state = at_head(listed, "a" * 40)
+    row = {"repo": LISTED, "number": 3, "head": "a" * 40, "result": result,
+           "failed": [{"check": "verdict", "reason": "goal item unfinished"}]}
+    (state / "claude-show-merge.jsonl").write_text(json.dumps(row) + "\n")
+    assert f"{words} verdict: goal item unfinished" in line_for(listed, f"{LISTED}#3")
+    at_head(listed, "b" * 40)
+    assert "goal item unfinished" not in line_for(listed, f"{LISTED}#3")
