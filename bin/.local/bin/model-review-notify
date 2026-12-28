@@ -118,6 +118,7 @@ if env -u ANTHROPIC_API_KEY claude -p --model opus --effort medium "/doctor prom
     prompt+="$condition"
 
     env -u ANTHROPIC_API_KEY claude -p --model opus --effort high --permission-mode auto \
+        --settings '{"env":{"CLAUDE_PR_REASON":"geoff"}}' \
         -w "model-review-$(date +%Y-%m)" "$prompt" || {
         echo "review session failed"
         status=1

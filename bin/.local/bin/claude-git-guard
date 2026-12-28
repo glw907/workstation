@@ -17,6 +17,21 @@ permissions page
 (https://code.claude.com/docs/en/permissions) says a permission rule "isn't a security boundary around
 the program" and names a PreToolUse hook for reading the whole command, which is this one.
 
+It denies a command in a task session that names the folder `~/.local/state/claude-show-merge/`,
+which holds the verdicts a merge rests on. This check alone reads the raw text, quotes and heredocs
+included, since an inline script can write a file as well as a shell command can. The record beside
+the folder, `claude-show-merge.jsonl`, stays readable.
+
+It denies opening a pull request, by `gh pr create` or by a `gh api` call that posts to
+`repos/<owner>/<repo>/pulls`, unless one of these holds:
+
+- `CLAUDE_TASK_SESSION` is `1`, since a spec's task ends in a pull request.
+- The repo is in PR_REQUIRED. The repo comes from `--repo`, the REST path, or the `origin` remote of
+  the directory the command runs in.
+- `CLAUDE_PR_REASON` is one of PR_REASONS, set at the start of the command or in the hook's own
+  environment, which is how an unattended job states it. Each stated reason is appended to
+  `$XDG_STATE_HOME/claude-pr-reasons.jsonl` (default ~/.local/state).
+
 It denies two more things in every session:
 
 - A forced `git push` whose destination is `main` or `master`: named in a ref argument, reached
@@ -29,13 +44,13 @@ It denies two more things in every session:
   CLAUDE_GIT_GUARD_EXEMPT variable in the hook's environment replaces the exempt list (a
   colon-separated list), which only the tests set.
 
-A Git check reads its directory from `git -C <dir>`, then a literal `cd <dir>` earlier in the
+A check that needs a directory reads it from `git -C <dir>`, then a literal `cd <dir>` earlier in the
 command, then the hook input's `cwd`. A directory the text can't show (a variable, a glob) allows
 the command, and so does any Git subprocess that fails: Git reports the problem itself.
 
-Quoted text, escapes, comments, and heredoc bodies never count as shell syntax, so a command that
-only mentions one of these goes through. A command with neither `git` nor `gh` as a word exits
-before any parsing. Per the hooks reference (https://code.claude.com/docs/en/hooks) a decision is
+Outside the folder check, quoted text, escapes, comments, and heredoc bodies never count as shell
+syntax, so a command that only mentions one of these goes through. A command with none of `git`,
+`gh`, and `claude-show-merge` as a word exits before any parsing. Per the hooks reference (https://code.claude.com/docs/en/hooks) a decision is
 `hookSpecificOutput.permissionDecision`, here always `"deny"`, with a `permissionDecisionReason`,
 printed with exit 0. This is a slip guard, not a security boundary; its registration sets
 `onFailure: "block"` because a timed-out hook does not block the call. Every input the script cannot parse exits 0
@@ -49,9 +64,11 @@ import re
 import shlex
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 PREFILTER = re.compile(r"(?<![\w.-])(?:git|gh|claude-show-merge)(?![\w.-])")
+CONTINUATION = re.compile(r"(?<!\\)\\\n")
 HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 REDIRECT = re.compile(r"\d*[<>]&\d*")
 SEPARATORS = re.compile(r"[`()|&;\n]")
@@ -70,6 +87,14 @@ VALUE_FLAGS = {"-u", "--unset", "-C", "--chdir", "-n", "--adjustment"}
 SHELL_VALUE_FLAGS = {"-o", "+o", "-O", "+O"}
 REDIRECTION = re.compile(r"\d*(?:[<>]+|&>>?)&?(?P<target>\S*)")
 UNREADABLE = re.compile(r"[$`*?\[{]")
+VERDICT_FOLDER = re.compile(
+    r"(?:\.local/state|XDG_STATE_HOME\}?)[\"']?/+[\"']?claude-show-merge(?![\w.-])")
+PULLS_PATH = re.compile(
+    r"(?:https://api\.github\.com)?/?repos/(?P<repo>[^/]+(?:/[^/]+)?)/pulls/?(?:\?.*)?")
+REPO_URL = re.compile(r"^(?:(?:https?|ssh|git)://(?:[^@/]+@)?|git@)?github\.com[/:]|(?:\.git)?/?$")
+API_FIELD = re.compile(r"-[fF].*|--(?:raw-field|field|input)(?:=.*)?", re.DOTALL)
+PR_REQUIRED = ("glw907/standards",)
+PR_REASONS = ("spec", "github-tests", "geoff")
 MERGE_REASON = (
     "Blocked: this is a task session (CLAUDE_TASK_SESSION=1), and a task session never merges. Only "
     "the session Geoff is talking to merges, after he approves the pull request in his terminal. "
@@ -80,9 +105,21 @@ SHOW_MERGE_REASON = (
     "claude-show-merge included. Only the session Geoff is talking to runs a Show merge. A task "
     "session may run claude-show-merge with --dry-run, --ask-only, or --help."
 )
+VERDICT_REASON = (
+    "Blocked: this is a task session (CLAUDE_TASK_SESSION=1), and only claude-show-merge reads or "
+    "writes the verdicts under ~/.local/state/claude-show-merge/. A task session leaves that folder "
+    "alone. The record beside it, claude-show-merge.jsonl, is readable."
+)
+OPEN_REASON = (
+    "Blocked: this pull request states no reason. Work Geoff agreed to in the session lands on the "
+    "default branch without one (building-from-specs SKILL.md, \"Direct changes\"). When the work "
+    "needs a pull request, put the reason at the start of the command: "
+    "CLAUDE_PR_REASON=<spec|github-tests|geoff> gh pr create. Use spec when Geoff approves a spec in "
+    "it, github-tests when only GitHub can run the tests, and geoff when he asked for it."
+)
 FORCE_REASON = (
-    "Blocked: a forced push to main or master rewrites the branch every session builds on. Push "
-    "the work to a feature branch and open a pull request; a forced push to a feature branch "
+    "Blocked: a forced push to main or master rewrites the branch every session builds on. Merge "
+    "origin's branch into the local one and push without force. A forced push to any other branch "
     "passes (git push --force-with-lease origin <branch>)."
 )
 STAGING_REASON = (
@@ -195,7 +232,7 @@ def stages(command: str):
     words come from shlex on the same span of the unmasked text, so a quoted argument keeps its
     value; a span shlex can't split falls back to the masked words.
     """
-    original = blank_heredocs(command)
+    original = CONTINUATION.sub("  ", blank_heredocs(command))
     masked = mask(original)
     start = 0
     for found in list(SEPARATORS.finditer(masked)) + [None]:
@@ -212,17 +249,41 @@ def stages(command: str):
 
 def merges(live: list[str], read: list[str]) -> bool:
     """Return whether a stage merges a PR through gh."""
-    live = strip_wrappers(list(live))[0]
-    if not live or not GH.fullmatch(live[0]):
-        return False
-    words = strip_wrappers(list(read))[0][1:]
-    while words and (words[0] in ("-R", "--repo") or words[0].startswith(("--repo=", "-R"))):
-        del words[: 2 if words[0] in ("-R", "--repo") else 1]
+    words = gh_words(live, read)[0]
     if words[:2] == ["pr", "merge"]:
         return True
     if words[:1] != ["api"]:
         return False
-    method, rest = "", words[1:]
+    paths = [word for word in words[1:] if re.search(r"(?:^|/)pulls/[^/\s]+/merge/?$", word)]
+    return api_method(words[1:]) == "PUT" and bool(paths)
+
+
+def gh_words(live: list[str], read: list[str]) -> tuple[list[str], str]:
+    """Return a gh stage's words from its subcommand on, and the repo a leading -R names."""
+    live = strip_wrappers(list(live))[0]
+    if not live or not GH.fullmatch(live[0]):
+        return [], ""
+    words = strip_wrappers(list(read))[0][1:]
+    repo = ""
+    while words and (words[0] in ("-R", "--repo") or words[0].startswith(("--repo=", "-R"))):
+        repo = named_repo(words[:2])
+        del words[: 2 if words[0] in ("-R", "--repo") else 1]
+    return words, repo
+
+
+def named_repo(words: list[str]) -> str:
+    """Return the value of the first -R or --repo flag, or an empty string."""
+    for index, word in enumerate(words):
+        if word in ("-R", "--repo"):
+            return "".join(words[index + 1:index + 2])
+        if word.startswith(("--repo=", "-R")):
+            return word.removeprefix("--repo=").removeprefix("-R")
+    return ""
+
+
+def api_method(rest: list[str]) -> str:
+    """Return the method a gh api call names, in capitals, or an empty string."""
+    method = ""
     for index, word in enumerate(rest):
         if word in ("-X", "--method") and index + 1 < len(rest):
             method = rest[index + 1]
@@ -230,8 +291,7 @@ def merges(live: list[str], read: list[str]) -> bool:
             method = word.split("=", 1)[1]
         elif word.startswith("-X") and len(word) > 2:
             method = word[2:]
-    paths = [word for word in rest if re.search(r"(?:^|/)pulls/[^/\s]+/merge/?$", word)]
-    return method.upper() == "PUT" and bool(paths)
+    return method.upper()
 
 
 def command_words(read: list[str]) -> list[str]:
@@ -447,30 +507,97 @@ def primary_checkout(git: Git) -> bool:
     return not any(place.is_relative_to(root) for root in exempt_roots() for place in places)
 
 
-def git_stages(command: str, cwd: Path | None):
-    """Yield each live git stage in order, with the directory a literal cd left it in."""
+def placed_stages(command: str, cwd: Path | None):
+    """Yield each live stage in order, with the directory a literal cd left it in."""
     base = cwd
     for live, read in stages(command):
         words = strip_wrappers(list(live))[0]
         if words and words[0] in ("cd", "pushd"):
             target = strip_wrappers(list(read))[0][1:2]
             base = readable_dir(target[0], base) if target else Path.home()
-        elif words and GIT.fullmatch(words[0]):
+        elif words:
+            yield live, read, base
+
+
+def git_stages(command: str, cwd: Path | None):
+    """Yield each live git stage in order."""
+    for live, read, base in placed_stages(command, cwd):
+        if GIT.fullmatch(strip_wrappers(list(live))[0][0]):
             yield live, read, Git(read, base)
 
 
-def decision(command: str, cwd: Path | None) -> tuple[str, str] | None:
-    """Return the hook's decision on a command and its reason, or None to let it run."""
-    merging = os.environ.get("CLAUDE_TASK_SESSION") == "1" and any(
-        merges(live, read) for live, read in stages(command))
-    if os.environ.get("CLAUDE_TASK_SESSION") == "1" and show_merges(command):
+def origin_repo(directory: Path | None) -> str:
+    """Return the repo a directory's origin remote names, or an empty string."""
+    lines = run_git(directory, ["remote", "get-url", "origin"], git_env({})) if directory else None
+    return lines[0] if lines else ""
+
+
+def openings(command: str, cwd: Path | None):
+    """Yield (repo, stated reason) for each stage that opens a pull request through gh.
+
+    A `"$(...)"` argument splits its command, and what follows it reads as a later stage that starts
+    with a flag. No command starts that way, so those words rejoin the call they came from.
+    """
+    placed = list(placed_stages(command, cwd))
+    for index, (live, read, base) in enumerate(placed):
+        words, repo = gh_words(live, read)
+        words = words + [word for later, more, _ in placed[index + 1:] if later[0].startswith("-")
+                         for word in more]
+        if words[:2] in (["pr", "create"], ["pr", "new"]):
+            if "--help" in words or "-h" in words:
+                continue
+            repo = repo or named_repo(words)
+        elif words[:1] == ["api"]:
+            paths = [found for found in map(PULLS_PATH.fullmatch, words[1:]) if found]
+            method = api_method(words[1:]) or (
+                "POST" if any(API_FIELD.fullmatch(word) for word in words[1:]) else "GET")
+            if not paths or method != "POST":
+                continue
+            repo = paths[0].group("repo")
+        else:
+            continue
+        if not repo or repo in ("{owner}/{repo}", ":owner/:repo"):
+            repo = origin_repo(base)
+        assigned = strip_wrappers(list(read))[1]
+        yield (REPO_URL.sub("", repo).lower(),
+               assigned.get("CLAUDE_PR_REASON", os.environ.get("CLAUDE_PR_REASON", "")))
+
+
+def log_reason(repo: str, reason: str, session_id: str) -> None:
+    """Append one stated reason to the log."""
+    folder = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    folder.mkdir(parents=True, exist_ok=True)
+    row = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "repo": repo,
+           "reason": reason, "session_id": session_id}
+    with open(folder / "claude-pr-reasons.jsonl", "a", encoding="utf-8") as log:
+        log.write(json.dumps(row) + "\n")
+
+
+def decision(command: str, cwd: Path | None, session_id: str = "") -> tuple[str, str] | None:
+    """Return the hook's decision on a command and its reason, or None to let it run.
+
+    A command that passes has each pull request reason it states logged.
+    """
+    task_session = os.environ.get("CLAUDE_TASK_SESSION") == "1"
+    if task_session and VERDICT_FOLDER.search(command):
+        return "deny", VERDICT_REASON
+    if task_session and show_merges(command):
         return "deny", SHOW_MERGE_REASON
     for _, _, git in git_stages(command, cwd):
         if git.subcommand == "push" and forced_push_to_main(git):
             return "deny", FORCE_REASON
         if whole_tree(git) and primary_checkout(git):
             return "deny", STAGING_REASON
-    return ("deny", MERGE_REASON) if merging else None
+    if task_session and any(merges(live, read) for live, read in stages(command)):
+        return "deny", MERGE_REASON
+    opened = list(openings(command, cwd))
+    if not task_session and any(
+            reason not in PR_REASONS and repo not in PR_REQUIRED for repo, reason in opened):
+        return "deny", OPEN_REASON
+    for repo, reason in opened:
+        if reason in PR_REASONS:
+            log_reason(repo, reason, session_id)
+    return None
 
 
 def main() -> int:
@@ -482,9 +609,10 @@ def main() -> int:
         return 0
     if not isinstance(command, str) or not PREFILTER.search(command):
         return 0
-    cwd = payload.get("cwd") if isinstance(payload, dict) else None
+    cwd, session_id = payload.get("cwd"), payload.get("session_id")
     try:
-        found = decision(command, Path(cwd) if isinstance(cwd, str) and cwd else None)
+        found = decision(command, Path(cwd) if isinstance(cwd, str) and cwd else None,
+                         session_id if isinstance(session_id, str) else "")
     except Exception:  # noqa: BLE001 - this hook blocks every Bash call on a crash, so it allows
         return 0
     if found:

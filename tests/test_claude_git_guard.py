@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ def hook_env(task_session):
     """Return the hook's environment: CLAUDE_TASK_SESSION set to task_session, or unset when None."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.pop("CLAUDE_TASK_SESSION", None)
+    env.pop("CLAUDE_PR_REASON", None)
     if task_session is not None:
         env["CLAUDE_TASK_SESSION"] = task_session
     return env
@@ -474,3 +476,186 @@ def test_show_merge_reads_pass_in_a_task_session(command):
 def test_show_merge_passes_with_the_variable_unset(command):
     result = run_hook(command, None)
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+# The pull request check. The fixture's origin is a repo that needs a reason, and the log goes to a
+# state folder of the test's own.
+@pytest.fixture
+def opener(repos, tmp_path):
+    """Return a function that runs the hook in a repo with an origin: (reason or None, log rows)."""
+    git(repos["primary"], "remote", "add", "origin", "git@github.com:glw907/workstation.git")
+    state = tmp_path / "state"
+
+    def run(command, cwd=repos["primary"], task_session=None, reason=None):
+        env = hook_env(task_session)
+        env["XDG_STATE_HOME"] = str(state)
+        if reason is not None:
+            env["CLAUDE_PR_REASON"] = reason
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT)],
+            input=json.dumps({"tool_input": {"command": command}, "cwd": str(cwd), "session_id": "s1"}),
+            capture_output=True, text=True, check=False, env=env,
+        )
+        assert (result.returncode, result.stderr) == (0, "")
+        log = state / "claude-pr-reasons.jsonl"
+        rows = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        if not result.stdout:
+            return None, rows
+        output = json.loads(result.stdout)["hookSpecificOutput"]
+        assert output["permissionDecision"] == "deny"
+        return output["permissionDecisionReason"], rows
+
+    return run
+
+
+HEREDOC_BODY = "gh pr create --title x --body \"$(cat <<'EOF'\nIt's a \"body\"\nEOF\n)\""
+
+
+@pytest.mark.parametrize("command", [
+    "gh pr create --fill",
+    "gh pr new --fill",
+    "gh pr create --draft --title 'x' --body-file b.md",
+    "gh pr \\\n  create --fill",
+    "gh -R glw907/workstation pr create --fill",
+    "cd docs && gh pr create --fill",
+    "git push -u origin feature && gh pr create --fill",
+    "url=$(gh pr create --fill)",
+    HEREDOC_BODY,
+    "CLAUDE_PR_REASON= gh pr create --fill",
+    "CLAUDE_PR_REASON=because gh pr create --fill",
+    "gh pr create --title CLAUDE_PR_REASON=geoff --body x",
+    "gh api repos/glw907/workstation/pulls -f title=x -f head=y -f base=main",
+    "gh api repos/{owner}/{repo}/pulls --field title=x",
+    "gh api -X POST /repos/glw907/workstation/pulls --input body.json",
+    "gh api --method=post https://api.github.com/repos/glw907/workstation/pulls",
+    "gh api repos/glw907/workstation/pulls --input - <<'EOF'\n{}\nEOF",
+    "gh api repos/glw907/workstation/pulls -f body=\"$(cat b.md)\" -f title=x",
+])
+def test_opening_a_pull_request_with_no_reason_is_refused(command, opener):
+    refusal, rows = opener(command)
+    assert "CLAUDE_PR_REASON=<spec|github-tests|geoff> gh pr create" in refusal
+    assert '"Direct changes"' in refusal
+    assert rows == []
+
+
+@pytest.mark.parametrize("command", [
+    "gh pr create --help",
+    "gh pr view 5",
+    "gh pr list",
+    "gh pr edit 5 --title x",
+    "gh pr ready 5",
+    "gh pr comment 5 --body 'gh pr create'",
+    "gh issue create --title x --body y",
+    "gh api repos/glw907/workstation/pulls",
+    "gh api -X GET repos/glw907/workstation/pulls -f state=open",
+    "gh api repos/glw907/workstation/pulls/5/comments -f body=x",
+    "gh api repos/glw907/workstation/issues -f title=x",
+    "gh api repos/glw907/workstation/issues -f body=repos/glw907/workstation/pulls",
+    "git commit -m 'Refuse gh pr create'",
+    "# gh pr create --fill",
+])
+def test_other_gh_calls_pass(command, opener):
+    assert opener(command) == (None, [])
+
+
+@pytest.mark.parametrize("reason", ["spec", "github-tests", "geoff"])
+def test_a_stated_reason_passes_and_is_logged(reason, opener):
+    refusal, rows = opener(f"CLAUDE_PR_REASON={reason} gh pr create --fill")
+    assert refusal is None
+    [row] = rows
+    assert datetime.fromisoformat(row.pop("time")).tzinfo is not None
+    assert row == {"repo": "glw907/workstation", "reason": reason, "session_id": "s1"}
+
+
+@pytest.mark.parametrize("command", [
+    "cd docs && CLAUDE_PR_REASON=geoff gh pr create --fill",
+    "CLAUDE_PR_REASON='geoff' gh pr create --fill",
+    "CLAUDE_PR_REASON=geoff \\\n  gh pr create --fill",
+    "CLAUDE_PR_REASON=geoff " + HEREDOC_BODY,
+    "CLAUDE_PR_REASON=geoff gh api repos/glw907/workstation/pulls -f title=x",
+])
+def test_a_reason_is_read_from_each_form(command, opener):
+    refusal, rows = opener(command)
+    assert refusal is None
+    assert [(row["repo"], row["reason"]) for row in rows] == [("glw907/workstation", "geoff")]
+
+
+def test_a_reason_in_the_environment_passes_and_is_logged(opener):
+    refusal, rows = opener("gh pr create --fill", reason="geoff")
+    assert refusal is None
+    assert [row["reason"] for row in rows] == ["geoff"]
+
+
+def test_an_unknown_reason_in_the_environment_is_refused(opener):
+    assert opener("gh pr create --fill", reason="because")[0] is not None
+
+
+def test_a_reason_covers_only_its_own_call(opener):
+    refusal, rows = opener("CLAUDE_PR_REASON=geoff gh pr create --fill; gh pr create --fill")
+    assert refusal is not None
+    assert rows == []
+
+
+def test_a_refused_command_logs_no_reason(opener):
+    refusal, rows = opener("git push -f origin main; CLAUDE_PR_REASON=geoff gh pr create --fill")
+    assert "forced push" in refusal
+    assert rows == []
+
+
+def test_a_task_session_opens_its_pull_request(opener):
+    for command in ("gh pr create --fill", "gh api repos/glw907/workstation/pulls -f title=x"):
+        assert opener(command, task_session="1") == (None, [])
+
+
+@pytest.mark.parametrize("command", [
+    "gh pr create --repo glw907/standards --fill",
+    "gh pr create -Rglw907/standards --fill",
+    "gh pr create --repo=https://github.com/glw907/standards --fill",
+    "gh -R glw907/standards pr create --fill",
+    "gh api repos/glw907/standards/pulls -f title=x",
+    HEREDOC_BODY + " --repo glw907/standards",
+])
+def test_a_repo_whose_rules_require_a_pull_request_needs_no_reason(command, opener):
+    assert opener(command) == (None, [])
+
+
+@pytest.mark.parametrize("url", [
+    "git@github.com:glw907/standards.git",
+    "https://github.com/glw907/standards",
+    "ssh://git@github.com/glw907/standards.git",
+])
+def test_the_repo_is_read_from_origin(url, opener, repos):
+    git(repos["empty"], "remote", "add", "origin", url)
+    assert opener("gh pr create --fill", cwd=repos["empty"]) == (None, [])
+    assert opener(f"cd {repos['empty']} && gh pr create --fill") == (None, [])
+    assert opener("gh pr create --repo glw907/workstation --fill", cwd=repos["empty"])[0] is not None
+
+
+def test_no_origin_needs_a_reason(opener, repos):
+    assert opener("gh pr create --fill", cwd=repos["plain"])[0] is not None
+
+
+@pytest.mark.parametrize("command", [
+    "ls ~/.local/state/claude-show-merge/verdicts",
+    "rm -r ~/.local/state/claude-show-merge",
+    "echo '{}' > \"$HOME/.local/state/claude-show-merge/abc.json\"",
+    "cat $XDG_STATE_HOME/claude-show-merge/abc.json",
+    'cat "${XDG_STATE_HOME}"/claude-show-merge/abc.json',
+    "python3 - <<'EOF'\nopen('/home/x/.local/state/claude-show-merge/a.json', 'w')\nEOF",
+])
+def test_the_verdict_folder_is_refused_in_a_task_session(command, tmp_path):
+    assert "verdicts" in run_in(command, tmp_path, task_session="1")
+    assert run_in(command, tmp_path) is None
+
+
+@pytest.mark.parametrize("command", [
+    "tail ~/.local/state/claude-show-merge.jsonl",
+    "cat ~/.local/state/claude-show-merge.reported",
+    "ls ~/.local/state",
+])
+def test_the_record_beside_the_verdict_folder_is_readable(command, tmp_path):
+    assert run_in(command, tmp_path, task_session="1") is None
+
+
+def test_the_forced_push_refusal_names_no_pull_request(repos):
+    assert "pull request" not in run_in("git push -f origin main", repos["primary"])

@@ -53,6 +53,7 @@ mkdir -p "$HOME/.local/state/cairn-docs-cycle"
 cd "$repo" || exit 1
 systemd-run --user --scope --collect --unit="$name" \
     claude --bg --model claude-opus-5-5 --effort medium \
+    --settings '{"env":{"CLAUDE_PR_REASON":"geoff"}}' \
     --name "$name" "$prompt" || {
     echo "cairn docs cycle failed to launch"
     exit 1

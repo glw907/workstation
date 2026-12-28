@@ -86,6 +86,8 @@ grep -q '^claude .*prompt-audit plugins/standards' <<< "$log" \
   || { echo "FAIL: normal: no standards audit"; fail=1; }
 grep -q '^claude .*/goal .*standards plugin audit report is at' <<< "$log" \
   || { echo "FAIL: normal: /goal call lacks the standards report path"; fail=1; }
+grep -q '^claude .*--settings {"env":{"CLAUDE_PR_REASON":"geoff"}} .*/goal ' <<< "$log" \
+  || { echo "FAIL: normal: /goal call lacks the pull request reason"; fail=1; }
 grep -q '^survey-writing-review' <<< "$log" || { echo "FAIL: normal: no writing review"; fail=1; }
 grep -q '^cairn-docs-cycle' <<< "$log" || { echo "FAIL: normal: no docs cycle"; fail=1; }
 
