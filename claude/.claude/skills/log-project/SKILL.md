@@ -94,8 +94,9 @@ the user may add items, and some work isn't tracked as individual issues.
 
 In the initiatives clone, run `scripts/check` to validate the record, then
 regenerate the index with `scripts/index`. Commit the record and the index
-together on a branch, and open a PR rather than pushing to main. If backlog items
-changed in another repo (new `#initiative:<id>` tags), commit that file there.
+together on `main` and push, as `building-from-specs` "Direct changes" says. If backlog
+items changed in another repo (new `#initiative:<id>` tags), commit that file there the
+same way.
 
 A spec writes its record once, when the session that wrote it commits the spec, and not again at
 each task. A status change, such as a task's pull request merging or the initiative closing, still

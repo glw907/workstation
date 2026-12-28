@@ -156,7 +156,7 @@ Keep until a record says otherwise: the workstation age key's backup copy in Pri
 what this host's agents can reach, each through the agent's token. `check-drift` fails when the two
 differ, warns when a failed sign-in blocks the comparison, and warns within 30 days of an expiry
 and fails once past (`PASS_ACCESS_SKIP=1` skips the sign-ins on a rerun). Change a grant only by
-Geoff's hand, then update the map in the same PR.
+Geoff's hand, then update the map in the same change.
 
 ## Bulk edits are Geoff's
 

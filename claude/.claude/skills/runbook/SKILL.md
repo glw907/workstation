@@ -19,8 +19,8 @@ A session already inside the repo also has the repo's `CLAUDE.md`.
 
 ## After a change or a documenting request
 
-A change to a system updates that system's page in the same pull request.
+A change to a system updates that system's page in the same change.
 
 1. Read `docs/contributing.md` in the repo.
-2. Run the repo's gate before the pull request: `bash scripts/check.sh < /dev/null`, as the repo's
+2. Run the repo's gate before the change lands: `bash scripts/check.sh < /dev/null`, as the repo's
    `CLAUDE.md` "Working in this repo" says.
