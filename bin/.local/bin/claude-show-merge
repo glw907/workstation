@@ -347,31 +347,26 @@ def review_name(repo: str, number: int, head: str) -> str:
     return f"{repo.replace('/', '-')}-{number}-{head}"
 
 
+def verdict_path(repo: str, number: int, head: str) -> Path:
+    return review_dir() / "verdicts" / review_name(repo, number, head)
+
+
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
-def command(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
-    """Run one command, turning a missing program or a hang into a ReadError."""
+def command(args: list[str], cwd: Path | None = None,
+            stdout: int | IO[bytes] = subprocess.PIPE) -> subprocess.CompletedProcess:
+    """Run one command, turning a missing program or a hang into a ReadError.
+
+    A file given as `stdout` gets the raw bytes, since a diff or an archive may not be UTF-8.
+    """
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     try:
-        return subprocess.run(args, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                              timeout=120, cwd=cwd, env=env, check=False)
+        return subprocess.run(args, stdout=stdout, stderr=subprocess.PIPE, text=True,
+                              stdin=subprocess.DEVNULL, timeout=120, cwd=cwd, env=env, check=False)
     except (OSError, subprocess.SubprocessError) as error:
         raise ReadError(f"{args[0]} {args[1] if len(args) > 1 else ''}: {error}") from error
-
-
-def save(args: list[str], cwd: Path, handle: IO[bytes]) -> None:
-    """Write a command's stdout to a file as bytes, since a diff or an archive may not be UTF-8."""
-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    try:
-        done = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=handle, stderr=subprocess.PIPE,
-                              timeout=120, cwd=cwd, env=env, check=False)
-    except (OSError, subprocess.SubprocessError) as error:
-        raise ReadError(f"{args[0]} {args[1]}: {error}") from error
-    if done.returncode != 0:
-        raise ReadError(f"`{' '.join(args[:2])}` exited {done.returncode}: "
-                        f"{last_line(done.stderr.decode(errors='replace'))}")
 
 
 def last_line(text: str) -> str:
@@ -379,12 +374,12 @@ def last_line(text: str) -> str:
     return lines[-1] if lines else "no output"
 
 
-def read(args: list[str], cwd: Path | None = None) -> str:
+def read(args: list[str], cwd: Path | None = None, stdout: int | IO[bytes] = subprocess.PIPE) -> str:
     """Return a command's stdout, raising ReadError on a nonzero exit."""
-    result = command(args, cwd)
+    result = command(args, cwd, stdout)
     if result.returncode != 0:
         raise ReadError(f"`{' '.join(args[:3])}` exited {result.returncode}: "
-                        f"{last_line(result.stderr or result.stdout)}")
+                        f"{last_line(result.stderr or result.stdout or '')}")
     return result.stdout
 
 
@@ -464,14 +459,34 @@ def lock_review(name: str) -> IO[str] | None:
 
 def running_review() -> str:
     """Return the name of the review that holds the lock, or an empty string. It writes nothing."""
+    path = review_dir() / "lock"
     try:
-        with (review_dir() / "lock").open() as handle:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
-            except BlockingIOError:
-                return handle.read()
+        with path.open() as handle:
+            fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return path.read_text()
     except OSError:
         pass
+    return ""
+
+
+def failed_reasons(row: dict) -> str:
+    """Return each failed check of a record row with its reason."""
+    return "; ".join(f"{item.get('check')}: {item.get('reason')}" for item in row.get("failed") or [])
+
+
+def review_state(repo: str, number: int, head: str) -> str:
+    """Say that a review is running, or why the last run at this head commit stopped or sent it back."""
+    if not head:
+        return ""
+    # A --review-only run's name adds a suffix.
+    if running_review().startswith(review_name(repo, number, head)):
+        return "review running"
+    for row in reversed(record_rows()):
+        if (row.get("repo"), row.get("number"), row.get("head")) != (repo, number, head):
+            continue
+        if word := {"ask": "stopped by", "sent-back": "sent back by"}.get(row.get("result")):
+            return f"{word} {failed_reasons(row)}"
     return ""
 
 
@@ -500,22 +515,24 @@ def start_review(folder: Path, task: str, lock: IO[str]) -> subprocess.Popen:
         start_new_session=True)
 
 
-def valid_verdict(found) -> bool:
-    """Report whether a value has the shape REVIEW_SCHEMA asks for."""
-    def listed(key: str, **fields: type) -> bool:
-        return isinstance(found.get(key), list) and all(
-            isinstance(entry, dict) and all(type(entry.get(name)) is kind
-                                            for name, kind in fields.items())
-            for entry in found[key])
-
-    return (isinstance(found, dict) and type(found.get("substantial")) is bool
-            and type(found.get("summary")) is str and listed("items", rule=int, evidence=str)
-            and all(entry["rule"] in REVIEW_STOPS for entry in found["items"])
-            and listed("unfinished", item=str, evidence=str) and listed("facts", fact=str, account=str))
+def fits(value, schema: dict) -> bool:
+    """Report whether a value has a schema's shape, for the few keywords REVIEW_SCHEMA uses."""
+    kinds = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}
+    # isinstance would take true for an integer.
+    if type(value) is not kinds[schema["type"]] or value not in schema.get("enum", [value]):
+        return False
+    if isinstance(value, dict):
+        return all(name in value and fits(value[name], schema["properties"][name])
+                   for name in schema["required"])
+    return not isinstance(value, list) or all(fits(entry, schema["items"]) for entry in value)
 
 
 def read_review(folder: Path) -> tuple[dict | None, str]:
-    """Return the verdict of a review that has ended, or None and why there is none."""
+    """Return the verdict of a review that has ended, or None and why there is none.
+
+    It deletes the review's copy of the repo, which a retry makes again.
+    """
+    shutil.rmtree(folder / "repo", ignore_errors=True)
     try:
         code = (folder / "exit").read_text().strip()
     except FileNotFoundError:
@@ -534,7 +551,7 @@ def read_review(folder: Path) -> tuple[dict | None, str]:
         out = out[-1] if out else None
     if not isinstance(out, dict) or out.get("is_error") is not False:
         return None, "the reviewer reported an error"
-    if not valid_verdict(out.get("structured_output")):
+    if not fits(out.get("structured_output"), REVIEW_SCHEMA):
         return None, "the reviewer returned no valid structured_output"
     return out["structured_output"], ""
 
@@ -547,7 +564,7 @@ def read_verdict(path: Path) -> dict | None:
         return None
     except (OSError, ValueError) as error:
         raise ReadError(f"the verdict file {path} can't be read: {error}") from error
-    if not valid_verdict(found):
+    if not fits(found, REVIEW_SCHEMA):
         raise ReadError(f"the verdict file {path} holds no valid verdict")
     return found
 
@@ -1238,18 +1255,15 @@ class Run:
         """
         results = []
         for name in ("task-session", "repo", "earlier-result", "spec", "session", "pull-request",
-                     "ci", "review", "body", "files", "size", "current"):
+                     "ci", "review", "body", "files", "size", "current", "verdict"):
+            if name == "verdict" and not (all(kind == "pass" for kind, _, _ in results)
+                                          and self.deviates()):
+                break
             try:
                 kind, reason = getattr(self, "check_" + name.replace("-", "_"))()
             except ReadError as error:
                 kind, reason = "error", str(error)
             results.append((kind, name, reason))
-        if all(kind == "pass" for kind, _, _ in results) and self.deviates():
-            try:
-                kind, reason = self.check_verdict()
-            except ReadError as error:
-                kind, reason = "error", str(error)
-            results.append((kind, "verdict", reason))
         return results
 
     def check_verdict(self) -> tuple[str, str]:
@@ -1258,8 +1272,9 @@ class Run:
         Only a file under `verdicts/` named for the commit passes, and it comes only from a review this
         script started. A dry run reads such a file and starts nothing.
         """
-        name = review_name(self.repo, self.number, self.pr()["headRefOid"])
-        folder, kept = review_dir() / "runs" / name, review_dir() / "verdicts" / name
+        head = self.pr()["headRefOid"]
+        name, kept = review_name(self.repo, self.number, head), verdict_path(self.repo, self.number, head)
+        folder = review_dir() / "runs" / name
         if verdict := read_verdict(kept):
             return weigh(verdict)
         if self.dry_run:
@@ -1276,7 +1291,6 @@ class Run:
                     verdict, why = read_review(folder)
                     if verdict:
                         self.keep_verdict(verdict, kept)
-                        shutil.rmtree(folder / "repo", ignore_errors=True)
                         return weigh(verdict)
                     if tried >= REVIEW_TRIES:
                         return "fail", f"stop 10, no verdict in {REVIEW_TRIES} tries: {why}"
@@ -1309,10 +1323,12 @@ class Run:
         (folder / "facts.json").write_text(json.dumps(self.facts(), indent=2) + "\n")
         # GitHub's base commit, not the default branch, gives a merged pull request its own diff.
         with (folder / "diff.patch").open("wb") as handle:
-            save(["git", "diff", "--no-ext-diff", "--no-color", f"{base}...{head}"], root, handle)
-        shutil.rmtree(folder / "repo", ignore_errors=True)
+            read(["git", "diff", "--no-ext-diff", "--no-color", f"{base}...{head}"], root, handle)
+        # The caller holds the lock, so no review is reading any of these copies.
+        for left in review_dir().glob("runs/*/repo"):
+            shutil.rmtree(left, ignore_errors=True)
         with tempfile.TemporaryFile() as archive:
-            save(["git", "archive", "--format=tar", head], root, archive)
+            read(["git", "archive", "--format=tar", head], root, archive)
             archive.seek(0)
             try:
                 with tarfile.open(fileobj=archive) as tar:
@@ -1477,7 +1493,6 @@ def review_only(run: Run) -> int:
             run.fill_review(folder)
             start_review(folder, run.task, lock).wait()
             verdict, why = read_review(folder)
-        shutil.rmtree(folder / "repo", ignore_errors=True)
     except (ReadError, OSError) as error:
         print(f"read failed: {error}", file=sys.stderr)
         return 2
@@ -1493,8 +1508,7 @@ def print_account(row: dict) -> None:
     if not all(row.get(key) for key in ("repo", "number", "head")):
         return
     try:
-        verdict = read_verdict(review_dir() / "verdicts"
-                               / review_name(row["repo"], row["number"], row["head"]))
+        verdict = read_verdict(verdict_path(row["repo"], row["number"], row["head"]))
     except ReadError as error:
         print(f"  {error}")
         return
@@ -1530,9 +1544,7 @@ def report() -> int:
                   f"Undo: git revert -m 1 {sha}{size}")
             print_account(row)
         elif row.get("result") == "ask":
-            reasons = "; ".join(f"{item.get('check')}: {item.get('reason')}"
-                                for item in row.get("failed") or [])
-            print(f"Ask: {where} waits for Geoff. {reasons}")
+            print(f"Ask: {where} waits for Geoff. {failed_reasons(row)}")
             print_account(row)
     marker_path().parent.mkdir(parents=True, exist_ok=True)
     marker_path().write_text(started + "\n")

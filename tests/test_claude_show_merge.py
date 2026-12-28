@@ -141,7 +141,7 @@ if sys.argv[1] == "-p":
         sys.stdout.write(review["out"])
         sys.stderr.write(review["err"])
     sys.exit(review["exit"] if review else 1)
-if sys.argv[1:] !=["agents", "--json", "--all"] or state.get("agents_fail"):
+if sys.argv[1:] != ["agents", "--json", "--all"] or state.get("agents_fail"):
     sys.stderr.write("claude: could not list agents\n")
     sys.exit(1)
 print(json.dumps(state["agents"]))
@@ -2022,6 +2022,7 @@ def test_a_failed_review_is_tried_three_times_and_then_stops(fx, change, why):
     result = fx.run()
     assert result.returncode == 1
     assert "stop 10" in result.stdout and why in result.stdout
+    assert not (folder_for(fx) / "repo").exists()
     assert merges(fx) == [] and kept(fx) == [] and len(reviews(fx)) == 3
 
 
@@ -2083,6 +2084,8 @@ def test_a_second_review_waits_for_the_first(fx):
 
 def test_a_review_reads_the_spec_as_it_was_and_the_head_commit(fx):
     with_rule(fx)
+    left = folder_for(fx, PARENT_HEAD) / "repo"
+    left.mkdir(parents=True)
     then = fx.spec.read_text()
     fx.commit_text(then + "\nA later note.\n", "2026-11-11T00:00:00Z")
     fx.env_extra["ANTHROPIC_API_KEY"] = "made-up"
@@ -2096,6 +2099,7 @@ def test_a_review_reads_the_spec_as_it_was_and_the_head_commit(fx):
     assert "+++ b/show/a.txt" in (folder / "diff.patch").read_text()
     assert (folder / "repo/show/a.txt").read_text() == "a\n"
     assert not (folder / "repo/show/link").is_symlink()
+    assert not left.exists()
     [seen] = reviews(fx)
     argv = seen["argv"]
     assert (seen["cwd"], seen["stdin"], seen["key"]) == (str(folder), "/dev/null", False)

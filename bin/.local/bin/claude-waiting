@@ -172,21 +172,6 @@ def ci_result(rollup):
     return "passing"
 
 
-def review_state(repo, number, head):
-    """Say that a deviation review is running, or why the merge script last stopped at this head commit."""
-    if not head:
-        return ""
-    if merge.running_review().startswith(merge.review_name(repo, number, head)):
-        return "review running"
-    for row in reversed(merge.record_rows()):
-        if (row.get("repo"), row.get("number"), row.get("head")) != (repo, number, head):
-            continue
-        if word := {"ask": "stopped by", "sent-back": "sent back by"}.get(row.get("result")):
-            return f"{word} " + "; ".join(f"{item.get('check')}: {item.get('reason')}"
-                                          for item in row.get("failed") or [])
-    return ""
-
-
 def pull_request(pr):
     """Read one open pull request's branch, CI, tier, review state, and waiting headings."""
     repo, number = pr["repository"]["nameWithOwner"], pr["number"]
@@ -200,7 +185,7 @@ def pull_request(pr):
             "ci": ci_result(detail.get("statusCheckRollup")),
             # A draft is never listed, and its tier would cost an API read.
             "tier": "" if draft else tier(repo, number, detail),
-            "review": review_state(repo, number, detail.get("headRefOid")),
+            "review": "" if draft else merge.review_state(repo, number, detail.get("headRefOid", "")),
             "headings": headings}
 
 
