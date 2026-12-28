@@ -155,15 +155,18 @@ def blank_heredocs(command: str) -> str:
     return "\n".join(kept)
 
 
-def mask(command: str) -> str:
+def mask(command: str) -> tuple[str, set[int], set[int]]:
     """Blank quoted text, escapes, and comments, so only live shell syntax stays in place.
 
     A `$(...)` or backtick span inside double quotes runs, so it stays live; `stack` holds the open
-    spans (a paren depth for `$(`, or a backtick marker).
+    spans (a paren depth for `$(`, or a backtick marker). Such a span cuts the quoted text around
+    it, so the positions where one opens and where one closes come back too.
     """
     out = list(command)
     index, quote = 0, ""
     stack: list[int | str] = []
+    opens: set[int] = set()
+    closes: set[int] = set()
     while index < len(out):
         char = out[index]
         if char == "\\" and quote != "'":
@@ -175,6 +178,7 @@ def mask(command: str) -> str:
         if stack and not quote:
             if stack[-1] == "`" and char == "`":
                 stack.pop()
+                closes.add(index)
                 quote = '"'
                 index += 1
                 continue
@@ -182,16 +186,19 @@ def mask(command: str) -> str:
                 stack[-1] += 1 if char == "(" else -1
                 if stack[-1] == 0:
                     stack.pop()
+                    closes.add(index)
                     quote = '"'
                     index += 1
                     continue
         if quote == '"' and char == "$" and command[index + 1:index + 2] == "(":
             stack.append(1)
+            opens.add(index + 1)
             quote = ""
             index += 2
             continue
         if quote == '"' and char == "`":
             stack.append("`")
+            opens.add(index)
             quote = ""
             index += 1
             continue
@@ -208,7 +215,7 @@ def mask(command: str) -> str:
                 index += 1
             continue
         index += 1
-    return REDIRECT.sub(lambda found: " " * len(found.group(0)), "".join(out))
+    return REDIRECT.sub(lambda found: " " * len(found.group(0)), "".join(out)), opens, closes
 
 
 def strip_wrappers(words: list[str]) -> tuple[list[str], dict[str, str], bool]:
@@ -230,27 +237,23 @@ def stages(command: str):
 
     Masked words come from text with quotes blanked, so they say which command is live. Read
     words come from shlex on the same span of the unmasked text, so a quoted argument keeps its
-    value. A `"$(...)"` argument cuts a span inside its quotes, so such a span gets the missing
-    quote back. One shlex still can't split falls back to the masked words.
+    value. A span cut inside quotes by a `"$(...)"` argument gets the missing quote back, and drops
+    the rest of the cut argument from its start. A span shlex can't split falls back to the masked
+    words.
     """
     original = blank_heredocs(command)
-    masked = mask(original)
+    masked, opens, closes = mask(original)
     original = CONTINUATION.sub("  ", original)
     start = 0
     for found in list(SEPARATORS.finditer(masked)) + [None]:
         end = found.start() if found else len(masked)
         live = masked[start:end].split()
         if live:
-            span = original[start:end]
-            head = '"' if original[start - 1:start] in (")", "`") else ""
-            tail = '"' if original[end:end + 1] in ("(", "`") else ""
+            head, tail = '"' * (start - 1 in closes), '"' * (end in opens)
             try:
-                read = shlex.split(span, comments=True)
+                read = shlex.split(head + original[start:end] + tail, comments=True)[len(head):]
             except ValueError:
-                try:
-                    read = [word for word in shlex.split(head + span + tail, comments=True) if word]
-                except ValueError:
-                    read = list(live)
+                read = list(live)
             yield live, read
         start = end + 1
 
