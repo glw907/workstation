@@ -137,8 +137,11 @@ def test_check_3_waiver(launch, spec, code):
     assert launch(spec=f"# Spec\n\n{spec}\n", runs=[["CI", "failure"]])[0].returncode == code
 
 
-BUSY = [{"name": "a", "state": "working"}, {"name": "b", "state": "working"}, {"name": "tick", "status": "busy"},
-        {"name": "eval", "state": "working", "parent": "a"}, {"name": "old", "state": "done", "status": "busy"}]
+TASKS = [{"name": name, "state": "working", "clauseMin": 50} for name in "abcd"]
+TABS = [{"name": "tick", "status": "busy", "clauseMin": None}, {"name": "tab", "status": "busy", "clauseMin": None}]
+UNCOUNTED = [{"name": "eval", "state": "working", "clauseMin": 50, "parent": "a"},
+             {"name": "old", "state": "done", "status": "busy", "clauseMin": 50},
+             {"name": "chat", "state": "working", "clauseMin": None}]
 
 
 @pytest.mark.parametrize(("trigger", "code"), [
@@ -152,11 +155,23 @@ def test_check_3_reads_only_pull_request_workflows(launch, trigger, code):
 
 
 def test_check_4_counts_working_sessions_on_pavilion(launch):
-    full = [*BUSY, {"name": "c", "state": "working"}]
-    assert launch(rows=BUSY, host="pavilion")[0].returncode == 0
-    assert launch(rows=full)[0].returncode == 0
+    assert launch(rows=TASKS)[0].returncode == 0, "the limit is pavilion's"
     refused(launch(sessions=2), 4, "`claude-sessions` exited 2")
-    refused(launch(rows=full, host="pavilion"), 4, "4 sessions are working", "a, b, tick, c")
+    assert launch(rows=TASKS[:3] + UNCOUNTED, host="pavilion")[0].returncode == 0
+
+
+def test_check_4_refuses_at_four_task_sessions_and_names_them(launch):
+    launched = launch(rows=[*TABS, *TASKS, *UNCOUNTED], host="pavilion")
+    refused(launched, 4, "4 task sessions are working")
+    assert launched[0].stderr.endswith("fewer than 4: a, b, c, d\n")
+
+
+def test_check_4_passes_three_task_sessions_and_two_busy_tabs(launch):
+    assert launch(rows=TASKS[:3] + TABS, host="pavilion")[0].returncode == 0
+
+
+def test_check_4_never_counts_a_tab(launch):
+    assert launch(rows=TABS * 3, host="pavilion")[0].returncode == 0
 
 
 def test_check_5_main_checkout_is_ahead(launch):

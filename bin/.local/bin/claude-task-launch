@@ -132,16 +132,16 @@ def check_ci(repo: str, checkout: str, spec: str) -> None:
 
 
 def check_sessions() -> None:
-    """Check 4: `claude-sessions` reads, and on pavilion fewer than four sessions are working."""
+    """Check 4: `claude-sessions` reads, and on pavilion fewer than four task sessions are working."""
     rows = json.loads(read("claude-sessions"))
     if (os.environ.get("WS_HOST") or os.uname().nodename).split(".")[0] != "pavilion":
         return
-    # An interactive row, as a chain's tick has, carries a status and no state.
+    # Only a session building a task has a goal with a time clause. A tab, a chain's included, has none.
     working = [str(row.get("name")) for row in rows if not row.get("parent")
-               and (row.get("state") or row.get("status")) in ("working", "busy")]
+               and row.get("state") == "working" and row.get("clauseMin") is not None]
     if len(working) >= 4:
-        raise CheckError(f"{len(working)} sessions are working, and pavilion's launch needs fewer "
-                         f"than 4: {', '.join(working)}")
+        raise CheckError(f"{len(working)} task sessions are working, and pavilion's launch needs "
+                         f"fewer than 4: {', '.join(working)}")
 
 
 def check_ahead(checkout: str, tick: bool) -> bool:
