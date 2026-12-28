@@ -66,12 +66,14 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
      request. A `## For Geoff` heading doesn't bar it. The goal is the remaining items. A task that a restart
      stopped isn't one, since relaunching it is Geoff's call ("A restart, a dead session, or a pause").
 
-   When the pull request already holds two `Sent back at` comments, launch nothing and stop the branch, which is
-   stop 9. Otherwise comment `Sent back at <UTC time>: <reason>.` first, then run `launching.md` "A send-back
-   launch". The close there removes the task's session row, so an open pull request on `worktree-<name>` whose task
-   has no row is a send-back still to launch. The next tick launches it with the last comment's reason and writes
-   no new comment. When the close refuses, or a step it
-   runs fails again, launch nothing more, stop the branch, and put what it printed in the sitting note.
+   For each new send-back, count the `Sent back at` comments on the pull request. At two, launch nothing and stop the
+   branch, which is stop 9. Otherwise comment `Sent back at <UTC time>: <reason>.` first, then run `launching.md` "A
+   send-back launch". When the close there refuses, or a step it runs fails again, launch nothing more, stop the
+   branch, and put what it printed in the sitting note.
+
+   The close removes the task's session row. An open pull request that holds a `Sent back at` comment and whose task
+   has no row is therefore a send-back still to launch, and not a new one. Launch it with its last comment's reason,
+   whatever the count, and write no comment.
 
    Without the line, two cases are sent back once before they stop a branch, when the spec's merge terms cover it
    ("Merge terms"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
@@ -84,7 +86,7 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
 7. When every task of the spec has merged, run "Closeout" first.
    With no task working, none that can launch before Geoff merges an Ask parent, no send-back
    left to launch, and no pull request that exited 2 or 3 at step 4 this tick, cancel the loop through `CronDelete` and write the sitting note: pull requests
-   in merge order, each stop and why, each item under a pull request's `## Calls to check`, merged ones included, each task
+   in merge order, each stop and why, each open pull request whose task has no session, each item under a pull request's `## Calls to check`, merged ones included, each task
    waiting on a merge, each usage figure, and the output of `claude-show-merge --report`. Under the deviation line
    the note asks every waiting question at once. When the note leaves Geoff
    something to do and tasks remain, send `claude-notify --chain waiting '<chain>: <what waits>'` once, with
