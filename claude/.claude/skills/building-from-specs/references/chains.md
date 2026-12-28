@@ -35,9 +35,8 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
    tick tries once more. Exit 3 is a wait, such as a review still running, and the next tick tries again. Exit 4
    comes only under the deviation line and sends the task back by step 6.
-5. A task with no session launches at once with no parent, or once its parent has merged and so has every task
-   its `Hold:` line names, when it has one. Its parent comes from its
-   `Parent:` line in the spec on the default branch, or from the inline parent text of a spec approved before that
+5. A task with no session and no pull request launches at once with no parent, or once its parent has merged and so
+   has every task its `Hold:` line names, when it has one. Its parent comes from its `Parent:` line in the spec on the default branch, or from the inline parent text of a spec approved before that
    line existed, and never from STATUS, whose task lists read like a serial order. Run checks 1 and 2 of
    `launching.md`, then read `claude -p "/usage" --model haiku < /dev/null`. `Current week (all models)`, and
    `Current week (Fable)` for a Fable task, must be under 85 percent or the start prompt's ceiling, and an
@@ -60,16 +59,19 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    with an open one that is neither ready nor waiting on a pending run, ended with a draft or a short `task-score`,
    or whose pull request closed unmerged, stops its branch. The rest of the chain goes on.
 
-   Under the deviation line, a task is sent back at most twice, by `launching.md` "A send-back launch". Two things
-   send it back:
+   Under the deviation line, a task is sent back at most twice before it stops its branch. Two things send it back:
 
    - Exit 4 at step 4. The goal quotes each `back` line the script printed.
    - A time clause that ended: the task reads `stopped` or `failed`, or `done` or `blocked` with a draft pull
-     request. A `## For Geoff` heading doesn't bar it. The goal is the remaining items.
+     request. A `## For Geoff` heading doesn't bar it. The goal is the remaining items. A task that a restart
+     stopped isn't one, since relaunching it is Geoff's call ("A restart, a dead session, or a pause").
 
-   Once the new session is `working`, comment `Sent back at <UTC time>: <reason>.` on the pull request. When it
-   already holds two such comments, launch nothing and stop the branch, which is stop 9. A refused launch leaves no
-   comment, so the next tick tries it again.
+   When the pull request already holds two `Sent back at` comments, launch nothing and stop the branch, which is
+   stop 9. Otherwise comment `Sent back at <UTC time>: <reason>.` first, then run `launching.md` "A send-back
+   launch". The close there removes the task's session row, so an open pull request on `worktree-<name>` whose task
+   has no row is a send-back still to launch. The next tick launches it with the last comment's reason and writes
+   no new comment. When the close refuses, or a step it
+   runs fails again, launch nothing more, stop the branch, and put what it printed in the sitting note.
 
    Without the line, two cases are sent back once before they stop a branch, when the spec's merge terms cover it
    ("Merge terms"). A task whose time clause ended, reading `stopped` or `failed`, or `done` or
