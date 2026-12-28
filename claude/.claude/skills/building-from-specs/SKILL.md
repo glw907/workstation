@@ -290,9 +290,9 @@ merge with its undo. On exit 0 only, it runs steps 4 and 5, and the repo pass sk
 one. A pull request that exits 1 is an ask, and one that exits 2 or 3 waits for the next sitting.
 `claude-show-merge --ask-only <r>` prints the repo's Ask-only globs.
 
-"Revert" from Geoff undoes a Show merge. His session runs `git revert -m 1 <merge sha>` in the main checkout,
-under step 4's conditions, and lands it by "Direct changes" once the gate passes. It then runs the repo pass
-skill's "After a merge" when it has one. A revert that conflicts becomes an ask.
+"Revert" from Geoff undoes a Show merge. His session runs step 4's pull in the main checkout, then `git revert
+-m 1 <merge sha>` there, and lands it by "Direct changes". It then runs the repo pass skill's "After a merge" when
+it has one. A revert that conflicts, or a pull that step 4's conditions stop, becomes an ask.
 
 ## Light work
 
@@ -332,8 +332,9 @@ CLAUDE_PR_REASON=<spec|github-tests|geoff> gh pr create
 - `github-tests`: the change needs tests that only GitHub can run.
 - `geoff`: he asked for a pull request.
 
-A repo whose GitHub rules require a pull request (only `glw907/standards` today) needs no reason. There, and for
-`github-tests`, Claude merges it itself with `gh pr merge <n> --repo <r> --merge` once its checks pass.
+A repo whose GitHub rules require a pull request (only `glw907/standards` today) needs no reason. For small work
+there, and for `github-tests`, Claude merges it itself with `gh pr merge <n> --repo <r> --merge` once its checks
+pass.
 
 When every changed file is Markdown that the repo's `.vale.ini` covers, and the repo's gate checks that
 Markdown with Vale alone, the gate for the commit is `vale` on those files with no errors (Geoff, 2026-12-13).
@@ -343,8 +344,9 @@ A warning inside quoted words may stay. A gate with its own docs leg, such as ho
 
 A repo's `docs/STATUS.md` and an initiative's `STATUS.md` are written in the present tense and hold 60 lines or
 fewer. The session Geoff is talking to keeps them, and a task session leaves them alone, because two sessions
-writing one file collide. Status files, backlog lines, spec documents, hand-overs, and a chain's closeout land by
-"Direct changes", with or without Geoff in the session.
+writing one file collide. Status files, backlog lines, spec documents, hand-overs, and a chain's closeout are
+committed straight to the default branch, with or without Geoff in the session. The gate and publishing conditions
+of "Direct changes" don't apply to them.
 
 ## Models
 

@@ -94,7 +94,7 @@ the user may add items, and some work isn't tracked as individual issues.
 
 In the initiatives clone, run `scripts/check` to validate the record, then
 regenerate the index with `scripts/index`. Commit the record and the index
-together on `main` and push, as `building-from-specs` "Direct changes" says. If backlog
+together on `main` and push, as `building-from-specs` "Records" says. If backlog
 items changed in another repo (new `#initiative:<id>` tags), commit that file there the
 same way.
 
