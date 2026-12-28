@@ -69,6 +69,8 @@ from pathlib import Path
 
 PREFILTER = re.compile(r"(?<![\w.-])(?:git|gh|claude-show-merge)(?![\w.-])")
 CONTINUATION = re.compile(r"(?<!\\)\\\n")
+# The rest of a quoted word that a substitution cut, when nothing follows its closing quote.
+CUT_REST = re.compile(r'(?:[^"\\]|\\.)*"(?=\s|\Z)', re.DOTALL)
 HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 REDIRECT = re.compile(r"\d*[<>]&\d*")
 SEPARATORS = re.compile(r"[`()|&;\n]")
@@ -232,14 +234,14 @@ def strip_wrappers(words: list[str]) -> tuple[list[str], dict[str, str], bool]:
     return words, assigned, xargs
 
 
-def stages(command: str):
+def stages(command: str, repair: bool = False):
     """Yield each live stage as (masked words, read words), in order.
 
     Masked words come from text with quotes blanked, so they say which command is live. Read
     words come from shlex on the same span of the unmasked text, so a quoted argument keeps its
-    value. A span cut inside quotes by a `"$(...)"` argument gets the missing quote back, and drops
-    the rest of the cut argument from its start. A span shlex can't split falls back to the masked
-    words.
+    value. A span shlex can't split falls back to the masked words, which is what refuses a merge
+    or a push beside a `"$(...)"` argument. With `repair`, a span cut inside quotes by such an
+    argument gets the missing quote back first, so its other quoted values stay readable.
     """
     original = blank_heredocs(command)
     masked, opens, closes = mask(original)
@@ -249,9 +251,14 @@ def stages(command: str):
         end = found.start() if found else len(masked)
         live = masked[start:end].split()
         if live:
-            head, tail = '"' * (start - 1 in closes), '"' * (end in opens)
+            span = original[start:end]
+            if repair and end in opens:
+                span += '"'
+            if repair and start - 1 in closes:
+                rest = CUT_REST.match(span)
+                span = span[rest.end():] if rest else '"' + span
             try:
-                read = shlex.split(head + original[start:end] + tail, comments=True)[len(head):]
+                read = shlex.split(span, comments=True)
             except ValueError:
                 read = list(live)
             yield live, read
@@ -516,10 +523,10 @@ def primary_checkout(git: Git) -> bool:
     return not any(place.is_relative_to(root) for root in exempt_roots() for place in places)
 
 
-def placed_stages(command: str, cwd: Path | None):
+def placed_stages(command: str, cwd: Path | None, repair: bool = False):
     """Yield each live stage in order, with the directory a literal cd left it in."""
     base = cwd
-    for live, read in stages(command):
+    for live, read in stages(command, repair):
         words = strip_wrappers(list(live))[0]
         if words and words[0] in ("cd", "pushd"):
             target = strip_wrappers(list(read))[0][1:2]
@@ -564,7 +571,7 @@ def openings(command: str, cwd: Path | None):
     A `"$(...)"` argument splits its command, and what follows it reads as a later stage that starts
     with a flag. No command starts that way, so those words rejoin the call they came from.
     """
-    placed = list(placed_stages(command, cwd))
+    placed = list(placed_stages(command, cwd, repair=True))
     for index, (live, read, base) in enumerate(placed):
         if not gh_words(live, read):
             continue

@@ -47,8 +47,8 @@ def run_hook(command, task_session="1"):
         "# note\ngh pr merge 5",
         "# note \\\ngh pr merge 5",
         'PATH="$(npm bin):$PATH" gh pr merge 5',
-        'X="$(pwd)" gh pr merge 5 --body "$(cat b.md)"',
-        'X="`pwd`/y" gh pr merge 5 --body "`cat b.md`"',
+        '"$(brew --prefix)"/bin/gh pr merge 5',
+        '"$(brew --prefix)"/bin/gh pr merge 5 --body "x"',
         "timeout 60 gh pr merge 5",
         "command gh pr merge 5",
         "env FOO=1 gh pr merge 5",
@@ -449,6 +449,7 @@ SHOW_MERGE_RUNS = [
     "sh -c \"cd /tmp; claude-show-merge glw907/x 7 --spec /x.md --task t\"",
     "claude-show-merge --report",
     'X="$(pwd)/y" claude-show-merge glw907/x 7 --spec /x.md --task t',
+    '"$(git rev-parse --show-toplevel)"/bin/.local/bin/claude-show-merge glw907/x 7',
     "echo $(claude-show-merge glw907/x 7 --spec /x.md --task t)",
 ]
 SHOW_MERGE_READS = [
@@ -529,6 +530,8 @@ HEREDOC_BODY = "gh pr create --title x --body \"$(cat <<'EOF'\nIt's a \"body\"\n
     'gh api "repos/glw907/workstation/pulls" -f title=x -f body="`cat b.md`"',
     "# a note \\\ngh pr create --fill",
     'X="$(pwd)/y" gh pr create --fill',
+    'X="$(pwd)/gh" gh pr create --fill',
+    '"$(brew --prefix)"/bin/gh pr create --fill',
     'X="$(pwd)" gh pr create --title x --body "$(cat b.md)"',
 ])
 def test_opening_a_pull_request_with_no_reason_is_refused(command, opener):
@@ -666,5 +669,6 @@ def test_the_forced_push_refusal_names_no_pull_request(repos):
 
 
 @pytest.mark.parametrize("command", ["git push -f origin main", "git add -A"])
-def test_a_git_command_after_a_split_assignment_is_refused(command, repos):
-    assert run_in(f'X="$(pwd)/y" {command}', repos["primary"]) is not None
+@pytest.mark.parametrize("before", ['X="$(pwd)/y" ', '"$(brew --prefix)"/bin/'])
+def test_a_git_command_after_a_split_quote_is_refused(before, command, repos):
+    assert run_in(before + command, repos["primary"]) is not None
