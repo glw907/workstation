@@ -85,8 +85,8 @@ rebuilds. The tool is `bin/.local/bin/cleanroom`; `cleanroom --help` and its mod
 its doc.
 
 - Cloudflare token: `ws-cairn-cleanroom`, store name `CF_WS_CAIRN_CLEANROOM_TOKEN`. Scopes, owner,
-  and the production exposure: `~/.claude/docs/cloudflare-estate/api-tokens.md`. Geoff deletes it when the
-  setup-tooling loop ends (end date 2026-12-09), through a step in the end packet.
+  and the production exposure: `~/.claude/docs/cloudflare-estate/api-tokens.md`. It was renewed on
+  2026-12-29 for the setup live run and ends 2027-01-06.
 - Claude credential: the subscription token from `claude setup-token`, store name
   `CLAUDE_CLEANROOM_OAUTH_TOKEN`, handed to a run as `CLAUDE_CODE_OAUTH_TOKEN`. An API key would
   have stopped the first run (the Console org held $1.13 in credits). The loop's dollar caps are
