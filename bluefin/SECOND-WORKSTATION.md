@@ -528,8 +528,8 @@ On 2026-11-21, pavilion took Zen as its daily browser with an Adwaita theme, and
 
 1. Pull `~/.dotfiles`. If `~/.local/share/applications/zen.desktop` is a regular file, not a link, replace it with its stow link: `rm ~/.local/share/applications/zen.desktop && cd ~/.dotfiles && stow -R applications`. The copy came from `xdg-settings`, which rewrites a launcher that lacks the `about` and `unknown` scheme handlers. The tracked launchers now list both, so the link survives step 2.
 2. Run `claude-sudo-setup`, then `bash ~/.dotfiles/bluefin/bootstrap.sh setup`. The run links Zen's `policies.json`, clones the theme at its pinned commit, links it into each Zen profile, and installs the Chromium policy file `development-browser.json`. If it prints "Zen has no profile yet", launch Zen once and run it again.
-3. Restart Zen. The sidebar is Adwaita gray (`#2e2e32`), not near-black, and `about:addons` lists Proton Pass and Floccus. `[you]` Geoff signs in to Proton Pass.
-4. Move the bookmarks. Zen starts with none of Chromium's, and Floccus carries them through the server. `[you]` In Chromium, Geoff opens Floccus and clicks its sync button, and the sync ends with no error. `[you]` In Zen, he deletes the four stock Mozilla bookmarks and sets up Floccus (`~/Projects/household-it/docs/systems/bookmarks.md#set-up-floccus-on-a-device`), entering the passphrase before the first sync. Zen's bookmarks toolbar then holds what Chromium's bookmarks bar held. Do not go on to step 5 until it does.
+3. Restart Zen. The sidebar is Adwaita gray (`#2e2e32`), not near-black, and `about:addons` lists Proton Pass. `[you]` Geoff signs in to Proton Pass.
+4. Check the bookmarks. Floccus used to carry them between browsers, and it was removed on 2026-12-28. `[you]` Geoff confirms that Firefox has every bookmark he wants from Chromium. Do not go on to step 5 until it does, because step 5 removes the Chromium profile that holds them.
 5. Replace Chromium's `Profile 1` with the development profile. This removes Geoff's Chromium history and sign-ins on the laptop. The trash keeps them until it is emptied. Close every Chromium window, then run:
 
    ```bash

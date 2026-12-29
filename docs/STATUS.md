@@ -48,8 +48,8 @@ the `pavilion` desktop (Fedora 45 base, `bootc`/`ostree`). GNU Stow links tracke
   first (backlog #132).
 - **Open pull requests.** Three wait for Geoff: 85 (manifests), 86 (tail guard), and 131 (Survey).
 - **Zen and Chromium.** Pavilion's Zen theme and one-profile Chromium are on `main` (pull request 290). Left: the
-  laptop's carry-over (`bluefin/SECOND-WORKSTATION.md`, its Zen entry, and BACKLOG #109), and on pavilion two
-  steps for Geoff: Floccus in Zen, and the Claude extension in Chromium's `Default` profile.
+  laptop's carry-over (`bluefin/SECOND-WORKSTATION.md`, its Zen entry, and BACKLOG #109), and on pavilion one
+  step for Geoff: the Claude extension in Chromium's `Default` profile.
 - **Google Sheets check.** If `gws drive files list` asks for a sign-in, move the `gws-personal` consent screen
   back to Testing (`docs/plans/2026-10-29-google-sheets-tooling-plan.md`).
 - **Workstation sync.** Pairing waits on pavilion's first timer start (`bluefin/SECOND-WORKSTATION.md`, 2026-11-01).
