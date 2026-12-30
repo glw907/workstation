@@ -469,7 +469,9 @@ the rest unless the step says it is a hard stop.
 7. Install the Android SDK (Geoff, 2026-10-13: both hosts carry it). Take
    the Linux command-line tools archive and its SHA-256 from
    developer.android.com/studio, check it with `sha256sum -c`, and unzip its
-   `cmdline-tools` folder to `~/Android/cmdline-tools/latest`. Then run
+   `cmdline-tools` folder to `~/Android/cmdline-tools/latest`. Run `stow android`
+   before anything in that folder. Its `~/.androidrc` turns off Google's usage
+   reporting, and `sdkmanager` reports by default. Then run
    `yes | sdkmanager --licenses` and `sdkmanager platform-tools
    "platforms;android-36" "build-tools;37.0.0"` (the newest stable at the
    time). `.bashrc` sets `JAVA_HOME` to Homebrew's keg-only `openjdk@17`,
