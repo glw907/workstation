@@ -52,6 +52,11 @@ assert_has "$(grep -c 'manifest says' <<< "$dakota_gnome")" "$(lines bluefin/gno
 assert_lacks "$(leg --etc-only "$stubs:$core")" "systemd-remount-fs" "Dakota pairs no remount mask"
 assert_has "$(leg --etc-only "$classic:$stubs:$core")" "/etc/systemd/system/systemd-remount-fs.service" \
   "Classic pairs the remount mask"
+for path in "$stubs:$core" "$classic:$stubs:$core"; do
+  assert_has "$(leg --etc-only "$path")" "/etc/systemd/user.conf.d/10-oom-continue.conf" "Both images pair the OOM policy"
+  assert_has "$(leg --etc-only "$path")" "/etc/systemd/system/user@.service.d/10-oomd-swap-kill.conf" \
+    "Both images pair the swap rule"
+done
 
 if [[ $fail -eq 0 ]]; then
   echo "check-drift-dakota: OK"

@@ -318,6 +318,9 @@ check_etc() {
     if has_rpm_ostree; then
         etc_pair "$BLUEFIN/etc/systemd/system/systemd-remount-fs.service" /etc/systemd/system/systemd-remount-fs.service
     fi
+    # The memory-pressure defense, both hosts (oom-defense.md).
+    etc_pair "$BLUEFIN/etc/systemd/user.conf.d/10-oom-continue.conf" /etc/systemd/user.conf.d/10-oom-continue.conf
+    etc_pair "$BLUEFIN/etc/systemd/system/user@.service.d/10-oomd-swap-kill.conf" /etc/systemd/system/user@.service.d/10-oomd-swap-kill.conf
     # Keychron K3 reconnect settings, installed on pavilion only.
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/bluetooth/main.conf" /etc/bluetooth/main.conf
