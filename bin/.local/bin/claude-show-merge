@@ -300,7 +300,8 @@ REVIEW_SCHEMA = {
     },
     "required": ["substantial", "items", "unfinished", "facts", "summary"],
 }
-NO_CI_PASSES = {"glw907/workstation"}
+# Repos with no workflow by ruling, where no reported check passes. semaphone: Geoff, 2026-12-30.
+NO_CI_PASSES = {"glw907/workstation", "glw907/semaphone"}
 # The day the rule for a missing Tier line changed. Geoff approved each older spec when a task with
 # no such line was Ask.
 INFER_FROM = "2026-12-21"
