@@ -1,0 +1,1 @@
+glw907 ALL=(cleanroom) NOPASSWD:SETENV: /usr/bin/python3 -I /home/glw907/.dotfiles/bin/.local/bin/cleanroom _child *

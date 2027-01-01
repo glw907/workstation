@@ -1414,6 +1414,9 @@ def cmd_init(args: argparse.Namespace) -> None:
     if args.discard and not args.fresh:
         raise Refusal("--discard goes with --fresh")
     user = other_user()
+    root().mkdir(parents=True, exist_ok=True)
+    # A caller with umask 077 would otherwise lock the clean user out of its own home.
+    root().chmod(0o755)
     if nd.exists():
         if not args.fresh:
             raise Refusal(f"{nd} exists; use --fresh to rebuild it")
@@ -1423,7 +1426,6 @@ def cmd_init(args: argparse.Namespace) -> None:
         print(f"removing {nd}: its home, run directory, and keyring password")
         run_child(args.name, "remove")
         remove_tree(nd, 1)
-    root().mkdir(parents=True, exist_ok=True)
     nd.mkdir()
     run_dir(args.name).mkdir()
     if user is not None:

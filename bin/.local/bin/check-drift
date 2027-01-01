@@ -359,7 +359,7 @@ check_etc() {
     # The clean room's user and the sudoers rule that lets glw907 act as it, pavilion only.
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/sysusers.d/cleanroom.conf" /etc/sysusers.d/cleanroom.conf
-        etc_pair "$BLUEFIN/etc/sudoers.d/cleanroom" /etc/sudoers.d/cleanroom
+        etc_pair "$BLUEFIN/etc/sudoers.d/zz-cleanroom" /etc/sudoers.d/zz-cleanroom
     fi
 }
 
