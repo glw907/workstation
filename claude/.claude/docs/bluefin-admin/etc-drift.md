@@ -74,6 +74,7 @@ stays the record of what's actually on disk. Current captured files:
   `cleanroom` system user (no login) that runs a clean-room session, and the rule that lets glw907
   run only the tool's internal `_child` form as that user, never as root. After installing:
   `sudo -A install -m 0440 bluefin/etc/sudoers.d/cleanroom /etc/sudoers.d/`, then
+  `sudo -A mkdir -p /etc/sysusers.d`,
   `sudo -A install -m 0644 bluefin/etc/sysusers.d/cleanroom.conf /etc/sysusers.d/`
   and `sudo -A systemd-sysusers` to create the user
 
