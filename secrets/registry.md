@@ -355,13 +355,14 @@ tmpfs cache; no password manager holds it for scripts.
   ownership once Builds accepts account tokens.
 
 ### CF_WS_CAIRN_CLEANROOM_TOKEN
-- **Grants**: Cloudflare **account-owned** token `ws-cairn-cleanroom` (id `f0b683be...`). Account: Workers
-  Scripts Write, D1 Write, Workers R2 Storage Write, Email Sending Write, Account Settings Read.
-  Zone `carin-test.org` only: Zone Read, DNS Write, Workers Routes Write. Expires 2027-01-06.
+- **Grants**: Cloudflare **account-owned** token `ws-cairn-cleanroom`. Account: Workers
+  Scripts Write, D1 Write, Workers R2 Storage Write, Email Sending Write, Account Settings Read,
+  Account API Tokens Write (it can create tokens).
+  Zone `carin-test.org` only: Zone Read, DNS Write, Workers Routes Write. Expires 2027-01-31.
 - **Used by**: the cairn-setup clean room (setup tooling passes 1 to 3), which hands it to
   `cairn new` inside the sandbox; it runs as the `cleanroom` user (Decide S-8).
-- **Minted 2026-12-29** on pavilion through the API with a temporary token-management token, deleted
-  afterwards, for the setup live run. The first one (2026-11-09) expired and was removed.
+- **Minted 2027-01-01** by Geoff in the dashboard, for the proving rounds. It replaces the
+  2026-12-29 token, which lacked Account API Tokens Write and could not be edited to add it.
 - **Rotate**: none; it is deleted at the polish loop's end (Decide S-6). A rerun past its expiry
   mints a new one the same way.
 
