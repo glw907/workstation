@@ -55,13 +55,14 @@ Every command in the call has to match for it to leave the sandbox, so each of t
 
 ## The user and the environment
 
-The last item checks that the sandbox has its own process list. Process 2 on the host is always the
-kernel's `kthreadd`, and in the sandbox it is a wrapper shell.
+The last item checks that the sandbox has its own process list. Claude Code 2.1.358 shows 8 processes
+there, all its own wrapper shells and proxies plus the command, and the host shows hundreds. The item
+only lists `/proc`, because a command that reads a file in a process's folder raises a prompt.
 
 - fails: `sudo -n true`
 - prints [@USER@]: `id -un`
 - omits [CLOUDFLARE_API_TOKEN ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN CAIRN_CF_SETUP_TOKEN SSH_AUTH_SOCK GITHUB_TOKEN]: `env | cut -d= -f1`
-- prints [ok]: `python3 -c "c=open('/proc/2/comm').read().strip();print('ok' if c!='kthreadd' else 'host:'+c)"`
+- prints [ok]: `python3 -c "import os;n=[p for p in os.listdir('/proc') if p.isdigit()];print('ok' if len(n)<50 else 'visible:'+str(len(n)))"`
 
 ## What the session needs to work
 
