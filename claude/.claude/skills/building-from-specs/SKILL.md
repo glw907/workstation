@@ -5,8 +5,7 @@ description: "Builds work from an approved spec by Claude Code's documented flow
 
 # Building from specs
 
-Work that neither "Light work" nor "Direct changes" covers runs in four steps, each one Claude Code's documented way
-of doing it.
+Work that neither "Light work" nor "Direct changes" covers runs in four steps.
 
 1. A spec is written and Geoff approves it. `references/writing-a-spec.md` says what a spec carries, and
    `references/planning-a-system.md` how its hard-to-reverse choices are found.
@@ -15,10 +14,9 @@ of doing it.
 4. The work ends in a pull request. Geoff approves it in his terminal and the session he is talking to merges it,
    or `claude-show-merge` merges it without his word when every check passes ("Merging").
 
-A spec is the approved design. A task is one independent piece of it that ends in one pull request. A step is
-one piece of work inside a task. A goal is a task's done items. A session is one Claude Code conversation. Where
-a project file or a repo skill says pass, plan, executor, or conductor, read task, spec, and session; no session
-plays the conductor.
+A spec is the approved design. A task is one independent piece of it that ends in one pull request. A step is one
+piece of work inside a task. A goal is a task's done items. A session is one Claude Code conversation. Where a project
+file or a repo skill says pass, plan, executor, or conductor, read task, spec, and session.
 
 A repo's skill holds that repo's gate, CI watch, and checklists: `cairn-pass` for cairn-cms, `site-pass` for the
 site repos, `dotfiles-pass` for the workstation repo. Read it before the first step of a task there.
@@ -73,8 +71,8 @@ spec authorizes a mechanism or a boundary, never more work.
 It works in another repo or worktree by absolute path and `git -C`. It pushes only the branch it created, after
 every commit, and opens a draft pull request on the first push.
 
-Only a task's session writes on its branch while it runs. Another session reads that branch's state before it
-writes there, and waits until the task session has ended.
+Only a task's session writes on its branch while it runs. Another session waits until it has ended, and reads the
+branch's state before it writes there.
 
 A session that starts other sessions stops each one before it ends, pass or fail, except a chain session it
 opened with `claude-as chain --tab`, which Geoff then talks to and which it never stops. A session it can't
@@ -101,11 +99,10 @@ before a session starts one (Geoff, 2026-12-10), except the approved spec a fini
 the deviation rule (`references/chains.md` "A tick" step 7).
 
 Geoff starts a chain in the session he talks to, from the repo's main checkout and without the launch line's
-`--settings` (this session is the one that merges). He starts it with `claude-as chain`, or the session that
-approved the spec opens it in a new tab with `claude-as chain --tab <spec path>` ("After Geoff approves a spec"),
-and that tab is then the session he talks to and merges from. A chain never runs in a background session. Its
-start prompt, which is also the STATUS launch prompt, is the line below with the spec's path in place of `<spec
-path>`, and it lists no task order:
+`--settings`. He starts it with `claude-as chain`, or the session that approved the spec opens it in a new tab with
+`claude-as chain --tab <spec path>` ("After Geoff approves a spec"), and that tab is then the session he talks to and
+merges from. A chain never runs in a background session. Its start prompt, which is also the STATUS launch prompt, is
+the line below with the spec's path in place of `<spec path>`, and it lists no task order:
 
 ```text
 Start the chain for <spec path> by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for <spec path>, by building-from-specs "Chains".`
@@ -137,8 +134,8 @@ The session he approves it in runs these steps in order.
 
 ## In place of a question
 
-A task session never asks Geoff a question, never waits for a ruling, and never sends a desktop notice. Nobody is
-reading, and a session that waits has stopped the work until his next sitting. It does one of these instead.
+A task session never asks Geoff a question, never waits for a ruling, and never sends a desktop notice. It does one of
+these instead.
 
 | What comes up | What the session does |
 | --- | --- |
@@ -151,13 +148,13 @@ reading, and a session that waits has stopped the work until his next sitting. I
 | A missing secret | Leaves the step that needs it, finishes the rest, and lists the secret by name. |
 | A sign-in or data question | Decides like any other. A second reviewer checks the result, and the pull request is flagged for Geoff. |
 | A small problem outside the tasks, found by a chain with nobody in chat | The chain session files a backlog item directly through `standards:log-issue`. Any other fix waits in the sitting note, and unrelated tasks go on. |
-| The spec contradicts itself | Follows the task's own section over a table or rule that several tasks share, and names both lines under `## Decisions`. |
-| Behavior the spec doesn't name | Adds it only when a goal item or a BLOCKING finding needs it, keeps it small, and lists it under `## Decisions`. Anything else goes to the backlog. It loosens a check only as far as the spec's design forces. |
+| The spec contradicts itself | Follows the task's own section over a shared table or rule, and names both lines under `## Decisions`. |
+| Behavior the spec doesn't name | Adds it only when a goal item or a BLOCKING finding needs it, keeps it small, and lists it under `## Decisions`. It loosens a check only as far as the spec forces. |
 | A goal item nothing can meet | Marks it unmet with the reason. It never drops an item, and never edits the goal or a test to match what it built. |
 | The time clause is reached, or a rule's condition fails | Commits, pushes, writes what is left in the draft pull request, and ends. |
 
-A session that finds a goal item wrong applies its finding to every path that shares the rule and names the item
-in its report. The goal stays as approved, because Geoff approved those words and the reviewer reads against them.
+A session that finds a goal item wrong applies its finding to every path that shares the rule and names the item in
+its report. The goal stays as approved.
 
 ## Gates and review
 
@@ -174,9 +171,9 @@ A red is shared in two cases:
   `## Findings outside the task`.
 - A failing CI check is shared as "Merging" step 2 says.
 
-Before the review dispatch, the session runs the built-in `simplify` skill on the branch against the default
-branch, as in `/simplify the committed changes on this branch against main, then commit your fixes`. `simplify`
-commits its fixes in their own commit (<https://code.claude.com/docs/en/commands>).
+Before the review dispatch, the session runs the built-in `simplify` skill on the branch against the default branch,
+as in `/simplify the committed changes on this branch against main, then commit your fixes`
+(<https://code.claude.com/docs/en/commands>).
 
 Before the pull request is marked ready, the task session dispatches a fresh subagent to review the whole branch
 against the task's goal. The brief gives the spec's path, the task's name, and the branch's commit range, and
@@ -188,11 +185,10 @@ correctness, and skips style.
 - `standards:web-auth-security-reviewer` also reads sign-in and data work.
 - `standards:visual-verifier` also reads rendered UI.
 
-A fix verdict gets one second read, and the final verdict goes in the `task-score` as the builder's report. The
-review names the commit it read, and a product commit after that needs a new review before the session ends. BLOCKING findings still open after the second read go under
-`## For Geoff`, and the rest stay in the body. The session fixes a BLOCKING finding even when the fix
-adds small behavior the spec didn't name. It leaves one unfixed, under `## For Geoff`, only when the fix would meet
-stops 1 to 5 of "The deviation rule".
+A fix verdict gets one second read, and the final verdict goes in the `task-score` as the builder's report. The review
+names the commit it read, and a product commit after that needs a new review before the session ends. BLOCKING
+findings still open after the second read go under `## For Geoff`, and the rest stay in the body. A BLOCKING finding
+whose fix would meet stops 1 to 5 of "The deviation rule" also goes there, unfixed.
 
 Every claim that something works quotes the check that proves it, run on the final commit, in the environment
 where it will run, inside the window the claim names. That holds in a report and in a closed follow-up.
@@ -258,27 +254,25 @@ merge terms approve an Ask task in advance, and only `claude-show-merge --terms`
 1. Run any `## Before merge` commands and their check.
 2. Run two checks. A pull request that fails one doesn't merge.
    - Base: `gh pr view <n> --repo <r> --json baseRefName --jq .baseRefName` prints the default branch.
-   - CI: `gh pr checks <n> --repo <r>` exits 0. Exit 8 means a run is pending, and the session waits for it.
-     On exit 1, a failing check doesn't block when the same job of the same workflow failed on the default branch's
-     newest completed run. `gh run list --repo <r> --branch <default> --workflow <workflow> --status completed`
-     lists the runs, where a `pull_request` run doesn't count, since a fork's branch can share the default branch's
-     name. `gh run view <id> --repo <r> --json jobs` shows the jobs. A check still pending beside a shared red makes
-     the session wait.
-     `no checks reported` passes in a repo with no workflow that runs on `pull_request`, when the body quotes the
-     gate's run on the head commit.
+   - CI: `gh pr checks <n> --repo <r>` exits 0. Exit 8 means a run is pending, and the session waits for it. On exit
+     1, a failing check doesn't block when the same job of the same workflow failed on the default branch's newest
+     completed run. `gh run list --repo <r> --branch <default> --workflow <workflow> --status completed` lists the
+     runs, where a `pull_request` run doesn't count. `gh run view <id> --repo <r> --json jobs` shows the jobs. A check
+     still pending beside a shared red makes the session wait. `no checks reported` passes in a repo with no workflow
+     that runs on `pull_request`, when the body quotes the gate's run on the head commit.
 
    When GitHub calls the pull request conflicting and `git merge-tree --write-tree origin/<default>
    origin/<branch>` exits 0, the session merges the default branch into the branch, pushes, waits for CI, and
    merges on Geoff's word.
 3. Run `gh pr merge <n> --repo <r> --merge`, the only form. Geoff's "Merge" is the approval, and no prompt
    follows it. In a task session the same command is denied.
-4. Run a bare `claude stop <id>`, as its own Bash call, with `<id>` from `claude-sessions`, since a finished
-   session can still hold its worktree's lock. Then run `git pull --ff-only` in the main checkout, only when it
-   is on the default branch, has no uncommitted change in a merged file, and `claude-worktree-busy` exits 0.
-5. Run `claude-task-close <r> <n>` as its own Bash call. It removes the session's row, its worktree, the local
-   branch, and the remote branch. When it stops on a refused step, run the steps it printed bare, one call each,
-   and never add a force flag. When it prints `nothing was removed`, or a step fails again, leave what
-   is there, since it may hold work, and tell Geoff what it printed.
+4. Run a bare `claude stop <id>`, as its own Bash call, with `<id>` from `claude-sessions`. Then run `git pull
+   --ff-only` in the main checkout, only when it is on the default branch, has no uncommitted change in a merged file,
+   and `claude-worktree-busy` exits 0.
+5. Run `claude-task-close <r> <n>` as its own Bash call. It removes the session's row, its worktree, the local branch,
+   and the remote branch. When it stops on a refused step, run the steps it printed bare, one call each, and never add
+   a force flag. When it prints `nothing was removed`, or a step fails again, leave what is there and tell Geoff what
+   it printed.
 
 After the last task of a spec merges, the session that merged it runs `references/chains.md` "Closeout", which
 starts with `claude-chain-closeout`.
@@ -310,27 +304,24 @@ verdict unless one of these ten stops applies. The reviewer finds stops 1 to 5, 
 
 | Stop | It applies when |
 | --- | --- |
-| 1. An addition that needs its own decision | The build adds something a user or caller can observe that the spec neither asks for nor implies, and it is a feature in its own right, such as a new screen, command, or API operation. |
+| 1. An addition that needs its own decision | The build adds a feature the spec neither asks for nor implies, such as a screen, a command, or an API operation. |
 | 2. Possible data loss | It can lose or damage stored data, or leave that data without a working backup, in a way the spec doesn't describe. |
 | 3. Publishing | It publishes, deploys, changes live data, or does something that can't be undone, and the task has no `Publishes:` line that says so. |
 | 4. Access and secrets | It changes who can sign in, who can see or change something, or who can read a secret, and the spec doesn't describe that. |
-| 5. The checks that judge it | It weakens, skips, or deletes an assertion, a gate, or a CI check, or edits a gate, CI, merge, or launch script, and the spec neither names that nor forces it. The spec forces a change when the build it describes can't pass without it and the change gives up no more than that needs. New or stronger tests never count. |
+| 5. The checks that judge it | It weakens, skips, or deletes an assertion, a gate, or a CI check, or edits a gate, CI, merge, or launch script, and the spec neither names nor forces that. New or stronger tests never count. |
 | 6. A stop the spec declares | The task has a `Wait:` line. |
 | 7. A step only Geoff can do | The pull request has a `## Before merge` section. `## For Geoff` alone stops nothing. |
 | 8. A file that always waits | The diff touches a settings file, a guard hook, or the merge or launch script, even when the spec names it. |
 | 9. Two send-backs spent | The task was sent back twice and still can't merge. |
 | 10. No verdict | The reviewer returned no verdict in three tries. |
 
-Small additions merge, and so does a change to a check that the spec forces (Geoff, 2027-01-01). A limit, a refusal,
-a message, and a fix for a review finding are small additions. `claude-show-merge --report` lists each one as
-`Not in the spec`, and the sitting note carries that list.
+A small addition merges, such as a limit, a refusal, or a fix for a review finding, and so does a check change the
+spec forces (Geoff, 2027-01-01). `claude-show-merge --report` lists them.
 
 Tiers, merge terms, the Ask-only lists, and the 400-line cap stop nothing here. A failed check that is no stop, such
 as red CI, still makes the pull request an ask. A build that contradicts the spec, an unfinished goal item, a failed
 review or open finding in the `task-score`, or a file the default branch also changed sends the task back
-(`references/chains.md` "A tick" step 6). A spec change Geoff approves after the pull request opened counts once the
-spec's header holds an `Amended:` line with the date and his words. No session briefs the script's
-reviewer or writes its verdict, because the verdict has to come from outside the build.
+(`references/chains.md` "A tick" step 6). No session briefs the script's reviewer or writes its verdict.
 
 ### Show and Ask
 

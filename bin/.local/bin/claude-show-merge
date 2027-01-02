@@ -41,8 +41,9 @@ first run fills `runs/<owner>-<repo>-<number>-<head>` in the claude-show-merge f
 the spec, the diff, the body, the facts, and the repo's files, starts a detached `claude -p` there, and exits
 3. A later run reads its output and keeps a valid verdict under the same name in `verdicts/`. A substantial
 deviation exits 1, a contradiction of the spec or an unfinished goal item exits 4, and any other verdict merges.
-`--report` lists the small additions and forced check changes that merged. A change to the spec after the pull
-request opened counts only when the spec's header gained an `Amended:` entry that names Geoff. A
+`--report` lists the noticeable small additions and the forced check changes. A change to the spec after the pull
+request opened counts only when the spec's header on the remote's default branch gained an `Amended:` entry that
+names Geoff. A
 review that fails is tried REVIEW_TRIES times, then exits 1. A lock file lets one review run at a time. The diff
 and the files come from the checkout the script runs in, which must be the pull request's repo. `--review-only` reviews any pull
 request of a spec in the foreground, a merged one included, prints the verdict, and keeps no verdict file.
@@ -260,8 +261,9 @@ done items.
 This folder holds what you judge:
 
 - spec.md: the spec as it stood when the pull request opened. It is the authority here.
-- amended.diff: there only when Geoff approved a change to the spec after that. A change in it counts as part
-  of the spec as far as an added `Amended:` line that quotes or names Geoff's approval covers it.
+- amended.diff: there only when Geoff may have approved a change to the spec after that. It opens with each new
+  `Amended:` entry, then shows every change to the spec. A change counts as part of the spec only when one of
+  those entries says that Geoff approved it and covers it.
 - diff.patch: the whole change.
 - repo/: the repo's files at the pull request's head commit.
 - facts.json: what a script computed about the change. null means it couldn't compute that one.
@@ -273,7 +275,8 @@ A deviation is substantial only when it meets one of these five stops:
 {stops}
 
 Nothing else stops a merge. Size, a file the spec didn't list, and a missed estimate never do. Neither does a
-small addition, such as a limit, a refusal, a message, or a fallback, or a fix for a review finding.
+small addition, such as a limit, a refusal, a message, or a fallback, or a fix for a review finding, unless it
+meets a stop above.
 
 Where the spec contradicts itself, the task's own section outranks a table or rule that several tasks share.
 A build that follows the section is right, so report it under `reported`. The same holds for a shared goal item,
@@ -292,8 +295,9 @@ Return these fields:
   run commands, so a check you can't rerun is no evidence that an item is unfinished.
 - reported: one entry for each small addition the spec doesn't name, each change to a check that the spec forces,
   and each place where the spec contradicts itself, with the change in plain words and the file and line as
-  `evidence`. These merge, and Geoff reads them afterwards, so give at most five, the ones a user or operator would
-  notice most first. Leave out internal detail. A change listed under another field stays out.
+  `evidence`. These merge, and Geoff reads them afterwards. List every change to a check. Of the rest, list
+  only what a user or operator could notice, and group what belongs together. A change listed under another
+  field stays out.
 - facts: one entry for each key of facts.json, with the key as `fact` and, as `account`, whether the spec
   explains the value, in one sentence.
 - summary: one paragraph in plain words on what the build did and why it does or doesn't deviate.
@@ -617,13 +621,19 @@ def weigh(verdict: dict) -> tuple[str, str]:
 
 
 def new_approvals(then: str, today: str) -> list[str]:
-    """Return the `Amended:` header entries that name Geoff and that only today's spec holds."""
+    """Return the `Amended:` header entries that name Geoff and that only today's spec holds.
+
+    An earlier entry that was reworded or dropped returns none, since a longer old entry proves no
+    new approval.
+    """
     def entries(text: str) -> list[str]:
         header = re.split(r"^## ", text, maxsplit=1, flags=re.MULTILINE)[0]
         return re.findall(r"^Amended:.*(?:\n(?![A-Z][\w ]*:|\s*$).+)*", header, re.MULTILINE)
 
-    old = entries(then)
-    return [entry for entry in entries(today) if entry not in old and "Geoff" in entry]
+    old, new = entries(then), entries(today)
+    if any(entry not in new for entry in old):
+        return []
+    return [entry for entry in new if entry not in old and "Geoff" in entry]
 
 
 def spec_file(written: str) -> Path:
@@ -976,6 +986,16 @@ class Run:
         sha = read(["git", "-C", str(root), "rev-list", "-1",
                     f"--before={self.pr().get('createdAt', '')}", "HEAD", "--", relative]).strip()
         return sha, read(["git", "-C", str(root), "show", f"{sha}:{relative}"]) if sha else ""
+
+    def spec_on_default(self) -> str:
+        """Return the spec on its remote's default branch, or an empty string when that can't be read.
+
+        The working file may sit on a task's branch, where the builder could have amended it.
+        """
+        if not (place := self.spec_place()):
+            return ""
+        root, relative = place
+        return command(["git", "-C", str(root), "show", f"refs/remotes/origin/HEAD:{relative}"]).stdout
 
     def deviates(self) -> bool:
         """Report whether the deviation rule governs this pull request.
@@ -1361,10 +1381,10 @@ class Run:
         folder.mkdir(parents=True, exist_ok=True)
         for name in ("exit", "out.json", "err.txt", "amended.diff"):
             (folder / name).unlink(missing_ok=True)
-        then, today = self.spec_then()[1], spec_file(self.spec).read_text()
+        then, today = self.spec_then()[1], self.spec_on_default()
         (folder / "spec.md").write_text(then)
-        if new_approvals(then, today):
-            (folder / "amended.diff").write_text("".join(difflib.unified_diff(
+        if approvals := new_approvals(then, today):
+            (folder / "amended.diff").write_text("\n\n".join(approvals) + "\n\n" + "".join(difflib.unified_diff(
                 then.splitlines(keepends=True), today.splitlines(keepends=True), "spec.md", "amended")))
         (folder / "body.md").write_text(self.pr().get("body") or "")
         (folder / "facts.json").write_text(json.dumps(self.facts(), indent=2) + "\n")
@@ -1562,7 +1582,7 @@ def print_account(row: dict) -> None:
     if verdict:
         print(f"  Review: {verdict['summary']}")
         for entry in verdict["reported"]:
-            print(f"  Not in the spec: {entry['change']} ({entry['evidence']})")
+            print(f"  Not settled by the spec: {entry['change']} ({entry['evidence']})")
         for entry in verdict["facts"]:
             print(f"  {entry['fact']}: {entry['account']}")
 

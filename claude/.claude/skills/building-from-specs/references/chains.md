@@ -17,31 +17,29 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    branch from the row's `worktree`, or its `cwd` when that is null, with `git -C <worktree> branch
    --show-current`, or take `worktree-<name>` for a task with no row. Read its number `<n>` with
    `gh pr list --repo <r> --head <branch> --state all --json number`, then `gh pr view <n> --repo <r> --json number,isDraft,state,body,comments`.
-3. A task is ready when its `state` is `done`, `blocked`, or, under the deviation line, `stopped` with a
-   `reviewedSha` that is the head commit, `isDraft` is `false`, the pull request `state` is
-   `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait
-   and a failing check that the default branch's newest completed run shares doesn't block.
-   Without the deviation line, the body's `task-score` comment, parsed as JSON since sessions write it with or
-   without spaces, must also read `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`. With it, the script of
+3. A task is ready when its `state` is `done`, `blocked`, or, under the deviation line, `stopped` with a `reviewedSha`
+   that is the head commit, `isDraft` is `false`, the pull request `state` is `OPEN`, and its checks pass as
+   `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait and a failing check that the default
+   branch's newest completed run shares doesn't block. Without the deviation line, the body's `task-score` comment,
+   parsed as JSON, must also read `"verdict":"accept"`, `"openFindings":0`, and `"unmet":0`. With it, the script of
    step 4 reads the score itself.
-4. In chain order, a ready task goes to the script when its pull request has no `ask` row for its head commit, or
-   with no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a second run there posts another
+4. In chain order, a ready task goes to the script when its pull request has no `ask` row for its head commit, or with
+   no `head`, in `${XDG_STATE_HOME:-~/.local/state}/claude-show-merge.jsonl` (a second run there posts another
    comment). Without the deviation line, it must also be one that `claude-waiting` prints as `tier show` or that the
    spec's merge terms cover ("Merge terms"). The tick runs `claude-show-merge <r> <n> --spec <path> --task <name>`
    itself, from the main checkout of `<r>`, with the path and name from the body's `From spec <path>, task <name>.`
-   line. It adds `--terms` only for a covered task without the deviation line. It never runs
-   `--dry-run` followed by `gh pr merge`: the allow rule covers only the script, and its checks make the call.
-   On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then `claude-task-close <r> <n>` as its own
-   call by step 5, then the repo pass skill's "After a merge", only when it has one.
-   Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
-   tick tries once more. Exit 3 is a wait, such as a review still running, and the next tick tries again. Exit 4
-   comes only under the deviation line and sends the task back by step 6.
+   line. It adds `--terms` only for a covered task without the deviation line. It never runs `--dry-run` followed by
+   `gh pr merge`. On exit 0, which is merged, and on no other, run `SKILL.md` "Merging" step 4, then
+   `claude-task-close <r> <n>` as its own call by step 5, then the repo pass skill's "After a merge", only when it has
+   one. Exit 1 is an ask, and the pull request and its children wait for Geoff. Exit 2 is a failed read, and the next
+   tick tries once more. Exit 3 is a wait, such as a review still running, and the next tick tries again. Exit 4 comes
+   only under the deviation line and sends the task back by step 6.
 5. A task with no session and no pull request launches at once with no parent, or once its parent has merged and so
-   has every task its `Hold:` line names, when it has one. Its parent comes from its `Parent:` line in the spec on the default branch, or from the inline parent text of a spec approved before that
-   line existed, and never from STATUS, whose task lists read like a serial order. Run checks 1 and 2 of
-   `launching.md`, then read `claude -p "/usage" --model haiku < /dev/null`. `Current week (all models)`, and
-   `Current week (Fable)` for a Fable task, must be under 85 percent or the start prompt's ceiling, and an
-   unreadable one counts as over. Launch with `claude-task-launch` and `--tick` (`SKILL.md` "Launching a task").
+   has every task its `Hold:` line names, when it has one. Its parent comes from its `Parent:` line in the spec on the
+   default branch, or from the inline parent text of a spec approved before that line existed, and never from STATUS.
+   Run checks 1 and 2 of `launching.md`, then read `claude -p "/usage" --model haiku < /dev/null`. `Current week (all
+   models)`, and `Current week (Fable)` for a Fable task, must be under 85 percent or the start prompt's ceiling, and
+   an unreadable one counts as over. Launch with `claude-task-launch` and `--tick` (`SKILL.md` "Launching a task").
    When one of its checks fails, it launches nothing this tick.
 6. A task that isn't `working`, whose `apiError` is true and whose open draft pull request holds no resume
    comment, is resumed with this block, the stop only when `alive` is true:
@@ -52,21 +50,21 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    ```
 
    The tick then comments `Resumed after an API error at <UTC time>.` A pull request with that comment is never
-   resumed again, and the task's age, in place of `ageMin`, counts from that comment. A task still `working`
-   whose `ageMin` is past its clause gets one bare `claude stop <id>`, and step 4 still merges its pull request when
-   step 3 finds it ready. No other step stops a working task. A refused launch is a task session that
-   is not `working` at the first tick after its launch, with no pull request, or a launch with no
-   `claude-sessions` row by that tick. It is retried once, and a second failure stops the branch. Otherwise, a
-   task not resumed this tick that reads `failed` or `stopped`, reads `done` or `blocked` with no pull request, or
-   with an open one that is neither ready nor waiting on a pending run, ended with a draft or a short `task-score`,
-   or whose pull request closed unmerged, stops its branch. The rest of the chain goes on.
+   resumed again, and the task's age, in place of `ageMin`, counts from that comment. A task still `working` whose
+   `ageMin` is past its clause gets one bare `claude stop <id>`, and no other step stops a working task. A refused
+   launch is a task session that is not `working` at the first tick after its launch, with no pull request, or a
+   launch with no `claude-sessions` row by that tick. It is retried once, and a second failure stops the branch.
+   Otherwise, a task not resumed this tick that reads `failed`, reads `stopped` and isn't ready or waiting on CI by
+   step 3, reads `done` or `blocked` with no pull request, or with an open one that is neither ready nor waiting on a
+   pending run, ended with a draft or a short `task-score`, or whose pull request closed unmerged, stops its branch.
+   The rest of the chain goes on.
 
    Under the deviation line, a task is sent back at most twice before it stops its branch. Two things send it back:
 
    - Exit 4 at step 4. The goal quotes each `back` line the script printed.
-   - A time clause that ended: the task reads `stopped` or `failed` and isn't ready by step 3, or `done` or `blocked` with a draft pull
-     request. A `## For Geoff` heading doesn't bar it. The goal is the remaining items. A task that a restart
-     stopped isn't one, since relaunching it is Geoff's call ("A restart, a dead session, or a pause").
+   - A time clause that ended: the task reads `failed`, `stopped` as above, or `done` or `blocked` with a draft pull
+     request. A `## For Geoff` heading doesn't bar it. The goal is the remaining items. A task that a restart stopped
+     isn't one, since relaunching it is Geoff's call ("A restart, a dead session, or a pause").
 
    For each new send-back, count the `Sent back at` comments on the pull request. At two, launch nothing and stop the
    branch, which is stop 9. Otherwise comment `Sent back at <UTC time>: <reason>.` first, then run `launching.md` "A

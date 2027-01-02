@@ -2022,7 +2022,7 @@ def test_a_small_addition_merges_and_is_reported(fx):
     with_rule(fx)
     answer(fx, CLEAN | {"reported": [{"change": "A 500-title limit", "evidence": "show/a.txt:1"}]})
     assert reviewed(fx).returncode == 0
-    assert "Not in the spec: A 500-title limit (show/a.txt:1)" in fx.run("--report").stdout
+    assert "Not settled by the spec: A 500-title limit (show/a.txt:1)" in fx.run("--report").stdout
 
 
 def test_a_verdict_from_before_the_new_lists_still_reads(fx):
@@ -2034,6 +2034,15 @@ def test_a_verdict_from_before_the_new_lists_still_reads(fx):
     assert fx.run().returncode == 0
 
 
+OLD_ENTRY = 'Amended: 2026-11-01, on Geoff\'s "Yes." The task may write one file.'
+
+
+def push_spec(fx) -> None:
+    """Make the spec's current commit the default branch of its remote."""
+    git(fx.specs, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(fx.specs, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+
+
 @pytest.mark.parametrize(("line", "counts"), [
     ('Amended: 2026-11-12, on Geoff\'s "Yes." The task\nmay write show/b.txt.', True),
     ("Amended: 2026-11-12. The task may write show/b.txt.", False),
@@ -2042,6 +2051,7 @@ def test_only_an_approved_amendment_reaches_the_review(fx, line, counts):
     with_rule(fx, "Extra: one")
     text = fx.spec.read_text().replace("Extra: one", "Extra: two")
     fx.commit_text(text.replace(RULE, f"{line}\n{RULE}", 1) if line else text, "2026-11-15T00:00:00Z")
+    push_spec(fx)
     answer(fx, CLEAN)
     fx.run()
     review_ends(fx)
@@ -2050,6 +2060,30 @@ def test_only_an_approved_amendment_reaches_the_review(fx, line, counts):
     assert diff.exists() == counts
     if counts:
         assert "+Extra: two" in diff.read_text() and "+may write show/b.txt." in diff.read_text()
+
+
+def test_an_amendment_off_the_default_branch_is_ignored(fx):
+    with_rule(fx)
+    push_spec(fx)
+    git(fx.specs, "checkout", "-q", "-b", "side")
+    fx.commit_text(fx.spec.read_text().replace(RULE, f'Amended: 2026-11-12, on Geoff\'s "Yes."\n{RULE}', 1),
+                   "2026-11-15T00:00:00Z")
+    answer(fx, CLEAN)
+    fx.run()
+    review_ends(fx)
+    assert not (folder_for(fx) / "amended.diff").exists()
+
+
+@pytest.mark.parametrize("entry", [f"{OLD_ENTRY}\nIt may also drop the backup.",
+                                   OLD_ENTRY.replace("one file", "any file")], ids=["longer", "reworded"])
+def test_an_edited_old_entry_is_no_new_approval(fx, entry):
+    with_rule(fx, header=f"{OLD_ENTRY}\n{RULE}")
+    fx.commit_text(fx.spec.read_text().replace(OLD_ENTRY, entry, 1), "2026-11-15T00:00:00Z")
+    push_spec(fx)
+    answer(fx, CLEAN)
+    fx.run()
+    review_ends(fx)
+    assert not (folder_for(fx) / "amended.diff").exists()
 
 
 def test_a_stopped_session_passes_under_the_rule(fx):

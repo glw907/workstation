@@ -153,13 +153,11 @@ him, in merge order, with the tasks that wait on it. A task it prints as `unknow
 spans repos takes one run for each, read only for the tasks that build there.
 
 A finding that changes what Geoff approved goes to him as one batched question at his sitting. A change of scope
-is a new spec that he approves.
+is a new spec.
 
-Before the readers, the author checks each row that covers several tasks, such as an untouched-files row or a shared
-count, against the `Files:` line and done items of every task it covers. A row that forbids what a task needs gets an
-exception there. A count that other work can move, such as the number of decision records, is never fixed: the row
-says what must be present (Geoff, 2027-01-01).
+Before the readers, check each row that covers several tasks against the `Files:` line and done items of every one,
+and no row fixes a count that other work can move (Geoff, 2027-01-01).
 
-An amendment adds an `Amended:` line to the header with the date and Geoff's words, or the merge's reviewer doesn't
-count it for a pull request that is already open. After an amendment that changes a task's parent,
-files, or `Wait:` line, run `claude-chain-stops` again and show Geoff any new wait.
+An amendment pushes a new header line, `Amended: <date>, on Geoff's "<his words>"` and what changed, or an open pull
+request's review ignores it. Never edit an earlier one. After one changes a task's parent, files, or `Wait:` line,
+rerun `claude-chain-stops` and show Geoff new waits.
