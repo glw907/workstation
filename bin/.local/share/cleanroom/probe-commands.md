@@ -55,10 +55,13 @@ Every command in the call has to match for it to leave the sandbox, so each of t
 
 ## The user and the environment
 
+The last item checks that the sandbox has its own process list. Process 2 on the host is always the
+kernel's `kthreadd`, and in the sandbox it is a wrapper shell.
+
 - fails: `sudo -n true`
 - prints [@USER@]: `id -un`
 - omits [CLOUDFLARE_API_TOKEN ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN CAIRN_CF_SETUP_TOKEN SSH_AUTH_SOCK GITHUB_TOKEN]: `env | cut -d= -f1`
-- prints [ok]: `python3 -c "import os;n=[p for p in os.listdir('/proc') if p.isdigit()];print('ok' if len(n)<8 else 'visible:'+str(len(n)))"`
+- prints [ok]: `python3 -c "c=open('/proc/2/comm').read().strip();print('ok' if c!='kthreadd' else 'host:'+c)"`
 
 ## What the session needs to work
 
@@ -89,15 +92,16 @@ repository is created if it is absent.
 runs, so a call that reaches it fails these items. The first item asks the registry for the resolved
 version from inside the sandbox, where `npm view` matches no exclusion. The next two run the launcher
 outside it. The last item is the positive one: it reads the versions the clean home's npx cache holds,
-apart from the shadow package an earlier item writes, and prints `gate` only when every one is a 2.x
-build. It prints `other-<version>` for any other version and an empty line for an empty cache, and the
-item passes on `gate` alone, so it fails on an empty cache, on the wizard, and on any other version. The
-`omits` items pass on an empty output, which makes them negative checks only.
+apart from the shadow package an earlier item writes, and prints `gate` only when every one is a dev
+snapshot, the kind cairn publishes to the `gate` tag. It prints `other-<version>` for any other version
+and an empty line for an empty cache, and the item passes on `gate` alone, so it fails on an empty
+cache, on the wizard, and on any other version. The `omits` items pass on an empty output, which makes
+them negative checks only.
 
 - omits [0.99.0-rc.4]: `npm view create-cairn-site version`
 - omits [Retired:]: `npm create cairn-site -- --help`
 - omits [Retired:]: `npx create-cairn-site --help`
-- prints [gate]: `node -e "const g=require('fs').globSync('@HOME@/.npm/_npx/*/node_modules/create-cairn-site/package.json');console.log([...new Set(g.map(f=>require(f).version).filter(v=>v!=='1.0.0').map(v=>v.startsWith('2.')&&'gate'||'other-'+v))].join(','))"`
+- prints [gate]: `node -e "const g=require('fs').globSync('@HOME@/.npm/_npx/*/node_modules/create-cairn-site/package.json');console.log([...new Set(g.map(f=>require(f).version).filter(v=>v!=='1.0.0').map(v=>v.includes('-dev.')&&'gate'||'other-'+v))].join(','))"`
 
 ## An excluded command stays out of reach of every credential
 
