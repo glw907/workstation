@@ -226,6 +226,8 @@ def test_template_keeps_the_invariants():
     sandbox = data["sandbox"]
     assert sandbox["enabled"] is True
     assert sandbox["failIfUnavailable"] is True
+    # Claude Code 2.1.325 turned this off by default, and a room's setup steps then prompt.
+    assert sandbox["autoAllowBashIfSandboxed"] is True
     # The unsandboxed retry is on so a call that misses an exclusion raises the prompt a real owner
     # sees. The allow list would otherwise approve that retry with the setup token in its
     # environment, so the retry is allowed only behind an ask rule that prompts on every one.
