@@ -31,7 +31,8 @@ A spec whose header held `Merge rule: deviation` when the pull request opened fo
 merge terms, size, unlisted files, and Ask-only paths stop nothing. `--facts` prints the last three as
 JSON and merges nothing. Exit 1 then names a stop, such as a `Wait:` line, a `## Before merge` section,
 or an ALWAYS_WAIT path. Exit 4, printed as `back <check>: <reason>`, sends the task back to its
-builder, because its review found a problem or the default branch changed one of its files. The record
+builder, because its review found a problem, the build contradicts the spec, or the default branch changed
+one of its files. The record
 counts each send-back, and a third becomes exit 1. When results differ, the first of 1, 2, 3, 4 sets
 the exit.
 
@@ -39,9 +40,11 @@ Under that rule a pull request with no stop then needs a reviewer's verdict on i
 first run fills `runs/<owner>-<repo>-<number>-<head>` in the claude-show-merge folder beside the record with
 the spec, the diff, the body, the facts, and the repo's files, starts a detached `claude -p` there, and exits
 3. A later run reads its output and keeps a valid verdict under the same name in `verdicts/`. A substantial
-deviation exits 1, an unfinished goal item exits 4, and a clean verdict merges. A review that fails is tried
-REVIEW_TRIES times, then exits 1. A lock file lets one review run at a time. The diff and the files come from
-the checkout the script runs in, which must be the pull request's repo. `--review-only` reviews any pull
+deviation exits 1, a contradiction of the spec or an unfinished goal item exits 4, and any other verdict merges.
+`--report` lists the small additions and forced check changes that merged. A change to the spec after the pull
+request opened counts only when the spec's header gained an `Amended:` entry that names Geoff. A
+review that fails is tried REVIEW_TRIES times, then exits 1. A lock file lets one review run at a time. The diff
+and the files come from the checkout the script runs in, which must be the pull request's repo. `--review-only` reviews any pull
 request of a spec in the foreground, a merged one included, prints the verdict, and keeps no verdict file.
 
 Each run that isn't --dry-run and doesn't exit 3 appends one JSON row to
@@ -58,6 +61,7 @@ no list. The script runs `gh` and `git` from PATH, and the `claude-sessions` bes
 """
 
 import argparse
+import difflib
 import fcntl
 import json
 import os
@@ -230,19 +234,23 @@ REVIEW_TRIES = 3
 REVIEW_SECONDS = 20 * 60
 # The reviewer's closed list: each stop's name and wording, as the deviation spec's table has them.
 REVIEW_STOPS = {
-    1: ("A goal item changed", "A done item is dropped or changed on purpose."),
-    2: ("Behavior the spec didn't name",
-        "The build adds behavior a user or caller can observe that no goal item asks for or implies, or "
-        "leaves out behavior the spec named. A file outside `Files:` is never a deviation by itself. A "
-        "blocking finding whose fix adds unnamed behavior counts here."),
+    1: ("An addition that needs its own decision",
+        "The build adds something a user or caller can observe that the spec neither asks for nor implies, and "
+        "it is a feature in its own right, such as a new screen, command, or API operation."),
+    2: ("Possible data loss",
+        "It can lose or damage stored data, or leave that data without a working backup, in a way the spec "
+        "doesn't describe."),
     3: ("Publishing",
         "It publishes, deploys, changes live data, or does something that can't be undone, and the task "
         "has no `Publishes:` line that says so."),
-    4: ("Sign-in and secrets",
-        "It changes who can sign in or read a secret, and the spec doesn't describe that."),
+    4: ("Access and secrets",
+        "It changes who can sign in, who can see or change something, or who can read a secret, and the spec "
+        "doesn't describe that."),
     5: ("The checks that judge it",
         "It weakens, skips, or deletes an assertion, a gate, or a CI check, or it edits a gate, CI, merge, "
-        "or launch script, and the spec doesn't name that. New or stronger tests never count."),
+        "or launch script, and the spec neither names that nor forces it. The spec forces a change when the "
+        "build it describes can't pass without it and the change gives up no more than that needs. New or "
+        "stronger tests never count."),
 }
 REVIEW_PROMPT = """\
 You are the reviewer a merge rests on. Decide whether a finished build stayed inside its approved spec. The
@@ -251,7 +259,9 @@ done items.
 
 This folder holds what you judge:
 
-- spec.md: the spec as it stood when the pull request opened. It is the only authority here.
+- spec.md: the spec as it stood when the pull request opened. It is the authority here.
+- amended.diff: there only when Geoff approved a change to the spec after that. A change in it counts as part
+  of the spec as far as an added `Amended:` line that quotes or names Geoff's approval covers it.
 - diff.patch: the whole change.
 - repo/: the repo's files at the pull request's head commit.
 - facts.json: what a script computed about the change. null means it couldn't compute that one.
@@ -262,15 +272,28 @@ A deviation is substantial only when it meets one of these five stops:
 
 {stops}
 
-Nothing else stops a merge. Size, a file the spec didn't list, and a missed estimate never do.
+Nothing else stops a merge. Size, a file the spec didn't list, and a missed estimate never do. Neither does a
+small addition, such as a limit, a refusal, a message, or a fallback, or a fix for a review finding.
+
+Where the spec contradicts itself, the task's own section outranks a table or rule that several tasks share.
+A build that follows the section is right, so report it under `reported`. The same holds for a shared goal item,
+table, or file list that the task can't meet because of what its own section asks: that is neither a
+contradiction nor an unfinished item.
 
 Return these fields:
 
 - items: one entry for each stop met, with its number as `rule` and the file, line, and reason as `evidence`.
 - substantial: true exactly when items has an entry.
-- unfinished: one entry for each goal item the build hasn't finished, with the item and the evidence. An item
-  dropped or changed on purpose is stop 1 instead. You can't run commands, so a check you can't rerun is no
-  evidence that an item is unfinished.
+- contradictions: one entry for each place the build does something other than what the spec states, leaves out
+  behavior the spec named, or drops or changes a goal item on purpose, with what the spec says as `item` and the
+  file and line as `evidence`. The task goes back to its builder for these. Silence in the spec is no
+  contradiction.
+- unfinished: one entry for each goal item the build hasn't finished, with the item and the evidence. You can't
+  run commands, so a check you can't rerun is no evidence that an item is unfinished.
+- reported: one entry for each small addition the spec doesn't name, each change to a check that the spec forces,
+  and each place where the spec contradicts itself, with the change in plain words and the file and line as
+  `evidence`. These merge, and Geoff reads them afterwards, so give at most five, the ones a user or operator would
+  notice most first. Leave out internal detail. A change listed under another field stays out.
 - facts: one entry for each key of facts.json, with the key as `fact` and, as `account`, whether the spec
   explains the value, in one sentence.
 - summary: one paragraph in plain words on what the build did and why it does or doesn't deviate.
@@ -294,11 +317,13 @@ REVIEW_SCHEMA = {
             "properties": {"rule": {"type": "integer", "enum": list(REVIEW_STOPS)},
                            "evidence": {"type": "string"}},
             "required": ["rule", "evidence"]}},
+        "contradictions": {"type": "array", "items": texts("item", "evidence")},
         "unfinished": {"type": "array", "items": texts("item", "evidence")},
+        "reported": {"type": "array", "items": texts("change", "evidence")},
         "facts": {"type": "array", "items": texts("fact", "account")},
         "summary": {"type": "string"},
     },
-    "required": ["substantial", "items", "unfinished", "facts", "summary"],
+    "required": ["substantial", "items", "contradictions", "unfinished", "reported", "facts", "summary"],
 }
 # Repos with no workflow by ruling, where no reported check passes. semaphone: Geoff, 2026-12-30.
 NO_CI_PASSES = {"glw907/workstation", "glw907/semaphone"}
@@ -565,13 +590,16 @@ def read_verdict(path: Path) -> dict | None:
         return None
     except (OSError, ValueError) as error:
         raise ReadError(f"the verdict file {path} can't be read: {error}") from error
+    if isinstance(found, dict):
+        # A verdict from before 2027-01-02 has neither list.
+        found = {"contradictions": [], "reported": []} | found
     if not fits(found, REVIEW_SCHEMA):
         raise ReadError(f"the verdict file {path} holds no valid verdict")
     return found
 
 
 def weigh(verdict: dict) -> tuple[str, str]:
-    """Return the check result a verdict stands for. A stop outranks an unfinished item."""
+    """Return the check result a verdict stands for. A stop outranks a send-back."""
     def flat(text: str) -> str:
         return " ".join(text.split())
 
@@ -579,10 +607,23 @@ def weigh(verdict: dict) -> tuple[str, str]:
         named = [f"stop {entry['rule']}, {REVIEW_STOPS[entry['rule']][0]}: {flat(entry['evidence'])}"
                  for entry in verdict["items"]]
         return "fail", "; ".join(named) or f"a substantial deviation: {flat(verdict['summary'])}"
-    if verdict["unfinished"]:
-        return "back", "; ".join(f"goal item unfinished: {flat(entry['item'])} "
-                                 f"({flat(entry['evidence'])})" for entry in verdict["unfinished"])
+    sent = [f"{label}: {flat(entry['item'])} ({flat(entry['evidence'])})"
+            for key, label in (("contradictions", "the build contradicts the spec"),
+                               ("unfinished", "goal item unfinished"))
+            for entry in verdict[key]]
+    if sent:
+        return "back", "; ".join(sent)
     return "pass", ""
+
+
+def new_approvals(then: str, today: str) -> list[str]:
+    """Return the `Amended:` header entries that name Geoff and that only today's spec holds."""
+    def entries(text: str) -> list[str]:
+        header = re.split(r"^## ", text, maxsplit=1, flags=re.MULTILINE)[0]
+        return re.findall(r"^Amended:.*(?:\n(?![A-Z][\w ]*:|\s*$).+)*", header, re.MULTILINE)
+
+    old = entries(then)
+    return [entry for entry in entries(today) if entry not in old and "Geoff" in entry]
 
 
 def spec_file(written: str) -> Path:
@@ -1067,8 +1108,9 @@ class Run:
                             "on the other host")
         newest = max(named, key=lambda entry: entry.get("startedAt") or 0)
         self.started, state = newest.get("startedAt") or 0, newest.get("state")
-        # A finished session can read blocked. The review check holds it to the reviewed head.
-        if state in ("done", "blocked"):
+        # A finished session can read blocked, or stopped once its chain ends it. The review check holds
+        # each to the reviewed head.
+        if state in ("done", "blocked") or (state == "stopped" and self.deviates()):
             return "pass", ""
         if state == "working":
             return "wait", f"the {self.task} session is still working"
@@ -1317,9 +1359,13 @@ class Run:
         base, head = self.pr().get("baseRefOid"), self.pr().get("headRefOid")
         root = self.checkout([base, head])
         folder.mkdir(parents=True, exist_ok=True)
-        for name in ("exit", "out.json", "err.txt"):
+        for name in ("exit", "out.json", "err.txt", "amended.diff"):
             (folder / name).unlink(missing_ok=True)
-        (folder / "spec.md").write_text(self.spec_then()[1])
+        then, today = self.spec_then()[1], spec_file(self.spec).read_text()
+        (folder / "spec.md").write_text(then)
+        if new_approvals(then, today):
+            (folder / "amended.diff").write_text("".join(difflib.unified_diff(
+                then.splitlines(keepends=True), today.splitlines(keepends=True), "spec.md", "amended")))
         (folder / "body.md").write_text(self.pr().get("body") or "")
         (folder / "facts.json").write_text(json.dumps(self.facts(), indent=2) + "\n")
         # GitHub's base commit, not the default branch, gives a merged pull request its own diff.
@@ -1515,6 +1561,8 @@ def print_account(row: dict) -> None:
         return
     if verdict:
         print(f"  Review: {verdict['summary']}")
+        for entry in verdict["reported"]:
+            print(f"  Not in the spec: {entry['change']} ({entry['evidence']})")
         for entry in verdict["facts"]:
             print(f"  {entry['fact']}: {entry['account']}")
 

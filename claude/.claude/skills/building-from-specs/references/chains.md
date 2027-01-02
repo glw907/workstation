@@ -17,7 +17,8 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    branch from the row's `worktree`, or its `cwd` when that is null, with `git -C <worktree> branch
    --show-current`, or take `worktree-<name>` for a task with no row. Read its number `<n>` with
    `gh pr list --repo <r> --head <branch> --state all --json number`, then `gh pr view <n> --repo <r> --json number,isDraft,state,body,comments`.
-3. A task is ready when its `state` is `done` or `blocked`, `isDraft` is `false`, the pull request `state` is
+3. A task is ready when its `state` is `done`, `blocked`, or, under the deviation line, `stopped` with a
+   `reviewedSha` that is the head commit, `isDraft` is `false`, the pull request `state` is
    `OPEN`, and its checks pass as `SKILL.md` "Merging" step 2 says, where a pending run makes the task wait
    and a failing check that the default branch's newest completed run shares doesn't block.
    Without the deviation line, the body's `task-score` comment, parsed as JSON since sessions write it with or
@@ -52,7 +53,8 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
 
    The tick then comments `Resumed after an API error at <UTC time>.` A pull request with that comment is never
    resumed again, and the task's age, in place of `ageMin`, counts from that comment. A task still `working`
-   whose `ageMin` is past its clause gets one bare `claude stop <id>`. A refused launch is a task session that
+   whose `ageMin` is past its clause gets one bare `claude stop <id>`, and step 4 still merges its pull request when
+   step 3 finds it ready. No other step stops a working task. A refused launch is a task session that
    is not `working` at the first tick after its launch, with no pull request, or a launch with no
    `claude-sessions` row by that tick. It is retried once, and a second failure stops the branch. Otherwise, a
    task not resumed this tick that reads `failed` or `stopped`, reads `done` or `blocked` with no pull request, or
@@ -62,7 +64,7 @@ spec's header line `Merge rule: deviation`, where it counts for the pull request
    Under the deviation line, a task is sent back at most twice before it stops its branch. Two things send it back:
 
    - Exit 4 at step 4. The goal quotes each `back` line the script printed.
-   - A time clause that ended: the task reads `stopped` or `failed`, or `done` or `blocked` with a draft pull
+   - A time clause that ended: the task reads `stopped` or `failed` and isn't ready by step 3, or `done` or `blocked` with a draft pull
      request. A `## For Geoff` heading doesn't bar it. The goal is the remaining items. A task that a restart
      stopped isn't one, since relaunching it is Geoff's call ("A restart, a dead session, or a pause").
 

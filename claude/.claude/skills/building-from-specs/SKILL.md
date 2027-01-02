@@ -151,6 +151,8 @@ reading, and a session that waits has stopped the work until his next sitting. I
 | A missing secret | Leaves the step that needs it, finishes the rest, and lists the secret by name. |
 | A sign-in or data question | Decides like any other. A second reviewer checks the result, and the pull request is flagged for Geoff. |
 | A small problem outside the tasks, found by a chain with nobody in chat | The chain session files a backlog item directly through `standards:log-issue`. Any other fix waits in the sitting note, and unrelated tasks go on. |
+| The spec contradicts itself | Follows the task's own section over a table or rule that several tasks share, and names both lines under `## Decisions`. |
+| Behavior the spec doesn't name | Adds it only when a goal item or a BLOCKING finding needs it, keeps it small, and lists it under `## Decisions`. Anything else goes to the backlog. It loosens a check only as far as the spec's design forces. |
 | A goal item nothing can meet | Marks it unmet with the reason. It never drops an item, and never edits the goal or a test to match what it built. |
 | The time clause is reached, or a rule's condition fails | Commits, pushes, writes what is left in the draft pull request, and ends. |
 
@@ -188,8 +190,9 @@ correctness, and skips style.
 
 A fix verdict gets one second read, and the final verdict goes in the `task-score` as the builder's report. The
 review names the commit it read, and a product commit after that needs a new review before the session ends. BLOCKING findings still open after the second read go under
-`## For Geoff`, and the rest stay in the body. A BLOCKING finding whose fix would add behavior the spec didn't name also goes
-under `## For Geoff`, and the session leaves it unfixed.
+`## For Geoff`, and the rest stay in the body. The session fixes a BLOCKING finding even when the fix
+adds small behavior the spec didn't name. It leaves one unfixed, under `## For Geoff`, only when the fix would meet
+stops 1 to 5 of "The deviation rule".
 
 Every claim that something works quotes the check that proves it, run on the final commit, in the environment
 where it will run, inside the window the claim names. That holds in a report and in a closed follow-up.
@@ -307,22 +310,27 @@ verdict unless one of these ten stops applies. The reviewer finds stops 1 to 5, 
 
 | Stop | It applies when |
 | --- | --- |
-| 1. A goal item changed | A done item is dropped or changed on purpose. |
-| 2. Behavior the spec didn't name | The build adds behavior a user or caller can observe that no goal item asks for or implies, or leaves out behavior the spec named. A file outside `Files:` is never a deviation by itself. A blocking finding whose fix adds unnamed behavior counts. |
+| 1. An addition that needs its own decision | The build adds something a user or caller can observe that the spec neither asks for nor implies, and it is a feature in its own right, such as a new screen, command, or API operation. |
+| 2. Possible data loss | It can lose or damage stored data, or leave that data without a working backup, in a way the spec doesn't describe. |
 | 3. Publishing | It publishes, deploys, changes live data, or does something that can't be undone, and the task has no `Publishes:` line that says so. |
-| 4. Sign-in and secrets | It changes who can sign in or read a secret, and the spec doesn't describe that. |
-| 5. The checks that judge it | It weakens, skips, or deletes an assertion, a gate, or a CI check, or edits a gate, CI, merge, or launch script, and the spec doesn't name that. New or stronger tests never count. |
+| 4. Access and secrets | It changes who can sign in, who can see or change something, or who can read a secret, and the spec doesn't describe that. |
+| 5. The checks that judge it | It weakens, skips, or deletes an assertion, a gate, or a CI check, or edits a gate, CI, merge, or launch script, and the spec neither names that nor forces it. The spec forces a change when the build it describes can't pass without it and the change gives up no more than that needs. New or stronger tests never count. |
 | 6. A stop the spec declares | The task has a `Wait:` line. |
 | 7. A step only Geoff can do | The pull request has a `## Before merge` section. `## For Geoff` alone stops nothing. |
 | 8. A file that always waits | The diff touches a settings file, a guard hook, or the merge or launch script, even when the spec names it. |
 | 9. Two send-backs spent | The task was sent back twice and still can't merge. |
 | 10. No verdict | The reviewer returned no verdict in three tries. |
 
+Small additions merge, and so does a change to a check that the spec forces (Geoff, 2027-01-01). A limit, a refusal,
+a message, and a fix for a review finding are small additions. `claude-show-merge --report` lists each one as
+`Not in the spec`, and the sitting note carries that list.
+
 Tiers, merge terms, the Ask-only lists, and the 400-line cap stop nothing here. A failed check that is no stop, such
-as red CI, still makes the pull request an ask. An unfinished goal item, a failed review or open finding in the
-`task-score`, or a file the default branch also changed sends the task back (`references/chains.md` "A tick" step
-6). No session briefs the script's reviewer or writes its verdict, because the verdict has to come from outside the
-build.
+as red CI, still makes the pull request an ask. A build that contradicts the spec, an unfinished goal item, a failed
+review or open finding in the `task-score`, or a file the default branch also changed sends the task back
+(`references/chains.md` "A tick" step 6). A spec change Geoff approves after the pull request opened counts once the
+spec's header holds an `Amended:` line with the date and his words. No session briefs the script's
+reviewer or writes its verdict, because the verdict has to come from outside the build.
 
 ### Show and Ask
 

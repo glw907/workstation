@@ -1912,13 +1912,17 @@ def test_rule_keeps_the_ci_check(fx):
     assert "no verdict yet" not in result.stdout
 
 
-CLEAN = {"substantial": False, "items": [], "unfinished": [],
+CLEAN = {"substantial": False, "items": [], "contradictions": [], "unfinished": [], "reported": [],
          "facts": [{"fact": "changedLines", "account": "The spec asks for four lines."}],
          "summary": "The build wrote the show files."}
 DEVIATES = CLEAN | {"substantial": True,
                     "items": [{"rule": 2, "evidence": "show/a.txt:1 adds a\nflag"}]}
 UNFINISHED = CLEAN | {"unfinished": [{"item": "The task writes show files",
                                       "evidence": "only one is there"}]}
+
+
+CONTRADICTS = CLEAN | {"contradictions": [{"item": "The refusal is invalid_request",
+                                           "evidence": "show/a.txt:1 says conflict"}]}
 
 
 def answer(fx, verdict, code: int = 0, err: str = "", **result) -> None:
@@ -1976,7 +1980,7 @@ def test_a_substantial_verdict_stops_the_merge(fx):
     answer(fx, DEVIATES)
     result = reviewed(fx)
     assert result.returncode == 1
-    assert ("fail verdict: stop 2, Behavior the spec didn't name: show/a.txt:1 adds a flag"
+    assert ("fail verdict: stop 2, Possible data loss: show/a.txt:1 adds a flag"
             in result.stdout.splitlines())
     assert merges(fx) == [] and [row["result"] for row in fx.rows()] == ["ask"]
     assert CLEAN["summary"] in fx.run("--report").stdout
@@ -1998,6 +2002,67 @@ def test_an_unfinished_item_is_sent_back(fx):
     assert "The task writes show files" in assert_sent_back(reviewed(fx), "verdict")
     assert [row["result"] for row in fx.rows()] == ["sent-back"]
     assert merges(fx) == []
+
+
+def test_a_contradiction_of_the_spec_is_sent_back(fx):
+    with_rule(fx)
+    answer(fx, CONTRADICTS)
+    reason = assert_sent_back(reviewed(fx), "verdict")
+    assert "contradicts the spec: The refusal is invalid_request" in reason
+    assert [row["result"] for row in fx.rows()] == ["sent-back"]
+
+
+def test_a_stop_outranks_a_contradiction(fx):
+    with_rule(fx)
+    answer(fx, CONTRADICTS | {"items": DEVIATES["items"], "substantial": True})
+    assert reviewed(fx).returncode == 1
+
+
+def test_a_small_addition_merges_and_is_reported(fx):
+    with_rule(fx)
+    answer(fx, CLEAN | {"reported": [{"change": "A 500-title limit", "evidence": "show/a.txt:1"}]})
+    assert reviewed(fx).returncode == 0
+    assert "Not in the spec: A 500-title limit (show/a.txt:1)" in fx.run("--report").stdout
+
+
+def test_a_verdict_from_before_the_new_lists_still_reads(fx):
+    with_rule(fx)
+    verdict = fx.state_dir / "claude-show-merge/verdicts" / folder_for(fx).name
+    verdict.parent.mkdir(parents=True)
+    verdict.write_text(json.dumps({key: value for key, value in CLEAN.items()
+                                   if key not in ("contradictions", "reported")}))
+    assert fx.run().returncode == 0
+
+
+@pytest.mark.parametrize(("line", "counts"), [
+    ('Amended: 2026-11-12, on Geoff\'s "Yes." The task\nmay write show/b.txt.', True),
+    ("Amended: 2026-11-12. The task may write show/b.txt.", False),
+    (None, False)], ids=["approved", "no-name", "no-line"])
+def test_only_an_approved_amendment_reaches_the_review(fx, line, counts):
+    with_rule(fx, "Extra: one")
+    text = fx.spec.read_text().replace("Extra: one", "Extra: two")
+    fx.commit_text(text.replace(RULE, f"{line}\n{RULE}", 1) if line else text, "2026-11-15T00:00:00Z")
+    answer(fx, CLEAN)
+    fx.run()
+    review_ends(fx)
+    assert "Extra: one" in (folder_for(fx) / "spec.md").read_text()
+    diff = folder_for(fx) / "amended.diff"
+    assert diff.exists() == counts
+    if counts:
+        assert "+Extra: two" in diff.read_text() and "+may write show/b.txt." in diff.read_text()
+
+
+def test_a_stopped_session_passes_under_the_rule(fx):
+    with_rule(fx)
+    fx.state["agents"].append({"name": "demo", "state": "stopped", "startedAt": 9})
+    assert_no_verdict(fx, fx.run())
+
+
+def test_a_stopped_session_with_an_unreviewed_head_still_fails(fx):
+    with_rule(fx)
+    fx.state["agents"].append({"name": "demo", "state": "stopped", "startedAt": 9})
+    fx.pr["headRefOid"] = PARENT_HEAD
+    assert "not the head" in assert_only(fx.run(), "review")
 
 
 @pytest.mark.parametrize(("change", "why"), [
