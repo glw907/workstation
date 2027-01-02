@@ -356,6 +356,10 @@ check_etc() {
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/environment.d/60-steam-scale.conf" /etc/environment.d/60-steam-scale.conf
     fi
+    # The sudoers rule that lets bootc upgrade run without a password, pavilion only.
+    if [[ "$(hostname)" == pavilion ]]; then
+        etc_pair "$BLUEFIN/etc/sudoers.d/zz-bootc" /etc/sudoers.d/zz-bootc
+    fi
     # The clean room's user and the sudoers rule that lets glw907 act as it, pavilion only.
     if [[ "$(hostname)" == pavilion ]]; then
         etc_pair "$BLUEFIN/etc/sysusers.d/cleanroom.conf" /etc/sysusers.d/cleanroom.conf

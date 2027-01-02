@@ -2,6 +2,12 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#214** Let `bootc upgrade` run without a password on pavilion `#bug` `#workstation` *(2027-01-01 → 2027-01-01)*
+  `/etc/sudoers.d/001-bootc` is read before `/etc/sudoers.d/wheel`, and sudo takes the last match, so
+  `sudo bootc upgrade` probably asks for a password. Confirmed 2027-01-01 in a container with sudo-rs 0.2.16, where the command was refused without a password. The clean
+  room rule had the same fault until it became `zz-cleanroom`.
+  Done: `bluefin/etc/sudoers.d/zz-bootc`, which loads after `wheel`, installed on pavilion.
+
 - [x] **#196** Correct the goal length limit in the unattended-work guards `#bug` `#workstation` *(2026-12-22 → 2026-12-26)*
   `claude/.claude/docs/unattended-work-guards.md` line 122 says a goal holds 4,000 characters. The 2026-12-21 probe ran 8,000. Found by workstation pull request 364.
   Done: the pull request for task `second-gate` of `docs/specs/2026-12-25-shared-workstation-design.md`.

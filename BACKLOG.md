@@ -234,12 +234,6 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
-- [ ] **#214** Let `bootc upgrade` run without a password on pavilion `#bug` `#workstation` *(2027-01-01)*
-  `/etc/sudoers.d/001-bootc` is read before `/etc/sudoers.d/wheel`, and sudo takes the last match, so
-  `sudo bootc upgrade` probably asks for a password. Confirmed 2027-01-01 in a container with sudo-rs 0.2.16, where the command was refused without a password. The clean
-  room rule had the same fault until it became `zz-cleanroom`.
-  Placement: unplaced.
-
 - [ ] **#213** Stop an open finding that adds behavior at once, and count every send-back in one place `#improvement` `#workstation` *(2026-12-28)*
   An open blocking finding whose fix adds behavior the spec didn't name should be an immediate stop, and `claude-show-merge` sends the task back first, so it reaches Geoff after two tries. The script also counts only the send-backs it orders, not those after a time clause, so a chain tick counts pull request comments. Found by the merge-on-deviation chain (workstation pull request 386).
   Placement: unplaced.

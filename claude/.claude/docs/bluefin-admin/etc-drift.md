@@ -77,6 +77,12 @@ stays the record of what's actually on disk. Current captured files:
   `sudo -A mkdir -p /etc/sysusers.d`,
   `sudo -A install -m 0644 bluefin/etc/sysusers.d/cleanroom.conf /etc/sysusers.d/`
   and `sudo -A systemd-sysusers` to create the user
+- `bluefin/etc/sudoers.d/zz-bootc` → `/etc/sudoers.d/` (pavilion only, mode 0440; Geoff 2027-01-01): <!-- host-ok -->
+  lets glw907 run `sudo bootc upgrade`, with no other arguments, without a password. The image ships
+  the same rule as `001-bootc`, but sudo takes the last match and `wheel` loads after it. A file here
+  that must override `wheel` needs a name that sorts after it, and digits sort before letters, so
+  `99-` doesn't work. Install with
+  `sudo -A install -m 0440 bluefin/etc/sudoers.d/zz-bootc /etc/sudoers.d/`
 
 `/etc` is writable on Bluefin and persists across image updates (unlike `/usr`), so
 there's no technical reason to skip the dotfiles round-trip — treat any direct edit as

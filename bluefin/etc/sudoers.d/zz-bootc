@@ -1,0 +1,1 @@
+glw907 ALL=(root) NOPASSWD: /usr/bin/bootc upgrade
