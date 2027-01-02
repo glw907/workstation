@@ -33,6 +33,10 @@ The `tellgrader` cadence measures are report-only and defined in
 - Describe only what the product really shows and does. Copy that names a button, screen, or
   behavior that isn't there strands the reader mid-task. If you don't know what a step looks
   like, don't fill it in.
+- Label a heading, a menu item, or a short description with the plain noun a reader expects,
+  the way a menu does: "Drafts", not "Still in progress". Second person belongs to
+  instructions. A description of a theme or a template describes the item, in the third
+  person (Geoff, 2026-11-14).
 
 ## Exemplars
 
