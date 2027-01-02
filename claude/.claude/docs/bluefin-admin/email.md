@@ -49,6 +49,13 @@ Contacts and GNOME Calendar, fed by a CalDAV/CardDAV account for ward (`https://
 `geoff@907.life`) in GNOME Online Accounts, since 2026-10-22; vdirsyncer and khard are retired;
 Hylki reads the Evolution Data Server address books and adds invitations to the calendar.
 
+Hylki's settings sync between the hosts through Syncthing (Geoff, 2026-12-26). `workstation-syncthing`
+lists the shared files; window sizes, sign-in tokens, and passwords stay on each host. Hylki reads
+most settings only when it starts and rewrites the whole file on a change, so restart it to pick up
+the other host's change. Contacts use one book, ward's Personal, which is also webmail's default.
+Hylki's `contacts.toml` switches the rest off by ID. A CardDAV book's ID differs per host, so the
+list holds both hosts' IDs.
+
 Stalwart's mail rules file Geoff's mail to six folders: the Inbox, `Lists`, `Records`, `Dev`, `Newsletters`,
 and `Marketing`. Mail in `Dev`, `Records`, and `Marketing` arrives read. Light Phone mail lands in the Inbox
 (Geoff, 2026-12-19). Hylki's sidebar lists `Newsletters` and `Marketing` on both hosts. The rules also

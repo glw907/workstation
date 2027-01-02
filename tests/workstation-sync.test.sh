@@ -196,6 +196,7 @@ esac
 STUB
 chmod +x "$tmp/stbin/syncthing"
 memory=$tmp/memory
+hylki=$tmp/hylki
 mkdir -p "$memory/-a/memory" "$tmp/docs"
 printf -- '- one\n- from b\n' >"$memory/-a/memory/MEMORY.md"
 printf -- '- one\n- from a\n' >"$memory/-a/memory/MEMORY.sync-conflict-20261101-120000-ABC.md"
@@ -203,7 +204,7 @@ host=$(hostname)
 
 pair() {
     out=$(PATH="$tmp/stbin:$PATH" SYNCTHING_DEVICES=$tmp/devices.txt SYNCTHING_MEMORY=$memory \
-        SYNCTHING_DOCUMENTS=$tmp/docs "$bin/workstation-syncthing" 2>&1)
+        SYNCTHING_DOCUMENTS=$tmp/docs SYNCTHING_HYLKI=$hylki "$bin/workstation-syncthing" 2>&1)
     rc=$?
 }
 printf 'other PEER\n' >"$tmp/devices.txt"
@@ -243,6 +244,20 @@ check "ignore file written" "!/*/memory/**" "$(cat "$memory/.stignore")"
 pair
 refute "rerun adds no device" "devices add --device-id PEER --name" "$(cat "$st/log")"
 refute "rerun adds no folder" "folders add" "$(cat "$st/log")"
+
+mkdir -p "$hylki/.stignore"
+pair
+[ "$rc" -ne 0 ] || { echo "FAIL: an unwritable Hylki ignore file must stop the run"; fail=1; }
+refute "Hylki not shared with no ignore file" "folders add --id hylki" "$(cat "$st/log")"
+rmdir "$hylki/.stignore"
+pair
+[ "$rc" -eq 0 ] || { echo "FAIL: Hylki pairing exit $rc: $out"; fail=1; }
+check "Hylki settings shared" "folders add --id hylki --label hylki --path $hylki" "$(cat "$st/log")"
+check "Hylki settings listed" "!/privacy.toml" "$(cat "$hylki/.stignore")"
+[ "$(tail -n 1 "$hylki/.stignore")" = "*" ] || { echo "FAIL: Hylki ignore file must end in *"; fail=1; }
+for kept in state window oauth passphrases; do
+    refute "Hylki $kept stays local" "/$kept." "$(cat "$hylki/.stignore")"
+done
 
 # check-drift's work leg against real repos.
 work=$tmp/work

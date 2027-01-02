@@ -14,7 +14,7 @@ timer has no sudo. Only a failure notifies; `workstation-sync --status` prints t
 `journalctl --user -u workstation-sync` holds the log. `check-drift --work-only` lists uncommitted,
 unpushed, and behind repos and any Syncthing conflict.
 
-Syncthing shares `~/Documents` and each project's Claude memory, and nothing else: transcripts are
+Syncthing shares `~/Documents`, each project's Claude memory, and Hylki's settings, and nothing else: transcripts are
 plaintext and stay local, and git repos and secrets travel through GitHub. `.stignore` in
 `~/.claude/projects` holds that line. Device IDs live in `bluefin/syncthing-devices.txt`. Syncthing
 renames the older side of a conflict, so `workstation-syncthing` unions any `MEMORY.md` conflict back
