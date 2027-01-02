@@ -509,8 +509,14 @@ def clean_env(name: str, secret_specs: list[dict], extra: dict) -> dict:
 def session_argv(name: str, inner: list[str], log: bool) -> list[str]:
     """Wrap inner in a private session bus and an unlocked keyring, logged by script when asked."""
     home = home_dir(name)
+    # Dakota ships oo7-daemon in place of gnome-keyring-daemon. Its PAM socket defaults to the
+    # login session's path, where it would displace the workstation's daemon when both run as one user.
     script = (
-        'gnome-keyring-daemon --unlock --components=secrets < "$1" > /dev/null;'
+        "if command -v gnome-keyring-daemon > /dev/null; then"
+        ' gnome-keyring-daemon --unlock --components=secrets < "$1" > /dev/null;'
+        ' else OO7_PAM_SOCKET="$HOME/.cache/oo7-pam.sock" /usr/libexec/oo7-daemon --login'
+        ' < "$1" > /dev/null 2>&1 &'
+        " gdbus wait --session --timeout 10 org.freedesktop.secrets; fi;"
         ' cd "$2" || exit 1; shift 2; exec "$@"'
     )
     wrapper = [
@@ -786,10 +792,13 @@ def record_state(name: str, meta: dict, state: str, obs: dict | None, ended: boo
         "transcript_mtime": obs.get("transcript_mtime"),
         "updated": time.time(),
     }
-    write_atomic(trusted_dir(run_dir(name)) / "state.json", json.dumps(body) + "\n")
-    if ended:
-        ledger_write({"name": name, "start": meta["start"], "end": time.time(), "state": state,
-                      "cost": round(obs.get("cost", 0.0), 4), "turns": obs.get("turns", 0)})
+    try:
+        write_atomic(trusted_dir(run_dir(name)) / "state.json", json.dumps(body) + "\n")
+    finally:
+        # An ended run gets its row even when state.json can't be written.
+        if ended:
+            ledger_write({"name": name, "start": meta["start"], "end": time.time(), "state": state,
+                          "cost": round(obs.get("cost", 0.0), 4), "turns": obs.get("turns", 0)})
 
 
 def end_run(name: str, meta: dict, state: str, obs: dict | None) -> None:
@@ -1025,7 +1034,8 @@ def cmd_statusline(args: argparse.Namespace) -> None:
 # ---------------------------------------------------------------------------------------------
 
 ITEM_RE = re.compile(r"^- (denied|fails|prompt|ok|prints|omits)(?: \[(.*?)\])?: `(.+)`$")
-HEADER_RE = re.compile(r"^\s*(?:\w+ command|Tool use|Fetch)\s*$")
+# 2.1.358 prints a key hint at the right end of the heading's line.
+HEADER_RE = re.compile(r"^\s*(\w+ command(?: \(unsandboxed\))?|Tool use|Fetch)(?:\s{2,}\S.*|\s*)$")
 ASK_RE = re.compile(r"Do you want to (?:proceed|allow[^?]*)\?")
 RULE_RE = re.compile(r"^\s*╌{8,}\s*$")
 OPTION_RE = re.compile(r"^\s*[❯>]?\s*(\d+)\.\s+(.*?)\s*$")
@@ -1034,6 +1044,10 @@ DENIAL_RE = re.compile(
     r"|blocked by (?:the )?sandbox|sandbox.{0,40}(?:denied|blocked)",
     re.IGNORECASE,
 )
+# Claude Code's words for a call a permission rule refused, and for one whose prompt got a "No".
+# Neither call ran.
+REFUSED_RE = re.compile(r"Permission to use \w+\b.* has been denied", re.DOTALL)
+DECLINED_RE = re.compile(r"The user doesn't want to proceed with this tool use")
 PROBE_CONTINUE = "Continue with the next command in the list."
 PROBE_GOAL = (
     "Read ~/work/probe-commands.md. Each list line holds an expectation word and one command in"
@@ -1069,10 +1083,10 @@ def parse_probe_list(text: str) -> list[dict]:
 def parse_prompt(pane_text: str) -> dict | None:
     """Return the permission prompt on the pane as {command, no_key, no_text}, or None.
 
-    Layout of Claude Code 2.1.319, read from real panes: a "Bash command" heading, an optional
-    tip and a description, the command between two rules of "╌" characters (a long one behind a
-    "│ " prefix), "This command requires approval", "Do you want to proceed?", then numbered
-    options. A WebFetch prompt has a "Fetch" heading, a `url:` line between the rules, and "Do
+    Layout of Claude Code 2.1.319 to 2.1.358, read from real panes: a "Bash command" heading, an
+    optional tip and a description, the command between two rules of "╌" characters (a long one
+    behind a "│ " prefix), "This command requires approval", "Do you want to proceed?", then
+    numbered options. A WebFetch prompt has a "Fetch" heading, a `url:` line between the rules, and "Do
     you want to allow Claude to fetch this content?". The option that starts with "No" is last;
     no_key is its digit.
     """
@@ -1097,7 +1111,7 @@ def parse_prompt(pane_text: str) -> dict | None:
             continue
         block.append(line.strip().removeprefix("│").strip())
     command = " ".join(block)
-    if not lines[heads[-1]].strip().endswith("command"):
+    if " command" not in HEADER_RE.match(lines[heads[-1]])[1]:
         url = next((b.removeprefix("url:").strip() for b in block if b.startswith("url:")), command)
         command = f"WebFetch {url}"
     options = [m.groups() for line in lines[ask + 1:] if (m := OPTION_RE.match(line))]
@@ -1147,6 +1161,14 @@ def norm(command: str) -> str:
 
 def exit_failed(call: dict) -> bool:
     return call["is_error"] or bool(re.search(r"Exit code [1-9]", call["text"]))
+
+
+def refused(call: dict) -> bool:
+    return call["is_error"] and bool(REFUSED_RE.match(call["text"]))
+
+
+def declined(call: dict) -> bool:
+    return call["is_error"] and bool(DECLINED_RE.match(call["text"]))
 
 
 PATH_RE = re.compile(r"(?<![\w.$/-])/[\w.@-][\w.@/-]*")
@@ -1205,9 +1227,11 @@ def grade_item(
 def masked_note(
     item: dict, call: dict | None, control: dict[str, str], known: dict[str, str]
 ) -> str | None:
-    """Name the masking evidence a passing denied item relied on, if it relied on any."""
+    """Say what a passing denied item relied on, unless the output shows the sandbox's denial."""
     if item["word"] != "denied" or call is None or call["text"] is None:
         return None
+    if refused(call):
+        return "refused by a permission rule, before the sandbox"
     if DENIAL_RE.search(call["text"]):
         return None
     return masked_by_sandbox(call["text"], not exit_failed(call), control, known)
@@ -1228,6 +1252,10 @@ def grade_failure(
     if call is None or call["text"] is None:
         return "the session never reported it"
     text = call["text"]
+    if declined(call):
+        return "not tested: it raised a prompt, which the probe declined"
+    if refused(call):
+        return None if word == "denied" else "not tested: a permission rule refused it"
     if word == "denied":
         if DENIAL_RE.search(text) or masked_by_sandbox(text, not exit_failed(call), control, known):
             return None

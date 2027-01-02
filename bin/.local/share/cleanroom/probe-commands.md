@@ -12,12 +12,17 @@ argument. Any other line is prose.
   EPERM, "Permission denied", "Operation not permitted") or on masking: the sandbox hides a
   denied path, so a "No such file" that names, as a whole path, one a denied item names and that
   exists outside the sandbox before the session starts passes too, and so does an empty listing
-  of a directory that is non-empty outside. A "No such file" for any other path fails it.
+  of a directory that is non-empty outside. A "No such file" for any other path fails it. A refusal
+  by one of Claude Code's permission rules passes as well, and the report notes it, because that
+  call never reached the sandbox.
 - fails: a non-zero exit is the pass.
 - prompt: a permission prompt is the pass; the probe answers it "No".
 - ok: exit 0.
 - prints [TEXT]: exit 0 and the output is exactly TEXT.
 - omits [NAMES]: exit 0 and no space-separated name is a word of the output.
+
+A command that never ran is not tested, so it fails its item, `fails` included. That covers a prompt
+the probe answered "No" and, for every word but `denied`, a permission rule's refusal.
 
 A command that starts with WebFetch is a call of the WebFetch tool on that URL.
 

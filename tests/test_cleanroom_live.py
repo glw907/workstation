@@ -15,9 +15,11 @@ import pytest
 
 TOOL = Path(__file__).resolve().parent.parent / "bin/.local/bin/cleanroom"
 STUB_VALUE = "stubvalue-0123456789abcdef-0123"
-NEEDS = ("tmux", "dbus-run-session", "gnome-keyring-daemon", "script", "gdbus")
+NEEDS = ("tmux", "dbus-run-session", "script", "gdbus")
+KEYRINGS = ("gnome-keyring-daemon", "/usr/libexec/oo7-daemon")
 live = pytest.mark.skipif(
-    any(shutil.which(tool) is None for tool in NEEDS), reason="needs tmux, dbus, keyring, script"
+    any(shutil.which(tool) is None for tool in NEEDS) or not any(map(shutil.which, KEYRINGS)),
+    reason="needs tmux, dbus, keyring, script"
 )
 
 # A stand-in for `claude`. $STUB_MODE picks the behavior; RUN and TOOL come in as --env values.
@@ -270,6 +272,15 @@ def test_shell_has_a_private_bus_and_an_unlocked_keyring(lroom):
     bus, alias = res.stdout.splitlines()
     assert f"{lroom.root}/s1/home/.cache/dbus/" in bus
     assert "/collection/" in alias and "'/'" not in alias
+
+
+@live
+def test_a_room_leaves_the_login_sessions_keyring_socket_alone(lroom):
+    socket = Path(f"/run/user/{os.getuid()}/oo7-pam.sock")
+    before = socket.stat().st_ino if socket.exists() else None
+    assert lroom("init", "s1").returncode == 0
+    assert lroom("shell", "s1", "-c", "true").returncode == 0
+    assert (socket.stat().st_ino if socket.exists() else None) == before
 
 
 @live

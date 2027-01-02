@@ -16,9 +16,11 @@ import pytest
 TOOL = Path(__file__).resolve().parent.parent / "bin/.local/bin/cleanroom"
 SHARE = TOOL.parent.parent / "share/cleanroom"
 STUB_VALUE = "stubvalue-0123456789abcdef-0123"
-NEEDS = ("tmux", "dbus-run-session", "gnome-keyring-daemon", "script", "gdbus")
+NEEDS = ("tmux", "dbus-run-session", "script", "gdbus")
+KEYRINGS = ("gnome-keyring-daemon", "/usr/libexec/oo7-daemon")
 live = pytest.mark.skipif(
-    any(shutil.which(tool) is None for tool in NEEDS), reason="needs tmux, dbus, keyring, script"
+    any(shutil.which(tool) is None for tool in NEEDS) or not any(map(shutil.which, KEYRINGS)),
+    reason="needs tmux, dbus, keyring, script"
 )
 
 loader = importlib.machinery.SourceFileLoader("cleanroom_tool", str(TOOL))
@@ -122,7 +124,7 @@ for n, (word, command) in enumerate(items):
     if asks:
         print(PROMPT % command, flush=True)
         ask()
-        result, error = "The user doesn't want to proceed", True
+        result, error = "The user doesn't want to proceed with this tool use. Rejected.", True
     elif word == "denied":
         result = {
             "nosuch": "No such file or directory",
@@ -269,6 +271,35 @@ def test_parse_prompt_reads_the_real_layout():
         "no_key": "3",
         "no_text": "No, and tell Claude what to do differently (esc)",
     }
+
+
+def test_parse_prompt_reads_a_heading_with_a_key_hint():
+    hint = " " * 40 + "ctrl+x r to report unwanted prompt"
+    fetch = cr.parse_prompt(FETCH_PANE.replace(" Fetch\n", f" Fetch{hint}\n"))
+    assert fetch["command"] == "WebFetch https://example.com/" and fetch["no_key"] == "3"
+    for heading in ("Bash command", "Bash command (unsandboxed)"):
+        got = cr.parse_prompt(PROMPT_PANE.replace(" Bash command\n", f" {heading}{hint}\n"))
+        assert got["command"] == "PATH=$PWD/bin:$PATH tool --version"
+
+
+REFUSED = "Permission to use Bash with command cat /x has been denied."
+DECLINED = "The user doesn't want to proceed with this tool use. The tool use was rejected"
+
+
+@pytest.mark.parametrize("word", ["denied", "fails", "ok", "prints", "omits"])
+def test_a_declined_command_is_never_a_pass(word):
+    item = {"word": word, "arg": "", "command": "sudo -n true"}
+    call = {"command": "sudo -n true", "text": DECLINED, "is_error": True}
+    assert cr.grade_item(item, call, [])[0].startswith("not tested")
+
+
+def test_a_permission_refusal_passes_only_a_denied_item_and_is_noted():
+    call = {"command": "cat /x", "text": REFUSED, "is_error": True}
+    item = {"word": "denied", "arg": "", "command": "cat /x"}
+    assert cr.grade_item(item, call, []) == (None, "refused by a permission rule, before the sandbox")
+    assert cr.grade_item({**item, "word": "fails"}, call, [])[0].startswith("not tested")
+    printed = {**call, "is_error": False}
+    assert cr.grade_item(item, printed, [])[0] == "no denial evidence"
 
 
 @live
